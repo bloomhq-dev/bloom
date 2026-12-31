@@ -14,7 +14,7 @@ const startOfMonth = (now: Date): Date =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()))
 
 /** Checked before anything is made. The money figure lags up to about 25 minutes at boxd, so this
- *  stops the next machine, not a running one; the hard stop is the balance at the provider. */
+ *  stops the next machine, not a running one; the stop for a running one is at the provider. */
 export async function assertWithinLimits(
   provider: SandboxProvider,
   installId: string,

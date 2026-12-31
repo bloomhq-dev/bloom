@@ -118,6 +118,12 @@ describe('a workspace on a sandbox', () => {
     expect(machine.status).toBe('hibernated')
     expect((await runner().runResume(step)).ok).toBe(true)
     expect(await ssh(machine.name, 'cat project/a.txt')).toBe('two')
+
+    // Bloom restarts: Orca dials the address it saved, so the same socket has to lead there again.
+    await doors.closeAll()
+    doors = new SandboxDoors(join(root, 'doors'))
+    await doors.reopen(machine.name, () => provider.reopenSsh?.(machine.id) ?? null)
+    expect(await ssh(machine.name, 'cat project/a.txt')).toBe('two')
   })
 
   it('data loss: brings every kind of unsaved work to this Mac before it deletes', async () => {
