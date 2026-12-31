@@ -52,6 +52,8 @@ allowBuilds:
   koffi: false
   msw: false
   node-pty: true
+  # Comes with @boxd-sh/sdk through grpc-js; its script only prints a version warning.
+  protobufjs: false
   ssh2: false
   '@orca/windows-notifications': false
   '@orca/windows-power': false
