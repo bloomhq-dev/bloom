@@ -99,6 +99,7 @@ export const ENVIRONMENT_PROVIDER_ERROR_CODES = [
   'not_found',
   'conflict',
   'invalid_request',
+  'limit_reached',
   'unavailable',
   'timeout',
   'aborted',
