@@ -273,7 +273,12 @@ function toProviderError(error: unknown): unknown {
   if (!(error instanceof BoxdError)) {
     return error
   }
-  return new EnvironmentProviderError(codeFor(error), error.message, error.reason ?? null)
+  const code = codeFor(error)
+  const words =
+    error instanceof AuthenticationError
+      ? 'This key does not work any more. Make a new one there and connect again.'
+      : error.message
+  return new EnvironmentProviderError(code, words, error.reason ?? null)
 }
 
 function codeFor(error: BoxdError): EnvironmentProviderErrorCode {

@@ -90,6 +90,9 @@ export function createSandboxJsonApi(options: {
       const after = Number(response.headers.get('retry-after'))
       throw new SandboxRefusal(codeForStatus(response.status), {
         ...read,
+        ...(response.status === 401
+          ? { message: 'This key does not work any more. Make a new one there and connect again.' }
+          : {}),
         retryAfterSeconds: read.retryAfterSeconds ?? (after > 0 ? after : undefined)
       })
     }

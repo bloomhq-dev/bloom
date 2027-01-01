@@ -1,7 +1,8 @@
 // The whole way in one go, hidden: a bot gives parts of a job to workers on "InstaBox", which here is
 // a stand-in on this computer with Linux containers as machines. Real: Bloom, its server on the
 // machine, SSH, Git. Not real: the provider and the agent, which only does what its message says.
-//   blood/cloud/run.sh [--parts 2] [--pictures FOLDER] [--far MS] [--keep]
+//   blood/cloud/run.sh [--parts 2] [--pictures FOLDER] [--far MS] [--keep] [--break close|line|key]
+// --break: Bloom closes halfway (twice), every line goes away while it works, the key is taken back.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { connect, createServer, type Socket } from 'node:net'
@@ -14,6 +15,7 @@ import {
 } from '../../src/main/sandbox-providers/instabox/instabox-stand-in.test-fixture'
 import type { CloudView } from '../../src/shared/cloud-machines/cloud-machines'
 import { sleep, TestCopy, until } from '../test-copy'
+import { bloomUses } from './bloom-uses'
 import { containersAsMachines } from './containers'
 
 const { values } = parseArgs({
@@ -21,11 +23,15 @@ const { values } = parseArgs({
     parts: { type: 'string', default: '2' },
     pictures: { type: 'string' },
     far: { type: 'string', default: '0' },
-    keep: { type: 'boolean', default: false }
+    keep: { type: 'boolean', default: false },
+    break: { type: 'string', default: '' }
   }
 })
 const parts = Number(values.parts)
 const far = Number(values.far)
+const breaks = values.break
+// Long enough to break something in the middle of it.
+const jobSeconds = breaks === 'close' || breaks === 'line' ? 20 : 4
 const began = Date.now()
 const say = (text: string): void =>
   console.log(`${((Date.now() - began) / 1000).toFixed(1).padStart(6)} s  ${text}`)
@@ -51,7 +57,11 @@ git('add', '-A')
 git('commit', '-qm', 'First')
 git('remote', 'add', 'origin', 'https://github.com/sam-dev/storefront.git')
 
-const containers = await containersAsMachines(path.basename(work).slice(-6).toLowerCase())
+const containers = await containersAsMachines(
+  path.basename(work).slice(-6).toLowerCase(),
+  // All of them together leave this computer a core.
+  Math.min(1, 2 / parts)
+)
 const standIn = await startInstaboxStandIn(containers.world, 'pro')
 const door = far > 0 ? await farDoor(standIn.gateway.port, far) : null
 standIn.settings.sshPort = door?.port ?? null
@@ -60,7 +70,7 @@ const copy = new TestCopy('one', work)
 writeFileSync(
   path.join(work, 'one', 'bin', 'give-part'),
   `#!/bin/sh
-exec "\${ORCA_CLI_COMMAND:-orca}" orchestration worker-start --repo ${project} --agent claude --task-title "Part $1" --spec "$(printf 'Write part %s.\\nrun: echo %s > part-%s.txt && git add -A && git commit -qm "Part %s"\\nrun: sleep 4; finish-job\\n' "$1" "$1" "$1" "$1")" --json
+exec "\${ORCA_CLI_COMMAND:-orca}" orchestration worker-start --repo ${project} --agent claude --task-title "Part $1" --spec "$(printf 'Write part %s.\\nrun: echo %s > part-%s.txt && git add -A && git commit -qm "Part %s"\\nrun: sleep ${jobSeconds}; finish-job\\n' "$1" "$1" "$1" "$1")" --json
 `,
   { mode: 0o755 }
 )
@@ -94,6 +104,35 @@ async function open(): Promise<void> {
     }
   })
   await copy.page!.setViewportSize({ width: 1440, height: 940 })
+}
+
+const broken = new Set<string>()
+/** Breaks what was asked for, once at each moment. */
+async function breakAt(now: CloudView): Promise<void> {
+  const at = now.jobs.every(({ state }) => state === 'working')
+    ? 'working'
+    : now.jobs.some(({ step }) => step === 'connect')
+      ? 'connecting'
+      : null
+  if (!at || broken.has(at)) {
+    return
+  }
+  broken.add(at)
+  if (breaks === 'close') {
+    await copy.shut()
+    say(`Bloom closed while ${at}`)
+    await sleep(2000)
+    await open()
+    say('and is open again')
+  } else if (breaks === 'line' && at === 'working') {
+    for (let times = 0; times < 4; times++) {
+      for (const id of standIn.machines.keys()) {
+        standIn.gateway.drop(id)
+      }
+      await sleep(2000)
+    }
+    say('every line went away four times in eight seconds')
+  }
 }
 
 async function shoot(name: string): Promise<void> {
@@ -130,6 +169,7 @@ async function sendToBot(bot: string, text: string): Promise<string> {
   return sessionId
 }
 
+const MADE = /^POST machines$/
 const states = ({ jobs }: CloudView): string =>
   jobs.map(({ state, step, why }) => [state, step, why].filter(Boolean).join('/')).join(', ')
 
@@ -158,6 +198,7 @@ try {
   const repoId = waiting.jobs[0]!.repoId
   await copy.rpc('cloudMachines.agree', { provider: 'instabox', repoId, envFiles: false })
   const agreedAt = Date.now()
+  const uses = bloomUses(copy.app!.process().pid!)
   const since = (): string => `${((Date.now() - agreedAt) / 1000).toFixed(0)} s after the yes`
 
   let before = ''
@@ -177,9 +218,11 @@ try {
           seen.add(state)
           workingAt ||= Date.now()
           say(`all ${state}, ${since()}; ${standIn.gateway.lines.open()} SSH lines open`)
+          say(`Bloom here: ${uses()}`)
           await shoot(`2-${state}`)
         }
       }
+      await breakAt(now)
       return now
     },
     ({ jobs }) => jobs.every(({ state, home }) => (state === 'done' && home) || state === 'failed'),
@@ -218,6 +261,26 @@ try {
     'ls -a ~/project; cat ~/.orca-server-log 2>/dev/null || true'
   )
   check('the .env file stayed home', !/^\.env$/m.test(inside), inside)
+  check(
+    'one machine for each, whatever broke',
+    standIn.machines.size === parts &&
+      standIn.calls.filter((call) => MADE.test(call)).length === parts + 1,
+    standIn.calls.filter((call) => MADE.test(call)).join(', ')
+  )
+
+  if (breaks === 'key') {
+    standIn.settings.keyWorks = false
+    const without = await until(view, ({ providers }) => providers[0]?.trouble != null, 40_000)
+    check('the key taken back: Bloom says it', without.providers[0]?.trouble?.kind === 'key')
+    check('and keeps every job in the list', without.jobs.length === parts)
+    const refusal = await copy
+      .rpc('cloudMachines.remove', { jobId: first!.id })
+      .then(() => 'deleted', String)
+    check('and deletes nothing it cannot check', standIn.machines.size === parts, refusal)
+    say(`its words: ${refusal.replace(/.*"message":"([^"]*).*/s, '$1')}`)
+    await shoot('3-key')
+    standIn.settings.keyWorks = true
+  }
 
   await copy.rpc('cloudMachines.sleep', { jobId: first!.id })
   check('one sleeps', standIn.machines.get(first!.machineId!)?.state === 'suspended')

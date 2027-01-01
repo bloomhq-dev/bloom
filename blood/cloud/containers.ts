@@ -11,7 +11,7 @@ const LABEL = 'bloom-cloud-proof'
 const docker = async (...args: string[]): Promise<string> =>
   (await promisify(execFile)('docker', args, { maxBuffer: 1 << 26 })).stdout.trim()
 
-export async function containersAsMachines(run: string) {
+export async function containersAsMachines(run: string, cpus = 1) {
   const folder = mkdtempSync(path.join(tmpdir(), 'bloom-cloud-image-'))
   cpSync('blood/cloud/machine', folder, { recursive: true })
   copyFileSync(
@@ -36,7 +36,7 @@ export async function containersAsMachines(run: string) {
         // A machine has a name of its own, and none of this computer's memory beyond this.
         `--hostname=${id.replace('_', '-')}`,
         '--memory=900m',
-        '--cpus=1',
+        `--cpus=${cpus}`,
         '--cpu-shares=256',
         from ? saved(from) : IMAGE,
         'sleep',

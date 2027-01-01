@@ -31,7 +31,7 @@ export async function tellCoordinator(
   const run = db.tasks.getTask(job.taskId)?.run_id
   const message = db.messages.insertMessage({
     id: `msg_cloud_${randomUUID().slice(0, 12)}`,
-    from: `cloud:${job.provider}`,
+    from: name,
     to: job.ask.from,
     type: 'status',
     subject,
