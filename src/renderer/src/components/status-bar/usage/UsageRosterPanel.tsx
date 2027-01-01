@@ -20,7 +20,11 @@ import {
 import { usageAfterReset } from '../../../../../shared/agent-usage/display/usage-after-reset'
 import { formatPlanLabel } from '@/lib/provider-accounts/usage-roster-formatting'
 import { getUsageRowProviderName } from './usage-chip-title'
-import { getUsageRosterRowState, type UsageRosterRowState } from './usage-roster-row-state'
+import {
+  getUsageRosterRowState,
+  usageRowWords,
+  type UsageRosterRowState
+} from './usage-roster-row-state'
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import { sortUsageRosterProviders } from './usage-headline-sections'
 import { UsageHeaderRefreshButton, UsageOptionsMenu } from './UsageOptionsMenu'
@@ -67,12 +71,7 @@ export function UsageRow({
   const name = getUsageRowProviderName(p)
   const plan = formatPlanLabel(p.planType, p.provider)
   const pulseClass = isRefreshing ? 'animate-pulse motion-reduce:animate-none' : undefined
-  const words = hasUsageData(p)
-    ? note
-    : // Never read is not "loading": an agent that is never asked would keep saying so.
-      state.kind === 'loading' && p.updatedAt === 0
-      ? t('auto.components.status.bar.UsageRosterPanel.notChecked', 'No reading yet')
-      : state.statusLabel
+  const words = hasUsageData(p) ? note : usageRowWords(p, state, t)
   return (
     <div data-usage-mode={mode} className="min-w-0 flex-1 text-[13px]">
       <div className="flex min-h-5 min-w-0 items-center gap-1.5">

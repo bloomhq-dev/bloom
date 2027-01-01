@@ -93,7 +93,7 @@ export function ProviderIcon({
   if (provider === 'codex') {
     return <OpenAIIcon size={size} />
   }
-  if (provider === 'opencode-go') {
+  if (provider === 'opencode-go' || provider === 'opencode') {
     return <OpenCodeGoIcon size={size} />
   }
   if (provider === 'minimax') {

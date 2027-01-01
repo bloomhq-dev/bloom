@@ -1,9 +1,9 @@
 // What the page knows, put together from every computer: whose limit it is, and what used it.
 import type {
   ProviderRateLimits,
-  RateLimitState,
   RateLimitWindow
 } from '#shared/agent-usage/rate-limits/rate-limit-types'
+import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
 import { splitOpenCodeModel } from '#shared/agent-usage/rate-limits/routerplus-model-usage'
 import type { UsageReadingPoint } from '#shared/agent-usage/rate-limits/usage-readings-types'
 import { learnedUsdPerPercent } from '#shared/job-costs/job-limit-share'
@@ -75,8 +75,10 @@ function sameAccount(a: ProviderRateLimits, b: ProviderRateLimits): boolean {
   }
   const [one, two] = [leadingLimit(a)?.window, leadingLimit(b)?.window]
   if (!one && !two) {
-    // Told only in money: the same amount left is the same account.
-    return JSON.stringify(a.prepaidBalance) === JSON.stringify(b.prepaidBalance)
+    // Told only in money: the same amount left is the same account. Without any reading nobody knows.
+    return (
+      !!a.prepaidBalance && JSON.stringify(a.prepaidBalance) === JSON.stringify(b.prepaidBalance)
+    )
   }
   return (
     one?.resetsAt != null &&
@@ -108,7 +110,7 @@ function foundLimits(computers: readonly UsageComputer[]): Found[] {
       }
     }
   }
-  return found
+  return found.toSorted((a, b) => Number(hasUsageData(b.reading)) - Number(hasUsageData(a.reading)))
 }
 
 function isRouterPlusModel(model: string | null, reading: ProviderRateLimits | null): boolean {
@@ -217,9 +219,13 @@ export function usageSubjects(
     mine.forEach((row) => taken.add(row))
     return mine
   }
-  const subjects: Omit<UsageSubject, 'weightPerPercent'>[] = foundLimits(computers).map(
+  const found = foundLimits(computers)
+  const routerPlus = found.find(({ reading }) => reading.routerPlus)?.reading ?? null
+  const subjects: Omit<UsageSubject, 'weightPerPercent'>[] = found.map(
     ({ reading, points, past, computerIds }, index) => {
-      const agent = AGENT_OF[reading.provider] ?? null
+      // OpenCode with a key of its own tells no limit, only what it spent: one row with its tokens.
+      const isPlainOpenCode = reading.provider === 'opencode-go' && !leadingLimit(reading)
+      const agent = isPlainOpenCode ? 'opencode' : (AGENT_OF[reading.provider] ?? null)
       return {
         id: `${reading.provider}:${index}`,
         provider: reading.provider,
@@ -233,7 +239,9 @@ export function usageSubjects(
           (row) =>
             row.agent === agent &&
             computerIds.includes(row.computerId) &&
-            (agent !== 'opencode' || isRouterPlusModel(row.model, reading))
+            (agent !== 'opencode' ||
+              isRouterPlusModel(row.model, isPlainOpenCode ? routerPlus : reading) !==
+                isPlainOpenCode)
         )
       }
     }
@@ -300,26 +308,19 @@ export const NO_ANSWER: UsagePageAnswer = {
   limits: []
 }
 
-/** This computer's limits as the rest of the window shows them now. */
-export function withLiveLimits(answer: UsagePageAnswer, live: RateLimitState): UsagePageAnswer {
-  const readings = Object.values(live).filter(
-    (value): value is ProviderRateLimits =>
-      typeof value === 'object' && value !== null && 'provider' in value && 'updatedAt' in value
-  )
-  const limits = readings.flatMap((reading) => {
-    const name = leadingLimit(reading)?.name ?? null
-    const known = answer.limits.find((limit) => limit.reading.provider === reading.provider)
-    const newest = known && known.reading.updatedAt > reading.updatedAt ? known.reading : reading
-    return name || reading.prepaidBalance || reading.planCredit
-      ? [{ reading: newest, name, points: known?.name === name ? known.points : [] }]
-      : known
-        ? [known]
-        : []
-  })
-  const named = new Set(limits.map((limit) => limit.reading.provider))
+/** One computer's limits as the pop-up shows them now, with an agent that has no reading too. */
+export function withConnected(
+  answer: UsagePageAnswer,
+  connected: readonly ProviderRateLimits[]
+): UsagePageAnswer {
   return {
     ...answer,
-    limits: [...limits, ...answer.limits.filter((limit) => !named.has(limit.reading.provider))]
+    limits: connected.map((reading) => {
+      const name = leadingLimit(reading)?.name ?? null
+      const known = answer.limits.find((limit) => limit.reading.provider === reading.provider)
+      const newest = known && known.reading.updatedAt > reading.updatedAt ? known.reading : reading
+      return { reading: newest, name, points: known?.name === name ? known.points : [] }
+    })
   }
 }
 

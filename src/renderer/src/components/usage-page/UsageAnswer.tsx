@@ -1,3 +1,4 @@
+import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
 import {
   readingLimits,
   formatUsageTime,
@@ -28,7 +29,9 @@ export function UsageAnswer({
   words: UsageWording
 }): React.JSX.Element | null {
   const { t } = words
-  const read = subjects.flatMap(({ reading }) => (reading ? [reading.updatedAt] : []))
+  const read = subjects.flatMap(({ reading }) =>
+    reading && hasUsageData(reading) ? [reading.updatedAt] : []
+  )
   if (read.length === 0) {
     return null
   }

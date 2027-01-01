@@ -10,6 +10,7 @@ import {
 } from '#shared/usage-book/usage-book'
 import { limitStart, type UsagePagePeriod } from '#shared/usage-book/usage-page'
 import type { Translate } from '@/i18n/use-translate'
+import { getUsageRowProviderName } from '../status-bar/usage/usage-chip-title'
 import { formatTokens } from '../stats/usage-formatters'
 import { notTold, type UsageGrouping, type UsageRowAt, type UsageSubject } from './usage-page-model'
 
@@ -21,7 +22,11 @@ export type UsageWording = {
 }
 
 export const subjectName = (subject: UsageSubject): string =>
-  subject.provider === 'opencode' ? 'OpenCode' : getProviderDisplayName(subject.provider)
+  subject.reading
+    ? getUsageRowProviderName(subject.reading)
+    : subject.provider === 'opencode'
+      ? 'OpenCode'
+      : getProviderDisplayName(subject.provider)
 
 const isMonthly = (subject: UsageSubject): boolean =>
   (subject.limit?.window.windowMinutes ?? 0) > 8 * 24 * 60

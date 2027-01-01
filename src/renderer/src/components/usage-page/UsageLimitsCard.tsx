@@ -1,3 +1,4 @@
+import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
 import { formatPlanLabel } from '@/lib/provider-accounts/usage-roster-formatting'
 import { cn } from '@/lib/class-names'
 import { SettingsGroup } from '../settings/section-layout/SettingsGroup'
@@ -6,6 +7,7 @@ import { usePercentText } from '../status-bar/usage/limits/use-percent-text'
 import { PlanCreditRosterSummary } from '../status-bar/usage/PlanCreditDetails'
 import { PrepaidBalanceRosterSummary } from '../status-bar/usage/PrepaidBalanceDetails'
 import { ProviderIcon } from '../status-bar/usage/provider-usage-labels'
+import { getUsageRosterRowState, usageRowWords } from '../status-bar/usage/usage-roster-row-state'
 import { RouterPlusRosterSummary } from '../status-bar/usage/RouterPlusDetails'
 import type { UsageSubject } from './usage-page-model'
 import { subjectName, type UsageWording } from './usage-words'
@@ -108,7 +110,11 @@ function LimitRow({
             ) : null}
             {[leading.left, leading.reset].filter(Boolean).join(' · ')}
           </span>
-        ) : reading ? null : (
+        ) : reading ? (
+          hasUsageData(reading) ? null : (
+            usageRowWords(reading, getUsageRosterRowState(reading, false, t), t)
+          )
+        ) : (
           t('usagePage.limits.none', 'Its limit is not known')
         )}
         {others.map((other) => (

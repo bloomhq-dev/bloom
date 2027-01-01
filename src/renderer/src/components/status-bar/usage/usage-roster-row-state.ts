@@ -143,3 +143,15 @@ export function getUsageRosterRowState(
     statusLabel: t('statusBar.usage.noPlanLimits', 'No plan limits')
   }
 }
+
+/** What stands in place of a limit that is not there. */
+export function usageRowWords(
+  reading: ProviderRateLimits,
+  state: UsageRosterRowState,
+  t: Translate
+): string | null {
+  // Never read is not "loading": an agent that is never asked would keep saying so.
+  return state.kind === 'loading' && reading.updatedAt === 0
+    ? t('auto.components.status.bar.UsageRosterPanel.notChecked', 'No reading yet')
+    : state.statusLabel
+}

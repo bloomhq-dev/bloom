@@ -7,14 +7,10 @@ import { selectFloatingWorkspaceHasUnread } from '../../../store/workspaces/floa
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { normalizeUsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { normalizeStatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
-import {
-  isAntigravityStatusBarItemAvailable,
-  isStatusBarItemAvailable,
-  isZcodeStatusBarItemAvailable
-} from './status-bar-agent-gating'
+import { connectedUsageProviders } from './connected-usage-providers'
+import { isStatusBarItemAvailable } from './status-bar-agent-gating'
 import {
   buildStatusBarUsageSettings,
-  getVisibleUsageProvider,
   isAnyUsageProviderFetching,
   isUsageEmptyState
 } from './status-bar-provider-visibility'
@@ -106,57 +102,18 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     return null
   }
 
-  const usageSettings = buildStatusBarUsageSettings({
+  const usageFacts = {
     rateLimits,
     settings,
     remoteOwned,
     isWslOwner: remoteOwner?.wslDistro !== undefined,
     detectedAgentIds
-  })
-  const visibleUsage = (
-    id: ProviderRateLimits['provider'],
-    limits: ProviderRateLimits | null | undefined
-  ): ProviderRateLimits | null => getVisibleUsageProvider(id, limits, usageSettings)
+  }
+  const usageSettings = buildStatusBarUsageSettings(usageFacts)
   // Why: like detection, the switches describe this viewer, not a remote usage owner.
   const disabledTuiAgents = remoteOwned ? undefined : settings?.disabledTuiAgents
-  const cliUsage = (
-    id: 'claude' | 'codex' | 'gemini' | 'kimi' | 'grok' | 'muse',
-    limits: ProviderRateLimits | null | undefined
-  ): ProviderRateLimits | null =>
-    isStatusBarItemAvailable(id, detectedAgentIds, limits, disabledTuiAgents)
-      ? visibleUsage(id, limits)
-      : null
-  const visibleAntigravity = visibleUsage('antigravity', rateLimits.antigravity)
-  const antigravityAvailable = isAntigravityStatusBarItemAvailable(
-    detectedAgentIds,
-    visibleAntigravity,
-    rateLimits.antigravityTarget,
-    usageSettings.antigravityConfigured
-  )
-  const zcodeAvailable = isZcodeStatusBarItemAvailable(
-    detectedAgentIds,
-    rateLimits.zcodePlanApiKeyConfigured
-  )
   // Every meter the bar can show, including the ones the user unchecked.
-  const availableUsageProviders = [
-    cliUsage('claude', rateLimits.claude),
-    cliUsage('codex', rateLimits.codex),
-    cliUsage('gemini', rateLimits.gemini),
-    antigravityAvailable ? visibleAntigravity : null,
-    // Credentials establish usage for providers without a CLI check, even when the CLI is absent from PATH.
-    visibleUsage('opencode-go', rateLimits.opencodeGo),
-    cliUsage('kimi', rateLimits.kimi),
-    visibleUsage('minimax', rateLimits.minimax),
-    cliUsage('grok', rateLimits.grok),
-    visibleUsage('cursor', rateLimits.cursor),
-    visibleUsage('copilot', rateLimits.copilot),
-    zcodeAvailable ? visibleUsage('zcode', rateLimits.zcode) : null,
-    cliUsage('muse', rateLimits.muse),
-    visibleUsage('deepseek', rateLimits.deepseek),
-    visibleUsage('token-pass', rateLimits.tokenPass),
-    visibleUsage('routerplus', rateLimits.routerPlus),
-    visibleUsage('mistral-vibe', rateLimits.mistralVibe)
-  ].filter((p): p is ProviderRateLimits => p !== null)
+  const availableUsageProviders = connectedUsageProviders(usageFacts)
   const showSsh = statusBarItems.includes('ssh')
   const showResourceUsage = statusBarItems.includes('resource-usage')
   const showPorts = statusBarItems.includes('ports')

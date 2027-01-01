@@ -141,7 +141,7 @@ function createOmittedRemoteProviderSnapshot(key: UsageProviderKey): ProviderRat
   }
 }
 
-function adoptRemoteRateLimits(remote: RateLimitState): RateLimitState {
+export function adoptRemoteRateLimits(remote: RateLimitState): RateLimitState {
   // Settle provider fields omitted by older hosts as unavailable so newer providers do not stay pending.
   const partial: Partial<RateLimitState> = remote
   return {

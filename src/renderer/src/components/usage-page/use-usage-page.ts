@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { isRefusedByHost } from '#shared/older-versions/hosts-before'
+import type { RateLimitState } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import type { UsagePageAnswer, UsagePagePeriod } from '#shared/usage-book/usage-page'
+import { connectedUsageProviders } from '@/components/status-bar/composition/connected-usage-providers'
+import { adoptRemoteRateLimits } from '@/components/status-bar/usage/owner-usage-rate-limits'
 import { useMachineLabels } from '@/components/status-bar/usage/use-usage-host-options'
+import {
+  readOwnerAccounts,
+  subscribeOwnerAccounts
+} from '@/runtime/provider-accounts/observations/owner-accounts-stream'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { NO_ANSWER, withLiveLimits, type UsageComputer } from './usage-page-model'
+import { NO_ANSWER, withConnected, type UsageComputer } from './usage-page-model'
 
 const READ_AGAIN_MS = 60_000
 const READ_AGAIN_WHILE_FILLING_MS = 1_500
@@ -47,16 +54,40 @@ async function hear(id: string, period: UsagePagePeriod): Promise<Heard> {
   }
 }
 
+/** What every server tells about its agents, from the same stream as the pop-up. */
+function usePublishedLimits(ids: string): ReadonlyMap<string, RateLimitState> {
+  const [published, setPublished] = useState<ReadonlyMap<string, RateLimitState>>(new Map())
+  useEffect(() => {
+    const servers = ids.split('\n').filter((id) => id !== LOCAL)
+    const read = (): void =>
+      setPublished(
+        new Map(
+          servers.flatMap((id): [string, RateLimitState][] => {
+            const limits = readOwnerAccounts(id)?.snapshot?.rateLimits
+            return limits ? [[id, adoptRemoteRateLimits(limits)]] : []
+          })
+        )
+      )
+    const stops = servers.map((id) => subscribeOwnerAccounts(id, read))
+    read()
+    return () => stops.forEach((stop) => stop())
+  }, [ids])
+  return published
+}
+
 /** Every computer answers for itself, each as soon as it can. */
 export function useUsagePage(period: UsagePagePeriod): {
   computers: UsageComputer[]
   setReading: (ids: readonly string[], on: boolean) => Promise<void>
 } {
   const machines = useMachineLabels()
-  const live = useAppStoreKey('rateLimits')
+  const rateLimits = useAppStoreKey('rateLimits')
+  const settings = useAppStoreKey('settings')
+  const detectedAgentIds = useAppStoreKey('detectedAgentIds')
   const [known, setKnown] = useState(lastHeard)
   const [asked, setAsked] = useState(0)
   const ids = machines.map((machine) => machine.environmentId ?? LOCAL).join('\n')
+  const published = usePublishedLimits(ids)
 
   useEffect(() => {
     let ended = false
@@ -101,12 +132,22 @@ export function useUsagePage(period: UsagePagePeriod): {
   const computers = machines.map(({ environmentId, label }): UsageComputer => {
     const id = environmentId ?? LOCAL
     const heard = known.get(`${period}:${id}`) ?? earlier(known, id)
+    // The window knows the limits already, also of a server without a day-book, so those never wait.
+    const limits = id === LOCAL ? rateLimits : published.get(id)
+    const connected =
+      limits &&
+      connectedUsageProviders({
+        rateLimits: limits,
+        settings,
+        remoteOwned: id !== LOCAL,
+        isWslOwner: false,
+        detectedAgentIds: id === LOCAL ? detectedAgentIds : null
+      })
     return {
       id,
       name: label,
       state: heard.state,
-      // The window knows this computer's limits already, so those never wait.
-      answer: id === LOCAL ? withLiveLimits(heard.answer ?? NO_ANSWER, live) : heard.answer
+      answer: connected ? withConnected(heard.answer ?? NO_ANSWER, connected) : heard.answer
     }
   })
   return { computers, setReading }
