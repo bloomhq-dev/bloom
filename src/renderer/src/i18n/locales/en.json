@@ -28007,9 +28007,7 @@
       "keywordWindow": "browser window",
       "keywordFloat": "floating browser",
       "besideElsewhere": "Go to the chat this page belongs to, to put it beside that chat",
-      "backToTab": "Back to its tab",
-      "shownInWindow": "This page is in its own window.",
-      "goToWindow": "Go to the window",
+      "backIntoBloom": "Back into Bloom",
       "replaced": "The page that was in the window is in its tab now",
       "showReplaced": "Show it again"
     },

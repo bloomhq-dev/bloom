@@ -27648,6 +27648,7 @@
       "askDescription": "Désactivé : un clic ouvre le lien au dernier emplacement choisi. Clic droit pour les autres emplacements."
     },
     "ownBrowserWindow": {
+      "backIntoBloom": "Remettre dans Bloom",
       "replaced": "La page qui était dans la fenêtre est maintenant dans son onglet",
       "showReplaced": "La réafficher"
     }

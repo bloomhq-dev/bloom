@@ -27730,6 +27730,7 @@
       "askDescription": "Kapalı: tıklama, bağlantıyı son seçtiğiniz yerde açar. Diğer yerler için sağ tıklayın."
     },
     "ownBrowserWindow": {
+      "backIntoBloom": "Bloom’a geri koy",
       "replaced": "Penceredeki sayfa artık kendi sekmesinde",
       "showReplaced": "Yeniden göster"
     }

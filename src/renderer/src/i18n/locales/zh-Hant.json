@@ -27729,6 +27729,7 @@
       "askDescription": "關閉時，點按會在上次選擇的位置開啟連結。按右鍵可選擇其他位置。"
     },
     "ownBrowserWindow": {
+      "backIntoBloom": "放回 Bloom",
       "replaced": "原本在視窗中的頁面現在位於它的分頁中",
       "showReplaced": "再次顯示"
     }

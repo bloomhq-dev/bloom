@@ -27730,6 +27730,7 @@
       "askDescription": "Aus: Ein Klick öffnet den Link dort, wo du zuletzt gewählt hast. Rechtsklick zeigt die anderen Orte."
     },
     "ownBrowserWindow": {
+      "backIntoBloom": "Zurück in Bloom",
       "replaced": "Die Seite aus dem Fenster ist jetzt in ihrem Tab",
       "showReplaced": "Wieder zeigen"
     }

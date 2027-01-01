@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { setOwnBrowserWindow } from '@/lib/browser/live-view/own-browser-window'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
@@ -9,6 +8,7 @@ import {
   isInOwnBrowserWindow,
   leaveOwnBrowserWindow
 } from '../tab-bar/own-browser-window/own-browser-window-focus'
+import { closeOwnBrowserWindow } from '../tab-bar/own-browser-window/own-browser-window-placement'
 
 /** Escape and the close shortcut in the window give the keyboard back to where the person was. Returns that step. */
 export function useOwnWindowFocusReturn(): () => void {
@@ -34,7 +34,7 @@ export function useOwnWindowFocusReturn(): () => void {
       if (keybindingMatchesAction('tab.close', event, getShortcutPlatform(), keybindings)) {
         event.preventDefault()
         event.stopImmediatePropagation()
-        setOwnBrowserWindow(null)
+        closeOwnBrowserWindow()
         leaveOwnBrowserWindow(opener.current)
       }
     }

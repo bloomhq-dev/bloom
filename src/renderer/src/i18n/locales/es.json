@@ -26864,6 +26864,7 @@
       "askDescription": "Desactivado: un clic abre el enlace en el último lugar que elegiste. Haz clic derecho para ver los otros lugares."
     },
     "ownBrowserWindow": {
+      "backIntoBloom": "Volver a Bloom",
       "replaced": "La página que estaba en la ventana está ahora en su pestaña",
       "showReplaced": "Mostrarla de nuevo"
     }

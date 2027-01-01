@@ -26422,6 +26422,7 @@
       "askDescription": "关闭时，点击会在上次选择的位置打开链接。右键点击可选择其他位置。"
     },
     "ownBrowserWindow": {
+      "backIntoBloom": "放回 Bloom",
       "replaced": "原先在窗口中的页面现在位于它的标签页中",
       "showReplaced": "再次显示"
     }

@@ -4,6 +4,7 @@ import type { BrowserWorkspace } from '#shared/browser/workspaces/browser-worksp
 import type { TabGroup } from '#shared/workspace-layout/tab-groups/tab-types'
 import type { TerminalTab } from '#shared/workspace-layout/terminal-tab-types'
 import { useAppStore } from '../../../store/index'
+import { useTabsOutsidePanes } from '@/lib/browser/live-view/own-browser-window'
 import {
   createTabGroupItemSelectors,
   useTabGroupItemProjections
@@ -44,6 +45,26 @@ export function useTabGroupWorkspaceModel({
       mobileEmulatorEnabled: state.settings?.mobileEmulatorEnabled !== false
     }))
   )
+  const outside = useTabsOutsidePanes()
+  const drawnState = useMemo(() => {
+    const { groupTabs, groups } = worktreeState
+    const away = new Set(
+      groupTabs
+        .filter((tab) => tab.contentType === 'browser' && outside.has(tab.entityId))
+        .map(({ id }) => id)
+    )
+    return away.size === 0
+      ? worktreeState
+      : {
+          ...worktreeState,
+          groupTabs: groupTabs.filter(({ id }) => !away.has(id)),
+          groups: groups.map((each) =>
+            each.id === groupId
+              ? { ...each, tabOrder: each.tabOrder.filter((id) => !away.has(id)) }
+              : each
+          )
+        }
+  }, [groupId, outside, worktreeState])
   const editorItems = useAppStore(selectEditorItems)
 
   const focusGroup = appStoreActions.focusGroup
@@ -60,7 +81,7 @@ export function useTabGroupWorkspaceModel({
     browserItems,
     agentSessionItems,
     tabBarOrder
-  } = useTabGroupItemProjections({ groupId, worktreeId, worktreeState })
+  } = useTabGroupItemProjections({ groupId, worktreeId, worktreeState: drawnState })
 
   const { closeItem, closeMany } = useTabGroupTabCloseCommands({ worktreeId })
 
