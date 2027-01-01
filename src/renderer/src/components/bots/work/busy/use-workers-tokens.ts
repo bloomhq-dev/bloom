@@ -2,6 +2,7 @@
 // computer counts by itself and answers from memory; an older one does not know the question.
 import { useEffect, useMemo, useState } from 'react'
 import { botHostTarget } from '@/lib/bot-hosts'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { BusyWorker } from '#shared/bots/work/busy-workers'
 import {
@@ -96,11 +97,15 @@ export function useWorkersTokens(workers: readonly Asked[]): WorkersTokens {
         })
       }
     }
-    ask()
-    const timer = window.setInterval(ask, REREAD_MS)
+    // Asks at once, and not while the window is hidden.
+    const stop = installWindowVisibilityInterval({
+      run: ask,
+      intervalMs: REREAD_MS,
+      slowWhileUnfocused: true
+    })
     return () => {
       ended = true
-      window.clearInterval(timer)
+      stop()
     }
   }, [asked])
   return tokens

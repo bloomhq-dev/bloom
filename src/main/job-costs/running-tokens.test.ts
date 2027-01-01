@@ -53,20 +53,31 @@ it('says nothing rather than too little', () => {
   expect(at([turn(1, 0)])).toBeNull()
 })
 
-it('reads a terminal once until something was said, and never twice at a time', async () => {
-  const rows = [row(TERMINAL, 'claude')]
+it('sees what a quiet agent used, and never counts twice at a time', async () => {
   const readTerminal = vi.fn(async () => [
     { at: 1_000, tokens: 7 },
     { at: 90_000, tokens: 8 }
   ])
-  const running = tokensOf(rows, { readTerminal })
+  const running = tokensOf([row(TERMINAL, 'claude')], { readTerminal })
   await Promise.all([running.count(), running.count()])
-  await running.count()
   expect(readTerminal).toHaveBeenCalledTimes(1)
   expect(running.soFar([{ paneKey: TERMINAL, since: 90_000 }])).toEqual([8])
-  rows[0] = row(TERMINAL, 'claude', 2)
+  // No new status came, and yet it may have used more.
   await running.count()
   expect(readTerminal).toHaveBeenCalledTimes(2)
+})
+
+it('asks the database of OpenCode again only after something happened', async () => {
+  const rows = [row(TERMINAL, 'opencode')]
+  const readOpenCode = vi.fn(async () => [{ at: 1_000, tokens: 7 }])
+  const running = tokensOf(rows, { readOpenCode })
+  await running.count()
+  await running.count()
+  expect(readOpenCode).toHaveBeenCalledTimes(1)
+  rows[0] = row(TERMINAL, 'opencode', 2)
+  await running.count()
+  expect(readOpenCode).toHaveBeenCalledTimes(2)
+  expect(running.soFar([{ paneKey: TERMINAL }])).toEqual([7])
 })
 
 it('tells no tokens of OpenCode while the person has not switched that reading on', async () => {

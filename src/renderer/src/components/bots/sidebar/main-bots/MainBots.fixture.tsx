@@ -86,45 +86,13 @@ const home = (owner: { folderWorkspaceId: string; name: string }, hostId: Execut
     isUnread: owner.name === 'Writer'
   })
 
-const job = (id: string, title: string, minutes: number, agentType: string): AgentStatusEntry => ({
-  ...status('tester', 'working'),
-  paneKey: chatPaneKey(`job-${id}`),
-  worktreeId: `repo-1::/home/me/work/${id}`,
-  mirroredFromHostId: ONE,
-  agentType,
-  model: 'claude-opus-5-6',
-  stateStartedAt: NOW - minutes * 60_000,
-  orchestration: {
-    taskId: id,
-    dispatchId: id,
-    dispatchStatus: 'dispatched',
-    taskTitle: title,
-    parentPaneKey: chatPaneKey('chat-tester')
-  }
-})
-const JOBS = [
-  job('streets', 'Baskets for tea', 12, 'claude'),
-  job('review', 'Review before the launch of every world', 125, 'claude'),
-  job('found', 'Found by search engines', 130, 'opencode')
-]
-
-const scene = (
-  mainBots: MainBotChoices,
-  waits: boolean,
-  interact?: (frame: HTMLElement) => void,
-  openBehindBots: string[] = []
-) =>
+const scene = (mainBots: MainBotChoices, waits: boolean, interact?: (frame: HTMLElement) => void) =>
   defineFixture({
     width: interact ? 640 : 280,
     look: 'studio',
     interact,
     store: {
-      botSidebarView: {
-        ...DEFAULT_BOT_SIDEBAR_VIEW,
-        mainBots,
-        openMainBots: openBehindBots.length > 0 ? [ONE] : [],
-        openBehindBots
-      },
+      botSidebarView: { ...DEFAULT_BOT_SIDEBAR_VIEW, mainBots },
       runtimeEnvironments: [environment('server-1'), environment('server-2')],
       runtimeStatusByEnvironmentId: new Map(
         ['server-1', 'server-2'].map((id) => [
@@ -140,7 +108,6 @@ const scene = (
       agentStatusByPaneKey: acceptedAgentStatuses(
         [
           status('tester', 'working'),
-          ...(openBehindBots.length > 0 ? JOBS : []),
           ...(waits ? [status('coder', 'waiting'), status('ops', 'waiting')] : [])
         ].map((entry) => [entry.paneKey, entry])
       )
@@ -187,8 +154,6 @@ export const everyBot = scene(ALL, true)
 /** Without a choice: the group of each server. */
 export const quiet = scene({}, false)
 export const waiting = scene({}, true)
-/** Its busy workers, one level under a bot that stands under its server's row. */
-export const openBehind = scene({}, false, undefined, [`${ONE}/tester`])
 /** A bot as the main one. */
 export const picked = scene({ [ONE]: `${ONE}/ops` }, true)
 export const card = scene({}, true, (frame) => {

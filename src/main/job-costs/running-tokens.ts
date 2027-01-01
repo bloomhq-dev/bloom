@@ -1,5 +1,5 @@
-// What work that still runs has used so far. Counted in the background, and only where something was
-// said since; whoever asks gets what is known at once.
+// What work that still runs has used so far. Counted in the background, from what was added to the
+// agents' logs since; whoever asks gets what is known at once.
 import { chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
 import type { AgentStatusIpcPayload } from '#shared/agent-status/contracts/agent-status-ipc-payload'
 import type { JobCostProvider } from '#shared/job-costs/job-cost'
@@ -40,7 +40,7 @@ function sumSince(spent: readonly Spent[], since: number): number | null {
 export class RunningTokens {
   /** Of terminals and OpenCode, by pane; the ledger keeps the chats. */
   private readonly spent = new Map<string, readonly Spent[]>()
-  private readonly countedAt = new Map<string, number>()
+  private readonly askedAt = new Map<string, number>()
   private pass: Promise<void> | null = null
 
   constructor(private readonly deps: RunningTokensDeps) {}
@@ -55,24 +55,24 @@ export class RunningTokens {
 
   private async countAll(): Promise<void> {
     for (const row of this.deps.rows()) {
-      if (row.state !== 'working' || this.countedAt.get(row.paneKey) === row.receivedAt) {
+      if (row.state !== 'working') {
         continue
       }
       try {
         await this.countRow(row)
-        this.countedAt.set(row.paneKey, row.receivedAt)
       } catch (error) {
         console.warn('[job-costs] could not count running work', error)
       }
     }
-    for (const kept of [this.spent, this.countedAt]) {
+    for (const kept of [this.spent, this.askedAt]) {
       for (const key of [...kept.keys()].slice(0, Math.max(0, kept.size - MAX_KEPT))) {
         kept.delete(key)
       }
     }
   }
 
-  private async countRow({ paneKey, agentType, providerSession }: WorkingRow): Promise<void> {
+  private async countRow(row: WorkingRow): Promise<void> {
+    const { paneKey, agentType, providerSession, receivedAt } = row
     const sessionId = chatPaneKeySessionId(paneKey)
     const ids = sessionId
       ? this.deps.openCodeIds(sessionId)
@@ -80,7 +80,11 @@ export class RunningTokens {
         ? [providerSession?.id ?? ''].filter(Boolean)
         : null
     if (ids) {
-      this.keep(paneKey, ids.length > 0 ? await this.deps.readOpenCode(ids) : null)
+      // Its database is asked whole each time, and holds a message only once that is over.
+      if (this.askedAt.get(paneKey) !== receivedAt) {
+        this.keep(paneKey, ids.length > 0 ? await this.deps.readOpenCode(ids) : null)
+        this.askedAt.set(paneKey, receivedAt)
+      }
     } else if (sessionId) {
       await this.deps.countChat(sessionId)
     } else if (providerSession && (agentType === 'claude' || agentType === 'codex')) {

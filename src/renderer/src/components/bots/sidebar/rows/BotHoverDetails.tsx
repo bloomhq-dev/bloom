@@ -187,7 +187,7 @@ export function BotHoverDetails({
       {/* Needs you names its asks below, so the bare count line would repeat it. */}
       {line?.kind === 'needYouElsewhere' ||
       asksInChat ||
-      (line?.kind === 'workersBusy' && workers.length > 0) ? null : (
+      (line?.kind === 'workersBusy' && (down !== null || workers.length > 0)) ? null : (
         <BotHoverLatestLine line={line} now={now} belowShareLine={shareLine !== null} />
       )}
       {workers.length > 0 ? <BusyWorkerList bot={bot} workers={workers} /> : null}
