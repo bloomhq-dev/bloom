@@ -25,7 +25,7 @@ import { NativeChatPaneFileDropSurface } from '../../native-chat/attachments/int
 import { useBotGroupComposerRoom, useBotGroupRoomNotices } from './use-bot-group-composer-room'
 import { botGroupPendingPostMessage } from './bot-group-pending-post'
 import { useBotGroupComposerTransport } from './use-bot-group-composer-transport'
-import { NativeChatLeftOffOverlay } from '../../native-chat/viewport/new-rows/NativeChatNewRowsMarker'
+import { NativeChatLeftOffPin } from '../../native-chat/viewport/new-rows/NativeChatLeftOffPin'
 import { useBotGroupLeftOff, useBotGroupLeftOffReader } from './use-bot-group-left-off'
 import { useBotTranscriptFollow } from '../chats/use-bot-transcript-follow'
 import { NativeChatMentionNamesContext } from '../../native-chat/native-chat-markdown-mentions'
@@ -169,8 +169,8 @@ export function BotGroupChat({
     messages,
     sessions,
     hasEarlier: data?.hasEarlier === true,
-    // Out of reach, its news is out of sight like behind another tab.
-    isVisible: isVisible && !isOut,
+    isVisible,
+    isOut,
     stopLoading
   })
   const follow = useBotTranscriptFollow({
@@ -195,7 +195,6 @@ export function BotGroupChat({
     follow,
     loadEarlier: data?.hasEarlier ? loadEarlier : null
   })
-  const { dismiss: noteAnswered } = back
   const roomLinkContext = roomContext?.fileLinkContext ?? null
   const linkContextFor = useBotGroupLinkContextFor(fileContexts, roomLinkContext)
   const surface = useNativeChatSurface({
@@ -287,10 +286,9 @@ export function BotGroupChat({
   const onSent = useCallback(
     (message: BotGroupMessage) => {
       apply({ kind: 'sent', message })
-      noteAnswered()
       jumpToLatest()
     },
-    [apply, jumpToLatest, noteAnswered]
+    [apply, jumpToLatest]
   )
   const { transport, post, pendingPost, retryPendingPost, discardPendingPost } =
     useBotGroupComposerTransport({
@@ -334,7 +332,7 @@ export function BotGroupChat({
               memoryKey={`bot-group:${roomId}`}
               overlays={
                 <>
-                  <NativeChatLeftOffOverlay {...back.overlay} />
+                  <NativeChatLeftOffPin {...back.pin} />
                   <NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />
                 </>
               }

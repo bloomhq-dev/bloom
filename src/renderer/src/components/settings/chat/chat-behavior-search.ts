@@ -104,7 +104,7 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
     ),
     description: translate(
       'components.settings.nativeChat.markNewMessagesCopy',
-      'Keep your place when you leave a chat: a line shows where you left, and a button how much is new below.'
+      'Keep your place in a chat that goes on: a pin at the top right takes you back to where you were.'
     ),
     keywords: searchKeywords([
       ['components.settings.nativeChat.markNewMessagesSearchUnread', 'unread']

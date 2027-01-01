@@ -349,15 +349,14 @@ export function useNativeChatTranscriptScroll({
     repinIfFollowing,
     scrollMessageToTop,
     readerLeavesEnd,
-    standAtLine: useCallback(() => {
-      if (!followingRef.current || holdLine?.() == null) {
-        return false
+    goToLine: useCallback(() => {
+      if (holdLine?.() != null) {
+        // Held there, following goes no further than the line.
+        followingRef.current = true
+        followTo()
+        syncScrollState()
       }
-      followTo()
-      syncScrollState()
-      const element = scrollRef.current
-      return element !== null && !isNearBottom(geometryOf(element))
-    }, [followTo, holdLine, scrollRef, syncScrollState]),
+    }, [followTo, holdLine, syncScrollState]),
     holdPlace: () => {
       holdPlace()
       return () => {

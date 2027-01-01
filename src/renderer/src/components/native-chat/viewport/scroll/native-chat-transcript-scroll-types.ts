@@ -26,7 +26,7 @@ export type NativeChatTranscriptScrollOptions = {
   onReturnToEnd?: (reason?: 'send') => void
   /** A turn toggle or shrinking content, not the reader's own movement, brought back the end. */
   onToggleResumesFollowing?: () => void
-  /** The furthest the view may follow: the line where the reader left, while they are away. Null follows the end. */
+  /** The furthest the view may follow: the line they asked to go back to. Null follows the end. */
   holdLine?: () => number | null
   /** Identifies the transcript shown; changing it resets scroll/follow refs for the incoming chat. */
   transcriptKey?: string
@@ -44,8 +44,8 @@ export type NativeChatTranscriptScroll = {
   scrollMessageToTop: (element: HTMLElement, edge?: NativeChatAlignEdge, inset?: number) => void
   /** A reader gesture left the end: the only thing besides a row jump that stops following. */
   readerLeavesEnd: () => void
-  /** Goes to `holdLine`; false when nothing is out of view below it, or the reader has a place of their own. */
-  standAtLine: () => boolean
+  /** Goes to `holdLine` and stays there until the reader scrolls. */
+  goToLine: () => void
   /** Stops following without browsing older history; the result follows again if the end is still there. */
   holdPlace: () => () => void
   isFollowingEnd: () => boolean

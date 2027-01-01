@@ -1,4 +1,4 @@
-// What came in a room since the reader left it. A late answer can land between older lines and a turn can move
+// What came in a room since the person was there last. A late answer can land between older lines and a turn can move
 // to its answer's line, so a room is remembered by the things last on screen, not by a position.
 
 import {
@@ -31,7 +31,12 @@ export type BotGroupSeen = {
   things: [key: string, state: string][]
   /** The answers that were being written, and how much of them was seen. */
   cuts?: Record<string, BotGroupCut>
+  /** How many pixels of each of them were drawn. */
+  heights?: Record<string, number>
 }
+
+/** What is drawn of an answer that is still being written. */
+export type BotGroupDrawn = { cut: BotGroupCut | null; height: number }
 
 const DONE = 'done'
 
@@ -93,17 +98,21 @@ export function botGroupThings(
 /** The first `count` things were on screen; all of them without it. */
 export function botGroupSeen(
   things: readonly BotGroupThing[],
-  cutOf: (key: string) => BotGroupCut | null = () => null,
+  drawn: ReadonlyMap<string, BotGroupDrawn> = new Map(),
   count = things.length
 ): BotGroupSeen {
   const seen = things.slice(Math.max(0, count - KEPT_THINGS), count)
-  const cuts = seen.flatMap(({ key, running }) => {
-    const cut = running ? cutOf(key) : null
-    return cut ? [[key, cut] as const] : []
+  const written = seen.flatMap(({ key }) => {
+    const part = drawn.get(key)
+    return part ? [[key, part] as const] : []
   })
+  const cuts = written.flatMap(([key, { cut }]) => (cut ? [[key, cut] as const] : []))
   return {
     things: seen.map(({ key, state }) => [key, state]),
-    ...(cuts.length ? { cuts: Object.fromEntries(cuts) } : {})
+    ...(cuts.length ? { cuts: Object.fromEntries(cuts) } : {}),
+    ...(written.length
+      ? { heights: Object.fromEntries(written.map(([key, { height }]) => [key, height])) }
+      : {})
   }
 }
 
@@ -122,7 +131,12 @@ export function readBotGroupSeen(value: unknown): BotGroupSeen | null {
           : []
       )
     : []
-  return { things, cuts: Object.fromEntries(cuts) }
+  const heights = isPlainRecord(value.heights)
+    ? Object.entries(value.heights).filter(
+        (entry): entry is [string, number] => typeof entry[1] === 'number'
+      )
+    : []
+  return { things, cuts: Object.fromEntries(cuts), heights: Object.fromEntries(heights) }
 }
 
 export type BotGroupNews = {
@@ -130,6 +144,8 @@ export type BotGroupNews = {
   key: string
   row: number
   cut?: BotGroupCut
+  /** How much of it was drawn when it was seen. */
+  height: number
   /** New things from each row on, by the row's index. */
   left: readonly number[]
 }
@@ -173,5 +189,6 @@ export function botGroupNews(
     left[row] = (left[row] ?? 0) + (left[row + 1] ?? 0)
   }
   const cut = known.has(first.key) ? seen.cuts?.[first.key] : undefined
-  return { key: first.key, row: first.row, left, ...(cut && cut.blocks > 0 ? { cut } : {}) }
+  const height = seen.heights?.[first.key] ?? 0
+  return { key: first.key, row: first.row, height, left, ...(cut && cut.blocks > 0 ? { cut } : {}) }
 }

@@ -34,6 +34,8 @@ export type NativeChatCutRow = {
   key: string
   size: number
   before: AgentJournalPosition
+  /** How many pixels of the row were drawn. */
+  height?: number
   /** Its message, and how many blocks of its text stood complete. */
   text?: { messageId: string; blocks: number }
 }
@@ -70,6 +72,7 @@ export function readNativeChatSeen(value: unknown, journal: string): NativeChatS
           key: cut.key,
           size: cut.size,
           before: cut.before,
+          ...(typeof cut.height === 'number' ? { height: cut.height } : {}),
           ...(isPlainRecord(cut.text) &&
           typeof cut.text.messageId === 'string' &&
           typeof cut.text.blocks === 'number'
@@ -104,26 +107,34 @@ function newestRowPosition(
   return newest
 }
 
-/** All of `slots` was on screen. `blocksOf` counts the blocks of a growing answer that stand complete. */
-export function nativeChatSeenAll(
-  slots: readonly NativeChatTranscriptSlot[],
-  journal: string,
-  blocksOf: (messageId: string) => number = () => 0
-): NativeChatSeen {
+/** What is drawn of the row that grows: its height, and the blocks of its answer that stand complete. */
+export type NativeChatDrawnRow = { height?: number; blocks: number }
+
+/** The row an agent still writes in, by index, or -1. */
+export function nativeChatWritingRow(slots: readonly NativeChatTranscriptSlot[]): number {
   // Later user prompts or held sends do not stop the turn’s latest assistant row from growing.
-  const writer = slots.findLast(
+  return slots.findLastIndex(
     (slot) =>
       slot.kind === 'message' &&
       slot.activeTurnIsWorking &&
       slot.message.role !== 'user' &&
       nativeChatSlotJournalPosition(slot) !== undefined
   )
+}
+
+/** All of `slots` was on screen. */
+export function nativeChatSeenAll(
+  slots: readonly NativeChatTranscriptSlot[],
+  journal: string,
+  drawn: NativeChatDrawnRow = { blocks: 0 }
+): NativeChatSeen {
+  const writer = slots[nativeChatWritingRow(slots)]
   const at = writer && nativeChatSlotJournalPosition(writer)
   const position = newestRowPosition(slots)
   if (!at || writer.kind !== 'message') {
     return { journal, position }
   }
-  const blocks = blocksOf(writer.message.id)
+  const { blocks, height } = drawn
   return {
     journal,
     position,
@@ -131,6 +142,7 @@ export function nativeChatSeenAll(
       key: nativeChatSlotKey(writer),
       size: rowSize(writer),
       before: newestRowPosition(slots, at),
+      ...(height === undefined ? {} : { height }),
       ...(blocks > 0 ? { text: { messageId: writer.message.id, blocks } } : {})
     }
   }
@@ -157,6 +169,8 @@ export type NativeChatNews = {
   marker: NativeChatNewRowsMarkerPlacement
   /** With `in-text`: after how many blocks of which message. */
   cut?: { messageId: string; blocks: number }
+  /** The first row with something new, and how much of it was seen. */
+  first: { index: number; height: number }
   /** New messages and cards from each row on, by the row's index. */
   left: readonly number[]
 }
@@ -200,7 +214,7 @@ function countFrom(slots: readonly NativeChatTranscriptSlot[], first: number): n
 
 const newsOf = new WeakMap<
   readonly NativeChatTranscriptSlot[],
-  { seen: NativeChatSeen; news: NativeChatNews | null }
+  WeakMap<NativeChatSeen, { news: NativeChatNews | null }>
 >()
 
 /** Place above the first new row, or its turn bar when the two lines would otherwise touch. */
@@ -214,13 +228,11 @@ export function nativeChatNews(
   const { position, cut } = seen
   // Only the cut answer's own growth is news that moves no row.
   const slots = cut ? all : stageBesideStreamedText(all)
-  const known = newsOf.get(slots)
-  if (known?.seen === seen) {
-    return known.news
-  }
-  const news = findNews(slots, position, cut)
-  newsOf.set(slots, { seen, news })
-  return news
+  const known = newsOf.get(slots) ?? new WeakMap<NativeChatSeen, { news: NativeChatNews | null }>()
+  const found = known.get(seen) ?? { news: findNews(slots, position, cut) }
+  known.set(seen, found)
+  newsOf.set(slots, known)
+  return found.news
 }
 
 function findNews(
@@ -235,6 +247,7 @@ function findNews(
     return {
       marker: { key: cut.key, place: 'in-text' },
       cut: cut.text,
+      first: { index: written, height: cut.height ?? 0 },
       left: countFrom(slots, written)
     }
   }
@@ -245,12 +258,15 @@ function findNews(
     return null
   }
   const before = slots[index - 1]
-  const left = countFrom(slots, index)
+  const news = {
+    first: { index, height: grew && index === written ? (cut?.height ?? 0) : 0 },
+    left: countFrom(slots, index)
+  }
   return before?.kind === 'message' &&
     before.status &&
     !before.statusAbove &&
     !before.turnDiff &&
     !before.openedPullRequests
-    ? { marker: { key: nativeChatSlotKey(before), place: 'above-turn-bar' }, left }
-    : { marker: { key: nativeChatSlotKey(first), place: 'above-row' }, left }
+    ? { marker: { key: nativeChatSlotKey(before), place: 'above-turn-bar' }, ...news }
+    : { marker: { key: nativeChatSlotKey(first), place: 'above-row' }, ...news }
 }

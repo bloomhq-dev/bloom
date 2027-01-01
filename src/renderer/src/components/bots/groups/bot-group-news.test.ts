@@ -45,7 +45,11 @@ describe('what came in a room', () => {
       row(1, 'owner', [turn('a', 'yes'), turn('b', 'also yes')]),
       row(2, 'bot', [turn('c', 'more')])
     ]
-    expect(botGroupNews(things(now), left, now.length)).toEqual({ key: 'b', row: 0, left: [2, 1] })
+    expect(botGroupNews(things(now), left, now.length)).toMatchObject({
+      key: 'b',
+      row: 0,
+      left: [2, 1]
+    })
   })
 
   it('still knows its place when an answer moved to a line of its own below', () => {
@@ -79,13 +83,14 @@ describe('what came in a room', () => {
   })
 
   it('takes the cut of a growing answer through storage, and nothing broken', () => {
-    const left = botGroupSeen(things([row(1, 'owner', [turn('a')])]), () => ({
-      messageId: 'm',
-      blocks: 2
-    }))
+    const drawn = new Map([['a', { cut: { messageId: 'm', blocks: 2 }, height: 90 }]])
+    const left = botGroupSeen(things([row(1, 'owner', [turn('a')])]), drawn)
     const read = readBotGroupSeen(JSON.parse(JSON.stringify(left)))
     const now = [row(1, 'owner', [turn('a', 'done')])]
-    expect(botGroupNews(things(now), read, 1)?.cut).toEqual({ messageId: 'm', blocks: 2 })
+    expect(botGroupNews(things(now), read, 1)).toMatchObject({
+      cut: { messageId: 'm', blocks: 2 },
+      height: 90
+    })
     expect(readBotGroupSeen({ things: 'no' })).toBeNull()
   })
 })
