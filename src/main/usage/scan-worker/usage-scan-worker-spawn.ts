@@ -15,6 +15,7 @@ import type {
   UsageCacheSplitResult,
   UsageSourceCacheRef
 } from '../cache/usage-source-cache-file'
+import type { UsageBookFillAnswer, UsageBookFillRequest } from '../../usage-book/usage-book-filler'
 import {
   scanClaudeUsageOnWorker,
   scanCodexUsageOnWorker,
@@ -103,6 +104,13 @@ export function splitUsageCacheFileViaWorker(
   request: UsageCacheSplitRequest
 ): Promise<UsageCacheSplitResult> {
   return getSharedClient().splitCacheFile(request)
+}
+
+/** Reads the next few seconds of logs into Bloom's day-book. */
+export function fillUsageBookViaWorker(
+  request: UsageBookFillRequest
+): Promise<UsageBookFillAnswer> {
+  return getSharedClient().fillUsageBook(request)
 }
 
 export async function stopUsageScanWorker(): Promise<void> {

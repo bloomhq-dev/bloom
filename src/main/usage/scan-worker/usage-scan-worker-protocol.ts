@@ -8,6 +8,7 @@ import type {
   UsageCacheSplitResult,
   UsageSourceCacheRef
 } from '../cache/usage-source-cache-file'
+import type { UsageBookFillAnswer, UsageBookFillRequest } from '../../usage-book/usage-book-filler'
 
 // #20940: synchronous history/SQLite scans share one worker. Keep this boundary Electron-free and structured-cloneable plain data.
 
@@ -46,6 +47,7 @@ export type UsageScanWorkerScanBody =
 export type UsageScanWorkerRequestBody =
   | UsageScanWorkerScanBody
   | ({ operation: 'splitCacheFile' } & UsageCacheSplitRequest)
+  | ({ operation: 'fillUsageBook'; providerId: 'usageBook' } & UsageBookFillRequest)
 
 export type UsageScanWorkerRequest = UsageScanWorkerRequestBody & { id: number }
 
@@ -79,6 +81,7 @@ export type UsageScanWorkerScanValue =
 export type UsageScanWorkerValue =
   | UsageScanWorkerScanValue
   | ({ operation: 'splitCacheFile' } & UsageCacheSplitResult)
+  | ({ operation: 'fillUsageBook' } & UsageBookFillAnswer)
 
 export type UsageScanWorkerResponse =
   | { id: number; ok: true; value: UsageScanWorkerValue }

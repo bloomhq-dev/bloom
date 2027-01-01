@@ -1,4 +1,5 @@
 import { watchJobCosts } from '../job-costs/watch-job-costs'
+import { keepUsageBook } from '../usage-book/keep-usage-book'
 import { sweepOrphanedAgentBrowserSessionsIfPresent } from '../browser/agent-browser/helper-process/sweep-orphaned-sessions'
 import { registerAgentCliConsent } from '../runtime/host-runtime-capabilities'
 import { agentCliAutoUpdate } from '../runtime/construction/runtime-agent-cli-auto-update'
@@ -237,6 +238,7 @@ export async function composeDesktopCore(
       : createAutomationRunsDailyOutcomeReporter(store)
   })
   watchJobCosts(runtime)
+  keepUsageBook(runtime)
   configureRuntimeServices(core, runtime, {
     store,
     userDataPath: paths.userData,

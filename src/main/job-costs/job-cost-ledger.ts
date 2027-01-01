@@ -7,7 +7,7 @@ import { hardenSqliteDatabaseFiles } from '../sqlite/harden-database-files'
 import { migrateSqliteSchema, type SqliteMigration } from '../sqlite/sqlite-schema-write-floor'
 import SyncDatabase from '../sqlite/sync-database'
 import type { JobOwnership } from './job-turn-ownership'
-import { LIMITS, type PercentWorth, type SpentAt } from './job-limit-share'
+import { LIMITS, type PercentWorth, type SpentAt } from '#shared/job-costs/job-limit-share'
 
 const MIGRATIONS: readonly SqliteMigration[] = [
   {

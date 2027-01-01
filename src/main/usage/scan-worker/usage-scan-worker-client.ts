@@ -18,6 +18,7 @@ import type {
 } from '../cache/usage-source-cache-file'
 import { createUsageScanWorkerTransport } from './usage-scan-worker-cache-cleanup'
 import { errorMessage } from '#shared/errors/error-message'
+import type { UsageBookFillAnswer, UsageBookFillRequest } from '../../usage-book/usage-book-filler'
 
 // Provider-local ordering shares one worker; LazyWorkerThreadHost owns its lifetime.
 
@@ -77,6 +78,18 @@ export class UsageScanWorkerClient {
         ? {}
         : { reportIntegrityVerified: value.reportIntegrityVerified })
     }
+  }
+
+  async fillUsageBook(request: UsageBookFillRequest): Promise<UsageBookFillAnswer> {
+    const value = await this.dispatch({
+      operation: 'fillUsageBook',
+      providerId: 'usageBook',
+      ...request
+    })
+    if (value.operation !== 'fillUsageBook') {
+      throw new Error(`Usage scan worker answered ${value.operation}, expected fillUsageBook`)
+    }
+    return { more: value.more, fill: value.fill }
   }
 
   private async dispatch(body: UsageScanWorkerRequestBody): Promise<UsageScanWorkerValue> {

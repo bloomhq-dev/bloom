@@ -1528,6 +1528,8 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'updater.install': CALLERS_1,
   'updater.restartImpact': CALLERS_1,
   'usage.call': CALLERS_0,
+  'usagePage.read': CALLERS_0,
+  'usagePage.setReading': CALLERS_0,
   'webhooks.call': CALLERS_0,
   'webhooks.calls': CALLERS_9,
   'webhooks.card': CALLERS_9,

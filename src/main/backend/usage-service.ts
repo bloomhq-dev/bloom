@@ -10,6 +10,7 @@ import {
   type UsageCalendarRange
 } from '../usage/reporting/range-query/usage-calendar-range'
 import type { UsageStoreHost } from '../usage/usage-store-host'
+import { createUsageBookService } from '../usage-book/usage-book-service'
 import { stopUsageScanWorker } from '../usage/scan-worker/usage-scan-worker-spawn'
 import type { UsageProviderKey } from '../../shared/backend/backend-service-contract'
 import type { ProviderApiSpend } from '../../shared/agent-usage/rate-limits/rate-limit-types'
@@ -179,6 +180,15 @@ export function createUsageService(host: UsageStoreHost) {
       }
     )
   })
+  const book = createUsageBookService(host, {
+    claude: stores.claudeUsage,
+    codex: stores.codexUsage,
+    opencode: stores.openCodeUsage,
+    muse: stores.museUsage
+  })
+  handlers.set('usageBook:read', book.read)
+  handlers.set('usageBook:sync', book.sync)
+  handlers.set('usageBook:setReading', book.setReading)
   let accepting = true
   const active = new Set<Promise<unknown>>()
   const stop = async (): Promise<void> => {
@@ -189,6 +199,7 @@ export function createUsageService(host: UsageStoreHost) {
     await ready
     await stopUsageScanWorker()
     await Promise.allSettled(active)
+    await book.settled()
     await Promise.all(all.map((store) => store.settleScansForShutdown()))
     await Promise.all(all.map((store) => store.flush()))
     await stopUsageScanWorker()
