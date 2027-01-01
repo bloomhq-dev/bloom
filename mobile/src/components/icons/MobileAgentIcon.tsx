@@ -8,7 +8,14 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { MOBILE_AGENT_CATALOG } from '../../agents/mobile-agent-catalog'
 import { formatAgentTypeLabel } from '#shared/agent-status/presentation/agent-type-label'
 import { MOBILE_AGENT_ICON_ASSETS } from './mobile-agent-icon-assets'
-import { ClaudeIcon, MiniMaxIcon, OpenAIIcon, OpenCodeGoIcon, VercelIcon } from './AgentIcons'
+import {
+  ClaudeIcon,
+  MiniMaxIcon,
+  OpenAIIcon,
+  OpenCodeGoIcon,
+  RouterPlusIcon,
+  VercelIcon
+} from './AgentIcons'
 
 const iconAssets: Partial<Record<string, ImageSourcePropType>> = MOBILE_AGENT_ICON_ASSETS
 
@@ -181,6 +188,9 @@ export function MobileAgentIcon({
   }
   if (agentId === 'token-pass') {
     return <VercelIcon size={size} />
+  }
+  if (agentId === 'routerplus') {
+    return <RouterPlusIcon size={size} />
   }
   if (agentId === '__blank__' || agentId === 'blank') {
     return <Terminal size={size} color={colors.textMuted} />

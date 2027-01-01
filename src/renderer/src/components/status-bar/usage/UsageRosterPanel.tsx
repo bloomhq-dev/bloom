@@ -28,6 +28,7 @@ import type { UsageMachineView } from './use-usage-host-options'
 import { UsageMachineSwitcher } from './UsageMachineSwitcher'
 import { PlanCreditRosterSummary } from './PlanCreditDetails'
 import { PrepaidBalanceRosterSummary } from './PrepaidBalanceDetails'
+import { RouterPlusRosterSummary } from './RouterPlusDetails'
 import { UsageNoteInfo } from './UsageNoteInfo'
 import { UsageRosterRest } from './UsageRosterSkeleton'
 import { useUsageRosterSwitch, type UsageRosterLoading } from './use-usage-roster-switch'
@@ -125,7 +126,10 @@ export function UsageRow({
       ) : null}
       <div className={cn('empty:hidden', limits.length > 0 && 'mt-1', pulseClass)}>
         <UsageLimitRows limits={limits} />
-        {p.prepaidBalance ? <PrepaidBalanceRosterSummary balance={p.prepaidBalance} /> : null}
+        {p.routerPlus ? <RouterPlusRosterSummary reading={p.routerPlus} /> : null}
+        {p.prepaidBalance && !p.routerPlus ? (
+          <PrepaidBalanceRosterSummary balance={p.prepaidBalance} />
+        ) : null}
         {p.planCredit ? <PlanCreditRosterSummary credit={p.planCredit} now={now} /> : null}
       </div>
     </div>

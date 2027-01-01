@@ -1737,7 +1737,8 @@
         "deepseekToggleDescription": "Prepaid API balance.",
         "copilotToggleDescription": "AI credits remaining on your Copilot CLI account.",
         "mistralVibeToggleDescription": "Monthly budget from the Vibe CLI.",
-        "tokenPassToggleDescription": "Credit left in the pass."
+        "tokenPassToggleDescription": "Credit left in the pass.",
+        "routerPlusToggleDescription": "Pass, caps and balance of the key OpenCode uses."
       },
       "menuBarIcon": {
         "description": "Access Orca and check activity from the macOS menu bar.",
@@ -8089,7 +8090,8 @@
             "resetHourSuffix": "h",
             "resetDaySuffix": "d",
             "mistralVibeUsageMenu": "Mistral Vibe Usage",
-            "tokenPassUsageMenu": "Vercel Token Pass"
+            "tokenPassUsageMenu": "Vercel Token Pass",
+            "routerPlusUsageMenu": "RouterPlus Usage"
           },
           "StatusBarUsageEmptyCta": {
             "828c764a79": "Connect an account",
@@ -8361,6 +8363,29 @@
               "parse": {
                 "message": "Vercel sent an answer this version cannot read."
               }
+            },
+            "hostTooOld": "Needs a newer version",
+            "hostTooOldForUsage": "Its limits and balance need a newer version on {{server}}.",
+            "routerPlus": {
+              "noKey": {
+                "label": "No key",
+                "message": "OpenCode has RouterPlus in its settings, but no key for it."
+              },
+              "rejected": {
+                "message": "RouterPlus rejected the key OpenCode uses. Replace it in OpenCode."
+              },
+              "offline": {
+                "message": "Could not reach RouterPlus. Check the internet connection of that computer."
+              },
+              "slowDown": {
+                "message": "RouterPlus asked to slow down. The next check waits a while."
+              },
+              "parse": {
+                "message": "RouterPlus sent an answer this version cannot read."
+              },
+              "server": {
+                "message": "RouterPlus cannot give its numbers right now."
+              }
             }
           },
           "SshTargetStatusRow": {
@@ -8601,6 +8626,31 @@
             "unreadable": "The balance cannot be read right now",
             "left": "{{amount}} left",
             "afterReset": "Reset. Waiting for the new balance"
+          },
+          "routerPlus": {
+            "notAvailable": "Not available: {{names}}",
+            "requestsPerMinute": "{{number}} requests",
+            "tokensPerMinute": "{{number}} tokens",
+            "atOnce": "{{number}} at once",
+            "sourceAccount": "From RouterPlus at {{time}}, counted on every computer with this account",
+            "leftIn": "Left in {{limit}}",
+            "balance": "Balance",
+            "spent": "Spent from balance so far",
+            "keySpent": "Spent with this key",
+            "perMinute": "At most per minute",
+            "leftThisMinute": "Requests left this minute",
+            "models": "Per model, last {{days}} days",
+            "sourceModels": "Counted by OpenCode on the shown computer only, {{time}}. These requests are part of the numbers of RouterPlus, not extra.",
+            "noRequests": "No requests on the shown computer",
+            "tokens": "{{number}} tokens",
+            "tokenSplit": "{{requests}} requests · in {{input}} · cached {{cached}} · out {{output}} · reasoning {{reasoning}}",
+            "costPerModel": "Cost per model",
+            "trackingOff": "For tokens per model, turn on OpenCode for that computer in Usage details.",
+            "tokensNotRead": "Tokens per model: no reading yet",
+            "rowBalance": "Balance {{amount}}",
+            "moreKeys_one": "{{count}} more key",
+            "moreKeys_other": "{{count}} more keys",
+            "rowTokens": "{{number}} tokens here in {{days}} days"
           }
         }
       },
@@ -13516,7 +13566,14 @@
             "mistral": "mistral",
             "vibe": "vibe",
             "tokenPassTitle": "Vercel Token Pass",
-            "tokenPassDescription": "Show what is left in your Vercel Token Pass in the status bar."
+            "tokenPassDescription": "Show what is left in your Vercel Token Pass in the status bar.",
+            "routerPlusTitle": "RouterPlus",
+            "routerPlusDescription": "Show the limits and balance of the RouterPlus key OpenCode uses in the status bar.",
+            "routerPlus": {
+              "kw": {
+                "routerplus": "routerplus"
+              }
+            }
           }
         },
         "auto": {
@@ -37338,7 +37395,8 @@
       "resetPassed": "reset {{time}}, no reading since",
       "resets": "resets {{time}}",
       "oldReading": "reading from {{time}}",
-      "left": "{{percent}}% left"
+      "left": "{{percent}}% left",
+      "amountLeft": "{{amount}} left"
     }
   },
   "files": {

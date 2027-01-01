@@ -27,6 +27,7 @@ const REFRESHABLE_PROVIDERS: ReadonlySet<ProviderId> = new Set([
   'zcode',
   'deepseek',
   'token-pass',
+  'routerplus',
   'grok'
 ])
 
@@ -73,7 +74,10 @@ function isRetryableUsageError(p: ProviderRateLimits, now: number): boolean {
   }
   if (
     (p.provider === 'claude' && kind && NON_RETRYABLE_CLAUDE_FAILURES.has(kind)) ||
-    ((p.provider === 'cursor' || p.provider === 'deepseek' || p.provider === 'token-pass') &&
+    ((p.provider === 'cursor' ||
+      p.provider === 'deepseek' ||
+      p.provider === 'token-pass' ||
+      p.provider === 'routerplus') &&
       kind === 'stale-token') ||
     kind === 'no-subscription'
   ) {

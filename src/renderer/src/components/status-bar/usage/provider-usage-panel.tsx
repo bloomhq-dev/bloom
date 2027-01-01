@@ -29,6 +29,7 @@ import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import { ProviderExtraUsageSection } from './provider-extra-usage-section'
 import { PlanCreditDetails } from './PlanCreditDetails'
 import { PrepaidBalanceDetails } from './PrepaidBalanceDetails'
+import { RouterPlusDetails } from './RouterPlusDetails'
 import { ProviderUsageErrorMessage } from './provider-usage-error-message'
 import {
   formatResetCreditExpiry,
@@ -217,6 +218,11 @@ export function ProviderPanel({
             inverted={inverted}
           />
         </div>
+        {p.routerPlus ? (
+          <div className="mt-2">
+            <RouterPlusDetails p={p} reading={p.routerPlus} now={now} />
+          </div>
+        ) : null}
       </div>
     )
   }
@@ -225,6 +231,7 @@ export function ProviderPanel({
     p.usageMetadata?.refreshNeedsGhSetup ||
     isMuseUsageNotReported(p) ||
     p.provider === 'token-pass' ||
+    p.provider === 'routerplus' ||
     (p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token')
   // Older hosts still report Claude resets.
   const rawResetCount =
@@ -327,7 +334,9 @@ export function ProviderPanel({
         />
       ) : null}
 
-      {p.prepaidBalance ? (
+      {p.routerPlus ? <RouterPlusDetails p={p} reading={p.routerPlus} now={now} /> : null}
+
+      {p.prepaidBalance && !p.routerPlus ? (
         <PrepaidBalanceDetails
           balance={p.prepaidBalance}
           textClass={textClass}

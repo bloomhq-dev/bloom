@@ -54,8 +54,8 @@ export function describeOwnerNotSetUp(
   t: UsageCopyTranslate
 ): string {
   const note = getOwnerNotSetUpNote(placeholder, t)
-  // Why: Claude's note already names the host, so it stands alone.
-  if (placeholder.kind === 'claude-unknown' && note) {
+  // Why: these notes already say it all, so they stand alone.
+  if (placeholder.kind !== 'not-configured' && note) {
     return note
   }
   const label = getOwnerNotSetUpLabel(placeholder, t)

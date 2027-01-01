@@ -32,6 +32,7 @@ import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/ru
 import { useAppStore } from '../../../store/index'
 import { useAppStoreKey, useAppStoreKeyWhen } from '@/store/use-app-store-keys'
 import {
+  hasRouterPlusReading,
   isOwnerReturnToLocal,
   pendingFirstReadings,
   resolveOwnerUsageRateLimits,
@@ -42,6 +43,7 @@ import {
   getCodexStatusActiveId,
   scopeCodexAuthFailure
 } from '../accounts/status-bar-codex-accounts'
+import { useOlderHostRouterPlusUsage } from './use-older-host-routerplus-usage'
 import { useWslOwnerUsage } from './use-wsl-owner-usage'
 import { canRefreshProviderUsage } from './usage-row-actions'
 
@@ -221,6 +223,10 @@ export function useAccountOwnerUsage(
     [localPausedAccounts, localChoices]
   )
 
+  const { usage: routerPlusUsage, refresh: refreshRouterPlusUsage } = useOlderHostRouterPlusUsage(
+    ownedSnapshot?.rateLimits && !hasRouterPlusReading(ownedSnapshot.rateLimits) ? ownerId : null
+  )
+
   const refreshRemote = useCallback(
     async (
       displayedAccounts?: readonly RuntimeTargetUsageProvider[],
@@ -232,6 +238,9 @@ export function useAccountOwnerUsage(
       const startedOn = currentOwnerAccountsStream(ownerId)
       const explicitProvider =
         refreshProvider && canRefreshProviderUsage(refreshProvider) ? refreshProvider : undefined
+      if (!refreshProvider || refreshProvider === 'routerplus') {
+        void refreshRouterPlusUsage()
+      }
       try {
         const snapshot = await requestRemoteAccountsRefresh(
           ownerId,
@@ -244,7 +253,7 @@ export function useAccountOwnerUsage(
         // Why: a slow forced refresh is not loss of contact; the stream owns reachability.
       }
     },
-    [ownerId]
+    [ownerId, refreshRouterPlusUsage]
   )
 
   const remoteOwner = useMemo<RemoteUsageOwner | null>(
@@ -289,9 +298,14 @@ export function useAccountOwnerUsage(
       }
     }
     return ownedSnapshot?.rateLimits
-      ? { kind: 'remote', ownerLabel: remoteOwner.label, rateLimits: ownedSnapshot.rateLimits }
+      ? {
+          kind: 'remote',
+          ownerLabel: remoteOwner.label,
+          rateLimits: ownedSnapshot.rateLimits,
+          routerPlusUsage
+        }
       : { kind: 'remote-pending' }
-  }, [remoteOwner, ownedSnapshot, ownedFailure, unavailable, wsl.state])
+  }, [remoteOwner, ownedSnapshot, ownedFailure, unavailable, wsl.state, routerPlusUsage])
 
   const rateLimits = useMemo(
     () => resolveOwnerUsageRateLimits(local, ownerState, t),

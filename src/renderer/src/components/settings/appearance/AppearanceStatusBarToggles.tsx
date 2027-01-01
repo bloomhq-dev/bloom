@@ -32,7 +32,8 @@ export const USAGE_STATUS_BAR_PROVIDER_AGENTS: Record<UsageStatusBarProvider, re
     muse: ['muse'],
     deepseek: ['dsh'],
     'mistral-vibe': ['mistral-vibe'],
-    'token-pass': []
+    'token-pass': [],
+    routerplus: ['opencode', 'opencode2']
   }
 
 export const isUsageStatusBarProvider = (id: StatusBarItem): id is UsageStatusBarProvider =>

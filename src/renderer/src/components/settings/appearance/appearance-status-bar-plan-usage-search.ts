@@ -212,6 +212,24 @@ export function getPlanUsageStatusBarToggles(): StatusBarToggleEntry[] {
       )
     },
     {
+      id: 'routerplus',
+      title: translate('auto.components.settings.appearance.search.routerPlusTitle', 'RouterPlus'),
+      description: translate(
+        'auto.components.settings.appearance.search.routerPlusDescription',
+        'Show the limits and balance of the RouterPlus key OpenCode uses in the status bar.'
+      ),
+      keywords: searchKeywords([
+        ['auto.components.settings.appearance.search.896eb53fd4', 'status bar'],
+        ['auto.components.settings.appearance.search.routerPlus.kw.routerplus', 'routerplus'],
+        ['auto.components.settings.appearance.search.00a028f25f', 'usage'],
+        ['auto.components.settings.appearance.search.balance', 'balance']
+      ]),
+      toggleDescription: translate(
+        'settings.appearance.statusBar.routerPlusToggleDescription',
+        'Pass, caps and balance of the key OpenCode uses.'
+      )
+    },
+    {
       id: 'mistral-vibe',
       title: translate(
         'auto.components.settings.appearance.search.mistralVibeUsage',

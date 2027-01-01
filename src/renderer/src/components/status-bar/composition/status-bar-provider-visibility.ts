@@ -27,6 +27,7 @@ export type UsageProviderSettings = Pick<
   copilotAuthConfigured: boolean
   deepseekApiKeyConfigured?: boolean
   tokenPassApiKeyConfigured?: boolean
+  routerPlusConfigured?: boolean
   // Derived in the status bar from PATH detection, saved accounts, or remote sign-out status.
   antigravityConfigured?: boolean
 }
@@ -46,6 +47,7 @@ type UsageProviderSnapshots = {
   muse?: ProviderRateLimits | null
   deepseek?: ProviderRateLimits | null
   tokenPass?: ProviderRateLimits | null
+  routerPlus?: ProviderRateLimits | null
   mistralVibe?: ProviderRateLimits | null
 }
 
@@ -102,6 +104,7 @@ export function hasUsageProviderSettings(
     settings?.zcodePlanApiKeyConfigured === true ||
     settings?.deepseekApiKeyConfigured === true ||
     settings?.tokenPassApiKeyConfigured === true ||
+    settings?.routerPlusConfigured === true ||
     settings?.antigravityConfigured === true
   )
 }
@@ -148,6 +151,9 @@ export function hasUsageProviderSettingsForProvider(
   }
   if (providerId === 'token-pass') {
     return settings.tokenPassApiKeyConfigured === true
+  }
+  if (providerId === 'routerplus') {
+    return settings.routerPlusConfigured === true
   }
   if (providerId === 'antigravity') {
     return settings.antigravityConfigured === true
@@ -231,6 +237,7 @@ export function buildStatusBarUsageSettings(options: {
     zcodePlanApiKeyConfigured: rateLimits.zcodePlanApiKeyConfigured,
     deepseekApiKeyConfigured: rateLimits.deepseekApiKeyConfigured,
     tokenPassApiKeyConfigured: rateLimits.tokenPassApiKeyConfigured,
+    routerPlusConfigured: rateLimits.routerPlusConfigured,
     antigravityConfigured: isAntigravityUsageConfigured({
       remoteOwned,
       isWslOwner: options.isWslOwner,
@@ -282,6 +289,7 @@ export function isUsageEmptyState(
     (providers.muse !== undefined && isProviderSnapshotPending(providers.muse)) ||
     (providers.deepseek !== undefined && isProviderSnapshotPending(providers.deepseek)) ||
     (providers.tokenPass !== undefined && isProviderSnapshotPending(providers.tokenPass)) ||
+    (providers.routerPlus !== undefined && isProviderSnapshotPending(providers.routerPlus)) ||
     (providers.mistralVibe !== undefined && isProviderSnapshotPending(providers.mistralVibe))
   ) {
     return false
@@ -302,6 +310,7 @@ export function isUsageEmptyState(
     !isProviderConfigured(providers.muse) &&
     !isProviderConfigured(providers.deepseek) &&
     !isProviderConfigured(providers.tokenPass) &&
+    !isProviderConfigured(providers.routerPlus) &&
     !isProviderConfigured(providers.mistralVibe)
   )
 }
@@ -321,6 +330,7 @@ export function isAnyUsageProviderFetching(providers: UsageProviderSnapshots): b
     providers.muse,
     providers.deepseek,
     providers.tokenPass,
+    providers.routerPlus,
     providers.mistralVibe
   ].some((provider) => provider?.status === 'fetching')
 }

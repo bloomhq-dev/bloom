@@ -18,6 +18,7 @@ import {
   MiniMaxIcon,
   OpenAIIcon,
   OpenCodeGoIcon,
+  RouterPlusIcon,
   VercelIcon
 } from '../accounts/provider-icons'
 import { translate } from '@/i18n/i18n'
@@ -103,6 +104,9 @@ export function ProviderIcon({
   }
   if (provider === 'token-pass') {
     return <VercelIcon size={size} />
+  }
+  if (provider === 'routerplus') {
+    return <RouterPlusIcon size={size} />
   }
   const agent = AGENT_ICON_PROVIDERS.find((entry) => entry === provider)
   if (agent) {

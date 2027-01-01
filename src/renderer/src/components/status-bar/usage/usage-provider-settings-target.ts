@@ -32,6 +32,9 @@ export function getUsageProviderAccountsSectionId(
       return 'accounts-zcode'
     case 'deepseek':
       return 'accounts-deepseek'
+    // Its key is OpenCode's own, so OpenCode's section is the nearest one.
+    case 'routerplus':
+      return 'accounts-opencode'
     case 'token-pass':
       return 'accounts-token-pass'
     case 'mistral-vibe':

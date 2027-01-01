@@ -82,6 +82,12 @@ export function sortUsageRosterProviders(
   return [...providers].sort((a, b) => (ranks.get(b) ?? -3) - (ranks.get(a) ?? -3))
 }
 
+/** A host too old for a provider explains itself in the popover; an empty chip would only widen the bar. */
+export function withoutTooOldHosts(providers: readonly ProviderRateLimits[]): ProviderRateLimits[] {
+  const shown = providers.filter((p) => p.usageMetadata?.ownerNotSetUp?.kind !== 'host-too-old')
+  return shown.length > 0 ? shown : [...providers]
+}
+
 type ShortUsageLabelContext = {
   poolLabels?: PoolGroupLabelIndex
   bucketNames?: ReadonlySet<string>
@@ -210,6 +216,15 @@ export function getUsageHeadlineSection(
     )
     if (primary) {
       return { ...primary, label: shortUsageLabel(p, primary, true, t) }
+    }
+  }
+  if (p.provider === 'routerplus') {
+    // The caps and the balance only count once the Pass is used up.
+    const pass = headlineSections(p, t, scope).find(
+      ({ window }) => p.buckets?.find((bucket) => bucket === window)?.id === 'pass'
+    )
+    if (pass && clampUsedPercent(pass.window.usedPercent) < 100) {
+      return { ...pass, label: shortUsageLabel(p, pass, true, t) }
     }
   }
   if (

@@ -10,6 +10,7 @@ import {
   MiniMaxIcon,
   OpenAIIcon,
   OpenCodeGoIcon,
+  RouterPlusIcon,
   VercelIcon
 } from '../accounts/provider-icons'
 import {
@@ -122,6 +123,12 @@ export function statusBarVisibilityItems(
       id: 'token-pass',
       icon: <VercelIcon size={14} />,
       label: t('auto.components.status.bar.StatusBar.tokenPassUsageMenu', 'Vercel Token Pass'),
+      feature: 'usage-tracking'
+    },
+    {
+      id: 'routerplus',
+      icon: <RouterPlusIcon size={14} />,
+      label: t('auto.components.status.bar.StatusBar.routerPlusUsageMenu', 'RouterPlus Usage'),
       feature: 'usage-tracking'
     },
     {

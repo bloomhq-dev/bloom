@@ -10092,6 +10092,29 @@
               "parse": {
                 "message": "Vercel sent an answer this version cannot read."
               }
+            },
+            "hostTooOld": "Needs a newer version",
+            "hostTooOldForUsage": "Its limits and balance need a newer version on {{server}}.",
+            "routerPlus": {
+              "noKey": {
+                "label": "No key",
+                "message": "OpenCode has RouterPlus in its settings, but no key for it."
+              },
+              "rejected": {
+                "message": "RouterPlus rejected the key OpenCode uses. Replace it in OpenCode."
+              },
+              "offline": {
+                "message": "Could not reach RouterPlus. Check the internet connection of that computer."
+              },
+              "slowDown": {
+                "message": "RouterPlus asked to slow down. The next check waits a while."
+              },
+              "parse": {
+                "message": "RouterPlus sent an answer this version cannot read."
+              },
+              "server": {
+                "message": "RouterPlus cannot give its numbers right now."
+              }
             }
           },
           "StatusBar": {

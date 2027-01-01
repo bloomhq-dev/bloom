@@ -44,12 +44,18 @@ export function ProviderBalanceRows({ balance }: { balance: PrepaidAccountBalanc
             </Text>
             <Text style={styles.total}>{formatPrepaidBalanceEntry(entry, intlLocale)}</Text>
           </View>
-          <Text style={styles.breakdown}>
-            {t('accounts.usage.balanceBreakdown', 'Topped up {{toppedUp}} · Granted {{granted}}', {
-              toppedUp: formatCurrencyAmount(entry.toppedUp, entry.currencyCode, intlLocale),
-              granted: formatCurrencyAmount(entry.granted, entry.currencyCode, intlLocale)
-            })}
-          </Text>
+          {entry.toppedUp === 0 && entry.granted === 0 ? null : (
+            <Text style={styles.breakdown}>
+              {t(
+                'accounts.usage.balanceBreakdown',
+                'Topped up {{toppedUp}} · Granted {{granted}}',
+                {
+                  toppedUp: formatCurrencyAmount(entry.toppedUp, entry.currencyCode, intlLocale),
+                  granted: formatCurrencyAmount(entry.granted, entry.currencyCode, intlLocale)
+                }
+              )}
+            </Text>
+          )}
         </View>
       ))}
       {!balance.available ? (
