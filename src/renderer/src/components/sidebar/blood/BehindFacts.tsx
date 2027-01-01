@@ -17,6 +17,7 @@ import {
 import { openBusyWorker } from '@/components/bots/work/busy/open-busy-worker'
 import { botRowFoldLabel } from '@/components/bots/sidebar/rows/BotRowText'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '#shared/bot-types'
 import type { BusyWorker } from '#shared/bots/work/busy-workers'
 import { BOT_WORKSPACE_LINE_INDENT } from '@/components/bots/sidebar/rows/BotSidebarEntry'
@@ -125,15 +126,18 @@ const BotLine = memo(function BotLine({
   }): React.JSX.Element {
   const art = useBotArt(line.entry.bot)
   const fold = useBehindWorkers(line, useContext(BotListHeld))
+  const workers = fold?.open ? fold.workers : []
+  const front = useAppStoreKey('activeWorktreeId')
+  // Of a session in front, its own line has the colour; folded, its bot's.
+  const isWorkerInFront = workers.some(({ worktreeId }) => worktreeId === front)
   useSaidBehind(
     book,
     id,
     line.entry,
-    useBehindBotLine(line),
+    useBehindBotLine({ ...line, isActive: line.isActive && !isWorkerInFront }),
     { kind: 'face', ...PICTURE, art },
     fold
   )
-  const workers = fold?.open ? fold.workers : []
   useSaidList(book, behindListKey(id), {
     places: workers.map(({ key }, at) => ({
       key: `${id} ${key}`,
@@ -157,6 +161,7 @@ const BotLine = memo(function BotLine({
           id={`${id} ${worker.key}`}
           bot={line.entry.bot}
           worker={worker}
+          isActive={worker.worktreeId === front}
         />
       ))}
     </>
@@ -168,8 +173,9 @@ const WorkerOfBotLine = memo(function WorkerOfBotLine({
   book,
   id,
   bot,
-  worker
-}: Said & { bot: Bot; worker: BusyWorker }): null {
+  worker,
+  isActive
+}: Said & { bot: Bot; worker: BusyWorker; isActive: boolean }): null {
   const time = useBusyTime(worker)
   useSaidLine(
     book,
@@ -179,6 +185,8 @@ const WorkerOfBotLine = memo(function WorkerOfBotLine({
       text: WORKER_SIGN.x + WORKER_SIGN.size + 6,
       title: worker.title,
       value: time,
+      active: isActive,
+      bold: isActive,
       marks: worker.agent
         ? [
             {

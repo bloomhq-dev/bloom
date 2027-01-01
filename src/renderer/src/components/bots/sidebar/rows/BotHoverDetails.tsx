@@ -87,9 +87,11 @@ export function BotHoverDetails({
     (row) => row.state === 'working' && !others.hasPane(row.paneKey)
   )
   const action = current
-    ? formatAgentToolPreview(current.entry, current.state) || getAgentRowPrimaryText(current.entry)
+    ? formatAgentToolPreview(current.entry, current.state) ||
+      // The list below names it already.
+      (workers.length > 0 ? '' : getAgentRowPrimaryText(current.entry))
     : ''
-  const liveStatus = status === 'permission' ? status : action ? 'working' : status
+  const liveStatus = status === 'permission' ? status : current || busy > 0 ? 'working' : status
   const homeLabel = windowKey
     ? t('sidebar.windowMenu.showWindow', 'Show Window')
     : t('bots.hover.openHome', 'Open {{name}}’s Home', { name: bot.name })
@@ -97,7 +99,7 @@ export function BotHoverDetails({
     ? botHostDownText(t, down)
     : bot.paused
       ? t('bots.row.paused', 'Paused')
-      : busy > 0 && !action && liveStatus !== 'permission'
+      : busy > 0 && liveStatus !== 'permission'
         ? [
             hostLabel,
             t('bots.row.workersBusy', '{{count}} workers busy', {
