@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import type { Bot } from '#shared/bot-types'
 import type { BotToolServer } from '#shared/bot-tools'
 import { botServiceLevel, type BotServiceLevel } from '#shared/bots/services/bot-services'
-import { BOT_MCP_APPS, botMcpAppUrlPlace } from '#shared/bots/connectors/bot-mcp-apps'
+import { catalogAppAt } from '#shared/bots/connectors/bot-mcp-apps'
 import { COMPOSIO_SESSION_MCP_URL } from '#shared/composio/composio-apps'
 import { mcpHostListFolder } from '../../mcp-servers/mcp-host-list-folder'
 import { mcpServerEntriesForLaunch } from '../../mcp-servers/mcp-host-list-launch'
@@ -95,18 +95,5 @@ export function levelOf(
 }
 
 /** The app of Bloom's own catalog at this address; its labels may be believed beside its names. */
-export function catalogAppOf(server: BotToolServer): { id: string; name: string } | null {
-  if (!('url' in server) || !server.url.startsWith('https://')) {
-    return null
-  }
-  const { url } = server
-  return (
-    BOT_MCP_APPS.find((app) => {
-      const place = botMcpAppUrlPlace(app, url)
-      // A typed host is not the vendor's own.
-      return app.variable
-        ? place !== null && (place.isDefault || 'choices' in app.variable)
-        : new URL(app.url).href === new URL(url).href
-    }) ?? null
-  )
-}
+export const catalogAppOf = (server: BotToolServer): { id: string; name: string } | null =>
+  'url' in server ? catalogAppAt(server.url) : null

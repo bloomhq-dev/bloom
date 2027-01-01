@@ -1,23 +1,25 @@
 // Services: what each bot may do with each service, kept by the gate on the bot's own computer.
 import { useState, type ReactNode } from 'react'
-import { ChevronDown, UserRound } from 'lucide-react'
+import { ChevronDown, Plus, UserRound } from 'lucide-react'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { BotToolLogo } from '@/components/bots/apps/BotToolLogo'
 import { botAgentLabel } from '@/components/bots/core/bot-presentation'
 import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
 import { useBotHostLabel } from '@/components/bots/hosts/use-bot-host-label'
 import { RailPage, RailPageBody, RailPageScroll } from '@/components/rail-page/RailPage'
-import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
+import { RailPageHeader, RailPageSecondaryButton } from '@/components/rail-page/RailPageHeader'
 import { Button } from '@/components/ui/button'
+import { PageBackButton } from '@/components/ui/page-back-button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useBots } from '@/lib/bot-catalog'
-import { openBotSettings } from '@/lib/bots/settings/bot-settings-open'
 import { sharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import type { Bot } from '#shared/bot-types'
 import { ServicesDevices, ServicesMayNot, useServicesDevices } from './ServicesDevices'
+import { FindPage } from './FindPage'
 import { ServiceBotDetails } from './ServiceBotDetails'
+import { ServicesLately } from './ServicesLately'
 import { ServiceLevelRow, type ChangeServices } from './ServiceLevelRow'
 import { ServiceQuestionCard } from './ServiceQuestionCard'
 import { isUsed, offTools, servicesByName } from './services-groups'
@@ -28,10 +30,9 @@ import {
   type BotServicesRead,
   type OwnerNames
 } from './services-reads'
-import { lateWords, levelWords } from './services-words'
+import { levelWords } from './services-words'
 
 const PICTURE = 'size-6 rounded-md text-xs'
-const MAX_LATELY = 8
 
 /** The words of the page for where a bot runs; this computer is not named twice. */
 function useComputerName(bot: Bot): string {
@@ -82,6 +83,8 @@ function Fold({
 
 type Folds = { isOpen: (key: string) => boolean; toggle: (key: string) => void }
 type Parts = { change: ChangeServices; folds: Folds }
+/** Opens Find; for one bot, which then stands first there. */
+type Find = (bot: Bot | null) => void
 
 function BotRow({
   read,
@@ -151,8 +154,13 @@ function BotFold({
   read,
   names,
   change,
-  folds
-}: Parts & { read: BotServicesRead; names: OwnerNames | undefined }): React.JSX.Element {
+  folds,
+  find
+}: Parts & {
+  read: BotServicesRead
+  names: OwnerNames | undefined
+  find: Find
+}): React.JSX.Element {
   const t = useTranslate()
   const { bot, state, view } = read
   const computer = useComputerName(bot)
@@ -218,12 +226,7 @@ function BotFold({
                     { bot: bot.name }
                   )}
             </span>
-            <Button
-              variant="outline"
-              size="toolbar"
-              className="shrink-0"
-              onClick={() => openBotSettings(bot, 'tools')}
-            >
+            <Button variant="outline" size="toolbar" className="shrink-0" onClick={() => find(bot)}>
               {t('services.add', 'Add a service')}
             </Button>
           </div>
@@ -300,47 +303,22 @@ function Waits({
   )
 }
 
-function Lately({ reads }: { reads: readonly BotServicesRead[] }): React.JSX.Element | null {
-  const t = useTranslate()
-  const locale = useIntlLocale()
-  const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' })
-  const uses = reads
-    .flatMap(({ bot, view }) => (view?.lately ?? []).map((use) => ({ bot, use })))
-    .sort((a, b) => b.use.at - a.use.at)
-    .slice(0, MAX_LATELY)
-  return uses.length === 0 ? null : (
-    <section className="pt-5">
-      <h2 className="text-[13px] font-medium text-muted-foreground">
-        {t('services.lately.title', 'Lately')}
-      </h2>
-      <ul className="mt-2 divide-y divide-border rounded-lg border border-border">
-        {uses.map(({ bot, use }) => (
-          <li
-            key={`${keyOfBot(bot)} ${use.at} ${use.tool} ${use.what}`}
-            className="flex items-baseline gap-3 px-3.5 py-2 text-[13px]"
-          >
-            <span className="min-w-0 flex-1 wrap-anywhere">
-              <span className="font-medium">{bot.name}</span> {lateWords(use, t)}
-            </span>
-            <time className="shrink-0 text-xs text-muted-foreground tabular-nums">
-              {time.format(use.at)}
-            </time>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
 const ownBots = (bots: readonly Bot[]): readonly Bot[] => {
   const own = bots.filter((bot) => sharedBotHostOf(bot.hostId) === null)
   return own.length === bots.length ? bots : own
 }
 
-export function ServicesPageBody({ bots }: { bots: readonly Bot[] }): React.JSX.Element {
+function ServicesPageBody({
+  reads,
+  ownerNames,
+  change,
+  devices,
+  find
+}: ReturnType<typeof useServicesReads> & {
+  devices: ReturnType<typeof useServicesDevices>
+  find: Find
+}): React.JSX.Element {
   const t = useTranslate()
-  const { reads, ownerNames, change } = useServicesReads(bots)
-  const devices = useServicesDevices(bots)
   const [by, setBy] = useState<'service' | 'bot'>('service')
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   const folds: Folds = {
@@ -394,7 +372,7 @@ export function ServicesPageBody({ bots }: { bots: readonly Bot[] }): React.JSX.
               key={keyOfBot(read.bot)}
               read={read}
               names={ownerNames[ownerAgentKey(read.bot)]}
-              {...{ change, folds }}
+              {...{ change, folds, find }}
             />
           ))
         ) : hasServices ? (
@@ -406,10 +384,7 @@ export function ServicesPageBody({ bots }: { bots: readonly Bot[] }): React.JSX.
           </p>
         ) : hasServices ? null : (
           <p className="px-3.5 py-3 text-[13px] text-muted-foreground">
-            {t(
-              'services.none',
-              'No bot has a service of its own yet. Under By bot you can add one.'
-            )}
+            {t('services.none', 'No bot has a service of its own yet.')}
           </p>
         )}
         {by === 'service' && withOwner.length > 0 ? (
@@ -446,24 +421,62 @@ export function ServicesPageBody({ bots }: { bots: readonly Bot[] }): React.JSX.
           'Read only looks things up. Ask me first waits for your yes before it changes or sends. What Bloom knows to delete always asks. A new bot starts with none of the services here.'
         )}
       </p>
-      <Lately reads={reads} />
+      <ServicesLately reads={reads} />
       <ServicesDevices {...devices} />
     </div>
   )
 }
 
-export default function ServicesPage(): React.JSX.Element {
+export function ServicesPageContent({ bots }: { bots: readonly Bot[] }): React.JSX.Element {
   const t = useTranslate()
-  const all = useBots()
-  const bots = ownBots(all)
-  return (
+  const services = useServicesReads(bots)
+  const devices = useServicesDevices(bots)
+  const [finding, setFinding] = useState<{ bot: string | null } | null>(null)
+  const [first, ...others] = bots
+  const title = t('services.title', 'Services')
+  const back = (): void => setFinding(null)
+  const find: Find = (bot) => setFinding({ bot: bot && keyOfBot(bot) })
+  return finding && first ? (
     <RailPage>
-      <RailPageHeader title={t('services.title', 'Services')} />
+      <RailPageHeader
+        title={
+          <span className="flex items-center gap-2.5">
+            <PageBackButton label={t('services.find.back', 'Back to Services')} onBack={back} />
+            {t('services.add', 'Add a service')}
+          </span>
+        }
+      />
+      <RailPageBody>
+        <FindPage
+          bots={[first, ...others]}
+          reads={services.reads}
+          change={services.change}
+          forBot={finding.bot}
+          notice={<ServicesMayNot byHost={devices.byHost} />}
+          leave={back}
+        />
+      </RailPageBody>
+    </RailPage>
+  ) : (
+    <RailPage>
+      <RailPageHeader
+        title={title}
+        actions={
+          first ? (
+            <RailPageSecondaryButton
+              icon={<Plus />}
+              label={t('services.add', 'Add a service')}
+              aria-label={t('services.add', 'Add a service')}
+              onClick={() => find(null)}
+            />
+          ) : null
+        }
+      />
       <RailPageBody>
         <RailPageScroll className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
           <div className="px-(--rail-page-gutter)">
-            {bots.length > 0 ? (
-              <ServicesPageBody bots={bots} />
+            {first ? (
+              <ServicesPageBody {...services} {...{ devices, find }} />
             ) : (
               <p className="pt-4 text-[13px] text-muted-foreground">
                 {t('services.noBots', 'There is no bot here yet.')}
@@ -474,4 +487,8 @@ export default function ServicesPage(): React.JSX.Element {
       </RailPageBody>
     </RailPage>
   )
+}
+
+export default function ServicesPage(): React.JSX.Element {
+  return <ServicesPageContent bots={ownBots(useBots())} />
 }

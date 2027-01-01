@@ -1,0 +1,67 @@
+/* The arcs of the page Find. Sizes follow the page's width; the signs walk along their arc to their
+   place once, and then all stands still. */
+[data-find-arcs] {
+  --find-far: min(360px, 43cqw);
+  --find-near: calc(var(--find-far) * 0.68);
+  /* The middle of both arcs lies this far below the edge, behind the search. */
+  --find-sunk: 52px;
+  height: calc(var(--find-far) - var(--find-sunk) + 44px);
+}
+
+[data-find-arc] {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-1 * var(--find-sunk) - var(--find-r));
+  width: calc(2 * var(--find-r));
+  height: calc(2 * var(--find-r));
+  margin-left: calc(-1 * var(--find-r));
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: linear-gradient(
+    color-mix(in srgb, var(--primary) 10%, transparent),
+    color-mix(in srgb, var(--primary) 5%, transparent) 50%
+  );
+}
+
+[data-find-sign] {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-1 * var(--find-sunk));
+  margin: 0 0 -20px -20px;
+  transform: rotate(var(--find-angle)) translateY(calc(-1 * var(--find-r)))
+    rotate(calc(-1 * var(--find-angle)));
+  animation: find-walk 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes find-walk {
+  from {
+    opacity: 0;
+    transform: rotate(0deg) translateY(calc(-1 * var(--find-r))) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-find-sign] {
+    animation: none;
+  }
+}
+
+/* In a narrow or low window the arcs make room for the search. */
+@container rail-page (max-width: 47.99rem) {
+  [data-find-arcs] {
+    height: auto;
+  }
+  [data-find-arc],
+  [data-find-sign] {
+    display: none;
+  }
+}
+@media (max-height: 719px) {
+  [data-find-arcs] {
+    height: auto;
+  }
+  [data-find-arc],
+  [data-find-sign] {
+    display: none;
+  }
+}

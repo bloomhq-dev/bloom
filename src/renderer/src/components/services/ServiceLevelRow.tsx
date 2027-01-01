@@ -147,7 +147,8 @@ export function ServiceLevelRow({
   service,
   change,
   open,
-  setOpen
+  setOpen,
+  stacked = false
 }: {
   picture: ReactNode
   name: string
@@ -159,6 +160,8 @@ export function ServiceLevelRow({
   /** Whether its tools are listed. */
   open: boolean
   setOpen: (open: boolean) => void
+  /** In a narrow place: the choice always stands below the name, on its left edge. */
+  stacked?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const listId = useId()
@@ -175,7 +178,9 @@ export function ServiceLevelRow({
         {service.level === 'before' ? (
           <span className="text-xs text-muted-foreground">{levelWords('before', t)}</span>
         ) : null}
-        <LevelControl bot={bot} service={service} change={change} />
+        <div className={stacked ? 'w-full pl-9' : undefined}>
+          <LevelControl bot={bot} service={service} change={change} />
+        </div>
       </div>
       {used ? (
         <div className="flex flex-wrap items-baseline gap-x-2 pt-1 pl-9 text-xs text-muted-foreground">

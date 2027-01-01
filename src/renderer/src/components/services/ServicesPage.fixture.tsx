@@ -10,11 +10,11 @@ import type {
   ServiceToolView
 } from '#shared/bots/services/bot-services'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
+import type { PluginHostListEntry } from '#shared/plugins/plugin-list-entry'
+import type { DiscoveredSkill, SkillDiscoveryResult } from '#shared/skills/discovery/skills'
 import { stubBots } from '../../component-fixtures/fixture-bots'
 import { defineFixture } from '../../component-fixtures/component-fixture'
-import { RailPage, RailPageBody } from '../rail-page/RailPage'
-import { RailPageHeader } from '../rail-page/RailPageHeader'
-import { ServicesPageBody } from './ServicesPage'
+import { ServicesPageContent } from './ServicesPage'
 
 const ONE: ExecutionHostId = 'runtime:server-1'
 const bot = (id: string, name: string, face: Parameters<typeof mascotAvatar>[0], more = {}): Bot =>
@@ -176,9 +176,65 @@ function answer(
   }
 }
 
+const HOME = '/Users/example/.claude/skills'
+const skill = (name: string, description: string): DiscoveredSkill => ({
+  id: name,
+  name,
+  description,
+  providers: ['claude'],
+  sourceKind: 'home',
+  sourceLabel: 'Home',
+  rootPath: HOME,
+  directoryPath: `${HOME}/${name}`,
+  skillFilePath: `${HOME}/${name}/SKILL.md`,
+  installed: true,
+  updatedAt: null
+})
+const skills: SkillDiscoveryResult = {
+  skills: [
+    skill('release-notes', 'Writes what changed in plain words'),
+    skill('bug-triage', 'Sorts new bugs and asks for what is missing'),
+    skill('weekly-report', 'Gathers the week in one page')
+  ],
+  sources: [
+    {
+      id: 'home',
+      label: 'Home',
+      path: HOME,
+      sourceKind: 'home',
+      providers: ['claude'],
+      owner: 'claude',
+      exists: true
+    }
+  ],
+  scannedAt: 1
+}
+const plugin = (pluginKey: string, name: string, description: string): PluginHostListEntry => ({
+  pluginKey,
+  consentFingerprint: 'fixture',
+  name,
+  description,
+  version: '1.0.0',
+  publisher: 'example',
+  status: 'idle',
+  needsReconsent: false,
+  isDev: false,
+  official: false,
+  bundled: false,
+  capabilities: [{ kind: 'panel', description: 'Shows a panel of its own' }],
+  panels: [],
+  commands: [],
+  hasWorker: false,
+  restarts: 0
+})
+const plugins = [
+  plugin('example.task-board', 'Task board', 'Your tasks beside the chat'),
+  plugin('example.calm-theme', 'Calm theme', 'Softer colours')
+]
+
 const shot = (
   press: readonly string[],
-  { width = 960, height = 860, list = bots, calm = false, asks = true, may = true } = {}
+  { width = 960, height = 860, list = bots, calm = false, asks = true, may = true, type = '' } = {}
 ) =>
   defineFixture({
     width,
@@ -195,6 +251,12 @@ const shot = (
     } as unknown as Partial<AppState>,
     setup: () => {
       stubBots(list.filter(({ hostId }) => hostId === 'local'))
+      Reflect.set(window.api, 'skills', { ...window.api.skills, discover: async () => skills })
+      Reflect.set(window.api, 'plugins', {
+        ...window.api.plugins,
+        list: async () => plugins,
+        listMarketplacePlugins: async () => []
+      })
       for (const api of ['runtime', 'runtimeEnvironments'] as const) {
         const real: unknown = window.api[api]
         Reflect.set(window.api, api, {
@@ -206,14 +268,7 @@ const shot = (
     },
     render: () => (
       <div className="flex" style={{ height }}>
-        <RailPage>
-          <RailPageHeader title="Services" />
-          <RailPageBody>
-            <div className="px-(--rail-page-gutter)">
-              <ServicesPageBody bots={list} />
-            </div>
-          </RailPageBody>
-        </RailPage>
+        <ServicesPageContent bots={list} />
       </div>
     ),
     interact: async (frame) => {
@@ -227,6 +282,16 @@ const shot = (
         button?.click()
       }
       await new Promise((resolve) => setTimeout(resolve, 80))
+      const search = frame.querySelector<HTMLInputElement>('input[type=search]')
+      if (type && search) {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+          search,
+          type
+        )
+        search.dispatchEvent(new Event('input', { bubbles: true }))
+        await new Promise((resolve) => setTimeout(resolve, 80))
+      }
+      await Promise.all(frame.getAnimations({ subtree: true }).map(({ finished }) => finished))
     }
   })
 
@@ -240,3 +305,16 @@ export const narrow = shot(['Notion'], { width: 420 })
 export const narrowBot = shot(['By bot', 'Coder'], { width: 420, calm: true })
 export const devicesHere = shot([], { calm: true, height: 760, list: [scout, nora] })
 export const mayNot = shot([], { calm: true, height: 560, list: [scout, nora], may: false })
+
+const FIND = 'Add a service'
+const wide = { width: 1120, height: 1500, calm: true }
+export const find = shot([FIND], wide)
+export const findOpen = shot([FIND, 'Notion'], wide)
+export const findNew = shot([FIND, 'Supabase'], { ...wide, height: 1000 })
+export const findSkill = shot([FIND, 'release-notes'], { ...wide, height: 1000 })
+export const findPlugin = shot([FIND, 'Task board'], { ...wide, height: 1000 })
+export const findOther = shot([FIND], { ...wide, height: 620, type: 'figma' })
+export const findNothing = shot([FIND], { ...wide, height: 700, type: 'nothing like it' })
+export const findMiddle = shot([FIND, 'Notion'], { ...wide, width: 800, height: 1000 })
+export const findNarrow = shot([FIND], { ...wide, width: 420, height: 900 })
+export const findNarrowOpen = shot([FIND, 'Notion'], { ...wide, width: 420, height: 900 })

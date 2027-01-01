@@ -240,14 +240,18 @@ export function LazyBotGroupMembersDialog(
   )
 }
 
-export function LazyAddConnectorDialog(
-  props: Omit<
-    ComponentProps<typeof AddConnectorDialogBody>,
-    'step' | 'setStep' | 'googleStep' | 'setGoogleStep'
-  >
-): React.JSX.Element {
+export function LazyAddConnectorDialog({
+  only,
+  ...props
+}: Omit<
+  ComponentProps<typeof AddConnectorDialogBody>,
+  'step' | 'setStep' | 'googleStep' | 'setGoogleStep'
+> & {
+  /** Just this step: going back from it closes the dialog instead of listing all apps. */
+  only?: BotAppsStep
+}): React.JSX.Element {
   const t = useTranslate()
-  const [step, setStep] = useState<BotAppsStep | null>(null)
+  const [step, setStep] = useState<BotAppsStep | null>(only ?? null)
   const [googleStep, setGoogleStep] = useState(false)
   const title = t('bots.apps.addAppsTitle', 'Add apps to {{bot}}', { bot: props.bot.name })
   return (
@@ -264,7 +268,7 @@ export function LazyAddConnectorDialog(
           {...props}
           fallback={<PendingBody title={title} />}
           step={step}
-          setStep={setStep}
+          setStep={(next) => (only && !next ? props.onOpenChange(false) : setStep(next))}
           googleStep={googleStep}
           setGoogleStep={setGoogleStep}
         />
