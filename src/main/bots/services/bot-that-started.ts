@@ -1,6 +1,7 @@
 // Which bot started an agent outside its own home, so that agent gets what the bot may and no more.
 // Written down when the agent is made, in Bloom's own data; for an agent from before that it is
-// followed back through who gave it its work.
+// followed back through who gave it its work. The same is kept for an automation of a project.
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Bot } from '#shared/bot-types'
@@ -9,9 +10,10 @@ import { isFileMissing } from '#shared/errors/errno-code'
 import { isPlainRecord } from '#shared/validation/plain-record'
 import type { OrchestrationDb } from '../../runtime/orchestration/db/orchestration-db'
 import { createChatOrcaSessionIdResolver } from '../../runtime/orchestration/addressing/session-lineage/canonical-orca-session-id'
+import { readAgentSessionRecordStore } from '../../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import { structuredWorkerProcessIncarnation } from '../../runtime/orchestration/terminal-authority/structured-sessions/structured-worker-incarnation'
 
-/** `unknown`: an agent started it, and which one can't be read, so it gets nothing. */
+/** `unknown`: by a command or an agent, and whose can't be read, so it gets nothing. */
 export type Starter = { botId: string } | 'unknown' | null
 
 type Started = {
@@ -20,25 +22,37 @@ type Started = {
   homeBot: (sessionId: string) => string | null
   /** The bot a workspace was made by. */
   workspaceBot: (workspaceId: string) => string | null
+  /** The pane of a terminal that is open here now; absent where there are none. */
+  openPane?: (terminal: { handle?: string; paneKey?: string }) => string | null
   bots: () => readonly Bot[] | null
   folder: () => string
 }
 type Creator = { sessionId: string | null; paneKey: string | null }
+/** What a command says of where it comes from. */
+export type CommandPlace = { agentSessionId?: string; terminalHandle?: string; paneKey?: string }
+
+/** Stands in the file where the starter is not known. */
+const UNKNOWN = '?'
+const automationKey = (id: string): string => `automation:${id}`
 
 let source: Started | null = null
-let notes: { folder: string; bots: Map<string, string>; lost: boolean } | null = null
+type Notes = { folder: string; bots: Map<string, string>; lost: boolean; unread: boolean }
+let notes: Notes | null = null
+/** What Bloom itself is starting now, and for whom. */
+const starting = new AsyncLocalStorage<{ starter: Starter }>()
 
 export function configureStarters(from: Started): void {
   source = from
   notes = null
 }
 
-function read(folder: string): NonNullable<typeof notes> {
+function read(folder: string): Notes {
   if (notes?.folder === folder) {
     return notes
   }
   const bots = new Map<string, string>()
   let lost = false
+  let unread = false
   try {
     for (const line of readFileSync(join(folder, 'started-by-bots.jsonl'), 'utf8').split('\n')) {
       if (!line) {
@@ -46,18 +60,52 @@ function read(folder: string): NonNullable<typeof notes> {
       }
       try {
         const { session, bot } = JSON.parse(line)
-        bots.set(String(session), String(bot))
+        put(bots, String(session), String(bot))
       } catch {
         // A line half written as the computer went down.
         lost = true
       }
     }
   } catch (error) {
-    lost = !isFileMissing(error)
+    unread = !isFileMissing(error)
+    lost = unread
   }
-  notes = { folder, bots, lost }
+  notes = { folder, bots, lost, unread }
   return notes
 }
+
+/** The last line counts; an empty one takes it back. */
+function put(bots: Map<string, string>, key: string, bot: string): void {
+  if (bot) {
+    bots.set(key, bot)
+  } else {
+    bots.delete(key)
+  }
+}
+
+function write(key: string, bot: string): void {
+  if (!source) {
+    return
+  }
+  const folder = source.folder()
+  const known = read(folder)
+  if ((known.bots.get(key) ?? '') === bot) {
+    return
+  }
+  mkdirSync(folder, { recursive: true })
+  // After a line that was cut off the next one starts on its own.
+  appendFileSync(
+    join(folder, 'started-by-bots.jsonl'),
+    `${known.lost ? '\n' : ''}${JSON.stringify({ session: key, bot })}\n`,
+    { mode: 0o600 }
+  )
+  put(known.bots, key, bot)
+}
+
+const asNote = (starter: Starter): string =>
+  starter === null ? '' : starter === 'unknown' ? UNKNOWN : starter.botId
+const asStarter = (note: string): NonNullable<Starter> =>
+  note === UNKNOWN ? 'unknown' : { botId: note }
 
 const textOf = (row: unknown, column: string): string | null => {
   const value = isPlainRecord(row) ? row[column] : null
@@ -73,6 +121,24 @@ const workerRow = (db: OrchestrationDb | null, root: string): unknown =>
     )
     .get(root, structuredWorkerProcessIncarnation(root))
 
+/** A chat and the chats it goes on from: the ones cleared into it, and the one it is a copy of. */
+function chatsBefore(sessionId: string, root: (id: string) => string): string[] {
+  const store = readAgentSessionRecordStore()
+  const all = [sessionId]
+  for (const at of all) {
+    for (const before of [
+      root(at),
+      ...(store?.listClearedFrom?.(at) ?? []),
+      store?.getRecord(at)?.forkedFrom?.sessionId
+    ]) {
+      if (before !== undefined && !all.includes(before)) {
+        all.push(before)
+      }
+    }
+  }
+  return all
+}
+
 /** Back along who gave whom its work, to the first that is a bot's. */
 function follow(from: Started, first: Creator): Starter {
   const db = from.db()
@@ -87,14 +153,20 @@ function follow(from: Started, first: Creator): Starter {
       return null
     }
     seen.add(at)
-    const bot = named
-      ? (from.homeBot(named) ?? from.homeBot(at) ?? known.get(named) ?? known.get(at))
-      : undefined
-    if (bot) {
-      return { botId: bot }
+    const chats = named ? chatsBefore(named, root) : []
+    for (const chat of chats) {
+      const note = known.get(chat)
+      const bot = from.homeBot(chat)
+      if (bot || note) {
+        return bot ? { botId: bot } : asStarter(note!)
+      }
+    }
+    const note = named ? undefined : known.get(at)
+    if (note) {
+      return asStarter(note)
     }
     const row = named
-      ? workerRow(db, at)
+      ? chats.map((chat) => workerRow(db, chat)).find(Boolean)
       : db?.db
           .prepare(
             `SELECT creator_orca_session_id, creator_pane_key FROM dispatch_contexts
@@ -126,35 +198,105 @@ function asked(of: (from: Started) => Starter): Starter {
 /** At the making of a chat by an agent, before it starts; a failed write refuses it. */
 export function noteStarted(sessionId: string, by: Creator): void {
   const starter = asked((from) => follow(from, by))
-  if (source && starter && starter !== 'unknown') {
-    const folder = source.folder()
-    const known = read(folder)
-    mkdirSync(folder, { recursive: true })
-    appendFileSync(
-      join(folder, 'started-by-bots.jsonl'),
-      `${JSON.stringify({ session: sessionId, bot: starter.botId })}\n`,
-      { mode: 0o600 }
-    )
-    known.bots.set(sessionId, starter.botId)
+  if (starter) {
+    write(sessionId, asNote(starter))
   }
 }
+
+/**
+ * Whose command this is: of the chat it comes from, or the terminal. A command can leave that out, so
+ * then, and for a chat or terminal that is not here, it is not known.
+ */
+export function starterOfCommand(place: CommandPlace | undefined): Starter {
+  return asked((from) => {
+    const sessionId = place?.agentSessionId
+    if (sessionId) {
+      const starter = follow(from, { sessionId, paneKey: null })
+      const here =
+        starter !== null ||
+        readAgentSessionRecordStore()?.getRecord(sessionId) ||
+        workerRow(from.db(), createChatOrcaSessionIdResolver()(sessionId))
+      return here ? starter : 'unknown'
+    }
+    const paneKey = from.openPane?.({ handle: place?.terminalHandle, paneKey: place?.paneKey })
+    return paneKey ? follow(from, { sessionId: null, paneKey }) : 'unknown'
+  })
+}
+
+/** Who opened an agent's terminal, by its pane. */
+export const starterOfPane = (paneKey: string | null): Starter =>
+  asked((from) => follow(from, { sessionId: null, paneKey }))
+
+export const isSameStarter = (one: Starter, other: Starter): boolean =>
+  asNote(one) === asNote(other)
+
+/** Runs `start` for this starter: what it opens itself gets what that one may. */
+export const startingFor = <T>(starter: Starter, start: () => T): T =>
+  starting.run({ starter }, start)
+
+export const isStartingFor = (): boolean => starting.getStore() !== undefined
+
+/** For whom a caller starts an agent: Bloom itself says so, a person or plugin is the owner's. */
+export function starterNow(byCommand: boolean, place: CommandPlace | undefined): Starter {
+  const now = starting.getStore()
+  return now ? now.starter : byCommand ? starterOfCommand(place) : null
+}
+
+/** At the making of a chat by a command, before its agent starts. */
+export function noteStartedFor(key: string, starter: Starter): void {
+  if (starter) {
+    write(key, asNote(starter))
+  }
+}
+
+/** At the making of a terminal, before anything runs in it. */
+export function noteStartingPane(paneKey: string | undefined): void {
+  const starter = starting.getStore()?.starter
+  if (paneKey && starter) {
+    write(paneKey, asNote(starter))
+  }
+}
+
+/** Who last said what an automation of a project does; null: the owner, or it is from before this. */
+export const starterOfAutomation = (id: string): Starter =>
+  asked((from) => {
+    const { bots, unread } = read(from.folder())
+    const note = bots.get(automationKey(id))
+    return note ? asStarter(note) : unread ? 'unknown' : null
+  })
+
+export const noteAutomation = (id: string, by: Starter): void =>
+  write(automationKey(id), asNote(by))
+
+/** Who is written down as the starter of a chat in a bot's home: it can be another bot. */
+export const starterInHome = (sessionId: string): Starter =>
+  asked((from) => {
+    const { bots } = read(from.folder())
+    const note = chatsBefore(sessionId, createChatOrcaSessionIdResolver())
+      .map((chat) => bots.get(chat))
+      .find(Boolean)
+    return note ? asStarter(note) : null
+  })
+
+/** Whether the bot started this chat outside its own home. */
+export const isStartedElsewhereBy = (sessionId: string, botId: string): boolean =>
+  !source?.homeBot(sessionId) && isSameStarter(starterOfChat(sessionId), { botId })
 
 /** Who started a chat that is in no bot's home. */
 export function starterOfChat(sessionId: string): Starter {
   return asked((from) => {
-    const known = read(from.folder())
+    const by = follow(from, { sessionId, paneKey: null })
     const root = createChatOrcaSessionIdResolver()(sessionId)
-    const bot = known.bots.get(sessionId) ?? known.bots.get(root)
-    if (bot) {
-      return { botId: bot }
-    }
-    const by = follow(from, { sessionId: root, paneKey: null })
-    return by ?? (known.lost && workerRow(from.db(), root) ? 'unknown' : null)
+    return by ?? (read(from.folder()).lost && workerRow(from.db(), root) ? 'unknown' : null)
   })
 }
 
 /** Who starts an agent's terminal: the bot that made the workspace, or whose worker is being placed there now. */
 export function starterOfTerminal(workspaceId: string | null): Starter {
+  const now = starting.getStore()
+  if (now?.starter) {
+    return now.starter
+  }
   return asked((from) => {
     if (!workspaceId) {
       return null

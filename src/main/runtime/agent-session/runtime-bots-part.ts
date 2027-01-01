@@ -162,6 +162,13 @@ export class RuntimeBotsPart implements RuntimeBots, BotMessagingHosts {
         const owner = host.store?.getWorktreeMeta(workspaceId)?.botOwner
         return owner?.how === 'created' && !owner.released ? owner.botId : null
       },
+      openPane: ({ handle, paneKey }) => {
+        const { records } = host.service.parts
+        const open = (paneKey && records.getTerminalHandleForPaneKey(paneKey)) || handle
+        return open && records.getLivePtyForHandle(open)
+          ? records.getPaneKeyForTerminalHandle(open)
+          : null
+      },
       bots: () => (host.store ? this.records.list() : null),
       folder: () => botServicesFolder(getProfileUserDataPath())
     })

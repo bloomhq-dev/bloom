@@ -17,7 +17,7 @@ import {
 } from '../../../../agent-launch/agent-launch-surface-factories'
 import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { StructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-host'
-import { noteStarted } from '../../../../bots/services/bot-that-started'
+import { noteStartedFor, starterNow } from '../../../../bots/services/bot-that-started'
 import { callerTabPerson } from '../../../../bots/team-share/teammate-rules'
 import { isPersonRpcCaller } from '../../callers/rpc-caller-identity'
 import { chatAuthorOf } from '../../../../bots/team-share/bot-share-chats'
@@ -47,6 +47,12 @@ import {
   agentLaunchTabViewerRule,
   type AgentLaunchView
 } from './agent-launch-tab-publication'
+
+const starterOfLaunch = (context: HostLaunchContext) =>
+  starterNow(
+    context.plugin === undefined && !isPersonRpcCaller(context),
+    context.orchestrationCompatibilityEvidence
+  )
 
 /** Replay-safe launches keep the nested attach in the same stable caller namespace as the launch. */
 export function agentLaunchSurfaceFactory(
@@ -99,14 +105,10 @@ export function agentLaunchSurfaceFactory(
         (withoutPrompt === true &&
           context.clientCapabilities?.includes(AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY) ===
             true)
-      const caller = context.orchestrationCompatibilityEvidence
-      if (caller && !isPersonRpcCaller(context)) {
+      if (!isPersonRpcCaller(context)) {
         await context.runtime.parts.chatHost.ensureStructuredAgentSessionHost()
-        noteStarted(sessionId, {
-          sessionId: caller.agentSessionId ?? null,
-          paneKey: caller.paneKey ?? null
-        })
       }
+      noteStartedFor(sessionId, starterOfLaunch(context))
       const created = await createStructuredAgentSessionForWorktree({
         runtime: context.runtime,
         ensureHost: async () => {

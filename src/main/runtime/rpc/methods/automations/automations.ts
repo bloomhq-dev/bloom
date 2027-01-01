@@ -25,6 +25,7 @@ import type { AddedReplyField } from '#shared/rpc-contract/added-reply-field'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { recordAutomationSavedCard } from '../../../automation-saved-card'
 import { deleteAutomationRecordingCancelledWait } from '../../../../bots/automations/bot-wait-cancel'
+import { automationRewrittenByOwner, keepAutomationMaker } from './automation-maker'
 import { LOOK_AROUND_REFUSAL } from '../../../../bots/bot-look-around-policy'
 import { automationForClient, rulesFromClient } from '../../automation-rules-for-client'
 import {
@@ -172,6 +173,10 @@ export const AUTOMATION_METHODS = [
       assertBotGroupRoomAutomationCaller(theirs, caller, context)
       const bot = theirs && (await withWhomItIsFor(context, caller, theirs, params.precheck))
       const { plugin } = context
+      // A repeated create answers with the one that is there, which keeps its maker.
+      const asked = Date.now()
+      // So that its maker is written down right after it is made, before it can run.
+      await context.runtime.parts.chatHost?.ensureStructuredAgentSessionHost()
       const input = { ...params, bot, ...(await resultPlaceAskers(context, caller, bot)) }
       const automation = plugin
         ? await context.runtime.parts.commands.automations.create(
@@ -182,6 +187,9 @@ export const AUTOMATION_METHODS = [
             plugin.assertActive
           )
         : await context.runtime.parts.commands.automations.create(input)
+      if (automation.createdAt === undefined || automation.createdAt >= asked) {
+        await keepAutomationMaker(context, caller, automation)
+      }
       recordAutomationSavedCard(caller, 'created', automation)
       return {
         automation: automationForClient(withLiveBotChatTitle(automation, context.runtime), context),
@@ -203,6 +211,7 @@ export const AUTOMATION_METHODS = [
       const expectedOwner = mutationOwner(params.id, params.expectedOwner, context)
       const current = context.runtime.parts.commands.automations.show(params.id, expectedOwner)
       assertBotGroupRoomAutomationCaller(current.bot, caller, context)
+      await keepAutomationMaker(context, caller, current, params.updates)
       const automation = await context.runtime.parts.commands.automations.update(
         params.id,
         {
@@ -223,6 +232,7 @@ export const AUTOMATION_METHODS = [
           unchangedSince: current
         }
       )
+      automationRewrittenByOwner(context, current, params.updates)
       recordAutomationSavedCard(caller, 'updated', automation)
       return {
         automation: automationForClient(withLiveBotChatTitle(automation, context.runtime), context),

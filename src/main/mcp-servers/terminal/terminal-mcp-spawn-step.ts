@@ -2,6 +2,7 @@
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import type { AgentStartupShell } from '#shared/agent-launch/startup/tui-agent-startup-shell'
 import { SETUP_AGENT_SEQUENCE_STARTUP_COMMAND_ENV } from '#shared/agent-launch/startup/setup-agent-sequencing'
+import { noteStartingPane } from '../../bots/services/bot-that-started'
 import { withTerminalMcpServers, type TerminalMcpPaneLaunch } from './terminal-mcp-launch'
 
 /**
@@ -28,6 +29,7 @@ export async function withSpawnTerminalMcpServers(
     connectionId: string | undefined
   }
 ): Promise<{ command: string | undefined; pane: TerminalMcpPaneLaunch | null }> {
+  noteStartingPane(launch.env.ORCA_PANE_KEY)
   const sequenced = launch.env[SETUP_AGENT_SEQUENCE_STARTUP_COMMAND_ENV]
   const result = await withTerminalMcpServers({
     launchAgent: launch.launchAgent,
