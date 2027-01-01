@@ -1,4 +1,8 @@
-import type { BotServicesView, BotServicesWaiting } from '../bots/services/bot-services'
+import type {
+  BotServicesDevices,
+  BotServicesView,
+  BotServicesWaiting
+} from '../bots/services/bot-services'
 import type { AgentJournalRenderItem } from '../agent-session/journal/agent-session-journal-types'
 import type {
   AgentSessionCancelResult,
@@ -281,6 +285,7 @@ export type BotRpcResults = {
   'bots.tidyUp.now': { started: true }
   'bots.tidyUp.undo': { undone: boolean; tidyUp: BotTidyUpView }
   'bots.services.change': BotServicesView
+  'bots.services.devices': BotServicesDevices
   'bots.services.list': BotServicesView
   'bots.services.waiting': { bots: BotServicesWaiting[] }
   'bots.tools.add': { tool: BotOwnTool }

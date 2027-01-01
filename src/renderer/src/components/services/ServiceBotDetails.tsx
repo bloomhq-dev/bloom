@@ -136,7 +136,7 @@ export function ServiceBotDetails({
         >
           {t(
             'services.files.text',
-            '{{bot}} works there as you. What you are signed in to there, such as gh, it can reach that way too. With commands it can also get around these choices, such as by starting an agent in a terminal.',
+            '{{bot}} works there as you. What you are signed in to there, such as gh, it can reach that way too. With commands, or if it may use your screen, it can also get around these choices.',
             { bot: bot.name }
           )}
         </Line>

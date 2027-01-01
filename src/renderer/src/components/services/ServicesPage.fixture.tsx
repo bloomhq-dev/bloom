@@ -128,9 +128,23 @@ const views: Record<string, BotServicesView> = {
   })
 }
 
-function answer(method: string, params: unknown, calm: boolean, asks: boolean): unknown {
+const devices = [
+  { id: 'd1', name: 'Phone', pairedAt: at, may: true },
+  { id: 'd2', name: 'Runtime 1/1/2027', pairedAt: at, may: false }
+]
+
+function answer(
+  method: string,
+  params: unknown,
+  calm: boolean,
+  asks: boolean,
+  may: boolean
+): unknown {
   if (method === 'status.get') {
     return createCompatibleRuntimeStatusResponse('server-1')
+  }
+  if (method === 'bots.services.devices') {
+    return { ok: true, result: may ? { may, devices } : { may, devices: [] } }
   }
   const asked =
     typeof params === 'object' && params !== null && 'botId' in params ? String(params.botId) : ''
@@ -163,7 +177,7 @@ function answer(method: string, params: unknown, calm: boolean, asks: boolean): 
 
 const shot = (
   press: readonly string[],
-  { width = 960, height = 860, list = bots, calm = false, asks = true } = {}
+  { width = 960, height = 860, list = bots, calm = false, asks = true, may = true } = {}
 ) =>
   defineFixture({
     width,
@@ -185,7 +199,7 @@ const shot = (
         Reflect.set(window.api, api, {
           ...(typeof real === 'object' ? real : {}),
           call: async ({ method, params }: { method: string; params?: unknown }) =>
-            answer(method, params, calm, asks)
+            answer(method, params, calm, asks, may)
         })
       }
     },
@@ -223,3 +237,5 @@ export const before = shot(['By bot', 'Nora'], { calm: true })
 export const otherAgent = shot(['By bot', 'Juno'], { height: 420, list: [juno] })
 export const narrow = shot(['Notion'], { width: 420 })
 export const narrowBot = shot(['By bot', 'Coder'], { width: 420, calm: true })
+export const devicesHere = shot([], { calm: true, height: 760, list: [scout, nora] })
+export const mayNot = shot([], { calm: true, height: 560, list: [scout, nora], may: false })

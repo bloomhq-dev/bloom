@@ -38745,6 +38745,14 @@
   },
   "services": {
     "title": "Services",
+    "devices": {
+      "mayNot": "Here you can look, but not choose yet for the bots on {{computer}}. Allow this device on the page Services there, or on a device that may choose already.",
+      "title": "Who may choose for the bots on {{computer}}",
+      "text": "You, in Bloom on that computer, and the devices that are on here. Turn on only what you paired yourself: a bot can pair one by command, under any name.",
+      "self": "This device",
+      "paired": "Paired on {{date}}",
+      "switch": "{{device}} may choose"
+    },
     "waits": "Waits for you",
     "owner": {
       "reading": "Looking what is there…",
@@ -38764,7 +38772,7 @@
     "outside": "Outside these rules",
     "files": {
       "title": "Files, commands and sign-ins on {{computer}}",
-      "text": "{{bot}} works there as you. What you are signed in to there, such as gh, it can reach that way too. With commands it can also get around these choices, such as by starting an agent in a terminal."
+      "text": "{{bot}} works there as you. What you are signed in to there, such as gh, it can reach that way too. With commands, or if it may use your screen, it can also get around these choices."
     },
     "connections": {
       "open": "Open",

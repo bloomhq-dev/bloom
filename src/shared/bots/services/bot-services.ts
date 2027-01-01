@@ -126,3 +126,20 @@ export type BotServicesView = {
   questions: BotServiceQuestion[]
   lately: BotServiceUse[]
 }
+
+/** A paired device, and whether it may choose here as the window on the computer itself can. */
+export type BotServicesDevice = {
+  id: string
+  /** As it called itself, so no proof of whose it is. */
+  name: string
+  pairedAt: number
+  may: boolean
+  /** The one that asks. */
+  self?: true
+}
+export type BotServicesDevices = {
+  /** Whether who asks may choose. */
+  may: boolean
+  /** Only for who may. */
+  devices: BotServicesDevice[]
+}

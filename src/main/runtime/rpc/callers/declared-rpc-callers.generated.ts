@@ -477,6 +477,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'bots.roster': CALLERS_5,
   'bots.sendRunAgain': CALLERS_1,
   'bots.services.change': CALLERS_1,
+  'bots.services.devices': CALLERS_1,
   'bots.services.list': CALLERS_1,
   'bots.services.waiting': CALLERS_1,
   'bots.session.start': CALLERS_10,

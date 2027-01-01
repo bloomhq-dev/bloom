@@ -16,6 +16,7 @@ import { useBots } from '@/lib/bot-catalog'
 import { openBotSettings } from '@/lib/bots/settings/bot-settings-open'
 import { sharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import type { Bot } from '#shared/bot-types'
+import { ServicesDevices, ServicesMayNot, useServicesDevices } from './ServicesDevices'
 import { ServiceBotDetails } from './ServiceBotDetails'
 import { ServiceLevelRow, type ChangeServices } from './ServiceLevelRow'
 import { ServiceQuestionCard } from './ServiceQuestionCard'
@@ -339,6 +340,7 @@ const ownBots = (bots: readonly Bot[]): readonly Bot[] => {
 export function ServicesPageBody({ bots }: { bots: readonly Bot[] }): React.JSX.Element {
   const t = useTranslate()
   const { reads, ownerNames, change } = useServicesReads(bots)
+  const devices = useServicesDevices(bots)
   const [by, setBy] = useState<'service' | 'bot'>('service')
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   const folds: Folds = {
@@ -358,6 +360,7 @@ export function ServicesPageBody({ bots }: { bots: readonly Bot[] }): React.JSX.
   const showBots = (): void => setBy('bot')
   return (
     <div className="pb-8">
+      <ServicesMayNot byHost={devices.byHost} />
       <Waits
         reads={reads}
         change={change}
@@ -444,6 +447,7 @@ export function ServicesPageBody({ bots }: { bots: readonly Bot[] }): React.JSX.
         )}
       </p>
       <Lately reads={reads} />
+      <ServicesDevices {...devices} />
     </div>
   )
 }

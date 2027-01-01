@@ -1,5 +1,6 @@
 import { formatDeviceKeyFingerprint } from '../runtime/rpc/server/pairing/device-key-fingerprint'
 import { usesLegacyE2EE } from '../runtime/rpc/server/pairing/device-sighting'
+import { linkMadeInWindow } from '../bots/services/owner-devices'
 import type { IpcHandleListener, IpcHandleRegistrar } from './lazy-ipc-group'
 import type { RuntimeAccessGrant } from '../../shared/remote-runtime/host-catalog/runtime-access-grants'
 import { coordinateMobileQrRequests } from './mobile-qr-request'
@@ -65,6 +66,7 @@ export function registerMobileHandlers(
   ipc.handle(
     'mobile:getPairingQR',
     coordinateMobileQrRequests(async (args, isCurrent) => {
+      const askedAt = Date.now()
       const offer = await requestMobilePairingOffer(rpcServer, {
         address: args.address,
         connectionMode: args.connectionMode,
@@ -87,6 +89,7 @@ export function registerMobileHandlers(
         }
       }
 
+      linkMadeInWindow(offer.deviceId, askedAt)
       const qr = await encodeMobilePairingQr(offer.pairingUrl)
 
       return {
@@ -106,6 +109,7 @@ export function registerMobileHandlers(
   ipc.handle(
     'mobile:getRuntimePairingUrl',
     async (_event, args?: { address?: string; rotate?: boolean; reach?: RuntimePairingReach }) => {
+      const askedAt = Date.now()
       const direct = await requestRuntimePairingOffer(rpcServer, {
         address: args?.address,
         rotate: args?.rotate,
@@ -120,6 +124,7 @@ export function registerMobileHandlers(
           : { available: false as const }
       }
 
+      linkMadeInWindow(offer.deviceId, askedAt)
       return {
         available: true as const,
         pairingUrl: offer.pairingUrl,

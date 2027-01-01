@@ -1,9 +1,11 @@
-// bots.services.*: what each bot may do with each service. Its choices live on the bot's record,
-// which the bot can't write, and only a person makes them: an agent's `orca` command is refused
-// whatever it claims, so no bot gives itself more or says yes to itself.
+// bots.services.*: what each bot may do with each service. Its choices live on the bot's record, and
+// only the owner makes them: in a window of Bloom here, or on a device that counts as theirs
+// (owner-devices.ts). An `orca` command is refused whatever it claims, and so is a device that was
+// paired by one. A bot that works as the owner can still write the files these choices are kept in.
 import type { Bot } from '#shared/bot-types'
 import {
   BotServicesChange,
+  BotServicesDevices,
   BotServicesList,
   BotServicesWaiting
 } from '#shared/rpc-contract/bots-services-params'
@@ -14,15 +16,30 @@ import { ownServiceKey } from '../../../../../bots/services/bot-service-list'
 import { inheritedTools } from '../../../../../bots/tools/bot-tools-host'
 import { readBotToolServers } from '../../../../../bots/tools/bot-tools-file'
 import { botHomeFolder } from '../../../../../bots/workspaces/bot-home'
-import { defineMethod, InvalidArgumentError, type RpcContext } from '../../../core'
 import { isPersonRpcCaller } from '../../../callers/rpc-caller-identity'
+import { defineMethod, InvalidArgumentError, type RpcContext } from '../../../core'
+import {
+  allowOwnerDevice,
+  mayChooseServices,
+  ownerDevices
+} from '../../../../../bots/services/owner-devices'
 import { botToolsHome } from './bots-tools'
 import { targetBot } from './tools-target'
 
-/** The owner themselves, in a window or on their phone. */
+/** The owner themselves, in a window here or on a device of theirs. */
 const isOwner = (context: RpcContext): boolean =>
-  isPersonRpcCaller(context) &&
+  mayChooseServices(context) &&
   (context.callerScope?.kind !== 'bot-share' || context.callerScope.viewedBy === 'owner')
+
+function assertOwner(context: RpcContext): void {
+  if (!isOwner(context)) {
+    throw new InvalidArgumentError(
+      isPersonRpcCaller(context)
+        ? 'This device can’t choose here yet. Allow it on the page Services, in Bloom on the computer itself.'
+        : 'Only your owner chooses this, on the page Services.'
+    )
+  }
+}
 
 const records = (context: RpcContext) => context.runtime.parts.bots.records
 
@@ -91,9 +108,7 @@ export const CHANGE_BOT_SERVICES = defineMethod({
   callers: { phone: 'execution-host', teammate: 'refused' },
   params: BotServicesChange,
   handler: async (params, context) => {
-    if (!isOwner(context)) {
-      throw new InvalidArgumentError('Only your owner chooses this, on the page Services.')
-    }
+    assertOwner(context)
     const bot = targetBot(params, context)
     const gate = gateOf()
     const deps = { records: records(context), relay: botToolRelay }
@@ -139,6 +154,26 @@ export const CHANGE_BOT_SERVICES = defineMethod({
 })
 
 export const BOT_SERVICES_METHODS = [
+  defineMethod({
+    name: 'bots.services.devices',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
+    params: BotServicesDevices,
+    handler: ({ allow }, context) => {
+      if (allow) {
+        assertOwner(context)
+        allowOwnerDevice(allow.id, allow.may)
+        context.runtime.parts.bots.notifyBotsChanged({ kinds: ['settings'] })
+      }
+      const may = isOwner(context)
+      const { caller } = context
+      return {
+        may,
+        devices: may ? ownerDevices(caller?.kind === 'paired-device' ? caller.deviceId : null) : []
+      }
+    }
+  }),
   defineMethod({
     name: 'bots.services.list',
     permission: 'workspace',

@@ -17,6 +17,13 @@ export const BotServicesList = lazyZodSchema(() =>
 /** Every bot of this computer that waits for its owner here. */
 export const BotServicesWaiting = lazyZodSchema(() => z.strictObject({}))
 
+/** Which devices may choose here; with `allow`, after changing that for one. */
+export const BotServicesDevices = lazyZodSchema(() =>
+  z.strictObject({
+    allow: z.strictObject({ id: z.string().min(1).max(128), may: z.boolean() }).optional()
+  })
+)
+
 /** One thing the owner changes or answers; only a person can. */
 export const BotServicesChange = lazyZodSchema(() =>
   z.discriminatedUnion('do', [

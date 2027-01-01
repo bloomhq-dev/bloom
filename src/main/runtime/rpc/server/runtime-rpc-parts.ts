@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto'
+import { configureOwnerDevices } from '../../../bots/services/owner-devices'
+import { botServicesFolder } from '../../../bots/services/service-gate-source'
 import { forgetPeerViewPicks } from '../../../bots/team-share/teammate-peer-view-request'
 import { placeUnshownLiveTerminalsBestEffort } from '../../terminal/adoption/unshown-live-terminal-placement'
 import { eraseRpcMethods, isStreamingMethod } from '../core'
@@ -114,6 +116,11 @@ export function createRuntimeRpcParts({
     serverRelay,
     teammateDevices
   } = pairing
+  configureOwnerDevices({
+    devices: () => identity.deviceRegistry?.listDevices() ?? [],
+    bots: () => runtime.parts.bots.records.list(),
+    folder: botServicesFolder(userDataPath)
+  })
   const binaryStreams = new SocketBinaryStreams({
     admission,
     sockets,
