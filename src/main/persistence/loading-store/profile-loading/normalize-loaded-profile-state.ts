@@ -16,6 +16,10 @@ import {
   sharesLiveInStore,
   withoutRecordShareFields
 } from '../../../../shared/bots/sharing/bot-share-store'
+import {
+  keepBotServices,
+  withStoredBotServices
+} from '../../../../shared/bots/services/bot-services-store'
 import { orderBotsBySavedOrder } from '../../../../shared/bots/core/bot-lookup-index'
 import { splitLoadedBots } from './split-loaded-bots'
 import { withBotAutomationAgents } from '../../../bots/automations/bot-automation-agent-sync'
@@ -68,7 +72,13 @@ export function normalizeLoadedProfileState(
     ...(Array.isArray(parsed.botsOverLimits) ? parsed.botsOverLimits : [])
   ]
   const partitioned = partitionPersistedBots(savedBots, previousUnreadable)
-  const { bots: validBots, shareRecords } = partitioned
+  const { shareRecords } = partitioned
+  // A build from before the choice saved the records without it.
+  const validBots = partitioned.bots.map((bot) => withStoredBotServices(bot, parsed.botServices))
+  const botServices = keepBotServices(validBots, parsed.botServices)
+  if (JSON.stringify(botServices) !== JSON.stringify(parsed.botServices)) {
+    markNeedsSave()
+  }
   let unreadable = partitioned.unreadable
   if (
     unreadable.length !== previousUnreadable.length ||
@@ -144,6 +154,7 @@ export function normalizeLoadedProfileState(
     botsUnreadable: _parsedBotsUnreadable,
     botOrder: _parsedBotOrder,
     botShares: _parsedBotShares,
+    botServices: _parsedBotServices,
     ...restParsed
   } = parsed
 
@@ -220,6 +231,7 @@ export function normalizeLoadedProfileState(
     ),
     automationRuns: normalizeLoadedAutomationRuns(parsed, markNeedsSave),
     ...(botShares !== undefined ? { botShares } : {}),
+    ...(botServices !== undefined ? { botServices } : {}),
     ...(unreadable.length > 0 ? { botsUnreadable: unreadable } : {}),
     ...savedBotLists,
     orcadMigrationImportReceipts: normalizeOrcadMigrationImportReceipts(
