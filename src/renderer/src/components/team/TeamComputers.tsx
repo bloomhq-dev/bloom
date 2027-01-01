@@ -76,17 +76,15 @@ export function TeamComputer({
       : t('resourceManager.computers.off', 'Off'),
     'needs-update': t('auto.components.settings.serverList.needsUpdate', 'Needs update')
   }[computer.state]
-  let room = count - hiddenCount
-  const parts = computer.hosts.map((host) => {
-    const bots = host.bots.slice(0, room)
-    room -= bots.length
-    const groups = host.groups.slice(0, room)
-    room -= groups.length
-    return { ...host, bots, groups }
-  })
-  const hiddenBusy = computer.hosts
-    .flatMap(({ bots, groups }) => [...bots, ...groups])
-    .filter((each) => !parts.some(({ bots, groups }) => [...bots, ...groups].includes(each)))
+  const everyone = computer.hosts.flatMap(({ bots, groups }) => [...bots, ...groups])
+  const shown = new Set(everyone.slice(0, count - hiddenCount))
+  const parts = computer.hosts.map((host) => ({
+    ...host,
+    bots: host.bots.filter((bot) => shown.has(bot)),
+    groups: host.groups.filter((group) => shown.has(group))
+  }))
+  const hiddenBusy = everyone
+    .filter((each) => !shown.has(each))
     .reduce((sum, each) => sum + (busy.get(botRefKey(each)) ?? 0), 0)
   return (
     <TeamSection
@@ -164,15 +162,16 @@ function HostRows({
 }): React.JSX.Element {
   const settings = useAppStoreKey('settings')
   const menu = useBotAgentMenu(host.hostId, isOn, host.bots[0]?.agent)
-  const startsOf = (bot: Bot): TeamStart | null =>
-    bot.launch?.model
-      ? startOfLaunch(bot.agent, bot.launch)
-      : host.environmentId === null
-        ? startHere(settings, bot.agent)
-        : (team?.starts[bot.agent] ?? null)
+  const startOf = (agent: string): TeamStart | null =>
+    host.environmentId === null ? startHere(settings, agent) : (team?.starts[agent] ?? null)
   const lists = useModelLists(
     botHostTarget(host.hostId),
-    [...host.bots.map(startsOf), host.environmentId === null ? start : null],
+    [
+      ...host.bots.map((bot) =>
+        bot.launch?.model ? startOfLaunch(bot.agent, bot.launch) : startOf(bot.agent)
+      ),
+      host.environmentId === null ? start : null
+    ],
     isOn
   )
   return (
@@ -184,7 +183,7 @@ function HostRows({
           computer={label}
           isOn={isOn}
           start={start}
-          inherited={bot.launch?.model ? startOf(bot.agent) : startsOf(bot)}
+          inherited={startOf(bot.agent)}
           lists={lists}
           menu={menu}
           busy={busy.get(botRefKey(bot)) ?? 0}
@@ -201,10 +200,6 @@ function HostRows({
       ))}
     </>
   )
-
-  function startOf(agent: string): TeamStart | null {
-    return host.environmentId === null ? startHere(settings, agent) : (team?.starts[agent] ?? null)
-  }
 }
 
 function BotRow({

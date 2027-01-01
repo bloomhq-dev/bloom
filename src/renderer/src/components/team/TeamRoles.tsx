@@ -73,6 +73,11 @@ function workersAtOnce(step: CareStep | null, t: Translate): string {
       })
 }
 
+function withSetup(roles: Roles, key: 'workers' | 'small', setup: TeamSetup | null): Roles {
+  const { [key]: _before, ...others } = roles
+  return setup ? { ...others, [key]: setup } : others
+}
+
 export function TeamRoles({
   menu,
   start,
@@ -119,10 +124,7 @@ export function TeamRoles({
           lists={lists}
           name={texts.name}
           same={{ label: texts.same, detail: texts.sameDetail }}
-          onChange={(setup) => {
-            const { [key]: _before, ...others } = roles
-            onRoles(setup ? { ...others, [key]: setup } : others)
-          }}
+          onChange={(setup) => onRoles(withSetup(roles, key, setup))}
         />
       }
     >

@@ -89,6 +89,36 @@ export const serverFollows = (
   roles: team.roles !== null && isSameRoles(team.roles, roles)
 })
 
+async function writeServerStart(
+  environmentId: string,
+  start: TeamStart,
+  step: CareStep | null
+): Promise<void> {
+  const { agent } = start
+  if (!isTuiAgent(agent)) {
+    return
+  }
+  const owner = { environmentId }
+  if (isCareAgent(agent)) {
+    await callRuntimeRpc({ kind: 'environment', environmentId }, 'careDial.set', {
+      of: { kind: 'agent', agent },
+      agent,
+      step
+    }).catch((error: unknown) => {
+      // A server without the dial still takes the model the step stands for.
+      if (!isRefusedByHost(error)) {
+        throw error
+      }
+    })
+  }
+  const before = (await readHostAgentLaunchSettings(owner))?.agentChoices?.defaults[agent]
+  await mutateHostAgentLaunchSettings(owner, {
+    type: 'launch-choices',
+    agent,
+    patch: launchChoicePatch(before, start)
+  })
+}
+
 export function useServerTeams(servers: readonly TeamServer[]): {
   teams: ServerTeams
   writeStart: (environmentId: string, start: TeamStart, step: CareStep | null) => Promise<void>
@@ -117,46 +147,14 @@ export function useServerTeams(servers: readonly TeamServer[]): {
   }, [asked, round])
   const again = useCallback(() => setRound((count) => count + 1), [])
   const writeStart = useCallback(
-    async (environmentId: string, start: TeamStart, step: CareStep | null) => {
-      const { agent } = start
-      if (!isTuiAgent(agent)) {
-        return
-      }
-      const owner = { environmentId }
-      try {
-        if (isCareAgent(agent)) {
-          await callRuntimeRpc({ kind: 'environment', environmentId }, 'careDial.set', {
-            of: { kind: 'agent', agent },
-            agent,
-            step
-          }).catch((error: unknown) => {
-            // A server without the dial still takes the model the step stands for.
-            if (!isRefusedByHost(error)) {
-              throw error
-            }
-          })
-        }
-        const before = (await readHostAgentLaunchSettings(owner))?.agentChoices?.defaults[agent]
-        await mutateHostAgentLaunchSettings(owner, {
-          type: 'launch-choices',
-          agent,
-          patch: launchChoicePatch(before, start)
-        })
-      } finally {
-        again()
-      }
-    },
+    (environmentId: string, start: TeamStart, step: CareStep | null) =>
+      writeServerStart(environmentId, start, step).finally(again),
     [again]
   )
   const writeRoles = useCallback(
     async (environmentId: string, roles: TeamRoles) => {
-      try {
-        await callRuntimeRpc({ kind: 'environment', environmentId }, 'settings.update', {
-          teamRoles: roles
-        })
-      } finally {
-        again()
-      }
+      const target = { kind: 'environment', environmentId } as const
+      await callRuntimeRpc(target, 'settings.update', { teamRoles: roles }).finally(again)
     },
     [again]
   )
