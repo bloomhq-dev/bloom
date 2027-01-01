@@ -296,7 +296,8 @@ def checks(pair):
     tests = [each for each in changed if each.endswith('.test.ts') and '.performance.' not in each]
     lint = [each for each in changed if each.startswith('src/')]
     first = {'types of the main program': ['pnpm', 'tc:node'], 'types of the window': ['pnpm', 'tc:web'], 'types of the command': ['pnpm', 'tc:cli'],
-             'lint': ['pnpm', 'exec', 'oxlint', '--threads=2', *lint], 'format': ['pnpm', 'exec', 'oxfmt', '--threads=2', '--check', *lint]}
+             'lint': ['pnpm', 'exec', 'oxlint', '--threads=2', *lint], 'format': ['pnpm', 'exec', 'oxfmt', '--threads=2', '--check', *lint],
+             'the name Bloom in every text': ['pnpm', 'check:bloom-name', '--built']}
     # The tests rebuild Orca's native parts for Node, so they come after the rest.
     failed = []
     for group in (first, {'tests': ['pnpm', 'test', *tests, '--maxWorkers=2']}):

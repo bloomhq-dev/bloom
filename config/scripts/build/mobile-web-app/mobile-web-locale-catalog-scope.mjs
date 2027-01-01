@@ -2,6 +2,7 @@ import { realpathSync } from 'node:fs'
 import { readFile, readdir } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { collectKeyLiterals } from '../../localization/source-extraction/verify-localization-extraction.mjs'
+import { withBloomNameInPageCatalog } from './mobile-web-bloom-name.mjs'
 import { sha256Hex } from './mobile-web-bundle-manifest.mjs'
 
 // The page draws only the screens it bundles, so its UI-language catalogs keep just the keys those
@@ -72,7 +73,10 @@ export function localeCatalogScopePlugin(catalogDir, keep) {
         if (!dirs.has(dirname(path)) || basename(path) === 'en.json') {
           return undefined
         }
-        const catalog = JSON.parse(await readFile(path, 'utf8'))
+        const catalog = await withBloomNameInPageCatalog(
+          path,
+          JSON.parse(await readFile(path, 'utf8'))
+        )
         return { contents: JSON.stringify(scopeLocaleCatalog(catalog, keep)), loader: 'json' }
       })
     }
@@ -89,7 +93,10 @@ export async function readLocaleCatalogs(directory, keep = null) {
   return Promise.all(
     names.map(async (name) => {
       // Minify: the host sends and the phone keeps the parsed object, not the source layout.
-      const catalog = JSON.parse(await readFile(join(directory, name), 'utf8'))
+      const catalog = await withBloomNameInPageCatalog(
+        name,
+        JSON.parse(await readFile(join(directory, name), 'utf8'))
+      )
       const bytes = Buffer.from(
         JSON.stringify(keep ? scopeLocaleCatalog(catalog, keep) : catalog),
         'utf8'

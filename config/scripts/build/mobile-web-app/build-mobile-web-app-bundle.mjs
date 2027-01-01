@@ -26,6 +26,7 @@ import {
 import { MOBILE_WEB_APP_PAGE_ROUTES, MOBILE_WEB_PAGE_ROUTES } from './mobile-web-page-routes.mjs'
 import { readMobileIosMinimum } from './mobile-web-ios-minimum.mjs'
 import { reactNativeSvgWebPlugin } from './react-native-svg-web-plugin.mjs'
+import { bloomNamePagePlugin } from './mobile-web-bloom-name.mjs'
 import { packageBuildPlugin } from './one-package-build-plugin.mjs'
 import {
   catalogKeyFilter,
@@ -288,7 +289,8 @@ export function mobileWebAppBuildOptions(routes, catalogKeep = null) {
       reactNativeSvgWebPlugin,
       hairlineDevicePixelPlugin,
       packageBuildPlugin,
-      mobileReactCompilerPlugin
+      mobileReactCompilerPlugin,
+      bloomNamePagePlugin
     ],
     resolveExtensions: [
       '.web.tsx',
@@ -552,7 +554,7 @@ export async function buildMobileWebAppBundle({
     '<meta name="viewport" content="width=device-width, initial-scale=1" />\n' +
     // Empty favicon prevents repeated unmanifested /favicon.ico requests/403s; WebView needs no tab icon asset.
     '<link rel="icon" href="data:," />\n' +
-    `<title>Orca</title>\n${MOBILE_WEB_APP_ROOT_RESET}\n${MOBILE_WEB_APP_NATIVE_PARITY_STYLE}\n<style id="orca-scrollbars">${scrollbarStyle}</style>\n</head>\n<body>\n<div id="root"></div>\n` +
+    `<title>Bloom</title>\n${MOBILE_WEB_APP_ROOT_RESET}\n${MOBILE_WEB_APP_NATIVE_PARITY_STYLE}\n<style id="orca-scrollbars">${scrollbarStyle}</style>\n</head>\n<body>\n<div id="root"></div>\n` +
     `<script type="module" src="/${scriptAsset.path}"></script>\n</body>\n</html>\n`
   const indexBytes = Buffer.from(html, 'utf8')
   const indexAsset = {
