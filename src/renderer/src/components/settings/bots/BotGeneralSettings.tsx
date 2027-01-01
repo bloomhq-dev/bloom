@@ -29,6 +29,7 @@ import {
   SettingsInsetGroup
 } from '@/components/bots/settings-view/BotSettingsRows'
 import { openAgentSettingsAction } from '@/components/settings/navigation/open-agent-settings'
+import { useBotCareDial } from '@/components/care-dial/use-bot-care-dial'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { botTarget } from '@/lib/bot-hosts'
@@ -57,6 +58,7 @@ export function BotAgentSettings({ bot, update }: { bot: Bot; update: Update }):
   const worktreeId = folderWorkspaceKey(bot.folderWorkspaceId)
   const defaultModelHint = useBotSettingsModel(bot, worktreeId)
   const confirmAgentSwitch = useConfirmBotHomeAgentSwitch()
+  const care = useBotCareDial(bot, (launch) => update({ launch }))
   // The permission has its own subpage; the picker sets the agent and what it runs on.
   const setAgentSetup = async (
     { agent, launch }: BotAgentSetup,
@@ -91,6 +93,7 @@ export function BotAgentSettings({ bot, update }: { bot: Bot; update: Update }):
           worktreeId={worktreeId}
           defaultModelHint={defaultModelHint}
           withPermission={false}
+          care={care}
           variant="switcher"
           browseOnTab
           onChange={(setup, _permissionPicked, modelLabel) => void setAgentSetup(setup, modelLabel)}

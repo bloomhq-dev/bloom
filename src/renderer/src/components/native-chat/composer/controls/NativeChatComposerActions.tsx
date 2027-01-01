@@ -78,6 +78,7 @@ export type NativeChatComposerActionsProps = {
   sessionOptionsSnapshot: SessionOptionDescriptor[]
   sessionOptionsPickerRequest?: NativeChatOptionPickerRequest | null
   harnessSwitch?: NativeChatHarnessSwitchControl | null
+  careDial?: React.ComponentProps<typeof NativeChatSessionOptionPickers>['careDial']
   focusComposer?: () => void
   /** Present while the composer is in goal mode; the chip calls it to leave. */
   onExitGoalMode?: () => void
@@ -120,6 +121,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   sessionOptionsSnapshot,
   sessionOptionsPickerRequest,
   harnessSwitch,
+  careDial,
   onExitGoalMode,
   contextUsage,
   focusComposer,
@@ -326,6 +328,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
           isWorking={isWorking}
           pickerRequest={sessionOptionsPickerRequest}
           harnessSwitch={harnessSwitch}
+          careDial={careDial}
           {...(agent ? { agent } : {})}
           focusComposer={focusComposer}
         />

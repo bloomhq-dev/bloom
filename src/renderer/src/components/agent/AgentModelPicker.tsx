@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { Command, CommandInput, CommandList } from '@/components/ui/command'
-import { useTranslate } from '@/i18n/use-translate'
+import { careDialTitle } from '@/components/care-dial/care-dial-words'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import {
@@ -50,6 +51,25 @@ const NO_CHOICES: readonly AgentPickerChoice[] = []
 /** Long enough to cross the gap between the list and the setup card. */
 const LEAVE_MS = 200
 
+/** What leads the list: the steps of the dial, which set a model and its level in one pick. */
+const careSection = (steps: readonly AgentPickerChoice[], t: Translate): Section[] =>
+  steps.length === 0
+    ? []
+    : [
+        {
+          key: 'care',
+          title: careDialTitle(t),
+          rows: steps.map(({ id, label, icon, detail, checked, onSelect }) => ({
+            key: id,
+            icon: icon ?? <span aria-hidden className="size-4 shrink-0" />,
+            label,
+            detail,
+            current: checked,
+            onSelect
+          }))
+        }
+      ]
+
 /** One search over the user's bots and every agent's models, grouped by agent. */
 export function AgentModelPicker({
   entries,
@@ -60,7 +80,7 @@ export function AgentModelPicker({
   loading = false,
   initialQuery,
   searchInputRef,
-  choices = NO_CHOICES,
+  choices: allChoices = NO_CHOICES,
   blankTerminal,
   onSelectAgent,
   onPick,
@@ -98,6 +118,8 @@ export function AgentModelPicker({
   useEffect(() => () => clearTimeout(leaving.current), [])
   const searching = query.trim().length > 0
 
+  const careSteps = allChoices.filter((choice) => choice.careStep)
+  const choices = allChoices.filter((choice) => !choice.careStep)
   const contactPicked = choices.find((choice) => choice.checked)
   const entry = contactPicked ? undefined : entries.find((candidate) => candidate.agent === agent)
   const draft = useMemo(
@@ -196,22 +218,25 @@ export function AgentModelPicker({
         t
       })
     : groups
-      ? agentModelHomeSections({
-          entries: listed,
-          grouped: groups.grouped,
-          pendingGroups: groups.pendingGroups,
-          current,
-          kept: keptFrom ?? current,
-          startModels,
-          expanded,
-          choices,
-          blankTerminal,
-          agentRow,
-          choiceRow: (choice) => choiceRow(choice),
-          onToggle: toggle,
-          onPick: (next, model) => pick(next, model === undefined ? null : { model }),
-          t
-        })
+      ? [
+          ...careSection(careSteps, t),
+          ...agentModelHomeSections({
+            entries: listed,
+            grouped: groups.grouped,
+            pendingGroups: groups.pendingGroups,
+            current,
+            kept: keptFrom ?? current,
+            startModels,
+            expanded,
+            choices,
+            blankTerminal,
+            agentRow,
+            choiceRow: (choice) => choiceRow(choice),
+            onToggle: toggle,
+            onPick: (next, model) => pick(next, model === undefined ? null : { model }),
+            t
+          })
+        ]
       : []
   const rows = sections.flatMap((section) => section.rows)
   const highlight = usePickerHighlight(

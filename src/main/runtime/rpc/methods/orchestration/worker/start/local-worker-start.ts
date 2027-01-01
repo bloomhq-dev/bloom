@@ -1,5 +1,6 @@
 import type { WorkerStartReceipt } from '#shared/orchestration/workers/orchestration-worker-start-result'
 import { refuseAgentWorkerInStoppedDistro } from './admission/agent-worker-stopped-distro'
+import { writeInRoom } from '../../../../../../care-dial/write-in-room'
 import { createLocalWorkerStartDispatch } from './local-worker-start-dispatch'
 import { resolveLocalWorkerStartLaunch } from './launch/worker-opencode-model-preflight'
 import { resolveDispatchCallerWorktreeId } from '../../orchestration-caller-workspace'
@@ -127,16 +128,18 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<W
         receipt: reusedWorkerLaunchReceipt(runtime.parts.mail, preflight.launch.receipt, terminal)
       }
     : preflight.launch
-  const { run, started, retained, effects } = createLocalWorkerStartDispatch(args, {
-    params,
-    requestedWorktree,
-    createsWorktree,
-    mode,
-    resolvedWorktreeId: resolvedWorktree?.id,
-    repoSelector: creationTarget?.repoSelector,
-    agent,
-    launchReceipt: launch.receipt
-  })
+  const { run, started, retained, effects } = await writeInRoom(args.holdRoom?.(), () =>
+    createLocalWorkerStartDispatch(args, {
+      params,
+      requestedWorktree,
+      createsWorktree,
+      mode,
+      resolvedWorktreeId: resolvedWorktree?.id,
+      repoSelector: creationTarget?.repoSelector,
+      agent,
+      launchReceipt: launch.receipt
+    })
+  )
   releaseRetriedWorkerTerminal(runtime, db, params)
   if (params.terminal) {
     getWorkerTerminalAutoReleaseScheduler(runtime).holdForStart(

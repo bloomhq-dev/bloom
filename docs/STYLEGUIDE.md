@@ -48,6 +48,13 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 17. **The player** is a panel like Terminal, left or right as the person sets it, and off until then. It shows YouTube's own page and changes nothing in it. That page is one element at the root of the window, drawn over the panel's place (`PlayerPageHost.tsx`), so folding, moving and another page never load it again. Folded, its line has pause, the title and next. In a low window it folds before the lists get short.
 18. **What a click does, the same place undoes.** A switch keeps its place and says what the next click does. Whoever hides or moves rows also gets a short notice with Undo.
 19. **One card for a group,** wherever it is: its name, the last news, then its bots, who waits first, each with its state and a click away. For the main one of a server those are all bots of that server.
+20. **One dial for care and cost.** Light, Balanced and Thorough stand where the model button was, in a chat and for a new one, and first in the model list of a bot (`components/care-dial/`).
+    - The button says the step. A model the person chose shows as "Own choice" with its name, and stays theirs until they turn the dial: a step is never guessed from the model.
+    - The window says in plain words what a step does, without names of models. Those stand in one table, `src/shared/care-dial/care-dial.ts`.
+    - A new install starts on Balanced. One that was there before stays as it was, and an own choice has no limit on workers.
+    - The step in use has the check mark and the soft background of a chosen row. Arrows, Enter and Escape work in the window; the focus goes along between the steps and the model list, where typing searches.
+    - An agent without steps keeps its model button, and its list says so.
+    - Estimates come at the right of each step once there are enough jobs; until then the caption says there is none yet, and names the limit ("weekly limit" where that is the only one).
 
 ### Signs for states
 

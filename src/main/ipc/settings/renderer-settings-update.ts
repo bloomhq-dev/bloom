@@ -30,6 +30,7 @@ export function sanitizeRendererSettingsUpdate(
   delete sanitizedArgs.worktreeCardStyleInSettings
   delete sanitizedArgs.workspaceBoardAvailable
   delete sanitizedArgs.skillsPageAvailable
+  delete sanitizedArgs.newChatsStartBalanced
   delete sanitizedArgs.orcaChatHistoryNoticeEligible
   delete sanitizedArgs.agentCliAutoUpdatePromptSeen
   delete sanitizedArgs.agentCliAutoUpdateDefault
