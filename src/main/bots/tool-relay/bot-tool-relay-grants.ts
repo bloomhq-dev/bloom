@@ -14,7 +14,8 @@ export type RelayGrant = { owner: string; folders: RelayFolders }
 /** The one owner every non-bot session's grant is under; it never names a bot (bot ids are UUIDs). */
 export const MCP_HOST_LIST_RELAY_OWNER = 'mcp-host-list'
 
-const PATH = /^\/(bot-tools|mcp-servers|mcp-processes)\/([A-Za-z0-9_-]{8,64})\/mcp(\?.*)?$/
+const PATH =
+  /^\/(bot-tools|mcp-servers|mcp-processes|bot-services|bot-service-hops)\/([A-Za-z0-9_-]{8,64})\/mcp(\?.*)?$/
 const NORMALIZE_QUERY = '?normalize=array-items'
 
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex')
@@ -38,8 +39,25 @@ export function relayProcessUrl(
   return `${origin}/mcp-processes/${serverId}/mcp${normalizeForAntigravity ? NORMALIZE_QUERY : ''}`
 }
 
+/** A service's address behind the gate, which keeps what its bot may do there. */
+export function relayServiceUrl(
+  origin: string,
+  key: string,
+  normalizeForAntigravity = false
+): string {
+  return `${origin}/bot-services/${key}/mcp${normalizeForAntigravity ? NORMALIZE_QUERY : ''}`
+}
+
+/** The gate's own way on, for one request; only the gate ever knows `ticket`. */
+export const relayHopUrl = (origin: string, ticket: string): string =>
+  `${origin}/bot-service-hops/${ticket}/mcp`
+
 /** What a request path names; null for any other path. */
 export type RelayToolPath =
+  /** A service behind the gate, by its key. */
+  | { scope: 'service'; service: string; normalizeForAntigravity: boolean }
+  /** The gate's own request, by its one-time ticket. */
+  | { scope: 'hop'; ticket: string; normalizeForAntigravity: boolean }
   /** A tool whose saved values Orca adds, by its credential id, in its grant's folder. */
   | {
       scope: keyof RelayFolders
@@ -58,6 +76,12 @@ export function relayToolPath(path: string): RelayToolPath | null {
   const normalizeForAntigravity =
     match[3] !== undefined &&
     new URLSearchParams(match[3].slice(1)).get('normalize') === 'array-items'
+  if (match[1] === 'bot-services') {
+    return { scope: 'service', service: match[2]!, normalizeForAntigravity }
+  }
+  if (match[1] === 'bot-service-hops') {
+    return { scope: 'hop', ticket: match[2]!, normalizeForAntigravity: false }
+  }
   if (match[1] === 'mcp-processes') {
     return { scope: 'host', process: match[2]!, normalizeForAntigravity }
   }

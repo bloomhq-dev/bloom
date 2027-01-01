@@ -10,6 +10,8 @@ import type { BotController } from '../bots/core/bot-controller'
 import { botHomeFolder } from '../bots/workspaces/bot-home'
 import type { BotLookAroundStore } from '../bots/look-around/bot-look-around-store'
 import { botOfCaller, botOfToken } from '../bots/access/bot-of-caller'
+import { botServiceLevel } from '#shared/bots/services/bot-services'
+import { hostServiceKey } from '../bots/services/bot-service-list'
 import { resolveBotMcpWorkspaceKey } from '../bots/workspaces/bot-project-session-context'
 import { botOfHomeWorkspace } from '#shared/bots/workspaces/bot-homes'
 import type { WorkspaceLookupsPart } from '../runtime/workspaces/catalog/workspace-lookups-part'
@@ -86,7 +88,11 @@ function callerTarget(
           ? botOfHomeWorkspace(runtime.parts.bots.records.list(), caller.workspaceId)
           : null))
   if (bot) {
-    if (!bot.hostMcpServers) {
+    // This way has no gate on it, so it is only for a service its owner left as it was.
+    if (
+      !bot.hostMcpServers ||
+      (bot.services && botServiceLevel(bot.services, hostServiceKey(caller.id)) !== 'before')
+    ) {
       throw notForCaller(`${bot.name} doesn’t use this host’s MCP servers.`)
     }
     // Derive scope from the host's bot record (bound project primary repo, or bot home folder) so a caller cannot spoof another workspace.

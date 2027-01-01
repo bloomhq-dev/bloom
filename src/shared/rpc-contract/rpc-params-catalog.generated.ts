@@ -335,6 +335,7 @@ import {
   BotSessionStart,
   BotTakeOverParams
 } from './bots-params'
+import { BotServicesChange, BotServicesList } from './bots-services-params'
 import {
   BotSharePartView,
   BotSharePrepare,
@@ -1725,6 +1726,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.resultPlaces': BotResultPlacesAsk,
   'bots.roster': BotRoster,
   'bots.sendRunAgain': BotRunSendAgainParams,
+  'bots.services.change': BotServicesChange,
+  'bots.services.list': BotServicesList,
   'bots.session.start': BotSessionStart,
   'bots.share.prepare': BotSharePrepare,
   'bots.share.publish': BotSharePublish,

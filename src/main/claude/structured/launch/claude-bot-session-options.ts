@@ -54,6 +54,11 @@ export async function claudeBotSessionOptions(
           managedMcp: basis.readOnly === 'reply-only' && (await managedMcpPresent())
         })
       : {}),
+    // Only what its owner gave it: not the servers, plugins' servers or account connectors of their
+    // own Claude. Managed servers are the organisation's, and Claude refuses to start without them.
+    ...(tools.ownerLeftOut && !basis.readOnly && !(await managedMcpPresent())
+      ? { strictMcpConfig: true }
+      : {}),
     ...(tools.servers.length > 0 && !toolsOff
       ? { mcpServers: await claudeServerConfigs(tools.servers), mcpServersDelivery }
       : {}),

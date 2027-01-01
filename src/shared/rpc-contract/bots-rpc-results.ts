@@ -1,3 +1,4 @@
+import type { BotServicesView } from '../bots/services/bot-services'
 import type { AgentJournalRenderItem } from '../agent-session/journal/agent-session-journal-types'
 import type {
   AgentSessionCancelResult,
@@ -279,6 +280,8 @@ export type BotRpcResults = {
   'bots.tidyUp.get': { tidyUp: BotTidyUpView }
   'bots.tidyUp.now': { started: true }
   'bots.tidyUp.undo': { undone: boolean; tidyUp: BotTidyUpView }
+  'bots.services.change': BotServicesView
+  'bots.services.list': BotServicesView
   'bots.tools.add': { tool: BotOwnTool }
   'bots.tools.connect':
     /** The tool's agent CLI signs in: the page to open, or null when the CLI opened it. */

@@ -22,6 +22,8 @@ import {
   lookAroundFileIo,
   lookAroundStoreFile
 } from '../../bots/look-around/bot-look-around-store'
+import { botServicesFolder, configureServiceGate } from '../../bots/services/service-gate-source'
+import { getBotMcpWorkspaceKey } from '../../bots/workspaces/bot-project-session-context'
 import { watchBotSettingsChangeSources } from '../../bots/settings/bot-settings-change-sources'
 import type { BotShareDownloadPolicy } from '../../bots/sharing/bot-share-receive'
 import type { BotShareService } from '../../bots/sharing/bot-share-service'
@@ -145,6 +147,12 @@ export class RuntimeBotsPart implements RuntimeBots, BotMessagingHosts {
     watchBotSettingsChangeSources((botId) =>
       this.notifyBotsChanged({ kinds: ['settings'], ...(botId ? { botIds: [botId] } : {}) })
     )
+    configureServiceGate({
+      bots: () => (host.store ? this.records.list() : null),
+      workspaceKey: (bot) => getBotMcpWorkspaceKey(bot, host.store ?? undefined),
+      folder: () => botServicesFolder(getProfileUserDataPath()),
+      changed: (botId) => this.notifyBotsChanged({ kinds: ['settings'], botIds: [botId] })
+    })
     this.workspaces = new BotWorkspaces(deps, this.records, () => this.botChatTreeIndex)
     this.botGroupHomeIds = this.workspaces.groupHomeIds
     this.connectorCloud = new ConnectorCloudLink(() => commands().automationController)

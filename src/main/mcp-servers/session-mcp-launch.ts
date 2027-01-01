@@ -11,10 +11,14 @@ import { botToolRelay, type BotToolRelay } from '../bots/tool-relay/bot-tool-rel
 import {
   isHostMcpConfigDirAbsent,
   mcpHostListAtEpoch,
+  mcpServerEntriesForLaunch,
   mcpServersWithDigestsForLaunch,
   type McpHostListRead
 } from './mcp-host-list-launch'
 import { mcpHostListFolder } from './mcp-host-list-folder'
+import { leavesOwnerServicesOut } from '../../shared/bots/services/bot-services'
+import { hostServiceKey, ownServiceKey } from '../bots/services/bot-service-list'
+import { servicesAtLaunch } from '../bots/services/service-launch'
 import { botHostMcpAccess } from './bot-host-mcp-access'
 import { SessionMcpTools, type SessionHostMcpServers } from './session-mcp-tools'
 
@@ -81,7 +85,7 @@ async function hostServersFor(
  * when the host list couldn't be read.
  */
 export async function sessionMcpLaunchTools(
-  bot: Pick<Bot, 'id' | 'hostMcpServers'> | null,
+  bot: Pick<Bot, 'id' | 'hostMcpServers' | 'services'> | null,
   record: LaunchRecord,
   launchDirectory: string,
   deps: {
@@ -124,16 +128,35 @@ export async function sessionMcpLaunchTools(
       (deps.isHostMcpEnabled ? deps.isHostMcpEnabled() : true) &&
       (hostGen === undefined || relay.hostRevocationGeneration?.(bot.id) === hostGen)
     // A list it can't read keeps the token's reach, so the bot's running chats keep theirs.
-    const host = stillEnabled ? (read?.host ?? botHostMcpAccess(true, deps.hostFolder)) : undefined
+    const offered = stillEnabled
+      ? (read?.host ?? botHostMcpAccess(true, deps.hostFolder))
+      : undefined
+    const hostKeys = new Map(
+      bot.services && offered
+        ? (
+            await mcpServerEntriesForLaunch(record.provider, botWorkspace, offered.folder)
+          ).entries.flatMap(({ id, server }) => (id ? [[server.name, hostServiceKey(id)]] : []))
+        : []
+    )
+    const ownGiven = servicesAtLaunch(bot.services, own.servers, ownServiceKey)
+    const hostGiven = servicesAtLaunch(bot.services, offered?.servers ?? [], ({ name }) =>
+      hostKeys.get(name)
+    )
+    const host = offered && { ...offered, servers: hostGiven.servers }
     const tools = await SessionMcpTools.for(
       relay,
       {
         bot: { botId: bot.id, folder: launchDirectory },
         agent: record.provider,
         ...keep,
-        ...(hostGen === undefined ? {} : { hostRevocationGeneration: hostGen })
+        ...(hostGen === undefined ? {} : { hostRevocationGeneration: hostGen }),
+        ownerLeftOut: leavesOwnerServicesOut(bot, record.provider)
       },
-      { own: own.servers, ...(host ? { host } : {}) }
+      {
+        own: ownGiven.servers,
+        gated: new Map([...ownGiven.gated, ...hostGiven.gated]),
+        ...(host ? { host } : {})
+      }
     )
     return {
       tools,

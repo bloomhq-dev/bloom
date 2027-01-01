@@ -3,6 +3,7 @@ import { forOthers } from '#shared/bloom/bloom-build'
 import { randomUUID } from 'node:crypto'
 import { randomMascotAvatar } from '../../../shared/bot-avatar'
 import type { Bot } from '../../../shared/bot-types'
+import { NO_BOT_SERVICES } from '#shared/bots/services/bot-services'
 import { LOOK_AROUND_DEFAULTS } from '#shared/bots/look-around/bot-look-around'
 import type { BotImportedFrom } from '../../../shared/bots/create/bot-import'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
@@ -39,6 +40,7 @@ export function newBotRecord(
     slack: null,
     chatSessionId: null,
     firstRun: true,
+    services: NO_BOT_SERVICES,
     ...(input.importFrom ? { importedFrom: importedFrom(input.importFrom) } : {}),
     linear: null,
     github: null,

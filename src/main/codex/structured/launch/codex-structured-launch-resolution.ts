@@ -47,7 +47,10 @@ import type { StructuredAgentLaunchPartResolver } from '../../../runtime/agent-s
 import type { CodexStructuredLaunch } from '../session-lifecycle/codex-structured-session-state'
 import { codexStructuredPermissionPolicy } from '../../../../shared/agent-launch/permissions/codex-permission-policy'
 import * as launchArgs from './codex-structured-launch-args'
-import { codexReadOnlyThreadConfig } from '../prompts/codex-read-only-thread-config'
+import {
+  CODEX_OWNER_LEFT_OUT,
+  codexReadOnlyThreadConfig
+} from '../prompts/codex-read-only-thread-config'
 
 import {
   LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV,
@@ -234,28 +237,37 @@ export function codexStructuredLaunchPart(
     // none; a launch given one runs on its own relayed app-server even with sharing on (opener).
     // A passive reattach asks too: without a front, a kept agent's tools read as ending with this app.
     const offered = await basis.toolServers(!configuredProgram && !kept)
-    const tools = await deliverHostMcpServers(record.sessionId, 'Codex', offered, async () => [
+    const ownNames = async () => [
       ...(await agentOwnMcpServerNames(
         'codex',
         { ...environment, CODEX_HOME: codexHome, ORCA_CODEX_HOME: undefined },
         launchDirectory
       )),
       ...launchArgs.codexArgsMcpServerNames(args)
-    ])
+    ]
+    const tools = await deliverHostMcpServers(
+      record.sessionId,
+      'Codex',
+      // The owner's are only switched off in the thread, where one of the same name would still merge.
+      offered.ownerLeftOut ? offered.namedApartFrom(await ownNames()) : offered,
+      ownNames
+    )
     // A front only the skipped host servers needed isn't this launch's: it may share a server.
     if (offered.front !== null && !tools.usesRelay) {
       pinProviderRelayFront(record.sessionId, null)
     }
     const threadConfig = basis.readOnly
       ? codexReadOnlyThreadConfig(basis.readOnly)
-      : tools.servers.length > 0
+      : tools.servers.length > 0 || tools.ownerLeftOut
         ? await import('../../../bots/tools/bot-tools-codex').then(
-            async ({ codexBotToolsThreadConfig, readCodexStdioToolNames }) =>
-              codexBotToolsThreadConfig(
+            async ({ codexBotToolsThreadConfig, readCodexStdioToolNames }) => ({
+              ...codexBotToolsThreadConfig(
                 tools,
                 await readCodexStdioToolNames(codexHome),
                 record.sessionId
-              )
+              ),
+              ...(tools.ownerLeftOut ? CODEX_OWNER_LEFT_OUT : {})
+            })
           )
         : null
     // Codex saves a thread at its first turn; one that exchanged a turn lost its history, not nothing.
@@ -314,6 +326,7 @@ export function codexStructuredLaunchPart(
           : {}),
         ...(threadConfig ? { threadConfig } : {}),
         ...(basis.readOnly && threadConfig ? { readOnly: basis.readOnly } : {}),
+        ...(tools.ownerLeftOut ? { onlyServers: tools.servers.map(({ name }) => name) } : {}),
         ...(basis.readOnly ? { ephemeral: true as const } : {}),
         ...(!basis.readOnly && deps.backgroundCompaction?.() === true
           ? { backgroundCompaction: true as const }

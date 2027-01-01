@@ -1,0 +1,193 @@
+// A call that waits for the owner's yes. The gate keeps what it will send, so the owner sees exactly
+// that; a yes is for that one call, with those arguments, and ends by itself.
+import { createHash, randomUUID } from 'node:crypto'
+import type { BotServiceQuestion, ServiceToolKind } from '#shared/bots/services/bot-services'
+import { canonicalJson } from '#shared/json/canonical-json'
+import { isPlainRecord } from '#shared/validation/plain-record'
+
+/** Below the time after which agents give up on a tool call themselves (Codex: 60 seconds). */
+export const HOLD_MS = 45_000
+const YES_MS = 15 * 60_000
+const OPEN_MS = 24 * 60 * 60_000
+const SESSION_YES_MS = 12 * 60 * 60_000
+const MAX_OPEN = 20
+const FIELD_CHARS = 20_000
+
+export type ServiceAnswer = 'once' | 'session' | 'no'
+export type ServiceAsk = {
+  botId: string
+  key: string
+  serviceName: string
+  tool: string
+  toolTitle?: string
+  kind: ServiceToolKind
+  args: unknown
+  /** The agent's session with the service; a wider yes counts for this one only. */
+  session: string | null
+}
+type Kept = {
+  view: BotServiceQuestion
+  ask: ServiceAsk
+  signature: string
+  waiter: ((answer: 'yes' | 'no') => void) | null
+  answered: { yes: boolean; at: number } | null
+}
+
+const fieldText = (value: unknown): string =>
+  typeof value === 'string' ? value : (JSON.stringify(value, null, 2) ?? '')
+
+export function serviceQuestionFields(args: unknown): { name: string; value: string }[] {
+  const fields = isPlainRecord(args) ? Object.entries(args) : [['', args] as const]
+  return fields.map(([name, value]) => {
+    const whole = fieldText(value)
+    const left = whole.length - FIELD_CHARS
+    return {
+      name,
+      value: left > 0 ? `${whole.slice(0, FIELD_CHARS)}\n… ${left} more characters` : whole
+    }
+  })
+}
+
+export class ServiceQuestions {
+  private readonly kept = new Map<string, Kept>()
+  private readonly sessions = new Map<string, number>()
+
+  constructor(
+    private readonly changed: (botId: string) => void,
+    private readonly now: () => number = Date.now,
+    private readonly holdMs = HOLD_MS
+  ) {}
+
+  /** `waiting`: nobody answered yet; the same call again takes the answer up. */
+  async ask(ask: ServiceAsk, signal: AbortSignal): Promise<'yes' | 'no' | 'waiting' | 'too-many'> {
+    this.sweep()
+    if (ask.session && ask.kind === 'change' && this.sessions.has(sessionKey(ask))) {
+      return 'yes'
+    }
+    const signature = createHash('sha256')
+      .update(canonicalJson([ask.botId, ask.key, ask.tool, ask.kind, ask.args]))
+      .digest('hex')
+    const same = [...this.kept.values()].filter((each) => each.signature === signature)
+    const answered = same.find((each) => each.answered)
+    if (answered?.answered) {
+      // A yes is spent here; a no stays, so asking again and again does not ask the owner again.
+      if (answered.answered.yes) {
+        this.kept.delete(answered.view.id)
+      }
+      return answered.answered.yes ? 'yes' : 'no'
+    }
+    let question = same.find((each) => !each.waiter)
+    if (!question) {
+      if (
+        [...this.kept.values()].filter((e) => e.ask.botId === ask.botId && !e.answered).length >=
+        MAX_OPEN
+      ) {
+        return 'too-many'
+      }
+      question = {
+        ask,
+        signature,
+        waiter: null,
+        answered: null,
+        view: {
+          id: randomUUID(),
+          service: ask.key,
+          serviceName: ask.serviceName,
+          tool: ask.tool,
+          ...(ask.toolTitle ? { toolTitle: ask.toolTitle } : {}),
+          kind: ask.kind,
+          fields: serviceQuestionFields(ask.args),
+          at: this.now()
+        }
+      }
+      this.kept.set(question.view.id, question)
+    }
+    question.ask = ask
+    return this.hold(question, signal)
+  }
+
+  private hold(question: Kept, signal: AbortSignal): Promise<'yes' | 'no' | 'waiting'> {
+    const { parked: _parked, ...view } = question.view
+    question.view = view
+    return new Promise((resolve) => {
+      const done = (answer: 'yes' | 'no' | 'waiting'): void => {
+        clearTimeout(timer)
+        signal.removeEventListener('abort', left)
+        question.waiter = null
+        if (answer === 'waiting') {
+          question.view = { ...question.view, parked: true }
+          this.changed(question.ask.botId)
+        }
+        resolve(answer)
+      }
+      const left = (): void => done('waiting')
+      const timer = setTimeout(left, this.holdMs)
+      signal.addEventListener('abort', left, { once: true })
+      question.waiter = done
+      this.changed(question.ask.botId)
+      if (signal.aborted) {
+        left()
+      }
+    })
+  }
+
+  open(botId: string): BotServiceQuestion[] {
+    this.sweep()
+    return [...this.kept.values()]
+      .filter((each) => each.ask.botId === botId && !each.answered)
+      .map((each) => each.view)
+  }
+
+  answer(botId: string, id: string, answer: ServiceAnswer): ServiceAsk | null {
+    this.sweep()
+    const question = this.kept.get(id)
+    if (!question || question.ask.botId !== botId || question.answered) {
+      return null
+    }
+    const { ask } = question
+    if (answer === 'session' && ask.session && ask.kind === 'change') {
+      this.sessions.set(sessionKey(ask), this.now() + SESSION_YES_MS)
+    }
+    if (question.waiter && answer !== 'no') {
+      this.kept.delete(id)
+      question.waiter('yes')
+    } else {
+      question.answered = { yes: answer !== 'no', at: this.now() }
+      question.waiter?.('no')
+    }
+    this.changed(botId)
+    return ask
+  }
+
+  /** The owner changed what the bot may do: nothing said before counts any more. */
+  drop(botId: string, key?: string): void {
+    for (const [id, question] of this.kept) {
+      if (question.ask.botId === botId && (key === undefined || question.ask.key === key)) {
+        this.kept.delete(id)
+        question.waiter?.('no')
+      }
+    }
+    for (const session of this.sessions.keys()) {
+      if (session.startsWith(key === undefined ? `${botId}\0` : `${botId}\0${key}\0`)) {
+        this.sessions.delete(session)
+      }
+    }
+  }
+
+  private sweep(): void {
+    const now = this.now()
+    for (const [id, { view, answered, waiter }] of this.kept) {
+      if (!waiter && (answered ? now - answered.at > YES_MS : now - view.at > OPEN_MS)) {
+        this.kept.delete(id)
+      }
+    }
+    for (const [key, until] of this.sessions) {
+      if (until < now) {
+        this.sessions.delete(key)
+      }
+    }
+  }
+}
+
+const sessionKey = (ask: ServiceAsk): string =>
+  [ask.botId, ask.key, ask.session, ask.tool].join('\0')

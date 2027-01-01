@@ -18,6 +18,10 @@ const REPLY_ONLY_FEATURES_OFF = Object.fromEntries(
   ].map((feature) => [`features.${feature}`, false])
 )
 
+/** A bot that doesn't get what its owner set up in their own Codex: no plugins, and none of the
+ *  apps of their ChatGPT account. Its servers go one by one (`withCodexReadOnlyMcpOff`). */
+export const CODEX_OWNER_LEFT_OUT = { 'features.plugins': false, 'features.apps': false } as const
+
 /** Plugins, web search and, for a reply-only run, every tool off. MCP servers are turned off once
  *  the app-server says which it has (`codexReadOnlyMcpOff`). */
 export function codexReadOnlyThreadConfig(
