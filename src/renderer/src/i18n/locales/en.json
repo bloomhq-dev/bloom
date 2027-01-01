@@ -26270,6 +26270,39 @@
         "website": "Opens {{agent}}'s website.",
         "orCheckCommand": "Or check its Command in Settings › Agents",
         "checkCommand": "Check its Command in Settings › Agents"
+      },
+      "run": {
+        "hiddenSigns": "Does not run: it holds signs you cannot see",
+        "hasOutput": "Does not run: the answer of the shell stands in it too",
+        "unfinished": "Does not run: the command is not finished",
+        "tooLong": "Does not run: too long to read here",
+        "danger": {
+          "admin": "Runs as administrator.",
+          "deletes": "Deletes files, without a trash.",
+          "unseenCode": "Runs code that does not stand here.",
+          "disk": "Writes to a disk.",
+          "git": "Can throw away work in git.",
+          "rights": "Changes who may use files.",
+          "stops": "Stops programs or the computer.",
+          "settings": "Changes settings of the computer.",
+          "data": "Can delete data or services.",
+          "sends": "Sends or publishes something.",
+          "lookalike": "Holds signs that can pass for other letters.",
+          "history": "The shell can put an older command where “!” stands."
+        },
+        "fillIn": "Not run yet. Fill in {{placeholder}} in the terminal, then press Enter.",
+        "noFolder": "Not run: the folder of this chat is not there.",
+        "notReady": "Not run: the terminal is still busy starting.",
+        "noPaste": "Not run: this shell would take the lines one by one. Copy them instead.",
+        "failed": "Not run: no terminal could be opened.",
+        "runOn": "Run on {{computer}}",
+        "run": "Run",
+        "away": "{{computer}} cannot be reached now",
+        "sent": "Sent to the terminal",
+        "askOn": "Run this on {{computer}}?",
+        "ask": "Run this on this computer?",
+        "inFolder": "In {{folder}}",
+        "ownHome": "“~” is Bloom’s own home folder here, not the one in the Mac’s Terminal: {{home}}"
       }
     },
     "tab": {
