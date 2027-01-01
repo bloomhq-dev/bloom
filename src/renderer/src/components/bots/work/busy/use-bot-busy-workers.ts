@@ -42,6 +42,12 @@ function beganAt(entry: AgentStatusEntry): number {
   return entry.orchestration ? Math.min(turn, entry.firstStateStartedAt ?? turn) : turn
 }
 
+/** Mail of another agent that woke it: its header says nothing to a person. */
+const AGENT_MAIL = /^\s*(?:────|\[\w+: \d+ messages, oldest first)/
+
+const askedOf = (entry: AgentStatusEntry): string =>
+  AGENT_MAIL.test(entry.prompt) ? '' : getAgentRowPrimaryText(entry)
+
 const jobOf = ({ orchestration }: AgentStatusEntry): string =>
   orchestration?.taskTitle?.trim() || orchestration?.displayName?.trim() || ''
 
@@ -123,7 +129,7 @@ export function useBotBusyWorkers(bot: Bot | null, home: FolderWorkspace): reado
               worktreeId: homeKey,
               hostId: bot.hostId,
               isOwn: !entry.orchestration,
-              title: jobOf(entry) || getAgentRowPrimaryText(entry)
+              title: jobOf(entry) || askedOf(entry)
             })
           ]
         : []
@@ -146,7 +152,7 @@ export function useBotBusyWorkers(bot: Bot | null, home: FolderWorkspace): reado
         title:
           (named && worktree.displayName) ||
           (isOwnPlace && worktree && taskOf(worktree)?.title) ||
-          (entry && (jobOf(entry) || getAgentRowPrimaryText(entry))) ||
+          (entry && (jobOf(entry) || askedOf(entry))) ||
           worktree?.displayName ||
           ''
       })
