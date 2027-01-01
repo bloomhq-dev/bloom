@@ -2,9 +2,9 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { BotItemStatusIcon } from '@/components/bots/items/status/BotItemStatusIcon'
-import { botItemStatusName } from '@/components/bots/items/status/bot-item-status-name'
 import { openBotItemInHome } from '@/components/bots/items/opening/bot-item-open'
 import { botItemNoteStatusItems, type BotItemNoteView } from '#shared/bots/items/bot-item-note'
+import { botItemNotedStatus } from '#shared/bots/items/bot-item-status-name'
 import {
   NATIVE_CHAT_TIMELINE_ICON_SLOT_CLASS,
   NATIVE_CHAT_TIMELINE_ROW_CLASS,
@@ -18,10 +18,7 @@ export function NativeChatBotItemStatusRow({ note }: { note: BotItemNoteView }):
   return (
     <div className="flex flex-col gap-0.5">
       {items.map((item) => {
-        // The move of then: the item can have gone on since.
-        const status = t('bots.items.chat.movedTo', 'Moved to {{status}}', {
-          status: botItemStatusName(item.status, t)
-        })
+        const status = botItemNotedStatus(item, t)
         return (
           <button
             key={item.uid}

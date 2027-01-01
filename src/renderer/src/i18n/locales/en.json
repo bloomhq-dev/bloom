@@ -35345,7 +35345,8 @@
         "forBot": "For {{name}}",
         "itemUpdate": "Item update",
         "itemUpdateForBot": "Item update, for {{name}}",
-        "movedTo": "Moved to {{status}}"
+        "movedTo": "Moved to {{status}}",
+        "addedTo": "Added to {{status}}"
       },
       "chatFallback": "Chat",
       "comment": {

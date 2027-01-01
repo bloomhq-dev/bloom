@@ -48,6 +48,10 @@ export function NativeChatBotAskedLine({
   const line = botItemQuestionLine(question) || question
   const words = (
     <>
+      {/* Kept while it is read, so the words stay where they are when its sign comes. */}
+      <span aria-hidden className="size-3.5 shrink-0">
+        {unknown ? <AgentQuestionIcon className="size-3.5 text-muted-foreground" /> : null}
+      </span>
       {unknown ? (
         <span className="shrink-0 text-xs text-muted-foreground">
           {t('components.native-chat.botQuestion.askedYou', 'Asked you')}
@@ -239,16 +243,16 @@ export function NativeChatBotQuestionCard({
       data-bot-needs-you=""
       data-bot-question-state={question?.state ?? 'reading'}
       tabIndex={-1}
-      className={cn(FRAME, 'px-3 py-1.5')}
+      className={cn(FRAME, '@container px-3 py-1.5')}
     >
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-start gap-2 @md:items-center">
         <button
           type="button"
           disabled={view.deleted}
           title={[[title, words].filter(Boolean).join(': '), why].filter(Boolean).join('\n')}
           className={cn(
             LINE_BUTTON,
-            'flex flex-1 items-center gap-2 hover:[&>span]:text-foreground'
+            'flex flex-1 items-start gap-2 hover:[&>span]:text-foreground @md:items-center [&>svg]:mt-0.75 @md:[&>svg]:mt-0'
           )}
           onClick={openItem}
         >
@@ -259,13 +263,13 @@ export function NativeChatBotQuestionCard({
           ) : question ? (
             <Minus aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
           ) : null}
-          {/* A long question gives way first, so the answer stays readable. */}
-          <span className="flex min-w-0 flex-1 gap-1 text-muted-foreground">
+          {/* A long question gives way first, so the answer stays readable; a narrow chat gives each its line. */}
+          <span className="flex min-w-0 flex-1 flex-col text-muted-foreground @md:flex-row @md:gap-1">
             <span className="min-w-0 truncate">
               {words ? `${title.replace(/[?:：？.。\s]+$/u, '')}:` : title}
             </span>
             {words ? (
-              <span className="max-w-[65%] shrink-0 truncate">
+              <span className="shrink-0 truncate @md:max-w-[65%]">
                 {answer ? <b className="font-medium">{answer}</b> : null}
                 {answer && fact ? ' · ' : null}
                 {fact}
@@ -276,10 +280,10 @@ export function NativeChatBotQuestionCard({
           {item && question && !view.deleted && item.status !== 'needs_you' ? (
             <span
               data-bot-question-item-status={item.status}
-              className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
+              className="flex h-5 shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
             >
               <BotItemStatusIcon status={item.status} />
-              {botItemStatusName(item.status, t)}
+              <span className="sr-only @md:not-sr-only">{botItemStatusName(item.status, t)}</span>
             </span>
           ) : null}
         </button>
@@ -288,7 +292,7 @@ export function NativeChatBotQuestionCard({
             type="button"
             className={cn(
               LINE_BUTTON,
-              'shrink-0 px-1 text-xs text-muted-foreground hover:text-foreground'
+              'h-5 shrink-0 px-1 text-xs text-muted-foreground hover:text-foreground'
             )}
             title={t(
               'components.native-chat.botQuestion.changeHint',
