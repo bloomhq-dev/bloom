@@ -56,11 +56,17 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - An agent without steps keeps its model button, and its list says so.
     - Estimates come at the right of each step once there are enough jobs; until then the caption says there is none yet, and names the limit ("weekly limit" where that is the only one).
 
-20. **The space between panels resizes them**, everywhere the same: a resize pointer and the short grip of a split under the pointer, a full line on keyboard focus. Beside the left and the right column it is as long as the whole column. Above Artifacts, Player and Terminal it moves room between the nearest open panel on each side; where nothing can move, it is not there.
+21. **The space between panels resizes them**, everywhere the same: a resize pointer and the short grip of a split under the pointer, a full line on keyboard focus. Beside the left and the right column it is as long as the whole column. Above Artifacts, Player and Terminal it moves room between the nearest open panel on each side; where nothing can move, it is not there.
     - A panel keeps the height the person gave it, also over a fold and a restart. A double click gives both panels their automatic height back.
     - In a drag a panel stops at its least height and folds when the pointer goes on. In a low window panels shrink by what they can spare, then fold one by one (Player, Artifacts, Terminal), and all come back with the room. Never half a line.
     - What is inside uses the room: a larger picture and more small ones, more lines in the terminal. A shell hears its new size once, at the end.
     - Arrows move 16px, with Shift 64px; Home and End go to the least and the most.
+
+22. **Where you left off.** A chat follows its end only while the person is there. Away is another app in front, another chat, tab or page, a hidden window or dark screen, a server out of reach, or 2 minutes without pointer, key or scroll. A chat beside the one they work in counts as seen.
+    - What comes then first fills the free room. After that the chat stands still under the line "You left here, 9:12", also when rows above it change height. In an answer that was being written the line stands between its paragraphs.
+    - One button goes to the end: "8 new below" counts messages and cards, not the steps of a card; "1 question below" when one waits there.
+    - The chat is read, and its bot no longer bold, when the end was looked at, not when the chat shows. The line goes 4 seconds later. The person's own message ends it at once.
+    - It is kept per chat on each device, in Bloom's own storage (`attention/chat-left-off.ts`), and never sent to a server: another Mac has its own place. Terminal tabs have none.
 
 ### Signs for states
 
@@ -112,6 +118,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Question in a chat   | as its item is now, in rooms too: open with its answers; answered or “No longer needs you” one muted line; “Asked you” if it can't be read              |
 | Cost line            | one 12px line under a job's last answer; none under 2 minutes without other agents; “about 0.3% of the weekly limit”, or tokens if no limit is told     |
 | Times of steps       | only the time under a message of the same day, which names it; a step on another day names its own; the column fits the longest, never under 60px       |
+| Left-off line        | 30px high, 12px semibold in the accent with a 1px line on both sides; at the top of the view for one screen of news; goes in 260ms                      |
 | Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
 | Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
 | Accent               | the coral of the brand kit, `--primary`: `#bf382b` with white, dark `#ff6f5f` with `#2a0b07`; for the main button, counts, spinners and focus rings     |

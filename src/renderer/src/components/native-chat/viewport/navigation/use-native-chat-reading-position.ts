@@ -84,7 +84,9 @@ export function useNativeChatReadingPosition({
   sequenceAt,
   waitingSequenceAt,
   jumpTo,
-  onGiveUp
+  onGiveUp,
+  keptPlace,
+  onSettled
 }: {
   /** One per transcript: a session's main list and each subagent's list read separately. */
   positionKey: string
@@ -108,7 +110,11 @@ export function useNativeChatReadingPosition({
   ) => void
   /** One fallback after the final attempt, with the bookmark's remaining page allowance. */
   onGiveUp: (budget: { pages: number }) => void
-}): () => boolean {
+  /** Where the reader was when Bloom last closed, for the first look after a start. */
+  keptPlace?: () => NativeChatReadingPosition | undefined
+  /** A kept place was gone back to, or given up. */
+  onSettled?: () => void
+}): { isRestoring: () => boolean; read: () => NativeChatReadingPosition | null } {
   const tab = useContext(NativeChatViewTabContext)
   const key = positionMemoryKey(positionKey)
   // A reveal of a view that stayed mounted already holds its offset; only a fresh mount, or one whose restore
@@ -125,7 +131,9 @@ export function useNativeChatReadingPosition({
     waitingMessageIdAt,
     sequenceAt,
     waitingSequenceAt,
-    onGiveUp
+    onGiveUp,
+    keptPlace,
+    onSettled
   })
   // Cached detached position from scroll events, used if a slot swap replaces DOM rows before cleanup runs.
   const cachedDetachedRef = useRef<{
@@ -142,7 +150,9 @@ export function useNativeChatReadingPosition({
       waitingMessageIdAt,
       sequenceAt,
       waitingSequenceAt,
-      onGiveUp
+      onGiveUp,
+      keptPlace,
+      onSettled
     }
   })
   // Swapping a persistent slot to another chat tab starts a fresh restore; switching transcripts within the same tab keeps freshMountRef.
@@ -229,7 +239,8 @@ export function useNativeChatReadingPosition({
     let cancelled = false
     let frame = 0
     const position = freshMountRef.current
-      ? readNativeChatViewMemory<NativeChatReadingPosition>(tab, key)
+      ? (readNativeChatViewMemory<NativeChatReadingPosition>(tab, key) ??
+        latest.current.keptPlace?.())
       : undefined
     if (position === undefined) {
       freshMountRef.current = false
@@ -251,6 +262,7 @@ export function useNativeChatReadingPosition({
               return
             }
             restoringRef.current = null
+            latest.current.onSettled?.()
             if (result !== 'landed' && result !== 'aborted') {
               latest.current.onGiveUp(budget)
               if (result === 'failed') {
@@ -279,5 +291,20 @@ export function useNativeChatReadingPosition({
       cancelAnimationFrame(frame)
     }
   }, [isVisible, ready, tab, key])
-  return useCallback(() => restoringRef.current !== null, [])
+  return {
+    isRestoring: useCallback(() => restoringRef.current !== null, []),
+    read: useCallback(() => {
+      const container = scrollRef.current
+      const now = latest.current
+      return container
+        ? readingPositionOf(
+            container,
+            now.messageIdAt,
+            now.waitingMessageIdAt,
+            now.sequenceAt,
+            now.waitingSequenceAt
+          )
+        : null
+    }, [scrollRef])
+  }
 }

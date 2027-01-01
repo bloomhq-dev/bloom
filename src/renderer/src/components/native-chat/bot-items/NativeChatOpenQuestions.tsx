@@ -47,13 +47,44 @@ function isInView(scroller: HTMLElement, questionId: string): boolean {
   return seen >= Math.min(SEEN_PX, shown.height)
 }
 
+/** Whether a card out of view stands under it. Rows far off are not drawn, so those go by their place in the list. */
+function isBelowView(
+  scroller: HTMLElement,
+  slots: readonly NativeChatTranscriptSlot[],
+  questionId: string
+): boolean {
+  const top = scroller.getBoundingClientRect().top
+  const card = scroller.querySelector(
+    `[${NATIVE_CHAT_BOT_QUESTION_ATTRIBUTE}="${CSS.escape(questionId)}"]`
+  )
+  if (card) {
+    return card.getBoundingClientRect().top > top
+  }
+  const inView = [
+    ...scroller.querySelectorAll<HTMLElement>('[data-native-chat-window] > [data-index]')
+  ].find((row) => row.getBoundingClientRect().bottom > top)
+  const at = slots.findIndex(
+    (slot) =>
+      slot.kind === 'message' && slot.needsYou?.some((asked) => asked.questionId === questionId)
+  )
+  return at > Number(inView?.dataset.index ?? 0)
+}
+
+const NO_QUESTIONS: readonly NativeChatOpenQuestion[] = []
+
+const sameQuestions = (
+  a: readonly NativeChatOpenQuestion[],
+  b: readonly NativeChatOpenQuestion[]
+): boolean => a.length === b.length && a.every((question, index) => question === b[index])
+
 export function NativeChatOpenQuestions({
   slots,
   sessionId,
   scrollRef,
   isVisible,
   besideJump,
-  onShow
+  onShow,
+  onBelow
 }: {
   slots: readonly NativeChatTranscriptSlot[]
   sessionId: string | null
@@ -62,6 +93,8 @@ export function NativeChatOpenQuestions({
   /** Jump to latest shows, in the middle. */
   besideJump: boolean
   onShow: (question: NativeChatOpenQuestion) => void
+  /** Set while the jump button counts what is new: it names these questions then, and this button steps aside. */
+  onBelow?: ((questions: readonly NativeChatOpenQuestion[]) => void) | null
 }): React.JSX.Element | null {
   const t = useTranslate()
   const bot = useBotForChat(useNativeChatVisualOwner())
@@ -86,16 +119,22 @@ export function NativeChatOpenQuestions({
       }),
     [read, asked, now, sessionId]
   )
-  const [away, setAway] = useState<readonly NativeChatOpenQuestion[]>([])
+  const [away, setAway] = useState(NO_QUESTIONS)
+  const [below, setBelow] = useState(NO_QUESTIONS)
   const measure = useLatestHandler(() => {
     const scroller = scrollRef.current
     const next = scroller ? open.filter(({ questionId }) => !isInView(scroller, questionId)) : []
-    setAway((last) =>
-      last.length === next.length && last.every((question, index) => question === next[index])
-        ? last
-        : next
-    )
+    setAway((last) => (sameQuestions(last, next) ? last : next))
+    const under =
+      scroller && onBelow
+        ? next.filter(({ questionId }) => isBelowView(scroller, slots, questionId))
+        : NO_QUESTIONS
+    setBelow((last) => (sameQuestions(last, under) ? last : under))
   })
+  useEffect(() => {
+    onBelow?.(offline ? NO_QUESTIONS : below)
+    return () => onBelow?.(NO_QUESTIONS)
+  }, [below, offline, onBelow])
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller || open.length === 0) {
@@ -120,7 +159,7 @@ export function NativeChatOpenQuestions({
       scroller.removeEventListener('scroll', later)
       stops.forEach((stop) => stop())
     }
-  }, [open, slots, scrollRef, measure])
+  }, [open, slots, scrollRef, measure, onBelow])
   // In the middle, the composer's details end before it, as they do before the worker chip.
   const publishWidth = useCallback(
     (button: HTMLButtonElement | null) => {
@@ -140,7 +179,7 @@ export function NativeChatOpenQuestions({
     },
     [besideJump]
   )
-  const newest = away.at(-1)
+  const newest = (onBelow ? away.filter((question) => !below.includes(question)) : away).at(-1)
   if (!newest || offline) {
     return null
   }
@@ -152,7 +191,11 @@ export function NativeChatOpenQuestions({
         // Beside the worker chip (or Jump to latest), which keeps the middle.
         '[[style*="--native-chat-worker-chip-width"]_&]:right-1 [[style*="--native-chat-worker-chip-width"]_&]:left-[calc(50%+var(--native-chat-worker-chip-width)/2+var(--native-chat-live-browser-label-room,0px)+var(--spacing)*1.5)] [[style*="--native-chat-worker-chip-width"]_&]:justify-start',
         besideJump
-          ? 'right-3 left-[calc(50%+var(--spacing)*6)] justify-start'
+          ? cn(
+              'right-3 left-[calc(50%+max(var(--native-chat-jump-width,0px)/2+var(--spacing)*2,var(--spacing)*6))] justify-start',
+              // With its count that button leaves no room beside it in a narrow chat, only above.
+              onBelow && '@max-lg:inset-x-3 @max-lg:bottom-12 @max-lg:justify-center'
+            )
           : 'inset-x-3 justify-center'
       )}
     >

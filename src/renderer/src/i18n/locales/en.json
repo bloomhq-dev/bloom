@@ -24431,8 +24431,6 @@
         "openAgent": "Open {{value0}}"
       },
       "jumpToLatest": "Jump to latest",
-      "newRowsAnnouncement": "New messages arrived while you were away",
-      "newRowsMarker": "New",
       "find": {
         "label": "Find in chat",
         "noResults": "No results",
@@ -26210,7 +26208,15 @@
       },
       "loadingLatestMessages": "Loading latest messages…",
       "visualEnlarge": "Enlarge",
-      "visualPictureHint": "Click a picture to enlarge it"
+      "visualPictureHint": "Click a picture to enlarge it",
+      "leftOff": {
+        "line": "You left here, {{time}}",
+        "came": "{{count}} new since then",
+        "questionsBelow_one": "{{count}} question below",
+        "questionsBelow_other": "{{count}} questions below",
+        "newBelow": "{{count}} new below",
+        "toQuestion": "Go to the question"
+      }
     },
     "tab": {
       "bar": {
@@ -26607,8 +26613,8 @@
         "scrollToLatestOnSendTitle": "Scroll to latest when sending",
         "scrollToLatestOnSendCopy": "Follow the reply when you send a message, even if you’ve scrolled up.",
         "scrollToLatestOnSendSearchPosition": "position",
-        "markNewMessagesTitle": "Mark new messages",
-        "markNewMessagesCopy": "Mark where new messages start when you return. If you were at the latest message, scroll to the marker.",
+        "markNewMessagesTitle": "Mark where you left off",
+        "markNewMessagesCopy": "Keep your place when you leave a chat: a line shows where you left, and a button how much is new below.",
         "markNewMessagesSearchUnread": "unread",
         "inlineVisualsTitle": "Inline visuals",
         "inlineVisualsCopy": "Let agents include charts, diagrams and mockups in new chats.",

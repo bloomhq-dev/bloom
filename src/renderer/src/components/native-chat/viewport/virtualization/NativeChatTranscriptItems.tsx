@@ -17,7 +17,7 @@ import {
   type NativeChatTimedRow
 } from '../../conversation/slots/native-chat-timed-rows'
 import type { NativeChatTranscriptWindow } from './native-chat-transcript-window-types'
-import type { NativeChatNewRowsMarkerState } from '../new-rows/native-chat-new-rows-marker'
+import type { NativeChatNewRowsMarkerState } from '../new-rows/use-native-chat-left-off'
 import {
   NativeChatHeldTextSessionContext,
   NativeChatReplyRevealsContext,

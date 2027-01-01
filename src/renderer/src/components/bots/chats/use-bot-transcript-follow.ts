@@ -32,6 +32,7 @@ export function useBotTranscriptFollow({
   onReaderScroll = noop,
   preserveReaderOnViewportResize = false,
   disableReaderAnchor = false,
+  scrollRef: givenScrollRef,
   ...input
 }: {
   itemCount: number
@@ -39,12 +40,17 @@ export function useBotTranscriptFollow({
   isVisible: boolean
   preserveReaderOnViewportResize?: boolean
   disableReaderAnchor?: boolean
+  /** The scroller, where the caller needs it first. */
+  scrollRef?: RefObject<HTMLDivElement | null>
+  /** See `NativeChatTranscriptScrollOptions`. */
+  holdLine?: () => number | null
   rows?: BotGroupTranscriptRows
   /** Goes to a loaded message whose row is not drawn. */
   revealRow?: RefObject<((messageId: string) => boolean) | null>
   onReaderScroll?: () => void
 }) {
-  const scrollRef = useRef<HTMLDivElement>(null)
+  const ownScrollRef = useRef<HTMLDivElement>(null)
+  const scrollRef = givenScrollRef ?? ownScrollRef
   const contentRef = useRef<HTMLDivElement>(null)
   const [marks] = useState(createProgrammaticScrollMarks)
   const scrollTo = useCallback(
@@ -58,7 +64,7 @@ export function useBotTranscriptFollow({
         marks.mark(element.scrollTop)
       }
     },
-    [marks]
+    [marks, scrollRef]
   )
   const scroll = useNativeChatTranscriptScroll({
     scrollRef,
@@ -86,10 +92,13 @@ export function useBotTranscriptFollow({
         const stickyTop = Number.parseFloat(scroller.style.scrollPaddingTop) || 0
         scrollTo(Math.max(0, rowTop - stickyTop - inset))
       },
-      [scrollTo]
+      [scrollRef, scrollTo]
     ),
     isAlignPending: useCallback(() => false, []),
-    scrollToEnd: useCallback(() => scrollTo(scrollRef.current?.scrollHeight ?? 0), [scrollTo]),
+    scrollToEnd: useCallback(
+      () => scrollTo(scrollRef.current?.scrollHeight ?? 0),
+      [scrollRef, scrollTo]
+    ),
     restoreScrollOffset: scrollTo,
     consumeProgrammaticScroll: useCallback(
       (event: Event, previous: ScrollGeometry | null) => {
@@ -113,7 +122,7 @@ export function useBotTranscriptFollow({
             isNearBottom(geometry, NATIVE_CHAT_FOLLOW_REARM_PX))
         )
       },
-      [marks, preserveReaderOnViewportResize]
+      [marks, preserveReaderOnViewportResize, scrollRef]
     ),
     reconcileReaderScroll: noop
   })
@@ -160,7 +169,7 @@ export function useBotTranscriptFollow({
   // A message drawn or gone makes a reply ask again whether its original is here.
   useEffect(
     () => rows?.subscribe(() => announceNativeChatMessagesChanged(scrollRef.current)),
-    [rows]
+    [rows, scrollRef]
   )
   const transcriptRef = useMemo(
     () => ({
@@ -183,6 +192,7 @@ export function useBotTranscriptFollow({
     isFollowingEnd: scroll.isFollowingEnd,
     readerAtEnd: scroll.readerAtEnd,
     leaveEnd: scroll.readerLeavesEnd,
+    standAtLine: scroll.standAtLine,
     forwardedGesture: reader.forwardedGesture,
     transcriptRef,
     scrollMessageToTop,

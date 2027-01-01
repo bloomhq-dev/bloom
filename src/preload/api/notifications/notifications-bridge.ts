@@ -34,8 +34,8 @@ function disposeCachedNotificationSound(): void {
 }
 
 export const notificationsApi = {
-  getDesktopAwayState: (): Promise<boolean | undefined> =>
-    ipcRenderer.invoke('notifications:getDesktopAwayState'),
+  getDesktopAwayState: (seconds?: number): Promise<boolean | undefined> =>
+    ipcRenderer.invoke('notifications:getDesktopAwayState', seconds),
   dispatch: (args: Record<string, unknown>): Promise<NotificationDispatchResult> =>
     ipcRenderer.invoke('notifications:dispatch', args),
   acknowledgeAttention: (

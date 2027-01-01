@@ -25,6 +25,8 @@ import { NativeChatPaneFileDropSurface } from '../../native-chat/attachments/int
 import { useBotGroupComposerRoom, useBotGroupRoomNotices } from './use-bot-group-composer-room'
 import { botGroupPendingPostMessage } from './bot-group-pending-post'
 import { useBotGroupComposerTransport } from './use-bot-group-composer-transport'
+import { NativeChatLeftOffOverlay } from '../../native-chat/viewport/new-rows/NativeChatNewRowsMarker'
+import { useBotGroupLeftOff, useBotGroupLeftOffReader } from './use-bot-group-left-off'
 import { useBotTranscriptFollow } from '../chats/use-bot-transcript-follow'
 import { NativeChatMentionNamesContext } from '../../native-chat/native-chat-markdown-mentions'
 import { botGroupRoomTimeline } from '../../../../../shared/bots/groups/bot-group-room-order'
@@ -95,18 +97,14 @@ export function BotGroupChat({
 
   const { notices, setError } = useBotGroupRoomNotices(placeGroup)
   const { sessions, report } = useBotGroupSessions()
-  const { data, apply, loadEarlier, loadEarlierUntil, stopLoading } = useBotGroupTranscript(
-    place?.group,
-    threadId,
-    isVisible,
-    setError
-  )
+  const { data, isCurrent, isOut, apply, loadEarlier, loadEarlierUntil, stopLoading } =
+    useBotGroupTranscript(place?.group, threadId, isVisible, setError)
   const group = data?.group ?? found
   const members = useBotGroupMembers(group ?? null)
   const headerMembers = useMemo(() => (group ? botGroupMemberBots(group, bots) : []), [group, bots])
   const fileContexts = useBotGroupFileContexts(bots, group, tabId)
   const roomContext = (group && fileContexts.get(group.id)) ?? null
-  useBotGroupRoomRead(group?.folderWorkspaceId, isVisible)
+  useBotGroupRoomRead(group?.folderWorkspaceId, roomId, isVisible)
   const loaded = data?.messages ?? EMPTY_MESSAGES
   const messages = useMemo(
     () => botGroupRoomTimeline(loaded, data?.replies, data?.hasEarlier),
@@ -162,10 +160,19 @@ export function BotGroupChat({
   }, [messages, ownerRows])
   useBotGroupTranscriptRows(rows, 'room', ownerRowList)
   const revealRow = useRef<((messageId: string) => boolean) | null>(null)
+  const leftOff = useBotGroupLeftOff({
+    roomId,
+    messages,
+    sessions,
+    hasEarlier: data?.hasEarlier === true,
+    // Out of reach, its news is out of sight like behind another tab.
+    isVisible: isVisible && !isOut,
+    stopLoading
+  })
   const follow = useBotTranscriptFollow({
     rows,
     revealRow,
-    onReaderScroll: stopLoading,
+    ...leftOff.scroll,
     itemCount: messages.reduce(
       (count, message) =>
         count +
@@ -178,6 +185,13 @@ export function BotGroupChat({
     isVisible,
     disableReaderAnchor: true
   })
+  const back = useBotGroupLeftOffReader(leftOff, {
+    isCurrent: isCurrent && data !== null,
+    isEmpty: messages.length === 0,
+    follow,
+    loadEarlier: data?.hasEarlier ? loadEarlier : null
+  })
+  const { dismiss: noteAnswered } = back
   const roomLinkContext = roomContext?.fileLinkContext ?? null
   const linkContextFor = useBotGroupLinkContextFor(fileContexts, roomLinkContext)
   const surface = useNativeChatSurface({
@@ -269,9 +283,10 @@ export function BotGroupChat({
   const onSent = useCallback(
     (message: BotGroupMessage) => {
       apply({ kind: 'sent', message })
+      noteAnswered()
       jumpToLatest()
     },
-    [apply, jumpToLatest]
+    [apply, jumpToLatest, noteAnswered]
   )
   const { transport, post, pendingPost, retryPendingPost, discardPendingPost } =
     useBotGroupComposerTransport({
@@ -310,11 +325,15 @@ export function BotGroupChat({
               scrollerProps={follow.scrollerProps}
               toolRunScroll={follow.toolRunScroll}
               forwardedGesture={follow.forwardedGesture}
-              showJump={follow.showJump}
-              onJump={follow.jumpToLatest}
+              {...back.jump}
               deferToolRunMount
               memoryKey={`bot-group:${roomId}`}
-              overlays={<NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />}
+              overlays={
+                <>
+                  <NativeChatLeftOffOverlay {...back.overlay} />
+                  <NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />
+                </>
+              }
             >
               <BotGroupTranscriptOwner
                 context={roomContext}
@@ -372,6 +391,7 @@ export function BotGroupChat({
                       revealRef={revealRow}
                       scrollMessageToTop={scrollMessageToTop}
                       unaskedOwnerIds={unaskedOwnerIds}
+                      place={back.list}
                     />
                   )}
                   {data && pendingRow ? (

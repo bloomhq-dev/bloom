@@ -45,7 +45,9 @@ export function useBotGroupMessageRange(
   messages: readonly BotGroupMessage[],
   scrollRef: RefObject<HTMLDivElement | null>,
   isVisible: boolean,
-  findActive: boolean
+  findActive: boolean,
+  /** The row with the line, drawn wherever the view is so the line can be found. */
+  lineRow = -1
 ) {
   const [selected, setSelected] = useState<SelectedRows | null>(null)
   const update = useEffectEvent(() => {
@@ -68,22 +70,31 @@ export function useBotGroupMessageRange(
     if (findActive) {
       return allMessages
     }
+    const withLine =
+      lineRow < 0
+        ? defaultRangeExtractor
+        : (range: Range) => {
+            const visible = defaultRangeExtractor(range)
+            return visible.includes(lineRow) || lineRow >= range.count
+              ? visible
+              : [...visible, lineRow].sort((a, b) => a - b)
+          }
     if (!selected) {
-      return defaultRangeExtractor
+      return withLine
     }
     // Unmounting either end silently shortens the browser's selection.
     const first = messages.findIndex((message) => message.id === selected.first)
     const last = messages.findIndex((message) => message.id === selected.last)
     if (first === -1 || last < first) {
-      return defaultRangeExtractor
+      return withLine
     }
     return (range: Range) => {
-      const visible = defaultRangeExtractor(range)
+      const visible = withLine(range)
       const rows = new Set(visible)
       for (let index = first; index <= last; index += 1) {
         rows.add(index)
       }
       return Array.from(rows).sort((a, b) => a - b)
     }
-  }, [findActive, messages, selected])
+  }, [findActive, lineRow, messages, selected])
 }

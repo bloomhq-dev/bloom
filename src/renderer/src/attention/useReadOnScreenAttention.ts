@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { subscribeStructuredAttentionViews } from '@/attention/agent-subject-read-actions'
 import { subscribeAutoAckPresenceSignals } from './agent-auto-ack-presence'
+import { subscribeChatLeftOff } from './chat-left-off'
 import { useAppStore } from '@/store/index'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { startOnScreenAttentionScan } from './on-screen-attention-scan'
@@ -18,6 +19,7 @@ export function useReadOnScreenAttention(): void {
           ? null
           : async () => window.api?.notifications?.getDesktopAwayState?.(),
         subscribeStructuredViews: subscribeStructuredAttentionViews,
+        subscribeLeftOff: subscribeChatLeftOff,
         ...(ORCA_SIDEBAR_INPUTS_IS_MAIN
           ? {
               subscribePresenceSignals: subscribeViewReportPresenceSignals,

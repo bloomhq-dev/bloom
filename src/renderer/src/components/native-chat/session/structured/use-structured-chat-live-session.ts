@@ -21,6 +21,7 @@ type StructuredChatController = Pick<
   | 'catchUpFailed'
   | 'contextClear'
   | 'historyWindow'
+  | 'epoch'
 >
 
 /** Keep the shared transcript loading until structured history is known. */
@@ -49,6 +50,7 @@ export function useStructuredChatLiveSession(
       ...(controller.error ? { error: controller.error } : {}),
       // Older pages can't load while the host is unreachable, so the row waits for it.
       hasMore: controller.hasOlder && hostReachable,
+      hostReachable,
       loadingEarlier: controller.loadingOlder,
       olderHistoryGeneration: controller.olderHistoryGeneration,
       initialHistoryAutoLoad: controller.initialHistoryAutoLoad,
@@ -65,6 +67,7 @@ export function useStructuredChatLiveSession(
       readCurrent: controller.readCurrent,
       catchUpFailed: controller.catchUpFailed,
       conversationKey: controller.contextClear.conversationKey,
+      ...(controller.epoch ? { journalEpoch: controller.epoch } : {}),
       ...(controller.historyWindow.shown
         ? { returnToLive: controller.historyWindow.returnToLive }
         : {})

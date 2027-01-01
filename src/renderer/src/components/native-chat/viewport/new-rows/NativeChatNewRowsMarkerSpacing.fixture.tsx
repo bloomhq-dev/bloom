@@ -8,7 +8,7 @@ import {
   NativeChatTranscriptRow,
   type NativeChatTranscriptRowContext
 } from '../../messages/rows/NativeChatTranscriptRow'
-import type { NativeChatNewRowsMarkerState } from './native-chat-new-rows-marker'
+import type { NativeChatNewRowsMarkerState } from './use-native-chat-left-off'
 
 const start = Date.parse('2026-12-04T15:14:00Z')
 const row = (
@@ -110,7 +110,7 @@ function NewLineScene({ scene, hovered }: { scene: Scene; hovered: boolean }) {
   })
   const marker: NativeChatNewRowsMarkerState = {
     ...scene.marker,
-    onDismiss: () => {}
+    at: start + 2 * 60_000
   }
   return (
     <div

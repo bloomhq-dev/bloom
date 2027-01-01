@@ -60,6 +60,9 @@ import { botCodedText } from '../../../../../shared/bots/core/bot-failure-copy'
 import { isQuietBotGroupWake } from '../../../../../shared/bots/groups/bot-group-quiet-wake'
 import { botGroupNoReplyLabel } from './bot-group-no-reply-label'
 import { NativeChatHarnessSwitchedRow } from '../../native-chat/messages/notices/NativeChatHarnessSwitchedRow'
+import { NativeChatNewRowsMarker } from '../../native-chat/viewport/new-rows/NativeChatNewRowsMarker'
+import { NativeChatLeftOffCutContext } from '../../native-chat/viewport/new-rows/left-off-cut-context'
+import type { BotGroupLeftOffLine } from './use-bot-group-left-off'
 import { BotGroupLimitLine } from './BotGroupLimitLine'
 import { BotGroupPeerRequestLine } from './BotGroupPeerRequestLine'
 const noItems: never[] = []
@@ -84,6 +87,8 @@ type BotGroupTurnProps = {
   onStop: (botId: string) => void
   onReply: (botId: string) => void
   scrollMessageToTop: (element: HTMLElement) => void
+  /** The reader left at this turn: over it, or in the answer it was writing. */
+  leftOff?: BotGroupLeftOffLine
 }
 
 // The session changes with every delta. The journal keeps each unchanged reply's rows stable.
@@ -136,7 +141,8 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
   roomLinks,
   roomRows,
   tabId,
-  isVisible
+  isVisible,
+  leftOff
 }: BotGroupTurnProps &
   ReturnType<typeof readBotGroupDisplayTurn> & {
     submissions: BotGroupSession['submissions']
@@ -353,6 +359,16 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
       ? botGroupSavedTurnNoReplyKind(turn)
       : null
   const noReplyLabel = botGroupNoReplyLabel(noReplyKind, t)
+  // The answer can be drawn from another row later; then the line stands over the turn.
+  const cutRow = leftOff?.cut?.messageId
+  const inText =
+    cutRow !== undefined &&
+    rows.some((slot) => slot.kind === 'message' && slot.drawsMessage && slot.message.id === cutRow)
+  const cut = useMemo(
+    () =>
+      inText && leftOff?.cut ? { ...leftOff.cut, at: leftOff.at, leaving: leftOff.leaving } : null,
+    [inText, leftOff]
+  )
   if (quiet) {
     return agentSwitch && <NativeChatHarnessSwitchedRow look={agentSwitch} />
   }
@@ -366,6 +382,7 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
       tabId={tabId}
       isVisible={isVisible}
     >
+      {leftOff && !cut ? <NativeChatNewRowsMarker marker={leftOff} /> : null}
       {line && (!line.question || line.answeredBy) ? (
         <BotGroupPeerRequestLine message={line} />
       ) : null}
@@ -431,9 +448,11 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
           {scope.lead}
           <NativeChatBotAnswerContext value>
             <NativeChatReplyBotContext value={replyBot}>
-              <NativeChatTurnBotContext value={bot}>
-                <NativeChatTranscriptRowStack slots={rows} context={context} />
-              </NativeChatTurnBotContext>
+              <NativeChatLeftOffCutContext value={cut}>
+                <NativeChatTurnBotContext value={bot}>
+                  <NativeChatTranscriptRowStack slots={rows} context={context} />
+                </NativeChatTurnBotContext>
+              </NativeChatLeftOffCutContext>
             </NativeChatReplyBotContext>
           </NativeChatBotAnswerContext>
           <BotGroupLimitLine hostId={hostId} sessionId={turn.sessionId} items={items} />

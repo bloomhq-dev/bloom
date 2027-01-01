@@ -27,6 +27,8 @@ import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAt
 import { NativeChatForkAction } from '../actions/NativeChatForkAction'
 import type { useNativeChatWorkRun } from '../../tools/runs/use-native-chat-work-run'
 import { useTranslate } from '@/i18n/use-translate'
+import { NativeChatLeftOffCut } from '../../viewport/new-rows/NativeChatNewRowsMarker'
+import { NativeChatLeftOffCutContext } from '../../viewport/new-rows/left-off-cut-context'
 import { NativeChatGalleryMessageContext } from '../../media/images/gallery/native-chat-image-gallery-context'
 
 function messageIsStreaming(
@@ -92,6 +94,7 @@ export function NativeChatAssistantMessageRow({
   // a turn they belong to its holder, which may draw only images when folding hid its words.
   // A subagent's sheet is read-only history: its rows offer no turn actions.
   const inSheet = useContext(NativeChatInSubagentSheet)
+  const leftOffCut = useContext(NativeChatLeftOffCutContext)
   const showControls =
     !isSystem &&
     !isNarration &&
@@ -135,6 +138,13 @@ export function NativeChatAssistantMessageRow({
           visualMessageId={message.role === 'assistant' ? message.id : undefined}
           // Only the live turn’s prose frontier can be mid-sentence; structured rows have no per-row streaming flag.
           streaming={streaming}
+        />
+      ) : null}
+      {shownWords && leftOffCut?.messageId === message.id ? (
+        <NativeChatLeftOffCut
+          marker={leftOffCut}
+          messageId={message.id}
+          blocks={leftOffCut.blocks}
         />
       ) : null}
       {quiet.nothingToReport ? (

@@ -1,6 +1,15 @@
-import { useCallback, useEffect, useEffectEvent, useReducer, useRef } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useReducer,
+  useRef,
+  useState
+} from 'react'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
-import type { BotRef } from '@/lib/bot-hosts'
+import { botHostTarget, type BotRef } from '@/lib/bot-hosts'
+import { useNativeChatHostOutage } from '../../native-chat/host-access/use-native-chat-host-outage'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
 import { botErrorText } from '../core/bot-presentation'
 import { botGroupRoomConcerned } from '../../../../../shared/bots/core/bot-change-scope'
@@ -60,8 +69,13 @@ export function useBotGroupTranscript(
 ) {
   const groupId = group?.id
   const hostId = group?.hostId
+  const target = useMemo(() => (hostId ? botHostTarget(hostId) : null), [hostId])
+  /** Its server cannot be reached; once it can, the room is read again. */
+  const isOut = useNativeChatHostOutage(target) !== null
   const cacheKey = roomCacheKey(hostId, groupId, threadId)
   const [data, apply] = useReducer(reduceBotGroupTranscript, cacheKey, readCachedTranscript)
+  /** What shows is what the server holds, not what was kept from before. */
+  const [isCurrent, setCurrent] = useState(false)
   const awaited = useRef<(() => boolean) | null>(null)
   const [asked, ask] = useReducer((count: number) => count + 1, 0)
   const earlier = useRef<ReturnType<typeof earlierBotGroupPage>>(null)
@@ -77,7 +91,7 @@ export function useBotGroupTranscript(
     }
   }, [cacheKey, active])
   useEffect(() => {
-    if (!groupId || !hostId || !isVisible) {
+    if (!groupId || !hostId || !isVisible || isOut) {
       return
     }
     const ref = { hostId, id: groupId }
@@ -103,6 +117,7 @@ export function useBotGroupTranscript(
           if (!closed && request === current) {
             apply({ kind: 'recent', page })
             setError(null)
+            setCurrent(true)
           }
         })
         .catch((error: unknown) => !closed && setError(botErrorText(error)))
@@ -119,10 +134,11 @@ export function useBotGroupTranscript(
     )
     return () => {
       closed = true
+      setCurrent(false)
       earlier.current = awaited.current = null
       stopListening()
     }
-  }, [apply, groupId, hostId, threadId, isVisible, setError])
+  }, [apply, groupId, hostId, threadId, isVisible, isOut, setError])
   const stopLoading = useCallback(() => {
     awaited.current = null
   }, [])
@@ -144,5 +160,5 @@ export function useBotGroupTranscript(
     awaited.current = reached
     ask()
   }, [])
-  return { data, apply, loadEarlier, loadEarlierUntil, stopLoading }
+  return { data, isCurrent, isOut, apply, loadEarlier, loadEarlierUntil, stopLoading }
 }

@@ -42,6 +42,7 @@ export function useNativeChatTranscriptScroll({
   onLeaveEnd,
   onReturnToEnd,
   onToggleResumesFollowing,
+  holdLine,
   transcriptKey
 }: NativeChatTranscriptScrollOptions): NativeChatTranscriptScroll {
   const [showJumpState, setShowJumpState] = useState({ key: transcriptKey, value: false })
@@ -68,12 +69,17 @@ export function useNativeChatTranscriptScroll({
   const syncScrollState = useCallback(
     (knownGeometry?: ScrollGeometry): ScrollGeometry | null => {
       holdNativeChatFreeSpace(scrollRef.current, contentRef.current, followingRef.current)
+      const element = scrollRef.current
       if (followingRef.current) {
         detachedScrollTopRef.current = null
-        setShowJump(false)
+        // At the line it follows no further, so there can be more below.
+        setShowJump(
+          element !== null &&
+            holdLine?.() != null &&
+            shouldShowJumpToLatest(false, geometryOf(element))
+        )
         return knownGeometry ?? null
       }
-      const element = scrollRef.current
       if (!isVisibleRef.current || !hasMeasurableViewport(element)) {
         return null
       }
@@ -82,7 +88,7 @@ export function useNativeChatTranscriptScroll({
       setShowJump(shouldShowJumpToLatest(false, geometry))
       return geometry
     },
-    [contentRef, scrollRef, setShowJump]
+    [contentRef, holdLine, scrollRef, setShowJump]
   )
 
   const holdPlace = useCallback(() => {
@@ -120,7 +126,11 @@ export function useNativeChatTranscriptScroll({
 
   const followTo = useCallback(
     (offset?: number) => {
-      holdNativeChatFreeSpace(scrollRef.current, contentRef.current, true)
+      const element = scrollRef.current
+      holdNativeChatFreeSpace(element, contentRef.current, true)
+      const line = holdLine?.() ?? null
+      const end = element ? element.scrollHeight - element.clientHeight : 0
+      const target = line !== null && line < (offset ?? end) ? line : offset
       if (
         !isVisibleRef.current ||
         !hasMeasurableViewport(scrollRef.current) ||
@@ -130,7 +140,7 @@ export function useNativeChatTranscriptScroll({
       }
       clearForwardedScroll()
       performApplicationScroll(
-        offset === undefined ? scrollToEnd : () => restoreScrollOffset(offset)
+        target === undefined ? scrollToEnd : () => restoreScrollOffset(target)
       )
       return true
     },
@@ -138,6 +148,7 @@ export function useNativeChatTranscriptScroll({
       contentRef,
       clearForwardedScroll,
       deferPinIfForwarding,
+      holdLine,
       performApplicationScroll,
       restoreScrollOffset,
       scrollRef,
@@ -319,6 +330,7 @@ export function useNativeChatTranscriptScroll({
     landing,
     animateGrowth: isWorking && itemCount === undefined,
     followingRef,
+    holdLine,
     followTo,
     syncScrollState,
     onShrinkToEnd: () => {
@@ -337,6 +349,15 @@ export function useNativeChatTranscriptScroll({
     repinIfFollowing,
     scrollMessageToTop,
     readerLeavesEnd,
+    standAtLine: useCallback(() => {
+      if (!followingRef.current || holdLine?.() == null) {
+        return false
+      }
+      followTo()
+      syncScrollState()
+      const element = scrollRef.current
+      return element !== null && !isNearBottom(geometryOf(element))
+    }, [followTo, holdLine, scrollRef, syncScrollState]),
     holdPlace: () => {
       holdPlace()
       return () => {

@@ -1,4 +1,5 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { BrowserWindow, ipcMain, powerMonitor, systemPreferences } from 'electron'
+import { onSystemResume } from '../../power/system-power-lifecycle'
 import {
   isOrcadSidecarLaunch,
   isWindowlessLaunch
@@ -30,9 +31,55 @@ function hasWindowBeenShown(window: ActivityWindow): boolean {
   return windowEverShown.get(window) !== false
 }
 
-/** Focused, shown and not minimized: the window the user is looking at and working in. */
+type Unseen = 'lock' | 'sleep' | 'screen'
+// Behind a lock or a dark screen a window keeps its focus, yet nobody looks at it.
+const unseenBecause = new Set<Unseen>()
+const relays = new Map<ActivityWindow, () => void>()
+let screenWatched = false
+
+function relayAll(): void {
+  for (const relay of relays.values()) {
+    relay()
+  }
+}
+
+function watchScreen(): void {
+  if (screenWatched || typeof powerMonitor?.on !== 'function') {
+    return
+  }
+  screenWatched = true
+  const unseen = (why: Unseen) => (): void => {
+    unseenBecause.add(why)
+    relayAll()
+  }
+  const seen =
+    (...why: Unseen[]) =>
+    (): void => {
+      why.forEach((each) => unseenBecause.delete(each))
+      relayAll()
+    }
+  powerMonitor.on('lock-screen', unseen('lock'))
+  powerMonitor.on('suspend', unseen('sleep'))
+  powerMonitor.on('unlock-screen', seen('lock', 'sleep', 'screen'))
+  // Also when the system never told of its wake.
+  onSystemResume(seen('sleep', 'screen'))
+  if (process.platform === 'darwin') {
+    powerMonitor.on('user-did-become-active', seen('lock', 'sleep', 'screen'))
+    systemPreferences?.subscribeWorkspaceNotification?.(
+      'NSWorkspaceScreensDidSleepNotification',
+      unseen('screen')
+    )
+    systemPreferences?.subscribeWorkspaceNotification?.(
+      'NSWorkspaceScreensDidWakeNotification',
+      seen('sleep', 'screen')
+    )
+  }
+}
+
+/** Focused, shown and not minimized, on a screen that is on: the window the user is looking at and working in. */
 function isWindowActive(window: ActivityWindow): boolean {
   return (
+    unseenBecause.size === 0 &&
     !window.isDestroyed() &&
     hasWindowBeenShown(window) &&
     window.isFocused() &&
@@ -103,6 +150,7 @@ export function attachWindowActivityRelay(window: ActivityWindow, initiallyShown
   }
   liveActivityWindows.add(window)
   windowEverShown.set(window, initiallyShown)
+  watchScreen()
   ensureWindowActivityIpcHandlers(window)
   let lastActive: boolean | null = null
   let lastShown: boolean | null = null
@@ -125,14 +173,21 @@ export function attachWindowActivityRelay(window: ActivityWindow, initiallyShown
     windowEverShown.set(window, true)
     relay()
   }
+  const focused = (): void => {
+    // Nothing takes the focus behind a lock, so an end that was never told ends here.
+    unseenBecause.clear()
+    markShownAndRelay()
+  }
   const onClosed = (): void => {
     liveActivityWindows.delete(window)
+    relays.delete(window)
     if (fallbackActivityWindow === window) {
       fallbackActivityWindow = liveActivityWindows.values().next().value ?? null
     }
     maybeRemoveIpcHandlers()
   }
-  window.on('focus', markShownAndRelay)
+  relays.set(window, relay)
+  window.on('focus', focused)
   window.on('blur', relay)
   window.on('minimize', relay)
   window.on('restore', markShownAndRelay)
@@ -155,6 +210,7 @@ export function installMainWindowActivityRelay(
   return {
     dispose: () => {
       liveActivityWindows.delete(window)
+      relays.delete(window)
       if (fallbackActivityWindow === window) {
         fallbackActivityWindow = liveActivityWindows.values().next().value ?? null
       }

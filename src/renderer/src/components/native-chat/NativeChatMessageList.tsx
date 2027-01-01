@@ -3,11 +3,13 @@ import { NativeChatComposerDetailsSlot } from './composer/controls/composer-deta
 import { NativeChatTranscriptViewport } from './NativeChatTranscriptViewport'
 import { useNativeChatToolRunScroll as useToolRunScroll } from './viewport/scroll/native-chat-transcript-scroll-context'
 import { NativeChatTranscriptColumn } from './NativeChatTranscriptColumn'
-import { NativeChatNewRowsAnnouncement } from './viewport/new-rows/NativeChatNewRowsMarker'
-import { useNativeChatNewRowsMarker } from './viewport/new-rows/native-chat-new-rows-marker'
+import { NativeChatLeftOffOverlay } from './viewport/new-rows/NativeChatNewRowsMarker'
+import { useNativeChatLeftOff } from './viewport/new-rows/use-native-chat-left-off'
+import { useNativeChatLeftOffList } from './viewport/new-rows/use-native-chat-left-off-list'
+import { NativeChatLeftOffCutContext } from './viewport/new-rows/left-off-cut-context'
 import { useNativeChatRowTypography } from './viewport/virtualization/use-native-chat-row-typography'
 import { useNativeChatShownRows } from './conversation/slots/use-native-chat-shown-rows'
-import { useCallback, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { drawsOnlyQuietMarker } from '#shared/native-chat/transcript/turns/native-chat-quiet-turns'
 import { nativeChatShowsTurnDiffSummary } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
@@ -55,10 +57,6 @@ import {
   useNativeChatNavigation,
   useNativeChatNavigationRequest
 } from './viewport/navigation/use-native-chat-transcript-navigation'
-import {
-  readerGestureDirection,
-  type ReaderGesture
-} from './viewport/scroll/native-chat-autoscroll'
 import { useNativeChatReaderScrollInput } from './viewport/scroll/native-chat-reader-scroll-input'
 import { useNativeChatMessageListHandle } from './messages/actions/use-native-chat-reveal-latest'
 
@@ -72,7 +70,6 @@ import { NativeChatPullRequestChangeContext } from './tools/pull-requests/Native
 import { useNativeChatTranscriptTail } from './conversation/slots/native-chat-transcript-tail-row'
 import { useRereadWorkersOnNewRows } from './native-chat-workers-context'
 import { NativeChatOpenQuestions } from './bot-items/NativeChatOpenQuestions'
-import { openBotItemInHome } from '../bots/items/opening/bot-item-open'
 import { NativeChatLiveStepScope } from './conversation/turns/NativeChatLiveClock'
 import { NativeChatBotHomeScope } from './NativeChatBotHomeScope'
 
@@ -257,13 +254,15 @@ export function NativeChatMessageList({
   const holdsLineSpace =
     tail.tailRow === 'activity' && !(newestRow && drawsOnlyQuietMarker(newestRow))
   const navigationRequest = useNativeChatNavigationRequest(slots, transcriptKey, isVisible)
-  const newRows = useNativeChatNewRowsMarker(
+  const leftOff = useNativeChatLeftOff({
+    session,
+    journalItems,
     slots,
     waitingSlots,
-    expandedTurnIds,
-    isVisible && session.readCurrent === true,
-    transcriptKey
-  )
+    isMain: subagentId === null,
+    isVisible,
+    scrollRef
+  })
   const transcriptWindow = useNativeChatTranscriptWindow({
     scrollRef,
     slots,
@@ -271,7 +270,7 @@ export function NativeChatMessageList({
     isVisible,
     // Rail jumps, diff reveals and subagent reveals share one mutually exclusive pin.
     revealIndex: navigationRequest.revealIndex,
-    newRowsMarkerIndex: newRows.index,
+    newRowsMarkerIndex: leftOff.index,
     typography,
     transcriptKey
   })
@@ -296,9 +295,10 @@ export function NativeChatMessageList({
     onLeaveEnd: historyRetention.leaveEnd,
     onReturnToEnd: historyRetention.returnToEnd,
     onToggleResumesFollowing: historyRetention.resumeLive,
+    holdLine: leftOff.holdLine,
     transcriptKey
   })
-  const { showJump, onScroll, scrollToBottom, readerAtEnd, scrollMessageToTop, readerLeavesEnd } =
+  const { onScroll, scrollToBottom, readerAtEnd, scrollMessageToTop, readerLeavesEnd } =
     transcriptScroll
   // A subagent's view and an older window are not the newest page of the chat.
   useNativeChatKeptPage(
@@ -329,6 +329,7 @@ export function NativeChatMessageList({
     outline: railOutline
   })
   const navigation = useNativeChatNavigation({
+    ...leftOff.navigation,
     request: navigationRequest,
     rail,
     slots,
@@ -365,19 +366,17 @@ export function NativeChatMessageList({
       return true
     }
   })
-  const { askForOlder } = historyRetention
-  const onReaderScroll = useCallback(
-    (gesture?: ReaderGesture) => {
-      navigation.beginNavigation()
-      transcriptScroll.recordReaderScroll()
-      if (gesture && readerGestureDirection(gesture) !== 1) {
-        askForOlder()
-      }
-    },
-    [navigation, transcriptScroll, askForOlder]
-  )
+  const newRows = useNativeChatLeftOffList(leftOff, {
+    session,
+    window: transcriptWindow,
+    scroll: transcriptScroll,
+    navigation,
+    loadEarlier: olderHistory.loadEarlier,
+    history: historyRetention,
+    contentRef
+  })
   const readerInput = useNativeChatReaderScrollInput(scrollRef, {
-    onReaderScroll,
+    onReaderScroll: newRows.onReaderScroll,
     onTakeScroll: transcriptWindow.cancelAlign,
     onReaderAct: transcriptWindow.releaseEndPin,
     onLeaveEnd: readerLeavesEnd,
@@ -422,9 +421,7 @@ export function NativeChatMessageList({
             scrollerProps={{ onScroll, ...readerInput.scrollerProps }}
             toolRunScroll={toolRunScroll}
             forwardedGesture={readerInput.forwardedGesture}
-            // An older window's end isn't the latest, so the jump stays offered there.
-            showJump={showJump || session.returnToLive !== undefined}
-            onJump={navigation.jumpToLatest}
+            {...newRows.jump}
             label={scope.regionLabel}
             memoryKey={transcriptKey}
             overlays={
@@ -450,17 +447,11 @@ export function NativeChatMessageList({
                     sessionId={session.sessionId}
                     scrollRef={scrollRef}
                     isVisible={isVisible}
-                    besideJump={showJump || session.returnToLive !== undefined}
-                    onShow={({ questionId, uid, ownerBotId }) =>
-                      // Out of reach (the history that asked it is gone): its item still takes the answer.
-                      navigation.revealQuestion(questionId, () =>
-                        openBotItemInHome(uid, ownerBotId)
-                      )
-                    }
+                    {...newRows.questions}
                   />
                 ) : null}
                 {subagentId === null ? <NativeChatComposerDetailsSlot /> : null}
-                <NativeChatNewRowsAnnouncement marked={newRows.marker !== undefined} />
+                <NativeChatLeftOffOverlay {...newRows.overlay} scrollRef={scrollRef} />
               </>
             }
           >
@@ -512,7 +503,9 @@ export function NativeChatMessageList({
   )
   return (
     <NativeChatLoadedMessagesContext value={saved}>
-      <NativeChatLiveStepScope step={transcript.liveStep}>{list}</NativeChatLiveStepScope>
+      <NativeChatLeftOffCutContext value={newRows.cut}>
+        <NativeChatLiveStepScope step={transcript.liveStep}>{list}</NativeChatLiveStepScope>
+      </NativeChatLeftOffCutContext>
     </NativeChatLoadedMessagesContext>
   )
 }

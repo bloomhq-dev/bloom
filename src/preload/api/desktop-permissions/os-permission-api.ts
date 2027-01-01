@@ -24,7 +24,8 @@ import type { AgentSessionExecutionLocation } from '../../../shared/agent-sessio
 import type { AgentJournalCursor } from '../../../shared/agent-session/journal/agent-session-journal-identity'
 
 export type NotificationsApi = {
-  getDesktopAwayState: () => Promise<boolean | undefined>
+  /** Away after `seconds` without input; without it, after the time that also counts for notifications. */
+  getDesktopAwayState: (seconds?: number) => Promise<boolean | undefined>
   dispatch: (args: NotificationDispatchRequest) => Promise<NotificationDispatchResult>
   acknowledgeAttention: (
     acknowledgement: NotificationAttentionAcknowledgement,

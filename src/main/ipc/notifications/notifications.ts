@@ -48,7 +48,9 @@ export function registerNotificationHandlers(
   backend?: BackendNotificationBridge
 ): void {
   ipcMain.removeHandler('notifications:getDesktopAwayState')
-  ipcMain.handle('notifications:getDesktopAwayState', () => readDesktopAwayState(powerMonitor))
+  ipcMain.handle('notifications:getDesktopAwayState', (_event, seconds?: unknown) =>
+    readDesktopAwayState(powerMonitor, typeof seconds === 'number' ? seconds : undefined)
+  )
 
   for (const channel of NOTIFICATION_PERMISSION_IPC_CHANNELS) {
     ipcMain.removeHandler(channel)

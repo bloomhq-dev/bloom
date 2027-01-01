@@ -98,10 +98,13 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
   },
   markNewMessages: {
     targetSectionId: 'chat-mark-new-messages',
-    title: translate('components.settings.nativeChat.markNewMessagesTitle', 'Mark new messages'),
+    title: translate(
+      'components.settings.nativeChat.markNewMessagesTitle',
+      'Mark where you left off'
+    ),
     description: translate(
       'components.settings.nativeChat.markNewMessagesCopy',
-      'Mark where new messages start when you return. If you were at the latest message, scroll to the marker.'
+      'Keep your place when you leave a chat: a line shows where you left, and a button how much is new below.'
     ),
     keywords: searchKeywords([
       ['components.settings.nativeChat.markNewMessagesSearchUnread', 'unread']
