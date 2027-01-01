@@ -4,9 +4,10 @@ import type { QuitAndInstallAdmission, UpdateStatus } from '#shared/updater/upda
 import { prepareAndInvokeUpdaterInstall } from '../../renderer/restart/renderer-restart-wiring'
 import { awaitBeforeUnloadCheckpoint, updaterQuitAbortRelay } from '../../renderer/renderer-runtime'
 import type { PreloadApi } from '../../api-types'
+import { updatesOff } from '#shared/bloom/bloom-build'
 
 export const updaterApi = {
-  off: Boolean(process.env.ORCA_BLOOD_COPY),
+  off: updatesOff(process.env.ORCA_BLOOD_COPY),
   copyName: process.env.ORCA_BLOOD_COPY && process.env.ORCA_DEV_DOCK_TITLE,
   getStatus: () => ipcRenderer.invoke('updater:getStatus'),
   getVersion: () => ipcRenderer.invoke('updater:getVersion'),
