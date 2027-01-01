@@ -13,7 +13,7 @@ import { appStoreActions } from '@/store/actions'
 import type { UsagePagePeriod } from '#shared/usage-book/usage-page'
 import { SettingsSegmentedControl } from '../settings/form-controls/SettingsSegmentedControl'
 import { SettingsGroup } from '../settings/section-layout/SettingsGroup'
-import { usageBars } from './usage-chart-data'
+import { rowsOfBars, usageBars } from './usage-chart-data'
 import { sumTokens, usageSubjects, type UsageComputer } from './usage-page-model'
 import { usageTrend } from './usage-trend'
 import {
@@ -189,6 +189,8 @@ export function UsagePageView({
   }
 
   const bars = usageBars(subject, subject.rows, period, words.now, one === null)
+  // Weeks begin where the limit's do, so a few days before the first one are not in the chart.
+  const shown = { ...subject, rows: rowsOfBars(subject.rows, bars) }
   const sinceDay =
     answers
       .map((answer) => answer.sinceDay)
@@ -304,14 +306,14 @@ export function UsagePageView({
           ) : null}
           {shownView !== 'agents' && subject.agent && subject.rows.length > 0 ? (
             <div className="border-t border-border pt-4">
-              <UsageTokenRow subject={subject} tokens={sumTokens(subject.rows)} words={words} />
+              <UsageTokenRow subject={subject} tokens={sumTokens(shown.rows)} words={words} />
             </div>
           ) : null}
         </div>
       </SettingsGroup>
       <UsageBreakdown
         key={subject.id}
-        subject={subject}
+        subject={shown}
         period={period}
         names={names}
         everyComputer={one === null}

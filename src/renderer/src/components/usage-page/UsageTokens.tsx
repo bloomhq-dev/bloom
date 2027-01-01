@@ -80,7 +80,8 @@ type UsageTableRow = {
   part?: string | null
 }
 
-/** Every column for each row; scrolls sideways on its own where it has no room. */
+/** Every column for each row; scrolls on its own where it has no room. Twelve weeks fit, and of more days half a
+ *  row shows at the edge: a Mac hides its scroll bar. */
 export function UsageTokenTable({
   head,
   partHead,
@@ -96,7 +97,7 @@ export function UsageTokenTable({
   const cell = 'py-1.5 pl-4 text-right whitespace-nowrap tabular-nums'
   return (
     <div
-      className="max-h-96 overflow-auto scrollbar-sleek"
+      className="max-h-[27.5rem] overflow-auto scrollbar-sleek"
       tabIndex={0}
       role="group"
       aria-label={head}

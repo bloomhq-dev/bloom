@@ -127,7 +127,7 @@ export function buildInterfaceSettingsSections(
     },
     {
       id: 'stats',
-      title: t('auto.hooks.useSettingsNavigationMetadata.d72a58b5b9', 'Stats & Usage'),
+      title: t('auto.hooks.useSettingsNavigationMetadata.d72a58b5b9', 'Stats & usage'),
       description: t(
         'usagePage.description',
         'How far your limits are, how long they last, and what used them.'

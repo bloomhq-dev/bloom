@@ -69,6 +69,14 @@ export function usedBefore({ limit, points }: UsageSubject, now: number): number
     : null
 }
 
+export function rowsOfBars(
+  rows: readonly UsageRowAt[],
+  bars: readonly UsageChartBar[]
+): readonly UsageRowAt[] {
+  const from = bars[0]?.from ?? 0
+  return rows.filter((row) => dayAt(row.day) >= from)
+}
+
 export function usageBars(
   subject: UsageSubject,
   rows: readonly UsageRowAt[],
