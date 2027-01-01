@@ -131,7 +131,15 @@ function checkPagesAndPrograms() {
   }
   const tracked = execFileSync(
     'git',
-    ['grep', '-nIE', '["\'>][^"\'<]*\\bOrca\\b', '--', 'native', 'resources'],
+    // No \b: git on a Mac does not know it.
+    [
+      'grep',
+      '-nIE',
+      '["\'>]([^"\'<]*[^"\'<A-Za-z0-9_])?Orca([^A-Za-z0-9_]|$)',
+      '--',
+      'native',
+      'resources'
+    ],
     { encoding: 'utf8', maxBuffer: 1 << 26 }
   )
   for (const line of tracked.trim().split('\n')) {

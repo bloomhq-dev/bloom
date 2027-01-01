@@ -14,7 +14,7 @@ import {
 
 // With "an" before it, which becomes "a". Not in a path, a header or an address: X-Orca-Token, /Orca, Orca.app.
 const THIS_APP =
-  /(?<![/\\_.@#$]|(?<!\b[Nn]on)-)\b([Aa]n )?(?:Orca|ORCA|orca(?= CLI\b)|(?<=^['"]?)orca(?= (?:cli|first|emulator)['"]?$)|(?<=^['"]?restart )orca(?=['"]?$))\b(?![/\\_]|\.(?:app|exe|dmg|desktop)\b|(?:['’]s)? [\w ]+\.app\b)/g
+  /(?<![/\\_.@#$]|(?<!\b[Nn]on)-)\b([Aa]n )?(?:Orca|ORCA|orca(?= CLI\b)|(?<=^['"]?)orca(?= (?:cli|first|emulator)['"]?$)|(?<=^['"]?restart )orca(?=['"]?$))\b(?![/\\_]|\.(?:app|exe|dmg|desktop)\b|(?:['’]s)? [\w ]+\.app\b(?! was not found))/g
 
 export type NameEdit = { start: number; end: number; text: string }
 

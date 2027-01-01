@@ -172,7 +172,7 @@ export const PATH_OR_HEADER: Kept = {
   where: [
     /(?<=[/\\_.#$])Orca\b/g,
     /(?<=\bX-)Orca(?=-)/g,
-    /\bOrca(?=[/\\_]|\.(?:app|exe|dmg|desktop|yaml)\b|(?:['’]s)? [\w ]+\.app\b)/g
+    /\bOrca(?=[/\\_]|\.(?:app|exe|dmg|desktop|yaml)\b|(?:['’]s)? [\w ]+\.app\b(?! was not found))/g
   ]
 }
 
@@ -339,6 +339,12 @@ export const SHIPPED_AS_IS: readonly Kept[] = [
     where: [
       /Orca(?: Agents)?\.(?:app|exe)|\/Orca\b|Orca Agents"|join\("Orca"\)|Managed by Orca|name=Orca/,
       /name="StablyAI\.Orca/
+    ]
+  },
+  {
+    why: 'macOS knows this program by its exact contents, so a new word makes it ask again for Accessibility and Screen Recording; change these with the next real change there',
+    where: [
+      /main\.swift:\d+:.*(?:grant Accessibility to|macOS Accessibility may need) Orca Computer Use/
     ]
   },
   {

@@ -296,18 +296,24 @@ def checks(pair):
     tests = [each for each in changed if each.endswith('.test.ts') and '.performance.' not in each]
     lint = [each for each in changed if each.startswith('src/')]
     first = {'types of the main program': ['pnpm', 'tc:node'], 'types of the window': ['pnpm', 'tc:web'], 'types of the command': ['pnpm', 'tc:cli'],
-             'lint': ['pnpm', 'exec', 'oxlint', '--threads=2', *lint], 'format': ['pnpm', 'exec', 'oxfmt', '--threads=2', '--check', *lint],
-             'the name Bloom in every text': ['pnpm', 'check:bloom-name', '--built']}
-    # The tests rebuild Orca's native parts for Node, so they come after the rest.
+             'lint': ['pnpm', 'exec', 'oxlint', '--threads=2', *lint], 'format': ['pnpm', 'exec', 'oxfmt', '--threads=2', '--check', *lint]}
+    start = lambda group: {name: subprocess.Popen(command, cwd=code, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for name, command in group.items()}
     failed = []
-    for group in (first, {'tests': ['pnpm', 'test', *tests, '--maxWorkers=2']}):
-        running = {name: subprocess.Popen(command, cwd=code, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for name, command in group.items()}
+
+    def finish(running):
         for name, one in running.items():
             text = one.communicate()[0]
             say(f'   {"ok     " if one.returncode == 0 else "FAILED "} {name}')
             if one.returncode:
                 failed.append(name)
                 say('\n'.join(text.splitlines()[-25:]))
+
+    # The slowest of the quick ones, and it only reads: nothing waits for it.
+    names = start({'the name Bloom in every text': ['pnpm', 'check:bloom-name', '--built']})
+    finish(start(first))
+    # The tests rebuild Orca's native parts for Node, so they come after the rest.
+    finish(start({'tests': ['pnpm', 'test', *tests, '--maxWorkers=2']}))
+    finish(names)
     return failed
 
 
