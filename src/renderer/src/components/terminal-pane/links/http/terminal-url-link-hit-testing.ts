@@ -82,12 +82,7 @@ export function handleTerminalHttpLink(
       deps.actionDestinations,
       (destination) =>
         openRoutedHttpLink(url, { ...deps, modifierHeld: false, forceDestination: destination }),
-      {
-        ...deps,
-        url,
-        openInSourceGroup: () =>
-          openRoutedHttpLink(url, { ...deps, forceDestination: 'orca', openInSourceGroup: true })
-      }
+      { ...deps, url }
     )
   })
 }
@@ -99,6 +94,10 @@ export function findHttpLinkAtTerminalMouseEvent(
   if ((event.button !== 0 && event.button !== 1) || !isTerminalOwnedLinkGesture(event)) {
     return null
   }
+  return findHttpLinkAtTerminalPoint(terminal, event)
+}
+
+export function findHttpLinkAtTerminalPoint(terminal: Terminal, event: MouseEvent): string | null {
   const position = getTerminalBufferPositionForMouseEvent(terminal, event)
   return position
     ? findTerminalHttpLinkAtBufferPosition(terminal.buffer.active, position, terminal.cols)

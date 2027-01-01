@@ -14429,7 +14429,6 @@
         },
         "BrowserLinkPlacementSetting": {
           "title": "Abrir enlaces como",
-          "description": "Dividir abre junto al panel actual. Pestaña abre dentro de él.",
           "split": "Dividir",
           "tab": "Pestaña"
         },
@@ -26849,6 +26848,24 @@
     "paneHeader": {
       "split": "Dividir",
       "buttons": "Botones del encabezado"
+    },
+    "linkPlace": {
+      "window": "En una ventana",
+      "beside": "Junto al chat",
+      "tab": "En una pestaña",
+      "windowShort": "Ventana",
+      "chosenWindow": "Los enlaces se abren ahora en una ventana",
+      "chosenBeside": "Los enlaces se abren ahora junto al chat",
+      "chosenTab": "Los enlaces se abren ahora en una pestaña",
+      "chosenSystem": "Los enlaces se abren ahora en el navegador del sistema",
+      "chosenHint": "Haz clic derecho en un enlace para ver los otros lugares.",
+      "settingDescription": "Ventana flota sobre toda la aplicación. División abre junto al panel actual. Pestaña abre dentro de él.",
+      "askTitle": "Preguntar dónde abrir los enlaces web",
+      "askDescription": "Desactivado: un clic abre el enlace en el último lugar que elegiste. Haz clic derecho para ver los otros lugares."
+    },
+    "ownBrowserWindow": {
+      "replaced": "La página que estaba en la ventana está ahora en su pestaña",
+      "showReplaced": "Mostrarla de nuevo"
     }
   },
   "dashboardPopout": {

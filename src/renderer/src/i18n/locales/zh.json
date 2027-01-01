@@ -14209,7 +14209,6 @@
         },
         "BrowserLinkPlacementSetting": {
           "title": "链接打开方式",
-          "description": "“拆分”在当前窗格旁打开，“标签页”在当前窗格内打开。",
           "split": "拆分",
           "tab": "标签页"
         },
@@ -26407,6 +26406,24 @@
     "paneHeader": {
       "split": "拆分",
       "buttons": "窗格标题栏按钮"
+    },
+    "linkPlace": {
+      "window": "在窗口中打开",
+      "beside": "在聊天旁打开",
+      "tab": "在标签页中打开",
+      "windowShort": "窗口",
+      "chosenWindow": "链接现在会在窗口中打开",
+      "chosenBeside": "链接现在会在聊天旁打开",
+      "chosenTab": "链接现在会在标签页中打开",
+      "chosenSystem": "链接现在会在系统浏览器中打开",
+      "chosenHint": "右键点击链接可选择其他位置。",
+      "settingDescription": "窗口浮在整个应用之上。拆分在当前窗格旁打开。标签页在其中打开。",
+      "askTitle": "询问在哪里打开网页链接",
+      "askDescription": "关闭时，点击会在上次选择的位置打开链接。右键点击可选择其他位置。"
+    },
+    "ownBrowserWindow": {
+      "replaced": "原先在窗口中的页面现在位于它的标签页中",
+      "showReplaced": "再次显示"
     }
   },
   "dashboardPopout": {

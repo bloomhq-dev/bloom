@@ -15513,7 +15513,6 @@
         },
         "BrowserLinkPlacementSetting": {
           "title": "連結開啟方式",
-          "description": "「分割」會在目前窗格旁開啟。「分頁」會在該窗格內開啟。",
           "split": "分割",
           "tab": "分頁"
         },
@@ -27714,6 +27713,24 @@
     "paneHeader": {
       "split": "分割窗格",
       "buttons": "窗格標題列按鈕"
+    },
+    "linkPlace": {
+      "window": "在視窗中開啟",
+      "beside": "在聊天旁開啟",
+      "tab": "在分頁中開啟",
+      "windowShort": "視窗",
+      "chosenWindow": "連結現在會在視窗中開啟",
+      "chosenBeside": "連結現在會在聊天旁開啟",
+      "chosenTab": "連結現在會在分頁中開啟",
+      "chosenSystem": "連結現在會在系統瀏覽器中開啟",
+      "chosenHint": "在連結上按右鍵可選擇其他位置。",
+      "settingDescription": "視窗浮在整個應用程式之上。分割在目前窗格旁開啟。分頁在其中開啟。",
+      "askTitle": "詢問在哪裡開啟網頁連結",
+      "askDescription": "關閉時，點按會在上次選擇的位置開啟連結。按右鍵可選擇其他位置。"
+    },
+    "ownBrowserWindow": {
+      "replaced": "原本在視窗中的頁面現在位於它的分頁中",
+      "showReplaced": "再次顯示"
     }
   },
   "dashboardPopout": {

@@ -21,6 +21,7 @@ import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { onWorkspaceActivation } from '@/lib/workspace/activation/workspace-activation-signal'
 import { findLocalLinkOwnerWorktree } from '@/store/slices/editor/markdown/markdown-link-owner-worktree'
+import { isSystemBrowserClick } from '@/lib/browser/navigation/http-link-modifier-routing'
 import { openMarkdownExternalUrl } from '@/lib/editor/markdown/markdown-external-url-open'
 import { handleMailtoLinkClick } from '@/lib/editor/markdown/markdown-mailto-link'
 import {
@@ -168,7 +169,8 @@ export async function handleMarkdownPreviewLinkClick({
     openMarkdownExternalUrl(target.toString(), {
       state: useAppStore.getState(),
       worktreeId: sourceRoutingWorktreeId,
-      sourceOwner
+      sourceOwner,
+      systemBrowserClick: isSystemBrowserClick(event, context.isMac)
     })
     return
   }

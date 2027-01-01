@@ -2,7 +2,11 @@ import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { BROWSER_TERMINAL_LINK_ACTIONS_SETTINGS_TARGET_ID } from '@/components/settings/navigation/settings-navigation-types'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
-import { SettingsRow, SettingsSegmentedControl } from '../../form-controls/SettingsFormControls'
+import {
+  SettingsRow,
+  SettingsSegmentedControl,
+  SettingsSwitchRow
+} from '../../form-controls/SettingsFormControls'
 import { getTerminalLinkActionSearchKeywords } from './browser-terminal-link-action-search'
 import {
   terminalLinkClickBehaviorFor,
@@ -16,6 +20,7 @@ type BrowserTerminalLinkActionsSettingProps = {
     | 'terminalLinkActionPopoverEnabled'
     | 'terminalLinkClickBehavior'
     | 'terminalUrlMiddleClickBehavior'
+    | 'askWhereLinksOpen'
   >
   isMac: boolean
   updateSettings: (updates: Partial<GlobalSettings>) => void
@@ -126,6 +131,19 @@ export function BrowserTerminalLinkActionsSetting({
             />
           }
         />
+        {behavior === 'actions' ? (
+          <SettingsSwitchRow
+            label={t('components.linkPlace.askTitle', 'Ask where to open web links')}
+            description={t(
+              'components.linkPlace.askDescription',
+              'Off: a click opens the link in the place you chose last. Right-click it for the other places.'
+            )}
+            checked={settings.askWhereLinksOpen !== false}
+            onChange={() =>
+              updateSettings({ askWhereLinksOpen: settings.askWhereLinksOpen === false })
+            }
+          />
+        ) : null}
         <SettingsRow
           className="[&>div:first-child]:basis-48"
           label={middleClickLabel}

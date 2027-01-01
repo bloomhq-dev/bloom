@@ -9,10 +9,7 @@ import type {
   LocalhostLinkProject,
   LocalhostLinkWorktree
 } from './http-link-localhost-route'
-import {
-  captureLinkOpenIntent,
-  canOpenLinkInSourceGroup
-} from '../../links/placement/link-open-intent'
+import { captureLinkOpenIntent } from '../../links/placement/link-open-intent'
 import type { LinkOpenIntent, LinkSourceState } from '../../links/placement/link-open-intent'
 import { showBrowserOpenFailure } from '../workspace/workspace-browser-open-failure-toast'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
@@ -31,7 +28,6 @@ import { resolveModifierRouting } from './http-link-modifier-routing'
 import type { WorkspacePortScanResult } from '../../../../../shared/workspace/ports/workspace-ports'
 import type { AppState } from '@/store/types'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
-import { opensLinksAsTab } from '../../../../../shared/browser/navigation/browser-link-opening-settings'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { OpenHttpLinkOptions, WorkspaceHttpLinkBrowserOpener } from './http-link-destinations'
 import { settleHttpLinkBrowserOpen } from './http-link-browser-completion'
@@ -68,19 +64,6 @@ export type HttpLinkStoreState = HttpLinkBrowserTabState & {
   workspacePortScansByKey?: Record<string, WorkspacePortScanResult>
 }
 
-export type HttpLinkGroupActionRequest = {
-  workspaceId: string
-  sourceTabId?: string | null
-  url?: string
-  sourceOwner?: HttpLinkSourceOwner
-}
-let groupActionAvailability: ((request: HttpLinkGroupActionRequest) => boolean) | null = null
-export function registerHttpLinkGroupActionAvailability(
-  check: (request: HttpLinkGroupActionRequest) => boolean
-): void {
-  groupActionAvailability = check
-}
-
 // Inject store access to break editor-slice → HTTP routing → store initialization cycles.
 let storeAccessor: (() => HttpLinkStoreState) | null = null
 let storeSubscriber: BrowserLinkSelectionSubscriber | undefined
@@ -106,31 +89,10 @@ export function httpLinkModifierInverts(): boolean {
 
 export function captureHttpLinkIntent(
   workspaceId: string,
-  sourceTabId?: string | null,
-  explicitSourceGroup = false
+  sourceTabId?: string | null
 ): LinkOpenIntent | null {
   const state = storeAccessor?.()
-  return state
-    ? captureLinkOpenIntent(state, workspaceId, sourceTabId, { explicitSourceGroup })
-    : null
-}
-
-export function canHttpLinkOpenInSourceGroup(
-  workspaceId: string,
-  sourceTabId?: string | null,
-  url?: string,
-  sourceOwner?: HttpLinkSourceOwner
-): boolean {
-  const state = storeAccessor?.()
-  // A plain click already opens in the source group, so the explicit action would repeat it.
-  if (
-    opensLinksAsTab(state?.settings) ||
-    (groupActionAvailability &&
-      !groupActionAvailability({ workspaceId, sourceTabId, url, sourceOwner }))
-  ) {
-    return false
-  }
-  return state ? canOpenLinkInSourceGroup(state, workspaceId, sourceTabId) : false
+  return state ? captureLinkOpenIntent(state, workspaceId, sourceTabId) : null
 }
 
 /** The one renderer route to the system browser for an address already resolved for it. */
@@ -186,10 +148,10 @@ function executeHttpLink(
     : !remoteRuntimeActive
   const openLinksInApp = state?.settings?.openLinksInApp === true
   // A client fallback tab browses from this desktop, so it cannot reach the owner's loopback either.
-  const prefersOrca =
-    openLinksInApp ||
-    (!opts.allowClientBrowserFallback &&
-      isRemoteLoopbackHttpLink(url, effectiveSourceOwner, worktreeId))
+  const onlyOrcaReaches =
+    !opts.allowClientBrowserFallback &&
+    isRemoteLoopbackHttpLink(url, effectiveSourceOwner, worktreeId)
+  const prefersOrca = openLinksInApp || onlyOrcaReaches
   const modifier = resolveModifierRouting(
     Boolean(opts.modifierHeld),
     prefersOrca,
@@ -197,6 +159,7 @@ function executeHttpLink(
   )
   const wantsOrca =
     !forceSystemBrowser &&
+    !(opts.systemBrowserClick && !onlyOrcaReaches) &&
     !modifier.wantsSystemBrowser &&
     Boolean(worktreeId) &&
     (forceInApp || prefersOrca || modifier.wantsOrca)

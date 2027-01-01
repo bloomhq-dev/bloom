@@ -1,3 +1,5 @@
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { moveTabToGroup, moveTabToNewPaneColumn } from '../pane-actions/tab-move-to-pane-column'
 import { onceTabMoved } from '../pane-actions/once-tab-moved'
 import { activateBrowserPagePaletteResult } from '@/lib/browser/palette/browser-page-palette-activation'
@@ -78,7 +80,10 @@ function stepAside(tab: Tab): void {
 
 /** Takes the page out of its tab or split into the window over the app. The page itself stays where it is
  *  in the DOM, so it never loads again. */
-export function popOutBrowser(browser: Pick<BrowserWorkspace, 'id' | 'worktreeId'>): void {
+export function popOutBrowser(
+  browser: Pick<BrowserWorkspace, 'id' | 'worktreeId'>,
+  { focus = true }: { focus?: boolean } = {}
+): void {
   const place = { browserTabId: browser.id, worktreeId: browser.worktreeId }
   const state = useAppStore.getState()
   const tab = findBrowserTab(state, place)
@@ -88,9 +93,38 @@ export function popOutBrowser(browser: Pick<BrowserWorkspace, 'id' | 'worktreeId
   for (const page of state.browserPagesByWorkspace[browser.id] ?? []) {
     forgetLiveBrowserWindowPage(page.id)
   }
+  const before = getOwnBrowserWindow()
   setOwnBrowserWindow(place)
   stepAside(tab)
-  focusOwnBrowserWindow()
+  if (focus) {
+    focusOwnBrowserWindow()
+  }
+  if (before && before.browserTabId !== place.browserTabId) {
+    sayWhereThePageWent(before)
+  }
+}
+
+const REPLACED_TOAST_ID = 'own-browser-window-replaced'
+
+/** The page that made room is an ordinary tab again, with everything that was typed in it. */
+function sayWhereThePageWent(before: OwnBrowserWindow): void {
+  const state = useAppStore.getState()
+  if (!findBrowserTab(state, before)) {
+    return
+  }
+  toast(
+    translate(
+      'components.ownBrowserWindow.replaced',
+      'The page that was in the window is in its tab now'
+    ),
+    {
+      id: REPLACED_TOAST_ID,
+      action: {
+        label: translate('components.ownBrowserWindow.showReplaced', 'Show it again'),
+        onClick: () => popOutBrowser({ id: before.browserTabId, worktreeId: before.worktreeId })
+      }
+    }
+  )
 }
 
 /** Shows the page in its own tab again, in its own workspace. */

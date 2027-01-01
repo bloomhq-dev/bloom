@@ -22,7 +22,10 @@ import type { TerminalPaneLifecycleRefs } from './use-terminal-pane-lifecycle-re
 import { fitPanes } from '../viewport/mounted-pane-fit'
 import { registerRuntimeTerminalTab } from '@/runtime/hosted-terminals/mounted-surfaces/mounted-terminal-tab-registry'
 import { applyTerminalAppearance } from '../appearance/terminal-appearance'
-import { terminalLinkClickBehaviorFor } from '../links/gestures/terminal-link-click-behavior'
+import {
+  terminalLinkClickBehaviorFor,
+  webLinkClickBehaviorFor
+} from '../links/gestures/terminal-link-click-behavior'
 import { createTerminalPanePtyDeps } from './terminal-pane-pty-deps'
 import type { DeferredSplitPaneHandoffHandle } from '../layout/split/deferred-split-pane-handoff'
 import { prepareTerminalPaneScrollback } from './terminal-pane-mount-scrollback'
@@ -141,6 +144,7 @@ export function prepareTerminalPaneMount(
       request: deps.requestTerminalLinkAction,
       focusTerminal: () => pane.terminal.focus(),
       plainClickBehavior,
+      plainWebClickBehavior: webLinkClickBehaviorFor(plainClickBehavior, deps.settingsRef.current),
       middleClickBehavior,
       sourceOwner: getHttpLinkSourceOwnerForPane(paneId)
     }

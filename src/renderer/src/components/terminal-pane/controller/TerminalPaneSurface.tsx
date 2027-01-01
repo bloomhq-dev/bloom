@@ -289,6 +289,7 @@ export function TerminalPaneSurface({ groups }: { groups: TerminalPaneGroups }):
             menuPaneIsExpanded={
               contextMenu.menuPaneId !== null && contextMenu.menuPaneId === expandedPaneId
             }
+            linkActions={contextMenu.linkActions}
             onCopy={() => void contextMenu.onCopy()}
             addToChat={
               contextMenu.open

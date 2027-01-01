@@ -1,6 +1,7 @@
 import { resolveNativeChatHttpLinkSourceOwner } from '@/lib/browser/navigation/native-chat-http-link-source-owner'
 import { canOpenRemoteLinkInWorkspaceBrowser } from '../workspace/workspace-browser-route-eligibility'
 import { getWorkspaceClientCreationActionPolicy } from '../../workspace/creation/surface-policy/client-creation-action-policy'
+import { isSystemBrowserClick } from './http-link-modifier-routing'
 import { openOwnedHttpLink } from './http-link-routing'
 import type { HttpLinkDestination, HttpLinkSourceOwner } from './http-link-routing'
 import { getShortcutPlatform } from '../../keyboard/shortcut-platform'
@@ -70,6 +71,9 @@ export function openAppHttpLink(
     sourceOwner: host?.owner ?? LOCAL_OWNER,
     allowRemoteInApp: true,
     modifierHeld: isEscapeModifierClick(options.event),
+    systemBrowserClick:
+      options.event !== undefined &&
+      isSystemBrowserClick(options.event, getShortcutPlatform() === 'darwin'),
     ...(options.forceInApp ? { forceInApp: true } : {})
   })
 }

@@ -17,3 +17,11 @@ export function terminalLinkClickBehaviorFor(
   }
   return settings?.terminalLinkActionPopoverEnabled === false ? 'none' : 'actions'
 }
+
+/** A web link stops asking once a place is chosen; files keep the plain-click setting as it is. */
+export function webLinkClickBehaviorFor(
+  behavior: TerminalLinkClickBehavior,
+  settings: Pick<GlobalSettings, 'askWhereLinksOpen'> | null | undefined
+): TerminalLinkClickBehavior {
+  return behavior === 'actions' && settings?.askWhereLinksOpen === false ? 'open' : behavior
+}

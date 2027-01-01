@@ -12,3 +12,11 @@ export function resolveModifierRouting(
   }
   return { wantsOrca: !openLinksInApp, wantsSystemBrowser: openLinksInApp }
 }
+
+/** Cmd/Ctrl+click always means the system browser; with Shift the Shift setting decides. */
+export function isSystemBrowserClick(
+  event: Pick<MouseEvent, 'metaKey' | 'ctrlKey' | 'shiftKey'>,
+  isMac: boolean
+): boolean {
+  return !event.shiftKey && (isMac ? event.metaKey : event.ctrlKey)
+}

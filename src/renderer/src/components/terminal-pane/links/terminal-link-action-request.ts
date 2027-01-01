@@ -18,6 +18,8 @@ export type TerminalLinkActionContext = {
   request: TerminalLinkActionRequester
   focusTerminal: () => void
   plainClickBehavior?: TerminalLinkClickBehavior
+  /** The plain click on a web link, which stops asking once a place is chosen. */
+  plainWebClickBehavior?: TerminalLinkClickBehavior
   middleClickBehavior?: TerminalLinkClickBehavior
   /** The host running the pane's shell; absent reads as not this machine. */
   sourceOwner?: HttpLinkSourceOwner
@@ -25,7 +27,13 @@ export type TerminalLinkActionContext = {
 
 type LinkActionDetails = Pick<
   TerminalLinkActionRequest,
-  'destination' | 'copyValue' | 'kind' | 'primary' | 'alternate' | 'secondaryActions'
+  | 'destination'
+  | 'copyValue'
+  | 'kind'
+  | 'primary'
+  | 'alternate'
+  | 'secondaryActions'
+  | 'openDirectly'
 > & {
   /** Runs only once the actions are shown, so a click that just opens the link asks nothing. */
   lookUpCopyValue?: () => Promise<string>
@@ -53,9 +61,12 @@ export function requestTerminalLinkAction(
   }
   event.preventDefault()
   const middleClick = isTerminalMiddleClickActivation(event)
-  if ((middleClick ? context.middleClickBehavior : context.plainClickBehavior) === 'open') {
+  // Only a web link offers places, and so a last one.
+  const plainClickBehavior =
+    (details.openDirectly && context.plainWebClickBehavior) || context.plainClickBehavior
+  if ((middleClick ? context.middleClickBehavior : plainClickBehavior) === 'open') {
     context.focusTerminal()
-    details.primary?.run()
+    void (details.openDirectly ?? details.primary.run)()
     return true
   }
   if (middleClick && context.middleClickBehavior !== 'actions') {

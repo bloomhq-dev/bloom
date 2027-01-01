@@ -15514,7 +15514,6 @@
         },
         "BrowserLinkPlacementSetting": {
           "title": "Links öffnen als",
-          "description": "„Geteilt“ öffnet neben dem aktuellen Bereich. „Tab“ öffnet darin.",
           "split": "Geteilt",
           "tab": "Tab"
         },
@@ -27715,6 +27714,24 @@
     "paneHeader": {
       "split": "Bereich teilen",
       "buttons": "Kopfzeilen-Schaltflächen"
+    },
+    "linkPlace": {
+      "window": "In einem Fenster",
+      "beside": "Neben dem Chat",
+      "tab": "In einem Tab",
+      "windowShort": "Fenster",
+      "chosenWindow": "Links öffnen sich jetzt in einem Fenster",
+      "chosenBeside": "Links öffnen sich jetzt neben dem Chat",
+      "chosenTab": "Links öffnen sich jetzt in einem Tab",
+      "chosenSystem": "Links öffnen sich jetzt im Systembrowser",
+      "chosenHint": "Rechtsklick auf einen Link zeigt die anderen Orte.",
+      "settingDescription": "Fenster schwebt über der ganzen App. Geteilt öffnet neben dem aktuellen Bereich. Tab öffnet darin.",
+      "askTitle": "Fragen, wo Weblinks geöffnet werden",
+      "askDescription": "Aus: Ein Klick öffnet den Link dort, wo du zuletzt gewählt hast. Rechtsklick zeigt die anderen Orte."
+    },
+    "ownBrowserWindow": {
+      "replaced": "Die Seite aus dem Fenster ist jetzt in ihrem Tab",
+      "showReplaced": "Wieder zeigen"
     }
   },
   "dashboardPopout": {

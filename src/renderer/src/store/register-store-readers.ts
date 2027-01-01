@@ -1,9 +1,7 @@
 import { registerStructuredSelectionCatalogStore } from '@/lib/agent-session/options/structured-agent-session-selection-controller'
-import { canOfferHttpLinkGroupAction } from '@/lib/browser/navigation/http-link-in-group-availability'
 import { openWorkspaceHttpLink } from '@/lib/browser/workspace/open-workspace-http-link'
 import {
   registerHttpLinkStoreAccessor,
-  registerHttpLinkGroupActionAvailability,
   registerWorkspaceHttpLinkBrowserOpener
 } from '@/lib/browser/navigation/http-link-routing'
 import { registerAppHttpLinkStateAccessor } from '@/lib/browser/navigation/app-http-link-open'
@@ -27,9 +25,6 @@ export function registerStoreReaders(store: StoreObserverHost): void {
     subscribe: store.subscribe
   })
   registerHttpLinkStoreAccessor(() => store.getState(), store.subscribe)
-  registerHttpLinkGroupActionAvailability((request) =>
-    canOfferHttpLinkGroupAction(store.getState(), request)
-  )
   registerAppHttpLinkStateAccessor(() => store.getState())
   registerServerPortForwardStateAccessor(() => store.getState())
   attachEditorBufferIdentityEvents(() => store.getState())

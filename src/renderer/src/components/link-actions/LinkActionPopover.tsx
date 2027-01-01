@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
-import { Check, Copy, ExternalLink, Globe, Settings } from 'lucide-react'
+import { Check, Copy, Settings } from 'lucide-react'
 import { toast } from 'sonner'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-te
 import { beginAsyncClipboardCopy, copyClipboardText } from '@/lib/clipboard/copy-clipboard-text'
 import { useTranslate } from '@/i18n/use-translate'
 import { BROWSER_TERMINAL_LINK_ACTIONS_SETTINGS_TARGET_ID } from '@/components/settings/navigation/settings-navigation-types'
+import { LinkActionIcon } from './LinkActionIcon'
 import type { LinkAction, LinkActionRequest } from './link-action-request'
 import { appStoreActions } from '@/store/actions'
 
@@ -42,8 +43,7 @@ function ActionRow({
       variant="ghost"
       onClick={onRun}
     >
-      {action.external === true ? <ExternalLink className="size-3.5" /> : null}
-      {action.external === false ? <Globe className="size-3.5" /> : null}
+      <LinkActionIcon action={action} className="size-3.5" />
       <span className="min-w-0 flex-1 truncate text-left" title={action.label}>
         {action.label}
       </span>
@@ -126,6 +126,9 @@ export function LinkActionPopover<TRequest extends LinkActionRequest>({
     request?.restoreFocus()
     void action.run()
   }
+
+  const shortcutFor = (action: LinkAction, withoutPlace: 'primary' | null): 'primary' | null =>
+    action.place === undefined ? withoutPlace : action.directClick ? 'primary' : null
 
   const settingsLabel = t(
     'auto.components.terminal.pane.TerminalLinkActionPopover.terminalLinkSettings',
@@ -229,7 +232,7 @@ export function LinkActionPopover<TRequest extends LinkActionRequest>({
           </div>
           <ActionRow
             action={request.primary}
-            shortcut="primary"
+            shortcut={shortcutFor(request.primary, 'primary')}
             onRun={() => runAction(request.primary)}
           />
           {request.alternate ? (
@@ -243,7 +246,7 @@ export function LinkActionPopover<TRequest extends LinkActionRequest>({
             <ActionRow
               key={action.label}
               action={action}
-              shortcut={null}
+              shortcut={shortcutFor(action, null)}
               onRun={() => runAction(action)}
             />
           ))}

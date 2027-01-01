@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { openHttpLink } from '@/lib/browser/navigation/http-link-routing'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import {
   NATIVE_CHAT_VISUAL_FRAME_NAME_PREFIX,
   NATIVE_CHAT_VISUAL_PONG_TIMEOUT_MS,
@@ -221,7 +221,7 @@ export function NativeChatVisualFrame({
         return
       }
       lastLinkAt = now
-      openHttpLink(message.url, { forceSystemBrowser: true })
+      openAppHttpLink(message.url)
     }
     window.addEventListener('message', onMessage)
     return () => {
