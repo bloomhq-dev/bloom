@@ -7,8 +7,7 @@ A private copy of Orca with the Blood sidebar, next to the installed Orca. This 
 It needs an Apple chip, macOS 14 or newer, Xcode or its command line tools, 15 GB of free space and an internet connection. No sudo. The checkout has to stand in this folder:
 
 ```sh
-git clone --depth 1 --branch dev/midego-main \
-  https://github.com/DXTimer/bloom.git ~/Applications/OrcaBlood/code
+git clone --depth 1 https://github.com/bloomhq-dev/bloom.git ~/Applications/OrcaBlood/code
 ~/Applications/OrcaBlood/code/blood/mac/build.sh
 open ~/Applications/OrcaBlood/Bloom.app
 ```

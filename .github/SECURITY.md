@@ -1,11 +1,13 @@
 # Security Policy
 
+Bloom is built on Orca, and this policy comes from Orca. Report a problem in Bloom here, not to the makers of Orca.
+
 ## Reporting a Vulnerability
 
 **Please do not report exploitable vulnerabilities through public GitHub issues, pull requests, or discussions.**
 
 Report vulnerabilities privately through GitHub:
-[**Security → Report a vulnerability**](https://github.com/stablyai/orca/security/advisories/new).
+[**Security → Report a vulnerability**](https://github.com/bloomhq-dev/bloom/security/advisories/new).
 
 Reserve private reports for exploitable trust-boundary vulnerabilities where public filing would put users at risk before a fix ships. For hardening suggestions, defense-in-depth improvements, or non-security bugs, please open a normal public issue or pull request.
 
@@ -14,7 +16,7 @@ Reserve private reports for exploitable trust-boundary vulnerabilities where pub
 Every report should be concise and include:
 
 - The affected component (desktop app, CLI, `orca serve`, SSH relay, mobile app/pairing, runtime RPC, browser pane, agent hooks, or Orca Cloud relay)
-- The exact Orca release version or `main` commit hash, and operating system
+- The exact Bloom version, with the Orca version that About shows, or `main` commit hash, and operating system
 - A complete, self-contained, end-to-end reproducer verified on the latest release or `main`
 - The trust boundary crossed: who the attacker is, what access they start with, and what capability they gain
 

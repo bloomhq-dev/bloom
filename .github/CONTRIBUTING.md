@@ -1,11 +1,11 @@
-# Contributing to Orca
+# Contributing to Bloom
 
-Thanks for contributing to Orca.
+Bloom is built on Orca. This guide comes from Orca and describes its code; issues and security reports about Bloom belong here, not with the makers of Orca.
 
 > [!IMPORTANT]
-> **Outside contributors: every PR must link an issue, or it will not be reviewed.** Find or [open an issue](https://github.com/stablyai/orca/issues/new/choose) first, then put `Fixes #123` in the PR description. `Refs #123` does not count. Maintainers are exempt.
+> **Outside contributors: every PR must link an issue, or it will not be reviewed.** Find or [open an issue](https://github.com/bloomhq-dev/bloom/issues/new/choose) first, then put `Fixes #123` in the PR description. `Refs #123` does not count. Maintainers are exempt.
 
-Found a security vulnerability? Do not open a public issue or PR; report it privately as described in [`SECURITY.md`](https://github.com/stablyai/orca/blob/main/.github/SECURITY.md).
+Found a security vulnerability? Do not open a public issue or PR; report it privately as described in [`SECURITY.md`](https://github.com/bloomhq-dev/bloom/blob/main/.github/SECURITY.md).
 
 ## Local Setup
 
@@ -146,4 +146,4 @@ We genuinely appreciate every contribution and will always credit you (with co-a
 
 ## Getting Help
 
-Ask questions on [Discord](https://discord.gg/fzjDKHxv8Q), or open an [issue](https://github.com/stablyai/orca/issues/new/choose) for bugs and feature requests.
+Open an [issue](https://github.com/bloomhq-dev/bloom/issues/new/choose) for questions, bugs and feature requests.
