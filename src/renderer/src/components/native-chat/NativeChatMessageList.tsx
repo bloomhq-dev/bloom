@@ -293,6 +293,7 @@ export function NativeChatMessageList({
     onReturnToEnd: historyRetention.returnToEnd,
     onToggleResumesFollowing: historyRetention.resumeLive,
     holdLine: leftOff.holdLine,
+    releaseLine: leftOff.state.unhold,
     transcriptKey
   })
   const { onScroll, scrollToBottom, readerAtEnd, scrollMessageToTop, readerLeavesEnd } =

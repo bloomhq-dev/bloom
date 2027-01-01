@@ -110,7 +110,8 @@ export function useBotGroupLeftOff({
       holdLine: useCallback(
         () => (hasLine && holds() ? leftOffLineOffset(scrollRef.current) : null),
         [hasLine, holds]
-      )
+      ),
+      releaseLine: state.unhold
     }
   }
 }

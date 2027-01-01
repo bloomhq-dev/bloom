@@ -44,6 +44,7 @@ export function useBotTranscriptFollow({
   scrollRef?: RefObject<HTMLDivElement | null>
   /** See `NativeChatTranscriptScrollOptions`. */
   holdLine?: () => number | null
+  releaseLine?: () => void
   rows?: BotGroupTranscriptRows
   /** Goes to a loaded message whose row is not drawn. */
   revealRow?: RefObject<((messageId: string) => boolean) | null>

@@ -28,6 +28,8 @@ export type NativeChatTranscriptScrollOptions = {
   onToggleResumesFollowing?: () => void
   /** The furthest the view may follow: the line they asked to go back to. Null follows the end. */
   holdLine?: () => number | null
+  /** Someone goes to the end: a message sent, a jump. The line holds the view no more. */
+  releaseLine?: () => void
   /** Identifies the transcript shown; changing it resets scroll/follow refs for the incoming chat. */
   transcriptKey?: string
 }

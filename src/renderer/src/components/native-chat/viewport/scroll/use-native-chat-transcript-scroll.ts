@@ -43,6 +43,7 @@ export function useNativeChatTranscriptScroll({
   onReturnToEnd,
   onToggleResumesFollowing,
   holdLine,
+  releaseLine,
   transcriptKey
 }: NativeChatTranscriptScrollOptions): NativeChatTranscriptScroll {
   const [showJumpState, setShowJumpState] = useState({ key: transcriptKey, value: false })
@@ -222,12 +223,13 @@ export function useNativeChatTranscriptScroll({
         return
       }
       clearForwardedScroll()
+      releaseLine?.()
       followingRef.current = true
       followTo()
       setShowJump(false)
       onReturnToEnd?.(reason)
     },
-    [clearForwardedScroll, onReturnToEnd, followTo, setShowJump]
+    [clearForwardedScroll, onReturnToEnd, followTo, releaseLine, setShowJump]
   )
 
   const repinIfFollowing = useCallback(() => {
