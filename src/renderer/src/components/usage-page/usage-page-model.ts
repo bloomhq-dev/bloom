@@ -74,6 +74,10 @@ function sameAccount(a: ProviderRateLimits, b: ProviderRateLimits): boolean {
     return keyA === keyB
   }
   const [one, two] = [leadingLimit(a)?.window, leadingLimit(b)?.window]
+  if (!one && !two) {
+    // Told only in money: the same amount left is the same account.
+    return JSON.stringify(a.prepaidBalance) === JSON.stringify(b.prepaidBalance)
+  }
   return (
     one?.resetsAt != null &&
     two?.resetsAt != null &&
@@ -170,10 +174,40 @@ function percentWeight(
   return best > 0 ? best : null
 }
 
+/**
+ * A home folder copied to a new computer brings its old logs along, and both then tell the same
+ * work. All figures of one model on one day being equal is no chance, so that day counts once.
+ */
+function withoutCopies(computers: readonly UsageComputer[]): UsageComputer[] {
+  const seen = new Set<string>()
+  return computers.map((computer) => {
+    const { answer } = computer
+    if (!answer) {
+      return computer
+    }
+    const days = Map.groupBy(answer.rows, (row) => [row.agent, row.day, row.model].join('|'))
+    const rows = [...days].flatMap(([day, mine]) => {
+      const requests = mine.reduce((sum, row) => sum + row.requests, 0)
+      const figures = [day, requests, ...Object.values(sumTokens(mine))].join('|')
+      const isCopy = seen.has(figures)
+      seen.add(figures)
+      return isCopy ? [] : mine
+    })
+    const hours = answer.hours.filter(({ agent, hour, weight }) => {
+      const figures = [agent, hour, weight].join('|')
+      const isCopy = seen.has(figures)
+      seen.add(figures)
+      return !isCopy
+    })
+    return { ...computer, answer: { ...answer, rows, hours } }
+  })
+}
+
 export function usageSubjects(
-  computers: readonly UsageComputer[],
+  asked: readonly UsageComputer[],
   rowsAreOfPeriod: boolean
 ): UsageSubject[] {
+  const computers = withoutCopies(asked)
   const rows: UsageRowAt[] = computers.flatMap(({ id, answer }) =>
     (answer?.rows ?? []).map((row) => ({ ...row, computerId: id }))
   )

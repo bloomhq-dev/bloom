@@ -26,6 +26,7 @@ export function UsageReadingSwitch({
   if (ready.length === 0) {
     return null
   }
+  const off = ready.filter(({ answer }) => answer?.agentsOn?.length === 0)
   const on = wanted ?? ready.every(({ answer }) => (answer?.agentsOn?.length ?? 0) > 0)
   const change = async (next: boolean): Promise<void> => {
     setWanted(next)
@@ -56,6 +57,13 @@ export function UsageReadingSwitch({
                 'usagePage.reading.description',
                 'From the logs Claude, Codex, OpenCode and Muse keep on a computer: when, which model, which folder and how many tokens. Never what was said. The numbers stay on that computer.'
               )
+        }
+        note={
+          off.length > 0 && off.length < ready.length
+            ? t('usagePage.reading.offOn', 'Now off on {{names}}.', {
+                names: new Intl.ListFormat(words.locale).format(off.map(({ name }) => name))
+              })
+            : undefined
         }
         checked={on}
         onChange={(next) => void change(next)}

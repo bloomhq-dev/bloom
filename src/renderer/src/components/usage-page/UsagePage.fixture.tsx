@@ -53,6 +53,11 @@ export const everyAgent = page(now, { interact: (frame) => click(frame, 'All age
 export const fourWeeks = page(() => madeUpComputers('month'), { period: 'month' })
 export const threeMonths = page(() => madeUpComputers('quarter'), { period: 'quarter' })
 export const narrow = page(now, { width: 400, interact: (frame) => click(frame, 'Poppy') })
+export const serversThatCannotTell = page(() => [
+  ...now(),
+  { id: 'old', name: 'Build server', state: 'older', answer: null },
+  { id: 'away', name: 'Travel laptop', state: 'away', answer: null }
+])
 export const firstTime = page(() => madeUpFirstTime(false))
 export const filling = page(() => madeUpFirstTime(true))
 export const empty = page(madeUpEmpty)
