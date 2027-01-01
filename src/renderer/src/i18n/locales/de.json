@@ -27727,12 +27727,25 @@
       "chosenHint": "Rechtsklick auf einen Link zeigt die anderen Orte.",
       "settingDescription": "Fenster schwebt über der ganzen App. Geteilt öffnet neben dem aktuellen Bereich. Tab öffnet darin.",
       "askTitle": "Fragen, wo Weblinks geöffnet werden",
-      "askDescription": "Aus: Ein Klick öffnet den Link dort, wo du zuletzt gewählt hast. Rechtsklick zeigt die anderen Orte."
+      "askDescription": "Aus: Ein Klick öffnet den Link dort, wo du zuletzt gewählt hast. Rechtsklick zeigt die anderen Orte.",
+      "sidebar": "In der Seitenleiste",
+      "sidebarShort": "Seitenleiste",
+      "chosenSidebar": "Links öffnen sich jetzt in der Seitenleiste",
+      "settingDescriptionSidebar": "Das Fenster schwebt über der ganzen App. Die Seitenleiste zeigt die Seite rechts in der Browser-Karte. Der Tab öffnet sich neben den anderen Tabs."
     },
     "ownBrowserWindow": {
       "backIntoBloom": "Zurück in Bloom",
       "replaced": "Die Seite aus dem Fenster ist jetzt in ihrem Tab",
-      "showReplaced": "Wieder zeigen"
+      "showReplaced": "Wieder zeigen",
+      "replacedInCard": "Die Seite aus dem Fenster ist jetzt in der Seitenleiste"
+    },
+    "browserCard": {
+      "close": "Diese Seite schließen",
+      "newPage": "Neue Seite",
+      "pages": "{{count}} Seiten in der Seitenleiste",
+      "openInSplit": "In geteilter Ansicht öffnen",
+      "openInTab": "In einem Tab öffnen",
+      "show": "In der Seitenleiste zeigen"
     }
   },
   "dashboardPopout": {

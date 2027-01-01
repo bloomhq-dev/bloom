@@ -1,4 +1,12 @@
-import { Columns2, ExternalLink, Globe, PanelTop, PictureInPicture2 } from 'lucide-react'
+import {
+  Columns2,
+  ExternalLink,
+  Globe,
+  PanelRight,
+  PanelTop,
+  PictureInPicture2
+} from 'lucide-react'
+import { isBrowserCardOn } from '@/lib/browser/card/browser-card'
 import type { LinkAction } from './link-action-request'
 
 const PLACE_ICONS = {
@@ -19,7 +27,9 @@ export function LinkActionIcon({
   className?: string
 }): React.ReactNode {
   const Icon = action.place
-    ? PLACE_ICONS[action.place]
+    ? action.place === 'split' && isBrowserCardOn()
+      ? PanelRight
+      : PLACE_ICONS[action.place]
     : action.external === undefined
       ? null
       : action.external

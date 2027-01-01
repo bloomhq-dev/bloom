@@ -14,6 +14,8 @@ export type LiveBrowserFloat = {
   anchorName: string
   /** The person's own window over the whole app: they use the page there, also while its tab is in front. */
   own?: true
+  /** The Browser card in the right sidebar; folded it keeps the page's size, out of sight. */
+  card?: 'opening' | 'open' | 'folding' | 'folded'
 }
 
 const listeners = createListenerSet()

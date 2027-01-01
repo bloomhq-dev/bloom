@@ -3,6 +3,7 @@ import type { BrowserLinkOpenAs } from '#shared/browser/navigation/browser-link-
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import { SettingsRow, SettingsSegmentedControl } from '../../form-controls/SettingsFormControls'
 import { getLinkPlacementSearchEntry } from './browser-link-routing-copy'
+import { useWindowLook } from '@/components/looks/use-window-look'
 import { useTranslate } from '../../../../i18n/use-translate'
 
 type BrowserLinkPlacementSettingProps = {
@@ -15,7 +16,17 @@ export function BrowserLinkPlacementSetting({
   updateSettings
 }: BrowserLinkPlacementSettingProps): React.JSX.Element {
   const t = useTranslate()
-  const entry = getLinkPlacementSearchEntry(t)
+  const hasCard = useWindowLook() === 'studio'
+  const words = getLinkPlacementSearchEntry(t)
+  const entry = hasCard
+    ? {
+        ...words,
+        description: t(
+          'components.linkPlace.settingDescriptionSidebar',
+          'Window floats over the whole app. Sidebar opens in the Browser card on the right. Tab opens beside the other tabs.'
+        )
+      }
+    : words
 
   return (
     <SearchableSetting
@@ -39,7 +50,9 @@ export function BrowserLinkPlacementSetting({
               },
               {
                 value: 'split',
-                label: t('auto.components.settings.BrowserLinkPlacementSetting.split', 'Split')
+                label: hasCard
+                  ? t('components.linkPlace.sidebarShort', 'Sidebar')
+                  : t('auto.components.settings.BrowserLinkPlacementSetting.split', 'Split')
               },
               {
                 value: 'tab',

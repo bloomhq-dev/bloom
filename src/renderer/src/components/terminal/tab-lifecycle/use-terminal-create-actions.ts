@@ -1,3 +1,4 @@
+import { openNewBrowserPage } from '@/lib/browser/card/browser-card-placement'
 import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
@@ -105,9 +106,11 @@ export function useTerminalCreateActions(controller: TerminalColdActivationContr
         useAppStore.getState().activeGroupIdByWorktree[activeWorktreeId] ??
         useAppStore.getState().groupsByWorktree[activeWorktreeId]?.[0]?.id
       if (targetGroupId) {
-        void openNewBrowserTabInActiveWorkspace(targetGroupId, splitDirection).catch(
-          showClientCreationActionError
-        )
+        void (
+          splitDirection
+            ? openNewBrowserTabInActiveWorkspace(targetGroupId, splitDirection)
+            : openNewBrowserPage(targetGroupId)
+        ).catch(showClientCreationActionError)
         return
       }
       const state = useAppStore.getState()

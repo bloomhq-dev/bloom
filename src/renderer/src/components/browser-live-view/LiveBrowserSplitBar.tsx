@@ -1,7 +1,8 @@
-import { PictureInPicture2 } from 'lucide-react'
+import { PanelRight, PictureInPicture2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { isBrowserCardOn } from '@/lib/browser/card/browser-card'
 import { useLiveBrowserPage } from '@/lib/browser/live-view/live-browser-pages'
 import { useBrowserPageBeside } from '@/lib/browser/live-view/live-browser-windows'
 import { useAppStore } from '@/store'
@@ -54,7 +55,11 @@ function SplitBar({
 }): React.JSX.Element {
   const t = useTranslate()
   const { working, stop } = useLiveBrowserAgent(live, LOCAL, null)
-  const label = t('components.browserLiveView.overChat', 'Show over the chat')
+  const toCard = isBrowserCardOn()
+  const Icon = toCard ? PanelRight : PictureInPicture2
+  const label = toCard
+    ? t('components.browserCard.show', 'Show in the sidebar')
+    : t('components.browserLiveView.overChat', 'Show over the chat')
   return (
     <LiveBrowserActionBar
       pageId={pageId}
@@ -72,7 +77,7 @@ function SplitBar({
                 aria-label={label}
                 onClick={() => backOverChat(pageId, chatId)}
               >
-                <PictureInPicture2 className="size-3.5" />
+                <Icon className="size-3.5" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={4}>

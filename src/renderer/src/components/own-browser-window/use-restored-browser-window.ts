@@ -33,7 +33,10 @@ export function useRestoredBrowserWindow(open: boolean): void {
       remembered.current = null
     } else if (ready && place) {
       remembered.current = null
-      popOutBrowser({ id: place.browserTabId, worktreeId: place.worktreeId }, { focus: false })
+      popOutBrowser(
+        { id: place.browserTabId, worktreeId: place.worktreeId },
+        { focus: false, fromPane: place.fromPane === true }
+      )
     }
   }, [open, ready])
 }

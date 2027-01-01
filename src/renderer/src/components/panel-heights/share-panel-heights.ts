@@ -1,5 +1,5 @@
 /** The panels under the lists of a column. In a low window they fold in this order. */
-export const HEIGHT_PANELS = ['player', 'artifacts', 'terminal'] as const
+export const HEIGHT_PANELS = ['player', 'artifacts', 'terminal', 'browser'] as const
 export type HeightPanel = (typeof HEIGHT_PANELS)[number]
 
 export type SharingPanel = {

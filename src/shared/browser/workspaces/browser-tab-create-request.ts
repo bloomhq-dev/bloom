@@ -19,6 +19,8 @@ export type BrowserTabCreateRequest = {
   hostDefaultProfileId?: string | null
   hostDefaultPartition?: string
   activate?: boolean
+  /** An agent asked for it, so it may show in the Browser card of the right sidebar. */
+  byAgent?: boolean
   fallbackWorktreeId?: string
   /** Opens a paired server's This-device tab beside this client-hosted page in its route session. */
   clientHostedSourcePageId?: string

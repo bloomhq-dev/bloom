@@ -7,7 +7,9 @@ import {
   setLiveBrowserWindow,
   useLiveBrowserWindow
 } from '@/lib/browser/live-view/live-browser-windows'
-import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { changeBrowserCard, useBrowserCard } from '@/lib/browser/card/browser-card'
+import { foldedByPerson } from '@/lib/browser/card/browser-card-rules'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { NativeChatViewTabContext } from '../native-chat/pane/ownership/native-chat-view-memory'
 import {
   WORKER_DOCK_FLOAT_CLASS,
@@ -34,7 +36,7 @@ export function useLiveBrowserLabelShown(sessionId: string, isVisible: boolean):
   )
 }
 
-/** "Browser, live": opens the window with the page this chat's agent uses, and makes it small again. */
+/** "Browser, live": opens the card or window with the page this chat's agent uses, and makes it small again. */
 export function LiveBrowserLabel({
   sessionId,
   hasWork
@@ -65,7 +67,11 @@ export function LiveBrowserLabel({
     ['unifiedTabsByWorktree', 'groupsByWorktree'],
     (state) => chat !== null && target !== null && isShownBeside(state, chat, target.page)
   )
-  const open = shownWindow?.view === 'open' && !beside
+  const card = useBrowserCard(tab?.worktreeId ?? null)
+  const sidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const inCard =
+    sidebarOpen && card !== null && !card.folded && card.shownId === target?.page.workspaceId
+  const open = inCard || (shownWindow?.view === 'open' && !beside)
   useWorkerDockJumpLift({
     root,
     chip: box,
@@ -102,6 +108,10 @@ export function LiveBrowserLabel({
   const lead = comma === -1 ? words : words.slice(0, comma)
   const rest = words.slice(lead.length)
   const toggle = (byKey: boolean): void => {
+    if (inCard) {
+      changeBrowserCard(target.page.worktreeId, (now) => now && foldedByPerson(now))
+      return
+    }
     if (open) {
       setLiveBrowserWindow(sessionId, { view: 'small', pageId: target.pageId })
       return
@@ -132,7 +142,7 @@ export function LiveBrowserLabel({
           data-live-browser-label=""
           aria-label={used.length > 1 ? `${words} · ${used.length}` : words}
           aria-expanded={open}
-          aria-controls={open ? liveBrowserWindowId(sessionId) : undefined}
+          aria-controls={open && !inCard ? liveBrowserWindowId(sessionId) : undefined}
           className={cn(
             'flex h-6 min-w-0 items-center gap-1.5 rounded-[inherit] px-2.5 text-xs whitespace-nowrap hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
             open && 'bg-accent'

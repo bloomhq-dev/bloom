@@ -26419,12 +26419,25 @@
       "chosenHint": "右键点击链接可选择其他位置。",
       "settingDescription": "窗口浮在整个应用之上。拆分在当前窗格旁打开。标签页在其中打开。",
       "askTitle": "询问在哪里打开网页链接",
-      "askDescription": "关闭时，点击会在上次选择的位置打开链接。右键点击可选择其他位置。"
+      "askDescription": "关闭时，点击会在上次选择的位置打开链接。右键点击可选择其他位置。",
+      "sidebar": "在侧边栏中",
+      "sidebarShort": "侧边栏",
+      "chosenSidebar": "链接现在会在侧边栏中打开",
+      "settingDescriptionSidebar": "窗口悬浮在整个应用之上。侧边栏在右侧的浏览器卡片中打开。标签页在其他标签页旁打开。"
     },
     "ownBrowserWindow": {
       "backIntoBloom": "放回 Bloom",
       "replaced": "原先在窗口中的页面现在位于它的标签页中",
-      "showReplaced": "再次显示"
+      "showReplaced": "再次显示",
+      "replacedInCard": "窗口中的页面现在在侧边栏中"
+    },
+    "browserCard": {
+      "close": "关闭此页面",
+      "newPage": "新页面",
+      "pages": "侧边栏中有 {{count}} 个页面",
+      "openInSplit": "在拆分视图中打开",
+      "openInTab": "在标签页中打开",
+      "show": "在侧边栏中显示"
     }
   },
   "dashboardPopout": {

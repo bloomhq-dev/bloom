@@ -26861,12 +26861,25 @@
       "chosenHint": "Haz clic derecho en un enlace para ver los otros lugares.",
       "settingDescription": "Ventana flota sobre toda la aplicación. División abre junto al panel actual. Pestaña abre dentro de él.",
       "askTitle": "Preguntar dónde abrir los enlaces web",
-      "askDescription": "Desactivado: un clic abre el enlace en el último lugar que elegiste. Haz clic derecho para ver los otros lugares."
+      "askDescription": "Desactivado: un clic abre el enlace en el último lugar que elegiste. Haz clic derecho para ver los otros lugares.",
+      "sidebar": "En la barra lateral",
+      "sidebarShort": "Barra lateral",
+      "chosenSidebar": "Los enlaces ahora se abren en la barra lateral",
+      "settingDescriptionSidebar": "La ventana flota sobre toda la app. La barra lateral abre la tarjeta Navegador a la derecha. La pestaña se abre junto a las demás."
     },
     "ownBrowserWindow": {
       "backIntoBloom": "Volver a Bloom",
       "replaced": "La página que estaba en la ventana está ahora en su pestaña",
-      "showReplaced": "Mostrarla de nuevo"
+      "showReplaced": "Mostrarla de nuevo",
+      "replacedInCard": "La página que estaba en la ventana está ahora en la barra lateral"
+    },
+    "browserCard": {
+      "close": "Cerrar esta página",
+      "newPage": "Página nueva",
+      "pages": "{{count}} páginas en la barra lateral",
+      "openInSplit": "Abrir en una división",
+      "openInTab": "Abrir en una pestaña",
+      "show": "Mostrar en la barra lateral"
     }
   },
   "dashboardPopout": {
