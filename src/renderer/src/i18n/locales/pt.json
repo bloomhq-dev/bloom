@@ -27319,7 +27319,6 @@
       },
       "needsYou": {
         "tag": "Precisa de você",
-        "answered": "Respondida",
         "count": "Precisa de você · {{count}}"
       },
       "botFold": {

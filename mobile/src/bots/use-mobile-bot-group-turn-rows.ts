@@ -147,11 +147,14 @@ export function deriveMobileBotGroupTurnHeader({
   turn,
   clock,
   queued,
+  startIsOld,
   t
 }: {
   turn: BotGroupTurn
   clock: AgentJournalTurnItem | null
   queued: boolean | undefined
+  /** Too long ago to still be starting. */
+  startIsOld: boolean
   t: Translate
 }) {
   const settledClock = clock && clock.state !== 'running' ? clock : null
@@ -166,7 +169,9 @@ export function deriveMobileBotGroupTurnHeader({
     : waiting
       ? queued
         ? t('chat.queuedMessages.queuedState', 'Queued')
-        : t('bots.groups.starting', 'Starting…')
+        : startIsOld
+          ? t('bots.groups.statusUnavailable', 'Status unavailable')
+          : t('bots.groups.starting', 'Starting…')
       : turn.error
         ? t('bots.groups.notStarted', 'Not started')
         : savedEnded

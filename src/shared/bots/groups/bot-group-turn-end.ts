@@ -50,6 +50,13 @@ export function botGroupTurnHasSavedEnd(turn: Pick<BotGroupTurn, 'reply' | 'outc
   return turn.reply !== undefined || turn.outcome !== undefined
 }
 
+const START_KNOWN_MS = 10 * 60_000
+
+/** Whether a turn nothing was read of is too old to still be starting: what became of it is unknown. */
+export function botGroupStartIsOld(postedAt: number | undefined, now: number): boolean {
+  return postedAt !== undefined && now - postedAt > START_KNOWN_MS
+}
+
 /** Shared status derivation for a settled room turn when its journal lifecycle row is not loaded. */
 export function botGroupSavedTurnStatus(
   turn: Pick<BotGroupTurn, 'reply' | 'outcome' | 'durationMs'>

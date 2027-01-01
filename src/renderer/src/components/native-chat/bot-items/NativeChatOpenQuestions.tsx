@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { observeElementResize } from '@/lib/dom/shared-resize-observer'
 import { useNow } from '@/lib/window-activity/use-now'
+import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useBotForChat } from '@/lib/bots/workspaces/bot-workspace'
 import { useNativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 import { useBotNeedsYouItems } from '@/components/bots/hosts/use-bot-needs-you-items'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { isBotItemSnoozed } from '#shared/bots/items/bot-items'
 import type { NativeChatTranscriptSlot } from '../conversation/slots/native-chat-transcript-slots'
 import { WORKER_DOCK_SURFACE_CLASS } from '../tools/tasks/dock/WorkerDockPill'
@@ -62,6 +65,7 @@ export function NativeChatOpenQuestions({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const bot = useBotForChat(useNativeChatVisualOwner())
+  const offline = useBotHostOffline(bot?.hostId ?? LOCAL_EXECUTION_HOST_ID)
   const { read } = useBotNeedsYouItems(isVisible ? bot : null, false)
   const now = useNow(MINUTE_MS)
   const asked = useMemo(() => askedQuestionIds(slots), [slots])
@@ -137,7 +141,7 @@ export function NativeChatOpenQuestions({
     [besideJump]
   )
   const newest = away.at(-1)
-  if (!newest) {
+  if (!newest || offline) {
     return null
   }
   return (
@@ -162,7 +166,7 @@ export function NativeChatOpenQuestions({
         )}
         onClick={() => onShow(newest)}
       >
-        <span aria-hidden className="size-2 shrink-0 rounded-full bg-agent-question" />
+        <AgentQuestionIcon className="size-3.5 shrink-0" />
         <span className="min-w-0 truncate">
           {t('components.native-chat.botQuestion.count', '{{count}} questions', {
             count: away.length,

@@ -24601,7 +24601,6 @@
       },
       "needsYou": {
         "tag": "需要你",
-        "answered": "已回答",
         "count": "需要你 · {{count}}"
       },
       "botFold": {

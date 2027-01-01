@@ -26052,7 +26052,6 @@
       },
       "needsYou": {
         "tag": "Needs you",
-        "answered": "Answered",
         "count": "Needs you · {{count}}"
       },
       "botFold": {
@@ -26204,7 +26203,10 @@
         "changeHint": "Tell the agent on the item; it already has your answer",
         "reply": "{{name}}: {{text}}",
         "count_one": "{{count}} question",
-        "count_other": "{{count}} questions"
+        "count_other": "{{count}} questions",
+        "askedYou": "Asked you",
+        "unknownHint": "Can’t check now whether this still needs you",
+        "noLongerNeedsYou": "No longer needs you"
       },
       "loadingLatestMessages": "Loading latest messages…",
       "visualEnlarge": "Enlarge",
@@ -35342,7 +35344,8 @@
         "forBotLead": "For",
         "forBot": "For {{name}}",
         "itemUpdate": "Item update",
-        "itemUpdateForBot": "Item update, for {{name}}"
+        "itemUpdateForBot": "Item update, for {{name}}",
+        "movedTo": "Moved to {{status}}"
       },
       "chatFallback": "Chat",
       "comment": {

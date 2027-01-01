@@ -332,6 +332,7 @@ export function BotGroupMessageList({
                     groupId={groupId}
                     threadId={threadId}
                     turn={turn}
+                    postedAt={message.createdAt}
                     line={line}
                     tabId={tabId}
                     isVisible={isVisible}

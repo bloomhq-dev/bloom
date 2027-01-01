@@ -26918,7 +26918,6 @@
       },
       "needsYou": {
         "tag": "Ждёт вас",
-        "answered": "Отвечено",
         "count": "Ждёт вас · {{count}}"
       },
       "promptSuggestion": {

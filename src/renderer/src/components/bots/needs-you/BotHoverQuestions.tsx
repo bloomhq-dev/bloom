@@ -1,18 +1,15 @@
 // The bot's own open questions on its hover card, answered in place: its chat's, then its items', one at
 // a time. What was answered here stays a line until the card closes.
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
-import { openBotWorkspace } from '@/lib/bot-catalog'
 import { botTarget } from '@/lib/bot-hosts'
 import { useNow } from '@/lib/window-activity/use-now'
 import type { Bot } from '#shared/bot-types'
 import { isBotItemSnoozed } from '#shared/bots/items/bot-items'
 import type { NativeChatBotAskedItem } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+import { openBotPageItem } from '../../native-chat/bot-items/NativeChatBotNeedsYouCard'
 import { NativeChatBotQuestionCard } from '../../native-chat/bot-items/NativeChatBotQuestionCard'
 import { AgentAnsweredLine } from '../answer-card/AgentQuestion'
 import { ChatCardBody } from '../answer-card/AgentCardBody'
-import { botErrorMessage } from '../core/bot-presentation'
-import { openBotItem } from '../items/opening/bot-item-open'
 import { useBotNeedsYouItems } from '@/components/bots/hosts/use-bot-needs-you-items'
 
 const MINUTE_MS = 60_000
@@ -36,18 +33,6 @@ export function BotHoverChatQuestion({
       showsMessage={false}
       onOpenChat={onOpenChat}
     />
-  )
-}
-
-/** The bot's page first: its panel is where the item shows. */
-function showItem(bot: Bot, uid: string): void {
-  void openBotWorkspace(bot).then(
-    (opened) => {
-      if (opened) {
-        openBotItem(bot, uid)
-      }
-    },
-    (error: unknown) => toast.error(botErrorMessage(error))
   )
 }
 
@@ -95,8 +80,7 @@ export function BotHoverItemQuestions({
           key={asked.questionId}
           bot={bot}
           asked={asked}
-          questionId={asked.questionId}
-          onOpenItem={() => showItem(bot, asked.uid)}
+          onOpenItem={() => openBotPageItem(bot, asked.uid)}
           answeredLine={(answer) => <AgentAnsweredLine words={answer} />}
         />
       ))}
