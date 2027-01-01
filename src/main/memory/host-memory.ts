@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { readMacAvailableMemory } from './memory-in-use'
 import type { HostAvailableMemorySource, HostMemory } from '#shared/diagnostics/process-stats-types'
 
 const MEMORY_PRESSURE_TIMEOUT_MS = 1_000
@@ -33,8 +34,15 @@ export async function collectHostMemory(): Promise<HostMemory> {
   }
 }
 
-/** collectHostMemory's used and total alone, without its per-core CPU read. */
+/** Used and total alone. On a Mac not the kernel's pressure, which counts the memory of programs as free. */
 export async function readHostMemoryUse(): Promise<Pick<HostMemory, 'usedMemory' | 'totalMemory'>> {
+  if (os.platform() === 'darwin') {
+    const notUsed = await readMacAvailableMemory()
+    if (notUsed !== null) {
+      const totalMemory = nonNegativeNumber(os.totalmem())
+      return { usedMemory: Math.max(0, totalMemory - notUsed), totalMemory }
+    }
+  }
   const { total, available } = await readHostMemory()
   return { usedMemory: Math.max(0, total - available), totalMemory: total }
 }
