@@ -12,6 +12,12 @@ import type { BotLookAroundStore } from '../bots/look-around/bot-look-around-sto
 import { botOfCaller, botOfToken } from '../bots/access/bot-of-caller'
 import { botServiceLevel } from '#shared/bots/services/bot-services'
 import { hostServiceKey } from '../bots/services/bot-service-list'
+import {
+  rulesFor,
+  starterOfCommand,
+  starterOfTerminal,
+  type Starter
+} from '../bots/services/bot-that-started'
 import { resolveBotMcpWorkspaceKey } from '../bots/workspaces/bot-project-session-context'
 import { botOfHomeWorkspace } from '#shared/bots/workspaces/bot-homes'
 import type { WorkspaceLookupsPart } from '../runtime/workspaces/catalog/workspace-lookups-part'
@@ -25,7 +31,7 @@ import {
 import { isAbsolute } from 'node:path'
 import { readAgentProjectMcpServerNames } from './agent-configs/agent-mcp-config-read'
 import { MCP_CONFIG_AGENTS } from './agent-configs/agent-mcp-config-locations'
-import { relayProcessUrl } from '../bots/tool-relay/bot-tool-relay-grants'
+import { relayOwnerStartedBy, relayProcessUrl } from '../bots/tool-relay/bot-tool-relay-grants'
 import { mcpServerForLaunch } from './mcp-host-list-launch'
 import { sharedMcpProcessServer } from './mcp-shared-process-servers'
 import { mcpHostListFolder } from './mcp-host-list-folder'
@@ -40,6 +46,8 @@ export type McpConnectCaller = {
   botToken?: string
   callerSessionId?: string
   pairedDeviceId?: string
+  /** The terminal it runs in, when it says so. */
+  terminal?: { terminalHandle?: string; paneKey?: string }
 }
 
 type CallerRuntime = {
@@ -56,6 +64,20 @@ type CallerRuntime = {
 
 const notForCaller = (message: string): McpServersError =>
   new McpServersError('mcp_server_not_for_caller', message)
+
+/** Who started the agent that asks. One that names no chat and no terminal is the owner's, such as
+ *  Cursor opened outside Bloom, unless a bot made the workspace it is in. */
+function starterOfCaller({ callerSessionId, terminal, workspaceId }: McpConnectCaller): Starter {
+  const named = callerSessionId ?? terminal?.paneKey ?? terminal?.terminalHandle
+  return (
+    (named
+      ? starterOfCommand({
+          ...terminal,
+          ...(callerSessionId ? { agentSessionId: callerSessionId } : {})
+        })
+      : null) ?? starterOfTerminal(workspaceId)
+  )
+}
 
 /** Where the caller's session may take servers from, and who owns its relay token. */
 function callerTarget(
@@ -80,13 +102,19 @@ function callerTarget(
   }
   // An agent that starts its MCP servers with a bare environment drops the token and session id;
   // its working folder still names the bot's home.
-  const bot =
+  const home =
     byToken.kind === 'bot'
       ? byToken.bot
       : (botOfCaller(runtime, session, undefined) ??
         (runtime.parts.bots.records.enabled()
           ? botOfHomeWorkspace(runtime.parts.bots.records.list(), caller.workspaceId)
           : null))
+  const starter = home ? null : starterOfCaller(caller)
+  const rules = rulesFor(starter)
+  if (rules === 'nothing') {
+    throw notForCaller('A bot started this agent, and it may use none of this host’s MCP servers.')
+  }
+  const bot = home ?? (rules === 'own' ? null : rules)
   if (bot) {
     // This way has no gate on it, so it is only for a service its owner left as it was.
     if (
@@ -106,7 +134,10 @@ function callerTarget(
     workspace: {
       key: caller.workspaceId === null ? null : mcpServerWorkspaceKeyOf(caller.workspaceId)
     },
-    relayOwner: MCP_HOST_LIST_RELAY_OWNER,
+    relayOwner:
+      starter && starter !== 'unknown'
+        ? relayOwnerStartedBy(starter.botId)
+        : MCP_HOST_LIST_RELAY_OWNER,
     botFolder: undefined
   }
 }

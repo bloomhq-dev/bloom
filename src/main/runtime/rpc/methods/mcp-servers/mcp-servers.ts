@@ -270,14 +270,19 @@ export const MCP_SERVER_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: McpServerConnect,
     handler: (params, context): Promise<RpcResultByMethod['mcpServers.connect']> =>
-      onHost(context, () =>
-        mcpServerConnection(context.runtime, {
+      onHost(context, async () => {
+        if (params.callerSessionId) {
+          // Who started that chat is read from the chats, which load with their host.
+          await context.runtime.parts.chatHost.ensureStructuredAgentSessionHost()
+        }
+        return mcpServerConnection(context.runtime, {
           ...params,
+          terminal: context.orchestrationCompatibilityEvidence,
           ...(context.pairedDeviceId !== undefined
             ? { pairedDeviceId: context.pairedDeviceId }
             : {})
         })
-      )
+      })
   }),
   MCP_STALE_SESSIONS_METHOD,
   defineMethod({
