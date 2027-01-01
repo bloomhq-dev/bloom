@@ -32,6 +32,8 @@ import { KnownBotPurposes } from '../../create/bot-purpose-cache'
 import { botSidebarEntryKey } from '../../hosts/bot-sidebar-entry-keys'
 import { useBotHostLabel } from '../../hosts/use-bot-host-label'
 import { BotHoverShareLine, useBotShareLine } from '../../sharing/BotShareMark'
+import { BusyWorkerList } from '../../work/busy/BusyWorkerList'
+import { useBotBusyWorkers } from '../../work/busy/use-bot-busy-workers'
 import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 
 /** Shared row facts. The collapsed preview reads them only while the card is open. */
@@ -60,12 +62,14 @@ export function useBotRowDetails(
 
 export function BotHoverDetails({
   bot,
+  home,
   details,
   showHostOnFocus,
   onOpenHome,
   windowKey = null
 }: {
   bot: Bot
+  home: FolderWorkspace
   details: ReturnType<typeof useBotRowDetails>
   showHostOnFocus: boolean
   onOpenHome: () => void
@@ -77,6 +81,8 @@ export function BotHoverDetails({
   const t = useTranslate()
   const shareLine = useBotShareLine(bot)
   const others = useBotOthersWorkScope(windowKey ? null : bot)
+  const workers = useBotBusyWorkers(windowKey || down ? null : bot, home)
+  const busy = workers.filter(({ isOwn }) => !isOwn).length
   const current = useWorktreeAgentRows(workspaceId).find(
     (row) => row.state === 'working' && !others.hasPane(row.paneKey)
   )
@@ -91,11 +97,21 @@ export function BotHoverDetails({
     ? botHostDownText(t, down)
     : bot.paused
       ? t('bots.row.paused', 'Paused')
-      : liveStatus === 'active'
-        ? t('bots.row.idle', 'Idle')
-        : liveStatus === 'permission'
-          ? t('bots.chats.needsYou', 'Needs you')
-          : (liveStatus === 'working' && action) || getWorktreeStatusLabel(liveStatus)
+      : busy > 0 && !action && liveStatus !== 'permission'
+        ? [
+            hostLabel,
+            t('bots.row.workersBusy', '{{count}} workers busy', {
+              count: busy,
+              defaultValue_one: '{{count}} worker busy'
+            })
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : liveStatus === 'active'
+          ? t('bots.row.idle', 'Idle')
+          : liveStatus === 'permission'
+            ? t('bots.chats.needsYou', 'Needs you')
+            : (liveStatus === 'working' && action) || getWorktreeStatusLabel(liveStatus)
   // Its last words are the question, which stands below.
   const asksInChat =
     status === 'permission' &&
@@ -167,9 +183,12 @@ export function BotHoverDetails({
       </div>
       {shareLine ? <BotHoverShareLine line={shareLine} /> : null}
       {/* Needs you names its asks below, so the bare count line would repeat it. */}
-      {line?.kind === 'needYouElsewhere' || asksInChat ? null : (
+      {line?.kind === 'needYouElsewhere' ||
+      asksInChat ||
+      (line?.kind === 'workersBusy' && workers.length > 0) ? null : (
         <BotHoverLatestLine line={line} now={now} belowShareLine={shareLine !== null} />
       )}
+      {workers.length > 0 ? <BusyWorkerList bot={bot} workers={workers} /> : null}
       {down || bot.paused || windowKey ? null : (
         <BotHoverNeedsYou bot={bot} onReview={onOpenHome} />
       )}

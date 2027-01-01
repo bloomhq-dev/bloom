@@ -172,4 +172,7 @@ it('remembers the choice and what is open on the way to the saved options, and d
     mainBots
   )
   expect(normalizeBotSidebarView({ mainBots: ['all'] }).mainBots).toEqual({})
+  const openBehindBots = [`bot:${RS4}:fish`]
+  const open = BotSidebarViewParam.parse({ ...DEFAULT_BOT_SIDEBAR_VIEW, openBehindBots })
+  expect(normalizeBotSidebarView(open).openBehindBots).toEqual(openBehindBots)
 })

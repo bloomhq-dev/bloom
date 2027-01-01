@@ -9,16 +9,35 @@ import { dayOf, useFinishedWorkerTime } from '../work/finished-worker-time'
 import type { WorkerServer } from './worker-server'
 
 /** In a list, for its tooltip and for a screen reader. */
-export function serverSignWords({ name, contact }: WorkerServer, t: Translate): string {
+export function serverSignWords(
+  { name, contact }: WorkerServer,
+  t: Translate,
+  isWorking = false
+): string {
   const server = name ?? t('bots.server.unnamed', 'another computer')
   switch (contact) {
     case 'on':
-      return t('bots.server.on', 'On {{server}}', { server })
+      return isWorking
+        ? t('bots.server.runsOn', 'Runs on {{server}}', { server })
+        : t('bots.server.on', 'On {{server}}', { server })
     case 'connecting':
       return t('bots.server.connecting', 'On {{server}}, connecting', { server })
     case 'off':
       return t('bots.server.off', 'On {{server}}, which cannot be reached', { server })
   }
+}
+
+/** For its tooltip and a screen reader; nothing where its work stops with this computer. */
+export function serverKeepsRunning(
+  { contact, goesOn }: WorkerServer,
+  t: Translate,
+  isWorking: boolean
+): string {
+  return !isWorking || !goesOn || contact !== 'on'
+    ? ''
+    : getLocalExecutionHostLabel() === 'Local Mac'
+      ? t('bots.server.keepsRunningMac', 'Keeps running when your Mac is off')
+      : t('bots.server.keepsRunning', 'Keeps running when your computer is off')
 }
 
 function ServerGlyph({
@@ -39,8 +58,18 @@ function ServerGlyph({
   }
 }
 
-export function ServerSign({ server }: { server: WorkerServer }): React.JSX.Element {
-  const words = serverSignWords(server, useTranslate())
+export function ServerSign({
+  server,
+  isWorking = false
+}: {
+  server: WorkerServer
+  /** Something goes on there. */
+  isWorking?: boolean
+}): React.JSX.Element {
+  const t = useTranslate()
+  const words = [serverSignWords(server, t, isWorking), serverKeepsRunning(server, t, isWorking)]
+    .filter(Boolean)
+    .join('. ')
   return (
     <span
       data-server-sign={server.contact}
@@ -66,7 +95,7 @@ function useServerWords(
   if (!server) {
     return ''
   }
-  const words = serverSignWords(server, t)
+  const words = serverSignWords(server, t, isWorking)
   if (isOff) {
     return !heardAt
       ? words
@@ -74,25 +103,23 @@ function useServerWords(
         ? t('bots.server.lastWordAt', '{{words}}. Last word at {{time}}', { words, time })
         : t('bots.server.lastWordOn', '{{words}}. Last word {{day}}', { words, day: time })
   }
-  if (server.contact !== 'on' || !server.goesOn || !isWorking) {
-    return words
-  }
-  return getLocalExecutionHostLabel() === 'Local Mac'
-    ? t('bots.server.goesOnMac', '{{words}}, goes on when this Mac is off', { words })
-    : t('bots.server.goesOn', '{{words}}, goes on when this computer is off', { words })
+  return words
 }
 
 export function ServerLine({
   server,
   ...when
 }: { server: WorkerServer } & Parameters<typeof useServerWords>[1]): React.JSX.Element {
+  const keeps = serverKeepsRunning(server, useTranslate(), when.isWorking)
   return (
     <div
+      title={keeps || undefined}
       data-server-line={server.contact}
       className="flex items-start gap-1.5 text-xs leading-4 text-muted-foreground"
     >
       <ServerGlyph contact={server.contact} className="mt-0.5" />
       <span className="min-w-0 [overflow-wrap:anywhere]">{useServerWords(server, when)}</span>
+      {keeps ? <span className="sr-only">{keeps}</span> : null}
     </div>
   )
 }

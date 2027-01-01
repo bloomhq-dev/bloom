@@ -2,8 +2,10 @@
 import type { ExecutionHostId } from '../../execution-host/execution-host'
 
 export type BusyWorker = {
-  paneKey: string
-  worktreeId: string | undefined
+  key: string
+  /** Absent where a workspace is at work and no agent says so. */
+  paneKey: string | undefined
+  worktreeId: string
   /** The computer it runs on. */
   hostId: ExecutionHostId
   /** The bot itself at work, in one of its own chats. */
@@ -13,9 +15,9 @@ export type BusyWorker = {
   /** The id its agent names, as it came. */
   model: string | undefined
   /** When the job began, as far as is known. */
-  since: number
+  since: number | undefined
   /** When it last said or did something. */
-  heardAt: number
+  heardAt: number | undefined
 }
 
 /** A build or a long test is over by then. */
@@ -24,19 +26,19 @@ export const QUIET_AFTER_MS = 20 * 60_000
 export const BUSY_WORKERS_SHOWN = 6
 
 /** Since when nothing was heard of it; null while that is not long. */
-export function quietSince(heardAt: number, now: number): number | null {
-  return now - heardAt >= QUIET_AFTER_MS ? heardAt : null
+export function quietSince(heardAt: number | undefined, now: number): number | null {
+  return heardAt !== undefined && now - heardAt >= QUIET_AFTER_MS ? heardAt : null
 }
 
 /** The bot's own chats first, then the newest job. Each keeps its place while it works. */
-export function orderBusyWorkers<T extends Pick<BusyWorker, 'isOwn' | 'since' | 'paneKey'>>(
+export function orderBusyWorkers<T extends Pick<BusyWorker, 'isOwn' | 'since' | 'key'>>(
   workers: readonly T[]
 ): T[] {
   return workers.toSorted(
     (a, b) =>
       Number(b.isOwn) - Number(a.isOwn) ||
-      b.since - a.since ||
-      (a.paneKey < b.paneKey ? -1 : a.paneKey > b.paneKey ? 1 : 0)
+      (b.since ?? 0) - (a.since ?? 0) ||
+      (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
   )
 }
 

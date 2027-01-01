@@ -9,6 +9,16 @@ import {
 } from '@/components/bots/sidebar/main-bots/use-behind-line'
 import { useBehindOrder } from '@/components/bots/sidebar/main-bots/use-behind-order'
 import type { RowsBehind } from '@/components/bots/sidebar/main-bots/use-main-bots'
+import {
+  useBehindWorkers,
+  useBusyTime,
+  type BehindWorkers
+} from '@/components/bots/work/busy/use-behind-workers'
+import { openBusyWorker } from '@/components/bots/work/busy/open-busy-worker'
+import { botRowFoldLabel } from '@/components/bots/sidebar/rows/BotRowText'
+import { useTranslate } from '@/i18n/use-translate'
+import type { Bot } from '#shared/bot-types'
+import type { BusyWorker } from '#shared/bots/work/busy-workers'
 import { BOT_WORKSPACE_LINE_INDENT } from '@/components/bots/sidebar/rows/BotSidebarEntry'
 import { useBotArt, type LineMark } from './bot-art'
 import type { BotFactsBook, LinePlace } from './bot-facts'
@@ -21,6 +31,11 @@ import { useSaidList } from './use-said-list'
 const LEFT = STARTER_TO - GAP
 const PICTURE = { x: 9, size: 16 }
 const TEXT = PICTURE.x + PICTURE.size + 6
+
+/** Its workers' tree line starts under the middle of its picture, and their signs stand as far in. */
+const WORKER_X = LEFT + PICTURE.x + PICTURE.size / 2
+const WORKER_TO = WORKER_X + 12
+const WORKER_SIGN = { x: PICTURE.x, size: 12 }
 
 type Said = { book: BotFactsBook; id: string }
 type Props = Said & { behind: RowsBehind }
@@ -81,7 +96,7 @@ function BehindLines({
           open={fold.onToggle}
         />
       ) : null}
-      {entries.map((entry) => {
+      {entries.map((entry, at) => {
         const line = {
           book,
           id: `${list} ${entry.id}`,
@@ -90,7 +105,7 @@ function BehindLines({
           isActive: behind.front.has(entry.id)
         }
         return entry.kind === 'bot' ? (
-          <BotLine key={entry.id} {...line} entry={entry} />
+          <BotLine key={entry.id} {...line} entry={entry} isLast={at === entries.length - 1} />
         ) : (
           <GroupLine key={entry.id} {...line} entry={entry} />
         )
@@ -102,10 +117,81 @@ function BehindLines({
 const BotLine = memo(function BotLine({
   book,
   id,
+  isLast,
   ...line
-}: Said & BehindLineOf<Extract<BehindEntry, { kind: 'bot' }>>): null {
+}: Said &
+  BehindLineOf<Extract<BehindEntry, { kind: 'bot' }>> & {
+    isLast: boolean
+  }): React.JSX.Element {
   const art = useBotArt(line.entry.bot)
-  useSaidBehind(book, id, line.entry, useBehindBotLine(line), { kind: 'face', ...PICTURE, art })
+  const fold = useBehindWorkers(line, useContext(BotListHeld))
+  useSaidBehind(
+    book,
+    id,
+    line.entry,
+    useBehindBotLine(line),
+    { kind: 'face', ...PICTURE, art },
+    fold
+  )
+  const workers = fold?.open ? fold.workers : []
+  useSaidList(book, behindListKey(id), {
+    places: workers.map(({ key }, at) => ({
+      key: `${id} ${key}`,
+      gap: GAP,
+      left: WORKER_TO - GAP,
+      tree: {
+        // The line of the bots goes on past them.
+        rails: isLast ? [] : [STARTER_X],
+        branch: { x: WORKER_X, to: WORKER_TO, last: at === workers.length - 1 }
+      }
+    })),
+    dimmed: false,
+    under: 0
+  })
+  return (
+    <>
+      {workers.map((worker) => (
+        <WorkerOfBotLine
+          key={worker.key}
+          book={book}
+          id={`${id} ${worker.key}`}
+          bot={line.entry.bot}
+          worker={worker}
+        />
+      ))}
+    </>
+  )
+})
+
+/** The sign of its agent, its task and how long it is at it. */
+const WorkerOfBotLine = memo(function WorkerOfBotLine({
+  book,
+  id,
+  bot,
+  worker
+}: Said & { bot: Bot; worker: BusyWorker }): null {
+  const time = useBusyTime(worker)
+  useSaidLine(
+    book,
+    id,
+    {
+      ...PLAIN_LINE,
+      text: WORKER_SIGN.x + WORKER_SIGN.size + 6,
+      title: worker.title,
+      value: time,
+      marks: worker.agent
+        ? [
+            {
+              kind: 'icon',
+              icon: `agent:${worker.agent}`,
+              ...WORKER_SIGN,
+              ink: 'var(--foreground)'
+            }
+          ]
+        : []
+    },
+    { open: () => openBusyWorker(bot, worker) }
+  )
   return null
 })
 
@@ -129,8 +215,10 @@ function useSaidBehind(
   id: string,
   entry: BehindEntry,
   { name, value, needs, sign, words, unread, active, dimmed }: BehindLine,
-  picture: LineMark
+  picture: LineMark,
+  fold: BehindWorkers | null = null
 ): void {
+  const t = useTranslate()
   useSaidLine(
     book,
     id,
@@ -146,8 +234,15 @@ function useSaidBehind(
       active,
       bold: unread || active,
       // Dimmed, its piece of the tree line would be as well.
-      quiet: dimmed && !active
+      quiet: dimmed && !active,
+      foldName: fold ? botRowFoldLabel(t, { open: fold.open, name }) : '',
+      open: fold?.open === true
     },
-    { open: () => openBehind(entry), entryId: entry.id, hasCard: true }
+    {
+      open: () => openBehind(entry),
+      entryId: entry.id,
+      hasCard: true,
+      ...(fold ? { fold: fold.onToggle } : null)
+    }
   )
 }

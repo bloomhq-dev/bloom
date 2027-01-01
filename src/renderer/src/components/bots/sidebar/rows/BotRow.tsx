@@ -260,6 +260,7 @@ export function BotRow({
           <div className="flex flex-col gap-2">
             <BotHoverDetails
               bot={bot}
+              home={home}
               details={details}
               windowKey={windowMarkerKey}
               showHostOnFocus={keyboardFocus}

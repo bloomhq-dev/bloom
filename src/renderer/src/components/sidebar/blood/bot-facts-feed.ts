@@ -14,13 +14,14 @@ export type ShownBot =
   | ReturnType<typeof useBotSidebarList>['rows'][number]
   | { id: 'pins'; kind: 'pins' }
 
+const NO_PLACES: readonly LinePlace[] = []
 const FIRST_PICTURE = 1000
 /** Clear of the numbers bots' own pictures have. */
 const FIRST_LINE_PICTURE = 100_000
 /** `pl-3` around a row in a folder, SidebarBotsSectionContent.tsx. */
 const FOLDER_INDENT = 12
 const ROW = 48
-/** The lines of the bots behind a main row, after those of its own. */
+/** The lines of the bots behind a main row, after those of its own; of such a bot's line, its workers. */
 export const behindListKey = (id: string): string => `${id} behind`
 /** The filter button's own size, blood/sidebar/icons.blood. */
 const FILTER_SIZE = 14
@@ -129,7 +130,12 @@ export function feedOfFacts(
     let y = from
     let end = from
     for (const { place, dimmed } of lists.flatMap(({ places, dimmed }) =>
-      places.map((place) => ({ place, dimmed }))
+      places
+        .flatMap((place) => [
+          place,
+          ...(book.get('list', behindListKey(place.key))?.places ?? NO_PLACES)
+        ])
+        .map((place) => ({ place, dimmed }))
     )) {
       const facts = book.get('line', place.key)
       if (!facts) {
