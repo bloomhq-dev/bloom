@@ -18,6 +18,8 @@ import {
   BOT_WORK_CHOICE_DEFAULTS,
   type BotWorkChoices
 } from '#shared/bots/settings/bot-work-choices'
+import { teamRuleLines } from '#shared/team/team-rule-texts'
+import type { TeamRules } from '#shared/team/team-roles'
 import {
   type BotWorkChoiceTexts,
   botWorkChoiceTexts,
@@ -191,6 +193,8 @@ export type BotRulesOwner = Pick<Bot, 'name'> &
     choices: BotWorkChoices
     /** Whether the cloud hands a bot's post in Teams to the bots it names. */
     teamsBotsHear?: boolean
+    /** What the person chose on Team that a bot has to act on. */
+    team?: TeamRules
   }
 
 export function buildBotPreamble(
@@ -237,13 +241,16 @@ function cachedBotRulesSections(
   const localQuestionCards =
     bot !== null && Boolean(bot.telegramBots?.length || bot.larkApps?.length)
   const choices = bot?.choices ?? BOT_WORK_CHOICE_DEFAULTS
-  const key = `${agent}:${sharing ? 1 : 0}:${slackQuestionCards ? 1 : 0}:${localQuestionCards ? 1 : 0}:${hasWakeConnection ? 1 : 0}:${choices.codeWork}:${choices.questions}:${cli}`
+  const key = `${agent}:${sharing ? 1 : 0}:${slackQuestionCards ? 1 : 0}:${localQuestionCards ? 1 : 0}:${hasWakeConnection ? 1 : 0}:${choices.codeWork}:${choices.questions}:${cli}:${JSON.stringify(bot?.team ?? {})}`
   const cached = botRulesByKey.get(key)
   if (cached) {
     return cached
   }
   const texts = botWorkChoiceTexts(choices)
-  const delegation = texts.codeWork.rule(agent)
+  const delegation = [
+    texts.codeWork.rule(bot?.team?.workerAgent ?? agent),
+    ...teamRuleLines(choices.codeWork, bot?.team)
+  ].join('\n\n')
   const identity = `## Who you act as\n\n${whoYouActAs(hasWakeConnection).join('\n')}`
   const rules = `## Core rules\n\n${botCoreRules(agent, sharing, slackQuestionCards, localQuestionCards, hasWakeConnection, texts).join('\n')}`
   const guides = `## On-demand guides\n\n${botGuides(texts).join('\n')}`

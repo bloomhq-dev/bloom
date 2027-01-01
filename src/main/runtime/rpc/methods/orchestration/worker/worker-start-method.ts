@@ -37,6 +37,7 @@ import { withKeepOpenDefault } from './start/worker-keep-open-default'
 import { withBotWorkerLaunchDefaults } from './start/worker-bot-launch-defaults'
 import { withRetryWorkerLaunchDefaults } from './start/worker-retry-launch-defaults'
 import type { WorkerStartInput } from './start/worker-start-input'
+import { withTeamDefaults } from './start/worker-team-defaults'
 import { withTerminalUsage } from './start/worker-start-terminal-usage'
 import { snapshotCoordinatorChatPermission } from './start/worker-chat-permission'
 import { prepareCodeWorkTip } from './start/worker-code-work-tip'
@@ -342,10 +343,13 @@ export async function prepareWorkerStart(
     followUp = { ...followUp, reopen, reopensTerminal, retainedChat, earlierWork }
     await assertWorkerStartTaskSpecWithinPromptBudget(spec)
   } else {
-    params = withCareDefaults(
-      await withRetryWorkerLaunchDefaults(runtime, db, existingTask?.id, params),
-      care
-    )
+    const retried = await withRetryWorkerLaunchDefaults(runtime, db, existingTask?.id, params)
+    // A paired Orca's worker follows the choices made there.
+    const chosen =
+      orchestrationCaller?.kind === 'peer'
+        ? retried
+        : withTeamDefaults(retried, runtime.parts.host.peekStore()?.getSettings())
+    params = withCareDefaults(chosen, care)
     if (params.worktree === undefined && params.retryOf) {
       assertPeerWorkerPlacement(orchestrationCaller, followUp, params, 'current')
     }

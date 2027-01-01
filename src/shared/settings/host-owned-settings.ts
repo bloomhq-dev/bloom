@@ -29,6 +29,7 @@ import {
 } from '../terminal-themes/terminal-theme-defaults'
 import { customAcpAgentsSchema } from '../acp/custom-acp-agents'
 import { customCliAgentsSchema } from '../agent-launch/custom-cli-agents'
+import { TeamRolesSchema } from '../team/team-roles-schema'
 
 /** Where a setting is saved: on the host the Settings picker names, or on the computer showing Settings. */
 export type SettingScope = 'host' | 'this-computer'
@@ -221,7 +222,8 @@ const HOST_OWNED_SETTINGS = {
   experimentalShallowCloneRepack: hostSwitch(false),
   giteaApiBaseUrl: hostSetting(() => z.string().nullable(), null),
   customAcpAgents: hostSetting(() => customAcpAgentsSchema, []),
-  customCliAgents: hostSetting(() => customCliAgentsSchema, [])
+  customCliAgents: hostSetting(() => customCliAgentsSchema, []),
+  teamRoles: hostSetting(() => TeamRolesSchema, {})
 } satisfies {
   [K in keyof GlobalSettings]?: HostSetting<z.ZodType<Exclude<GlobalSettings[K], undefined>>>
 }
@@ -278,7 +280,9 @@ export const PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS: readonly HostOwnedSettingKey
   'orchestrationCoordinatorApprovalsEnabled',
   // Selects host executables and env vars, so only a person at a paired desktop app may change them.
   'customAcpAgents',
-  'customCliAgents'
+  'customCliAgents',
+  // The person's choice of models: a bot follows it and never changes it.
+  'teamRoles'
 ]
 
 /** `host` for every setting declared above. Host settings still on their own transports (agent launch,

@@ -42,6 +42,7 @@ import type {
   SourceControlViewMode,
   TaskViewPresetId
 } from '../ui-chrome/ui-chrome-types'
+import type { TeamRoles } from '../team/team-roles'
 import type { WorktreeVisibilityDefaults } from '../repository/repo-types'
 
 /** MiniMax account region used to select the quota endpoint. */
@@ -227,6 +228,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   nativeChatSessionOptions?: PersistedNativeChatSessionOptions
   /** Set only when a profile is made: with no model chosen, its new Claude and Codex chats start on Balanced. */
   newChatsStartBalanced?: boolean
+  /** Who does what (Team): the model of workers, small jobs and a second look; absent means as the chat that starts them. */
+  teamRoles?: TeamRoles
   /** Legacy client permission control and host-support marker; kept valid for old peers. */
   nativeChatPermissionMode?: AgentChatPermissionMode
   /** Extra launcher rows for the worktree "Open in" submenu. VS Code is always shown first. */
