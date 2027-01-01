@@ -1,6 +1,6 @@
 # Bloom on a Mac
 
-A private copy of Orca with the Blood sidebar, next to the installed Orca. This version was built and run on a Mac, as a test copy.
+Bloom is built on Orca, under the MIT License, and runs next to an installed Orca. This page is about building it yourself, and about the DMG.
 
 ## Make it
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Bloom, a private copy of Orca with the Blood sidebar, for the Mac it runs on. No sudo.
+# Builds Bloom, which is built on Orca, for the Mac it runs on. No sudo.
 #   blood/mac/build.sh                 the first time, from a checkout at ~/Applications/OrcaBlood/code (see README.md)
 #   blood/mac/build.sh --dev           "Bloom Dev", from any other checkout; the command `dev` does this and more
 #   blood/mac/build.sh --test FOLDER   "Bloom Test" into FOLDER, from any checkout, next to the real copy
