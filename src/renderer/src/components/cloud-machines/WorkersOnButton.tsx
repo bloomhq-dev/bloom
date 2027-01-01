@@ -1,0 +1,164 @@
+// "Workers run on", at the end of the place line above a chat's message box.
+import { useState } from 'react'
+import { Cloud } from 'lucide-react'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useTranslate } from '@/i18n/use-translate'
+import { isCloudProvider, type WorkersOn } from '#shared/cloud-machines/cloud-machines'
+import { CloudConsent } from './CloudConsent'
+import { LimitsLeft } from './LimitsLeft'
+import { askCloud, connectedProviders, useCloudMachines } from './use-cloud-machines'
+import { useWorkersOn } from './use-workers-on'
+import { useWorkerPlaces, WorkersOnList } from './WorkersOnList'
+
+export function WorkersOnButton({
+  sessionId,
+  repoId,
+  project,
+  className,
+  textClassName,
+  defaultOpen = false
+}: {
+  sessionId: string
+  /** The project of this chat; a bot's chat has none of its own. */
+  repoId?: string
+  project?: string
+  className?: string
+  textClassName?: string
+  defaultOpen?: boolean
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const [open, setOpen] = useState(defaultOpen)
+  const cloud = useCloudMachines(open)
+  const shown = connectedProviders(cloud).length > 0
+  const { choice, choose } = useWorkersOn(shown ? { sessionId } : null, open)
+  const [nextOnly, setNextOnly] = useState<boolean | null>(null)
+  const [asking, setAsking] = useState<WorkersOn | null>(null)
+  const [why, setWhy] = useState<string | null>(null)
+  const places = useWorkerPlaces(cloud)
+  if (!shown || !choice) {
+    return null
+  }
+  const on = places.find((place) => place.on === choice.on) ?? places[0]
+  const waiting = cloud.jobs.find(({ needsOk }) => needsOk)
+  const provider = connectedProviders(cloud).find(
+    ({ id }) => id === (waiting?.provider ?? asking ?? on.on)
+  )
+  const onlyNext = nextOnly ?? choice.nextOnly
+  const pick = async (next: WorkersOn): Promise<void> => {
+    setWhy(null)
+    try {
+      await choose(next, onlyNext)
+      const agreed =
+        !isCloudProvider(next) ||
+        !repoId ||
+        (
+          await askCloud<{ agreed: object | null }>('cloudMachines.agreed', {
+            provider: next,
+            repoId
+          })
+        ).agreed !== null
+      setAsking(agreed ? null : next)
+    } catch (error) {
+      setWhy(error instanceof Error ? error.message : String(error))
+    }
+  }
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        setAsking(null)
+        setNextOnly(null)
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost-inset"
+          size="xs"
+          className={className}
+          aria-label={t('cloudMachines.workersRunOn', 'Workers run on {{place}}', {
+            place: on.name
+          })}
+        >
+          {waiting ? (
+            <AgentQuestionIcon className="size-3" aria-hidden />
+          ) : (
+            <Cloud className="size-3" aria-hidden />
+          )}
+          <span className={textClassName}>
+            {waiting
+              ? t('cloudMachines.needsOk', 'Workers wait for your OK')
+              : on.on === 'here'
+                ? t('cloudMachines.workersHere', 'Workers here')
+                : t('cloudMachines.workersOnShort', 'Workers on {{place}}', { place: on.name })}
+          </span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" side="top" className="w-80 p-0">
+        {waiting && provider ? (
+          <div className="p-3">
+            <CloudConsent
+              provider={provider}
+              repoId={waiting.repoId}
+              project={waiting.project}
+              onAgreed={() => setOpen(false)}
+            />
+          </div>
+        ) : asking && provider && repoId ? (
+          <div className="p-3">
+            <CloudConsent
+              provider={provider}
+              repoId={repoId}
+              project={project ?? ''}
+              onAgreed={() => setOpen(false)}
+              onCancel={() => {
+                void choose('here', false)
+                setAsking(null)
+              }}
+            />
+          </div>
+        ) : (
+          <>
+            <p className="px-3 pt-2.5 text-xs font-semibold text-muted-foreground">
+              {t('cloudMachines.workersTitle', 'Workers run on')}
+            </p>
+            <WorkersOnList
+              places={places}
+              chosen={choice.on}
+              onChoose={(next) => void pick(next)}
+            />
+            {provider && <LimitsLeft />}
+            <div className="flex gap-1 border-t border-border p-1.5">
+              {[false, true].map((next) => (
+                <Button
+                  key={String(next)}
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  aria-pressed={onlyNext === next}
+                  className="flex-1 aria-pressed:bg-accent"
+                  onClick={() => {
+                    setNextOnly(next)
+                    void choose(choice.on, next)
+                  }}
+                >
+                  {next
+                    ? t('cloudMachines.nextJob', 'Only the next job')
+                    : t('cloudMachines.everyJob', 'Every job of this chat')}
+                </Button>
+              ))}
+            </div>
+            {why && (
+              <p role="alert" className="px-3 pb-2 text-xs text-destructive">
+                {why}
+              </p>
+            )}
+          </>
+        )}
+      </PopoverContent>
+    </Popover>
+  )
+}

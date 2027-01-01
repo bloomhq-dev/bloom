@@ -123,6 +123,13 @@ const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     members: ['servers', 'ssh']
   },
   {
+    id: 'cloud-machines',
+    group: 'connections',
+    titleKey: 'cloudMachines.settings.title',
+    titleDefault: 'Cloud machines',
+    members: ['cloud-machines']
+  },
+  {
     id: 'mobile',
     group: 'connections',
     titleKey: 'settings.pages.mobile',

@@ -12,6 +12,7 @@ import { buildSettingsProjectList } from '@/components/settings/navigation/setti
 import { getSettingsGroupSectionId } from '@/components/settings/navigation/settings-project-tree'
 import { groupSettingsCheckoutsByHost } from './settings-checkout-list'
 import { getSshPaneSearchEntries } from '@/components/settings/ssh/ssh-search'
+import { cloudMachinesDescription } from '@/components/settings/cloud-machines/cloud-machines-search'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import {
@@ -24,6 +25,7 @@ import {
   Blocks,
   Bug,
   Cable,
+  Cloud,
   FlaskConical,
   Folders,
   Lock,
@@ -75,6 +77,24 @@ export function buildRemoteSettingsSections(
       searchEntries: [runtimeEnvironmentsSearchEntry, ...getWslHostsSearchEntries()],
       group: 'remote'
     },
+    ...(showDesktopOnlySettings
+      ? [
+          {
+            id: 'cloud-machines',
+            title: t('cloudMachines.settings.title', 'Cloud machines'),
+            description: cloudMachinesDescription(t),
+            icon: Cloud,
+            searchEntries: [
+              {
+                title: t('cloudMachines.settings.title', 'Cloud machines'),
+                description: cloudMachinesDescription(t),
+                keywords: ['InstaBox', 'boxd', 'sandbox', 'cloud', 'key']
+              }
+            ],
+            group: 'remote'
+          }
+        ]
+      : []),
     ...(showDesktopOnlySettings && isMac
       ? [
           {

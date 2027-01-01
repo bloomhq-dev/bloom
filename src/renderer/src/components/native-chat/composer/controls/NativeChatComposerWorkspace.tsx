@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { WorkersOnButton } from '@/components/cloud-machines/WorkersOnButton'
 import { usePublishedMachineName } from '@/components/machine-identity/use-published-machine-name'
 import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { getWorktreeGitIdentityDisplay } from '../../../../../../shared/worktree/row-display/git-identity-display'
@@ -193,6 +194,15 @@ export function NativeChatComposerWorkspace({
             copyIdentityButton
           )}
         </div>
+      )}
+      {structuredTransport?.sessionId && runtimeEnvironmentId == null && !creationId && (
+        <WorkersOnButton
+          sessionId={structuredTransport.sessionId}
+          repoId={identity ? repoId : undefined}
+          project={checkout}
+          className={DETAIL_BUTTON}
+          textClassName={NAME_TEXT}
+        />
       )}
       <NativeChatAntigravityAuthChip className={DETAIL_BUTTON} textClassName={NAME_TEXT} />
     </div>

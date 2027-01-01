@@ -1,5 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Activity, BrushCleaning, Terminal } from 'lucide-react'
+import { Activity, BrushCleaning, Cloud, Terminal } from 'lucide-react'
 import React, { useState } from 'react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { ResourcePtyPanel, type ResourcePtyEndAllConfirmation } from '../pty/ResourcePtyPanel'
@@ -18,6 +18,8 @@ import { LOOK_APP_NAME } from '@/components/looks/look-app-name'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import { formatTerminalSessionCount } from './resource-manager-terminal-copy'
 import { OpenedMachineBar } from '../machines/ResourceMachines'
+import { CloudMachinesList } from '@/components/cloud-machines/CloudMachinesList'
+import { isCloudShown, useCloudMachines } from '@/components/cloud-machines/use-cloud-machines'
 import { ComputersList } from '../computers/ComputersList'
 import type { UsePlace } from '../computers/uses-most'
 import { UsageMachineSwitcher } from '../../usage/UsageMachineSwitcher'
@@ -76,6 +78,7 @@ export function ResourceUsagePopoverPanel({
     openSpaceResults
   } = controller
   const listShown = controller.machineListShown
+  const cloudShown = isCloudShown(useCloudMachines())
   const { navigated, leftHostId, showMachine, selectTab } = useMachineNavigation(controller)
 
   return (
@@ -92,6 +95,12 @@ export function ResourceUsagePopoverPanel({
               <Activity aria-hidden="true" className={TAB_ICON} />
               {t('resourceManager.resources', 'Computers')}
             </TabsTrigger>
+            {cloudShown && (
+              <TabsTrigger value="cloud">
+                <Cloud aria-hidden="true" className={TAB_ICON} />
+                {t('cloudMachines.tab', 'Cloud')}
+              </TabsTrigger>
+            )}
             <TabsTrigger value="ptys">
               <Terminal aria-hidden="true" className={TAB_ICON} />
               {t('resourceManager.ptys', 'Terminals')}
@@ -255,6 +264,12 @@ export function ResourceUsagePopoverPanel({
               )}
             </div>
           )}
+        </TabsContent>
+        <TabsContent value="cloud" className="flex min-h-0 flex-col data-[state=inactive]:hidden">
+          <CloudMachinesList
+            active={controller.selectedTab === 'cloud'}
+            onLeave={() => setOpen(false)}
+          />
         </TabsContent>
         <TabsContent value="ptys" className="flex min-h-0 flex-col data-[state=inactive]:hidden">
           <LocalOnlyGate tab="ptys" controller={controller}>
