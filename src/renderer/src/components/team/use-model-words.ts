@@ -3,9 +3,12 @@ import { launchModelLabel, pickerModelName } from '@/components/agent/agent-laun
 import { readModelMenuCatalog } from '@/runtime/native-chat/model-catalogs/model-menu-catalog-read'
 import type { AgentSessionModelCatalogResult } from '#shared/agent-session/agent-session-wire'
 import {
+  labelFromModelId,
   savedModelLabel,
   withoutWindowSuffix
 } from '#shared/agent-session/options/model-catalog/model-id-label'
+import { isPiModelOptionId } from '#shared/agent-session/options/catalog-providers/agent-session-option-catalog-pi'
+import { getProviderDisplayName } from '#shared/agent-usage/display/usage-provider-windows'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import type { TeamStart } from './team-start'
 
@@ -22,8 +25,20 @@ export function modelWords(
       ? (catalog.models.find((model) => model.id === id) ??
         catalog.models.find((model) => withoutWindowSuffix(model.id) === withoutWindowSuffix(id)))
       : undefined
+  // "routerplus/deepseek/deepseek-v4.1": Pi and OpenCode put the company in front.
+  const company =
+    (agent === 'pi' || agent === 'opencode') && isPiModelOptionId(id)
+      ? getProviderDisplayName(id.slice(0, id.indexOf('/')))
+      : undefined
   if (listed && catalog) {
-    return pickerModelName({ agent, catalog } as Parameters<typeof pickerModelName>[0], listed)
+    const words = pickerModelName(
+      { agent, catalog } as Parameters<typeof pickerModelName>[0],
+      listed
+    )
+    return company ? { name: words.name, provider: company } : words
+  }
+  if (company) {
+    return { name: labelFromModelId(id.slice(id.lastIndexOf('/') + 1)), provider: company }
   }
   const known = launchModelLabel(agent, id)
   return { name: known && known !== id ? known : savedModelLabel(agent, id) }

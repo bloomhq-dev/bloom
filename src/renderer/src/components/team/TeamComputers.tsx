@@ -91,9 +91,7 @@ export function TeamComputer({
   return (
     <TeamSection
       title={computer.label}
-      note={
-        note ?? (differs ? t('team.computer.differs', 'New chats start differently here') : null)
-      }
+      note={note ?? (differs ? t('team.computer.differs', 'Has choices of its own') : null)}
       action={
         differs && computer.state === 'on' ? (
           <Button type="button" variant="link" size="inlineText" onClick={onUseSame}>
@@ -257,7 +255,6 @@ function BotRow({
       await update({ agent, launch: launch ?? null })
     }
   }
-  const detail = there ? [there.label, there.detail].filter(Boolean).join(' · ') : undefined
   return (
     <TeamRow
       dimmed={!isOn || bot.paused === true}
@@ -279,7 +276,7 @@ function BotRow({
             label: isSame
               ? t('team.bot.same', 'Same as above')
               : t('team.bot.default', 'As new chats on {{computer}}', { computer }),
-            detail,
+            detail: there?.label,
             agent: bot.agent,
             chosen: follows,
             onChoose: () => void change(bot.agent, undefined)

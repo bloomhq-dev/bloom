@@ -188,7 +188,7 @@ export function TeamRoles({
               }}
             >
               <SelectTrigger
-                className="w-full"
+                className="w-full font-medium"
                 aria-label={t('team.secondLook.name', 'A second look')}
               >
                 <SelectValue />

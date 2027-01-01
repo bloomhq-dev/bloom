@@ -33,7 +33,7 @@ export type ServerTeam = {
 
 export type ServerTeams = Readonly<Record<string, ServerTeam>>
 
-async function readServerTeam(
+export async function readServerTeam(
   environmentId: string,
   homes: readonly (readonly [agent: string, home: string])[]
 ): Promise<ServerTeam> {

@@ -38492,7 +38492,7 @@
       "title": "More for workers"
     },
     "computer": {
-      "differs": "New chats start differently here",
+      "differs": "Has choices of its own",
       "useSame": "Use the same as above",
       "fewer": "Show fewer",
       "more": "{{count}} more"
@@ -38537,6 +38537,11 @@
       "same": "Same as workers"
     },
     "roomLeft": "Room left",
-    "saveFailed": "This could not be saved. Try again."
+    "saveFailed": "This could not be saved. Try again.",
+    "search": {
+      "title": "Team: who does what, and on which model",
+      "text": "The model of chats and bots, of workers and of small jobs, and when somebody looks a second time.",
+      "model": "default model"
+    }
   }
 }

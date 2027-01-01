@@ -83,6 +83,11 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - Memory in use means one thing everywhere: what Activity Monitor calls "Memory Used", and on Linux all that is not available.
     - A computer with two servers is one line, once it is certain; until then both show. The name the person gave wins.
     - What is not known is a dash with a reason, never a guess. A server that is off keeps its line, grey, with "Off since 14:10".
+25. **Who works on which model has one page.** Team, in the sidebar, shows it from top to bottom: who does what, the bots on each computer, the room left, and More for workers, folded (`components/team/`).
+    - Opening it writes nothing. It shows what is used now, also when that was chosen somewhere else; only a pick of the person changes something, and never a key or an account.
+    - Every model is picked with the same picker, with Light, Balanced and Thorough on top. What follows something else says so in words, "Same as above" or "Same as their chat", with the model softly after it. A model of its own is shown in full, with the company it runs through when that is known: "DeepSeek V4.1 · RouterPlus".
+    - Each computer stands there once. A choice at the top also goes to the servers that did the same until then, and the title names them; a server with a choice of its own keeps it, says "Has choices of its own" and offers "Use the same as above".
+    - What a server's version cannot do stands there once, grey with a lock: "needs a newer version on north-2". Nothing is changed in a way around it. Nothing is shown of what somebody does not have: no bots, no room left, no servers.
 
 ### Signs for states
 

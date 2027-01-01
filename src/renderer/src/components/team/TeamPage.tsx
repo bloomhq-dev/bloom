@@ -113,7 +113,7 @@ export default function TeamPage(): React.JSX.Element {
       <RailPageBody>
         <RailPageScroll
           containerGutter
-          className="flex-1 overflow-y-auto px-(--rail-page-gutter) pb-6 scrollbar-sleek"
+          className="relative flex-1 overflow-y-auto px-(--rail-page-gutter) pb-6 scrollbar-sleek"
         >
           <div className="mx-auto max-w-4xl">
             {start ? (
