@@ -158,7 +158,8 @@ export function groupName(
 }
 
 function modelName(id: string): string {
-  const routed = splitOpenCodeModel(id)?.model ?? id
+  // Logs add the day a model came out (claude-haiku-4-5-20251001); nobody chooses by it.
+  const routed = (splitOpenCodeModel(id)?.model ?? id).replace(/-20\d{6}$/, '')
   return unlistedModelLabel(/^claude/i.test(routed) ? 'claude' : 'codex', routed)
 }
 
