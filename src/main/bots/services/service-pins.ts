@@ -26,6 +26,8 @@ const PinSchema = WordsSchema.extend({
 const FileSchema = z.object({
   /** What was pinned here could once not be read, so no list is taken on trust again. */
   lost: z.literal(true).optional(),
+  /** Which service each saved sign-in belongs to. */
+  signIns: z.record(z.string(), z.string()).optional(),
   services: z.record(z.string(), z.object({ tools: z.record(z.string(), PinSchema) }))
 })
 type ToolWords = z.infer<typeof WordsSchema>
@@ -161,6 +163,31 @@ export class ServicePins {
       const { mark: _mark, ...rest } = pin
       tools[name] = kind ? { ...rest, mark: kind } : rest
       this.put(botId, key, tools)
+    }
+  }
+
+  signInOf(botId: string, signIn: string): string | undefined {
+    const { signIns } = this.read(botId)
+    return signIns && Object.hasOwn(signIns, signIn) ? signIns[signIn] : undefined
+  }
+
+  /**
+   * Whether a saved sign-in is this service's own. The bot can write its tools file, and so name the
+   * sign-in of another account there; the first service to have it keeps it.
+   */
+  ownsSignIn(botId: string, key: string, signIn: string): boolean {
+    const owner = this.signInOf(botId, signIn)
+    if (owner === undefined) {
+      this.giveSignIn(botId, key, signIn)
+    }
+    return owner === undefined || owner === key
+  }
+
+  /** The owner gave this service the sign-in, or moved it there. */
+  giveSignIn(botId: string, key: string, signIn: string): void {
+    const file = this.read(botId)
+    if (this.signInOf(botId, signIn) !== key) {
+      this.write(botId, { ...file, signIns: { ...file.signIns, [signIn]: key } })
     }
   }
 

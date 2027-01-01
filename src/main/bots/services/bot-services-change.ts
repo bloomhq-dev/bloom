@@ -77,6 +77,7 @@ export async function changeBotServices(
     await assertWholeHostList(before)
   }
   const services = await gate.services(before)
+  gate.keepSignIns(before, services, key)
   const bot = await records.update(botId, (current) =>
     serviceUpdates(change(writtenOut(current, services)))
   )

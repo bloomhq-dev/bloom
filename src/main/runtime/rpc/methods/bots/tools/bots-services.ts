@@ -65,6 +65,9 @@ export async function keepServiceLevel(
   }
   const server = (await readBotToolServers(botHomeFolder(bot))).find((each) => each.name === name)
   const key = server && ownServiceKey(server)
+  if (key && 'url' in server && server.credential !== undefined) {
+    gateOf().pins.giveSignIn(bot.id, key, server.credential)
+  }
   if (!key || key === before || Object.hasOwn(current.services.levels, key)) {
     return
   }

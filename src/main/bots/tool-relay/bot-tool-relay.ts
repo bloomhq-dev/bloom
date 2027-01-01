@@ -35,6 +35,8 @@ type Forwarded = {
   folder: string
   credentialId: string
   normalizeForAntigravity: boolean
+  /** The address the owner chose for: a sign-in to another is never lent to it. */
+  url?: string
 }
 const credentialKey = (folder: string, credentialId: string) => `${folder}\0${credentialId}`
 /** Where the gate goes on to for one request, with the sign-in added there. */
@@ -226,12 +228,12 @@ export class BotToolRelay {
         })
         return
       }
-      if (
-        this.gate &&
-        grant.owner !== grants.MCP_HOST_LIST_RELAY_OWNER &&
-        !(await this.gate.mayGoAround(grant.owner, match.scope, match))
-      ) {
-        throw new RelayRefusal(404, 'This token has no such tool.')
+      let chosen: { url?: string } | null = {}
+      if (this.gate && grant.owner !== grants.MCP_HOST_LIST_RELAY_OWNER) {
+        chosen = await this.gate.mayGoAround(grant.owner, match.scope, match)
+        if (chosen === null) {
+          throw new RelayRefusal(404, 'This token has no such tool.')
+        }
       }
       if (res.closed) {
         return
@@ -266,7 +268,14 @@ export class BotToolRelay {
       })
       if (match.process === undefined) {
         const { scope, credentialId, normalizeForAntigravity } = match
-        const target = { owner: grant.owner, scope, folder, credentialId, normalizeForAntigravity }
+        const target = {
+          ...chosen,
+          owner: grant.owner,
+          scope,
+          folder,
+          credentialId,
+          normalizeForAntigravity
+        }
         await this.forward(req, res, target, abort.signal)
         return
       }
@@ -370,7 +379,12 @@ export class BotToolRelay {
         const target = { owner, scope, folder, normalizeForAntigravity: false } as const
         await (server.credential === undefined
           ? this.forwardPlain(req, res, server.url, abort.signal)
-          : this.forward(req, res, { ...target, credentialId: server.credential }, abort.signal))
+          : this.forward(
+              req,
+              res,
+              { ...target, credentialId: server.credential, url: server.url },
+              abort.signal
+            ))
         return
       }
       const body = req.method === 'POST' ? await readBody(req) : undefined
@@ -450,7 +464,7 @@ export class BotToolRelay {
   private async forward(
     req: IncomingMessage,
     res: ServerResponse,
-    { owner, scope, folder, credentialId, normalizeForAntigravity }: Forwarded,
+    { owner, scope, folder, credentialId, normalizeForAntigravity, url }: Forwarded,
     signal: AbortSignal
   ): Promise<void> {
     const body = req.method === 'POST' ? await readBody(req) : undefined
@@ -478,6 +492,9 @@ export class BotToolRelay {
           : answer.kind === 'unavailable'
             ? answers.answerUnavailable(req, res, body)
             : answers.answerToolGone(req, res, body, scope, answer.kind)
+      }
+      if (url !== undefined && answer.url !== url) {
+        throw new RelayRefusal(404, 'This token has no such tool.')
       }
       if (sessionId) {
         const known = this.sessions.get(`${key}\0${sessionId}`)

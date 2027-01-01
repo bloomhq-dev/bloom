@@ -123,29 +123,52 @@ export class ServiceGate {
   async reach(botId: string, key: string): Promise<Reached> {
     const bot = this.bot(botId)
     const service = (await this.services(bot)).find((each) => each.key === key)
-    if (!service || levelOf(bot, service) === 'nothing') {
+    if (!service || levelOf(bot, service) === 'nothing' || !this.hasOwnSignIn(bot, service)) {
       throw new RelayRefusal(404, 'Your owner has not given you this service.')
     }
     return { bot, service }
   }
 
+  private hasOwnSignIn(bot: ServiceBot, { source, server, key }: BotService): boolean {
+    return (
+      source === 'host' ||
+      !('url' in server) ||
+      server.credential === undefined ||
+      this.pins.ownsSignIn(bot.id, key, server.credential)
+    )
+  }
+
+  /** At each choice of the owner: the sign-ins stay with the services that have them now. */
+  keepSignIns(bot: ServiceBot, services: readonly BotService[], chosen?: string): void {
+    const keys = new Set(services.map(({ key }) => key))
+    for (const { source, server, key } of services) {
+      if (source === 'own' && 'url' in server && server.credential !== undefined) {
+        const now = this.pins.signInOf(bot.id, server.credential)
+        if (now === undefined || (key === chosen && !keys.has(now))) {
+          this.pins.giveSignIn(bot.id, key, server.credential)
+        }
+      }
+    }
+  }
+
   /**
    * An address from before the choice, which has no gate on it: open to a bot from before it, and for
    * a service its owner left as it was. Any other is refused, whoever still holds the address.
+   * Answers the address the owner left open, which the sign-in must be for; null: not open.
    */
   async mayGoAround(
     botId: string,
     scope: 'bot' | 'host',
     id: { credentialId?: string; process?: string }
-  ): Promise<boolean> {
+  ): Promise<{ url?: string } | null> {
     const bots = this.deps.bots()
     const bot = bots?.find((each) => each.id === botId)
     if (!bot) {
       // A bot just made or removed elsewhere has its own checks; unread records open nothing.
-      return bots !== null
+      return bots === null ? null : {}
     }
     if (!bot.services) {
-      return true
+      return {}
     }
     const found = (await this.services(bot)).find(
       ({ source, server, sharedProcess }) =>
@@ -154,7 +177,10 @@ export class ServiceGate {
           ? sharedProcess === id.process
           : 'url' in server && server.credential === id.credentialId)
     )
-    return found !== undefined && levelOf(bot, found) === 'before'
+    if (!found || levelOf(bot, found) !== 'before' || !this.hasOwnSignIn(bot, found)) {
+      return null
+    }
+    return 'url' in found.server ? { url: found.server.url } : {}
   }
 
   async handle(reached: Reached, call: GateCall): Promise<void> {
