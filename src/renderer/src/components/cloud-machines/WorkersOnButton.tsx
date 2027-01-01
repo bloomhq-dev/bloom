@@ -30,9 +30,15 @@ export function WorkersOnButton({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const [open, setOpen] = useState(defaultOpen)
-  const cloud = useCloudMachines(open)
+  const [watches, setWatches] = useState(false)
+  const cloud = useCloudMachines(open || (watches && 'jobs'))
   const shown = connectedProviders(cloud).length > 0
   const { choice, choose } = useWorkersOn(shown ? { sessionId } : null, open)
+  // Its workers can be there, or wait for the person's yes.
+  const isThere = choice !== null && isCloudProvider(choice.on)
+  if (watches !== isThere) {
+    setWatches(isThere)
+  }
   const [nextOnly, setNextOnly] = useState<boolean | null>(null)
   const [asking, setAsking] = useState<WorkersOn | null>(null)
   const [why, setWhy] = useState<string | null>(null)

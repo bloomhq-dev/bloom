@@ -5,6 +5,9 @@ import { CLOUD_PROVIDERS, MOST_CLOUD_MACHINES } from '../../cloud-machines/cloud
 const ID = lazyZodSchema(() => z.string().trim().min(1).max(500))
 const Provider = lazyZodSchema(() => z.enum(CLOUD_PROVIDERS))
 
+/** `known`: what Bloom holds itself, without asking a provider again. */
+export const CloudViewParams = lazyZodSchema(() => z.object({ known: z.boolean().optional() }))
+
 export const CloudConnectParams = lazyZodSchema(() =>
   z.object({ provider: Provider, key: z.string().trim().min(8).max(500) })
 )

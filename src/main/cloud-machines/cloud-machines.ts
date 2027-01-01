@@ -120,12 +120,12 @@ export class CloudMachines {
     this.timer.unref()
   }
 
-  async view(): Promise<CloudView> {
+  async view(known = false): Promise<CloudView> {
     const asked = await Promise.all(
       CLOUD_PROVIDERS.map(async (id) => {
         const entry = getSandboxProviderEntry(id)
         const connected = await hasSandboxKey(id)
-        const answer = connected ? await this.ask(id) : NOT_ASKED
+        const answer = connected ? await this.ask(id, known) : NOT_ASKED
         const provider: CloudProviderView = {
           id,
           name: entry.name,
@@ -150,9 +150,9 @@ export class CloudMachines {
     }
   }
 
-  private ask(id: CloudProviderId): Promise<ProviderAnswer> {
+  private ask(id: CloudProviderId, old: boolean): Promise<ProviderAnswer> {
     const known = this.answers.get(id)
-    if (known && Date.now() - known.at < ANSWER_KEPT_MS) {
+    if (known && (old || Date.now() - known.at < ANSWER_KEPT_MS)) {
       return known.answer
     }
     const answer = this.askNow(id).catch((error: unknown): ProviderAnswer => ({

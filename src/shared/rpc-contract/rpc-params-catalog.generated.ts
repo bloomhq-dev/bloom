@@ -495,6 +495,7 @@ import {
   CloudProjectParams,
   CloudProviderParams,
   CloudTaskParams,
+  CloudViewParams,
   CloudWorkersOnGetParams,
   CloudWorkersOnSetParams
 } from './cloud-machines/cloud-machines-params'
@@ -1968,7 +1969,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'cloudMachines.sleep': CloudJobParams,
   'cloudMachines.sleepMachine': CloudMachineParams,
   'cloudMachines.stopAll': null,
-  'cloudMachines.view': null,
+  'cloudMachines.view': CloudViewParams,
   'cloudMachines.wake': CloudJobParams,
   'cloudMachines.workersOn': CloudWorkersOnGetParams,
   'computer.capabilities': ComputerCapabilitiesParams,

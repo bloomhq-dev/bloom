@@ -16,8 +16,9 @@ let started = false
 let reading: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
-export function refreshCloud(): Promise<void> {
-  reading ??= callRuntimeRpc(HERE, 'cloudMachines.view', undefined, { background: true })
+/** `known` asks no provider, so it may run all the time. */
+export function refreshCloud(known = false): Promise<void> {
+  reading ??= callRuntimeRpc(HERE, 'cloudMachines.view', { known }, { background: true })
     .then((next) => {
       view = next
       listeners.forEach((listener) => listener())
@@ -37,18 +38,39 @@ function subscribe(listener: () => void): () => void {
 }
 const read = (): CloudView => view
 
-/** `live` keeps it fresh, for a list the person looks at. */
-export function useCloudMachines(live = false): CloudView {
-  useEffect(() => {
-    if (!live || isPairedWebClientWindow()) {
-      return
+const watchers = { all: 0, jobs: 0 }
+let timer: ReturnType<typeof setInterval> | null = null
+
+/** One clock for all that watch, however many rows they are. */
+function watch(what: keyof typeof watchers): () => void {
+  watchers[what]++
+  void refreshCloud(what === 'jobs')
+  timer ??= setInterval(() => void refreshCloud(watchers.all === 0), READ_EVERY_MS)
+  return () => {
+    watchers[what]--
+    if (timer && watchers.all + watchers.jobs === 0) {
+      clearInterval(timer)
+      timer = null
     }
-    void refreshCloud()
-    const timer = setInterval(() => void refreshCloud(), READ_EVERY_MS)
-    return () => clearInterval(timer)
-  }, [live])
+  }
+}
+
+/** `live` keeps it fresh, for a list the person looks at; `jobs` only what Bloom's own jobs do. */
+export function useCloudMachines(live: boolean | 'jobs' = false): CloudView {
+  useEffect(
+    () =>
+      live && !isPairedWebClientWindow() ? watch(live === 'jobs' ? 'jobs' : 'all') : undefined,
+    [live]
+  )
   return useSyncExternalStore(subscribe, read)
 }
+
+/** Whether the machine behind a server that does not answer only sleeps. Null asks nothing. */
+export const useIsCloudMachineAsleep = (environmentId: string | null): boolean =>
+  useCloudMachines(environmentId ? 'jobs' : false).jobs.some(
+    (job) =>
+      environmentId !== null && job.environmentId === environmentId && job.machine === 'asleep'
+  )
 
 export const connectedProviders = ({ providers }: CloudView): CloudProviderView[] =>
   providers.filter(({ connected }) => connected)

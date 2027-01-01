@@ -7,6 +7,7 @@ import {
   CloudProjectParams,
   CloudProviderParams,
   CloudTaskParams,
+  CloudViewParams,
   CloudWorkersOnGetParams,
   CloudWorkersOnSetParams
 } from '#shared/rpc-contract/cloud-machines/cloud-machines-params'
@@ -26,9 +27,9 @@ export const CLOUD_MACHINES_METHODS = [
   defineMethod({
     name: 'cloudMachines.view',
     ...OWNER_ONLY,
-    params: null,
-    handler: async (_params, { runtime }): Promise<RpcResultByMethod['cloudMachines.view']> =>
-      (await cloudMachinesOf(runtime)).view()
+    params: CloudViewParams,
+    handler: async ({ known }, { runtime }): Promise<RpcResultByMethod['cloudMachines.view']> =>
+      (await cloudMachinesOf(runtime)).view(known)
   }),
   defineMethod({
     name: 'cloudMachines.connect',

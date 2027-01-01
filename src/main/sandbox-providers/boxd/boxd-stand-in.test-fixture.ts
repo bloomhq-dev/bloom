@@ -61,7 +61,10 @@ export type StandInMachines = {
   command: (
     id: string,
     command: string
-  ) => { program: string; args: string[]; env?: NodeJS.ProcessEnv }
+  ) => { program: string; args: string[]; env?: NodeJS.ProcessEnv; cwd?: string }
+  /** Stops and continues the programs, where a machine can. */
+  sleep?: (id: string) => Promise<void>
+  wake?: (id: string) => Promise<void>
   ownSshd: boolean
   home: (id: string) => string
 }

@@ -42,7 +42,9 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
     failNextStart: false,
     fingerprint: null as string | null,
     secretNames: [] as string[],
-    keyWorks: true
+    keyWorks: true,
+    /** A far gateway: a door of the script's own in front of it. */
+    sshPort: null as number | null
   }
   const lose = new Set<string>()
   let nextId = 0
@@ -203,8 +205,8 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
   ): Promise<{ stdout: string; stderr: string; exitCode: number }> =>
     new Promise((resolve) => {
       const real = world.home(machine.id)
-      const { program, args, env } = world.command(machine.id, command.replaceAll(HOME, real))
-      const child = spawn(program, args, { env, cwd: real })
+      const { program, args, env, cwd } = world.command(machine.id, command.replaceAll(HOME, real))
+      const child = spawn(program, args, { env, cwd: cwd ?? real })
       const out: Buffer[] = []
       const err: Buffer[] = []
       child.stdout.on('data', (data: Buffer) => out.push(data))
@@ -328,6 +330,8 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
         return operate(machine.id, async () => {
           await sleep(5)
           machine.state = 'suspended'
+          gateway.drop(machine.id)
+          await world.sleep?.(machine.id)
         })
       }
       case 'POST machines/id/start': {
@@ -335,6 +339,9 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
         countStart()
         return operate(machine.id, async () => {
           await sleep(settings.startMs)
+          if (machine.state === 'suspended') {
+            await world.wake?.(machine.id)
+          }
           machine.state = 'running'
         })
       }
@@ -352,7 +359,7 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
             name: body.name,
             machineId: id,
             host: '127.0.0.1',
-            port: gateway.port,
+            port: settings.sshPort ?? gateway.port,
             token,
             command: `ssh -p ${gateway.port} ${token}@127.0.0.1`,
             hostKeyFingerprint: settings.fingerprint ?? gateway.fingerprint
@@ -497,6 +504,7 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
     calls,
     settings,
     home: world.home,
+    gateway,
     /** The next call like `POST machines` does its work, and then its answer is lost. */
     loseAnswerOf: (route: string) => lose.add(route),
     stop: async () => {

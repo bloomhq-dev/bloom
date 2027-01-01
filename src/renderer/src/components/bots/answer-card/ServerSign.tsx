@@ -1,5 +1,5 @@
 // Where a worker runs, said only of another computer: a small sign in a list, a line in a card.
-import { Server, ServerOff } from 'lucide-react'
+import { Moon, Server, ServerOff } from 'lucide-react'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -16,6 +16,8 @@ export function serverSignWords({ name, contact }: WorkerServer, t: Translate): 
       return t('bots.server.on', 'On {{server}}', { server })
     case 'connecting':
       return t('bots.server.connecting', 'On {{server}}, connecting', { server })
+    case 'asleep':
+      return t('bots.server.asleep', 'On {{server}}, asleep', { server })
     case 'off':
       return t('bots.server.off', 'On {{server}}, which cannot be reached', { server })
   }
@@ -34,6 +36,8 @@ function ServerGlyph({
       return <Server aria-hidden className={look} />
     case 'connecting':
       return <LoadingSpinner className={cn('size-3 shrink-0', className)} />
+    case 'asleep':
+      return <Moon aria-hidden className={look} />
     case 'off':
       return <ServerOff aria-hidden className={look} />
   }
