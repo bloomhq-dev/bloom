@@ -19,6 +19,15 @@ import {
   type BrowserChromeMarkupTool,
   type BrowserChromeNoteActions
 } from './browser-annotate-tool-button'
+import {
+  BrowserCardContext,
+  ShowInBrowserCardContext
+} from '@/lib/browser/card/browser-card-context'
+import {
+  BrowserCardMoveItems,
+  ShowInCardItem
+} from '@/components/browser-card/BrowserCardMoveItems'
+import { BrowserCardPageList } from '@/components/browser-card/BrowserCardPageList'
 import { BrowserPopOutContext } from '../browser-pop-out-context'
 import { noteBrowserPopOutUsed, useBrowserPopOutUsed } from './browser-pop-out-used'
 import { MarkupDrawButton } from '../../annotate/markup-tools/MarkupDrawButton'
@@ -117,6 +126,9 @@ export function BrowserChromeToolbar({
   const overflowTriggerRef = useRef<HTMLButtonElement>(null)
   const popOutPage = useContext(BrowserPopOutContext)
   const popOutUsed = useBrowserPopOutUsed()
+  const card = useContext(BrowserCardContext)
+  const forCard = useContext(ShowInBrowserCardContext)
+  const watchOnly = card?.watchOnly === true
   const popOut = popOutPage
     ? () => {
         noteBrowserPopOutUsed()
@@ -175,7 +187,7 @@ export function BrowserChromeToolbar({
       <DropdownMenuSeparator />
     </>
   ) : null
-  const navigationItems =
+  const pageItems =
     popOut && popOutFolded ? (
       <>
         {foldedNavigation}
@@ -188,6 +200,13 @@ export function BrowserChromeToolbar({
     ) : (
       foldedNavigation
     )
+  const navigationItems = (
+    <>
+      {pageItems}
+      {card ? <BrowserCardMoveItems card={card} deferUntilClose={deferUntilClose} /> : null}
+      {forCard ? <ShowInCardItem tab={forCard} deferUntilClose={deferUntilClose} /> : null}
+    </>
+  )
 
   return (
     <BrowserNavigationControlRow
@@ -201,25 +220,29 @@ export function BrowserChromeToolbar({
       hideForward={forwardFolded}
       hideReload={reloadFolded}
       showTourAnchors={showTourAnchors}
+      inert={watchOnly}
     >
-      {shareControl}
-      {!annotateFolded ? (
-        elementTools ? (
-          <BrowserAnnotateToolButton
-            tools={elementTools}
-            markup={markup}
-            notes={notes}
-            showTourAnchors={showTourAnchors}
-          />
-        ) : (
-          <MarkupDrawButton
-            onClick={markup.onToggle}
-            disabled={markup.disabled}
-            active={markup.active}
-            surfaceActive={markup.canShowDiscoveryHint}
-          />
-        )
-      ) : null}
+      <span className="contents" inert={watchOnly}>
+        {shareControl}
+        {!annotateFolded ? (
+          elementTools ? (
+            <BrowserAnnotateToolButton
+              tools={elementTools}
+              markup={markup}
+              notes={notes}
+              showTourAnchors={showTourAnchors}
+            />
+          ) : (
+            <MarkupDrawButton
+              onClick={markup.onToggle}
+              disabled={markup.disabled}
+              active={markup.active}
+              surfaceActive={markup.canShowDiscoveryHint}
+            />
+          )
+        ) : null}
+      </span>
+      {card ? <BrowserCardPageList worktreeId={card.worktreeId} tabId={card.tabId} /> : null}
       {popOut && !popOutFolded ? (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -245,7 +268,9 @@ export function BrowserChromeToolbar({
           ? { 'data-contextual-tour-target': 'browser-annotation-control' }
           : {})}
       >
-        {extensionActions?.(folded.has('extensions'), overflowTriggerRef)}
+        <span className="contents" inert={watchOnly}>
+          {extensionActions?.(folded.has('extensions'), overflowTriggerRef)}
+        </span>
         {overflowMenu({
           triggerRef: overflowTriggerRef,
           deferUntilClose,

@@ -29105,12 +29105,25 @@
       "chosenHint": "Clique com o botão direito em um link para ver os outros lugares.",
       "settingDescription": "Janela flutua sobre todo o app. Dividir abre ao lado do painel atual. Aba abre dentro dele.",
       "askTitle": "Perguntar onde abrir links da web",
-      "askDescription": "Desativado: um clique abre o link no último lugar escolhido. Clique com o botão direito para ver os outros lugares."
+      "askDescription": "Desativado: um clique abre o link no último lugar escolhido. Clique com o botão direito para ver os outros lugares.",
+      "sidebar": "Na barra lateral",
+      "sidebarShort": "Barra lateral",
+      "chosenSidebar": "Os links agora abrem na barra lateral",
+      "settingDescriptionSidebar": "A janela flutua sobre todo o app. A barra lateral abre o cartão Navegador à direita. A aba abre ao lado das outras."
     },
     "ownBrowserWindow": {
       "backIntoBloom": "Voltar para o Bloom",
       "replaced": "A página que estava na janela agora está na aba dela",
-      "showReplaced": "Mostrar de novo"
+      "showReplaced": "Mostrar de novo",
+      "replacedInCard": "A página que estava na janela agora está na barra lateral"
+    },
+    "browserCard": {
+      "close": "Fechar esta página",
+      "newPage": "Nova página",
+      "pages": "{{count}} páginas na barra lateral",
+      "openInSplit": "Abrir em uma divisão",
+      "openInTab": "Abrir em uma aba",
+      "show": "Mostrar na barra lateral"
     }
   },
   "csv": {

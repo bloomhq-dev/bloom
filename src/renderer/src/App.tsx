@@ -20,6 +20,7 @@ import { UnreadDockBadgeSync } from './attention/unread/UnreadDockBadgeSync'
 import { supportsUnreadIconBadge } from './app-shell/platform/unread-icon-badge-support'
 import { isWebClientLocation } from './app-shell/platform/web-client-location'
 import { AppBackgroundServices } from './app-shell/AppBackgroundServices'
+import { BrowserCardKeeper } from './components/browser-card/BrowserCardKeeper'
 import { OwnBrowserWindow } from './components/own-browser-window/OwnBrowserWindow'
 import { OverlayBoundary } from './app-shell/root-surfaces/app-root-surface-boundaries'
 import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
@@ -214,6 +215,7 @@ function App(): React.JSX.Element {
                   {/* Before the panes: a page is only placed by a frame that is laid out before it. */}
                   <OverlayBoundary boundaryId="overlay.own-browser-window" resetKey>
                     <OwnBrowserWindow />
+                    <BrowserCardKeeper />
                   </OverlayBoundary>
                   <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
                 </CollapsedSidebarHeaderWidthContext.Provider>

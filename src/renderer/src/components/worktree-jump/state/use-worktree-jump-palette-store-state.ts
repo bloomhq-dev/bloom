@@ -204,7 +204,6 @@ export function useWorktreeJumpPaletteStoreState({
     'workspacePortScan',
     (workspacePortScan) => workspacePortScan?.result ?? null
   )
-  const openNewBrowserTabInActiveWorkspace = appStoreActions.openNewBrowserTabInActiveWorkspace
   const openNewMarkdownInActiveWorkspace = appStoreActions.openNewMarkdownInActiveWorkspace
   const openNewTerminalTabInActiveWorkspace = appStoreActions.openNewTerminalTabInActiveWorkspace
   return {
@@ -275,7 +274,6 @@ export function useWorktreeJumpPaletteStoreState({
     alwaysShowDefaultBranchWorkspace,
     lastVisitedAtByWorktreeId,
     workspacePortScan,
-    openNewBrowserTabInActiveWorkspace,
     openNewMarkdownInActiveWorkspace,
     openNewTerminalTabInActiveWorkspace,
     settingsSections: Array.isArray(settingsState) ? settingsState : NO_SETTINGS_SECTIONS,

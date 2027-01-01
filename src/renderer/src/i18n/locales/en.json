@@ -28015,7 +28015,8 @@
       "besideElsewhere": "Go to the chat this page belongs to, to put it beside that chat",
       "backIntoBloom": "Back into Bloom",
       "replaced": "The page that was in the window is in its tab now",
-      "showReplaced": "Show it again"
+      "showReplaced": "Show it again",
+      "replacedInCard": "The page that was in the window is in the sidebar now"
     },
     "linkPlace": {
       "window": "In a window",
@@ -28029,7 +28030,19 @@
       "chosenHint": "Right-click a link for the other places.",
       "settingDescription": "Window floats over the whole app. Split opens beside the current pane. Tab opens inside it.",
       "askTitle": "Ask where to open web links",
-      "askDescription": "Off: a click opens the link in the place you chose last. Right-click it for the other places."
+      "askDescription": "Off: a click opens the link in the place you chose last. Right-click it for the other places.",
+      "sidebar": "In the sidebar",
+      "sidebarShort": "Sidebar",
+      "chosenSidebar": "Links now open in the sidebar",
+      "settingDescriptionSidebar": "Window floats over the whole app. Sidebar opens in the Browser card on the right. Tab opens beside the other tabs."
+    },
+    "browserCard": {
+      "close": "Close this page",
+      "newPage": "New page",
+      "pages": "{{count}} pages in the sidebar",
+      "openInSplit": "Open in a split",
+      "openInTab": "Open in a tab",
+      "show": "Show in the sidebar"
     }
   },
   "dashboardPopout": {

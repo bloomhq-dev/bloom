@@ -1,6 +1,7 @@
 import { getRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
 import { captureRemoteCliBrowserRevocation } from '../../desktop-browser-bridge/remote-cli-browser-scope'
-import { captureActiveRpcCall } from '../../rpc/callers/active-call'
+import { captureActiveRpcCall, getActiveRpcCaller } from '../../rpc/callers/active-call'
+import { isAgentRpcCaller } from '../../rpc/callers/rpc-caller-identity'
 import { retainBrowserMemoryPageForAgent } from '../../../browser/guest-lifecycle/browser-page-memory'
 import { BrowserError } from '../../../browser/browser-error'
 import { browserSessionRegistry } from '../../../browser/sessions/profiles/browser-session-registry'
@@ -83,6 +84,7 @@ export async function createBrowserTabInRenderer(
         }
       : {}),
     activate,
+    ...(isAgentRpcCaller(getActiveRpcCaller()) ? { byAgent: true } : {}),
     ...(fallbackWorktreeId ? { fallbackWorktreeId } : {}),
     ...(clientHostedSourcePageId ? { clientHostedSourcePageId } : {}),
     ...(split ? { split: split.direction, splitFromTabId: split.fromTabId } : {}),

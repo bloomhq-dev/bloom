@@ -1,11 +1,13 @@
 import type { BrowserPageZoomDirection } from '#shared/browser/site-settings/browser-page-zoom'
 import type { ResolveRenderer } from '../browser-guest-renderer-target'
+import { isAgentInjectingInput } from '../../cdp/input/agent-input-injection'
 import { forwardGuestMousePress } from './browser-guest-mouse-press'
 
 const CONTROL_MODIFIERS = new Set(['control', 'ctrl'])
 const MAC_COMMAND_MODIFIERS = new Set(['meta', 'command', 'cmd'])
 const WHEEL_ZOOM_BLOCKING_MODIFIERS = new Set(['alt', 'shift'])
 const GUEST_WHEEL_ZOOM_DEDUPE_MS = 250
+const PERSON_SCROLL_EVERY_MS = 1000
 
 type GuestWheelZoomDirection = Exclude<BrowserPageZoomDirection, 'reset'>
 
@@ -102,7 +104,18 @@ export function setupGuestMouseWheelZoomForwarding(args: {
     canViewportScroll,
     onViewportWheelConsumed
   } = args
+  let personScrolledAt = -Infinity
   const handler = (event: Electron.Event, mouse: Electron.MouseInputEvent): void => {
+    if (
+      mouse.type === 'mouseWheel' &&
+      Date.now() - personScrolledAt > PERSON_SCROLL_EVERY_MS &&
+      !isAgentInjectingInput(guest)
+    ) {
+      personScrolledAt = Date.now()
+      resolveRenderer(browserTabId)?.send('ui:browserPagePersonScroll', {
+        browserPageId: browserTabId
+      })
+    }
     // Why here: presses ride this per-guest listener and its cleanup rather than a second one.
     if (forwardGuestMousePress(guest, browserTabId, resolveRenderer, mouse)) {
       return

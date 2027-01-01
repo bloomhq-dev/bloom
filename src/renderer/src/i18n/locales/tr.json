@@ -27727,12 +27727,25 @@
       "chosenHint": "Diğer yerler için bağlantıya sağ tıklayın.",
       "settingDescription": "Pencere tüm uygulamanın üzerinde durur. Bölünmüş, geçerli bölmenin yanında açar. Sekme, içinde açar.",
       "askTitle": "Web bağlantılarının nerede açılacağını sor",
-      "askDescription": "Kapalı: tıklama, bağlantıyı son seçtiğiniz yerde açar. Diğer yerler için sağ tıklayın."
+      "askDescription": "Kapalı: tıklama, bağlantıyı son seçtiğiniz yerde açar. Diğer yerler için sağ tıklayın.",
+      "sidebar": "Kenar çubuğunda",
+      "sidebarShort": "Kenar çubuğu",
+      "chosenSidebar": "Bağlantılar artık kenar çubuğunda açılıyor",
+      "settingDescriptionSidebar": "Pencere tüm uygulamanın üzerinde durur. Kenar çubuğu sağdaki Tarayıcı kartında açar. Sekme diğer sekmelerin yanında açılır."
     },
     "ownBrowserWindow": {
       "backIntoBloom": "Bloom’a geri koy",
       "replaced": "Penceredeki sayfa artık kendi sekmesinde",
-      "showReplaced": "Yeniden göster"
+      "showReplaced": "Yeniden göster",
+      "replacedInCard": "Penceredeki sayfa artık kenar çubuğunda"
+    },
+    "browserCard": {
+      "close": "Bu sayfayı kapat",
+      "newPage": "Yeni sayfa",
+      "pages": "Kenar çubuğunda {{count}} sayfa",
+      "openInSplit": "Bölünmüş görünümde aç",
+      "openInTab": "Sekmede aç",
+      "show": "Kenar çubuğunda göster"
     }
   },
   "dashboardPopout": {

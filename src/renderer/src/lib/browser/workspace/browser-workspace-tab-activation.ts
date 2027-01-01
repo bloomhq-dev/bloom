@@ -7,6 +7,7 @@ import {
   focusOwnBrowserWindow,
   getOwnBrowserWindow
 } from '@/lib/browser/live-view/own-browser-window'
+import { isInBrowserCard } from '@/lib/browser/card/browser-card'
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import {
@@ -70,6 +71,15 @@ export function activateBrowserWorkspaceTab(params: BrowserWorkspaceTabTarget): 
       state.setActiveBrowserPage(params.workspaceId, params.pageId)
     }
     focusOwnBrowserWindow()
+    return true
+  }
+  if (isInBrowserCard(params.workspaceId)) {
+    if (params.pageId) {
+      state.setActiveBrowserPage(params.workspaceId, params.pageId)
+    }
+    void import('../card/browser-card-placement').then(({ showInBrowserCard }) =>
+      showInBrowserCard({ id: params.workspaceId, worktreeId: params.worktreeId })
+    )
     return true
   }
   state.focusGroup(params.worktreeId, unifiedTab.groupId)

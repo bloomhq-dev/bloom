@@ -12,6 +12,7 @@ import type { BrowserLinkOpenContext } from './browser-link-destination'
 import type { HttpLinkBrowserRequestFields } from './http-link-browser-placement'
 import type { Translate } from '@/i18n/use-translate'
 import type { BrowserLinkOpenAs } from '#shared/browser/navigation/browser-link-opening-settings'
+import { isBrowserCardOn } from '../card/browser-card'
 import { isFloatingWorkspaceId } from '#shared/workspace/identity/floating-workspace-worktree'
 import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import { terminalLinkClickBehaviorFor } from '@/components/terminal-pane/links/gestures/terminal-link-click-behavior'
@@ -153,12 +154,18 @@ export type HttpLinkActions = {
   openDirectly?: () => void | Promise<void>
 }
 
-export function linkPlaceLabel(place: LinkPlace, t: Translate = translate): string {
+export function linkPlaceLabel(
+  place: LinkPlace,
+  t: Translate = translate,
+  hasCard = false
+): string {
   switch (place) {
     case 'window':
       return t('components.linkPlace.window', 'In a window')
     case 'split':
-      return t('components.linkPlace.beside', 'Beside the chat')
+      return hasCard
+        ? t('components.linkPlace.sidebar', 'In the sidebar')
+        : t('components.linkPlace.beside', 'Beside the chat')
     case 'tab':
       return t('components.linkPlace.tab', 'In a tab')
     case 'system':
@@ -178,7 +185,7 @@ function linkPlaceActions(
     place,
     external: place === 'system',
     directClick: place === 'system' && directClick === 'system',
-    label: linkPlaceLabel(place, t),
+    label: linkPlaceLabel(place, t, isBrowserCardOn() && !isFloatingWorkspaceId(worktreeId)),
     run: async () => {
       // Loaded on demand: it reads the store, which imports link routing.
       const { rememberLinkPlace } = await import('./remember-link-place')

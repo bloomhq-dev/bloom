@@ -19,13 +19,25 @@ import {
 import { replacePersistentWebview } from '@/lib/browser/guest/browser-webview-disposal'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '../../../store/index'
-import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { usedByPerson } from '@/lib/browser/card/browser-card-rules'
 import { resolveBrowserWorkspaceOwner } from '@/lib/browser/workspace/browser-workspace-source-resolution'
 import type { BrowserWorkspace } from '#shared/browser/workspaces/browser-workspace-types'
 import type { Tab, TabGroup } from '#shared/workspace-layout/tab-groups/tab-types'
 import BrowserPane from './browser-workspace-pane'
 import { BrowserInWindowContext } from './browser-in-window-context'
 import { BrowserPopOutContext } from './browser-pop-out-context'
+import {
+  changeBrowserCard,
+  hasBrowserCard,
+  isInBrowserCard,
+  useIsInBrowserCard
+} from '@/lib/browser/card/browser-card'
+import {
+  BrowserCardContext,
+  ShowInBrowserCardContext,
+  type BrowserCardControls
+} from '@/lib/browser/card/browser-card-context'
 import {
   DeferredBrowserContent,
   DeferredBrowserWorkspace,
@@ -103,11 +115,13 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
   // A window over a chat draws the page while its own tab is behind another.
   const float = useFloatedBrowserTab(browserTab.id)
   const own = float?.own === true
-  const windowAnchor = float && (own || !isActive) ? float.anchorName : null
+  const inCard = useIsInBrowserCard(browserTab.id)
+  const card = inCard ? float?.card : undefined
+  const windowAnchor = float && (own || card || !isActive) ? float.anchorName : null
   // Before its first frame too, or the page would jump back into its tab for a moment.
   const isInOwnWindow = useIsInOwnBrowserWindow(browserTab.id)
   // Also on its way to the window, or a silent video would stop for a moment.
-  const isShown = isActive || windowAnchor !== null || isInOwnWindow
+  const isShown = isActive || (windowAnchor !== null && card !== 'folded') || isInOwnWindow
   const live = useLiveBrowserPage(browserTab.activePageId ?? null)
   // In the window the person watches until they take over; then the agent's commands wait.
   const watchOnly = windowAnchor !== null && live?.live === true && !live.held
@@ -124,10 +138,19 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
             left: `anchor(${windowAnchor} left)`,
             width: `anchor-size(${windowAnchor} width)`,
             height: `anchor-size(${windowAnchor} height)`,
-            display: 'flex',
             visibility: 'visible',
-            // The person's own window stands over the whole app, its page right over the window's frame.
-            zIndex: own ? 35 : 20
+            ...(card
+              ? {
+                  display: isPaintable ? 'flex' : 'none',
+                  // Folded it is out of sight and drawn on for an agent only, as in a tab behind another.
+                  opacity: card === 'folded' ? 0 : 1,
+                  pointerEvents: card === 'folding' || card === 'folded' ? 'none' : 'auto',
+                  // Folded, its place is cut off by the panel, and the page would go at once.
+                  positionVisibility: 'always',
+                  zIndex: 5
+                }
+              : // The person's own window stands over the whole app, its page right over the window's frame.
+                { display: 'flex', zIndex: own ? 35 : 20 })
           }
         : anchorName
           ? {
@@ -150,14 +173,14 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
               display: 'none',
               pointerEvents: 'none'
             },
-    [anchorName, isActive, isPaintable, own, windowAnchor]
+    [anchorName, card, isActive, isPaintable, own, windowAnchor]
   )
   // Portaled content still bubbles React focus here, so an inert hidden slot must not claim its group.
   const handleFocus = useCallback(() => {
-    if (isActive && !isInOwnWindow && groupId !== undefined && onFocusOwningGroup) {
+    if (isActive && !isInOwnWindow && !inCard && groupId !== undefined && onFocusOwningGroup) {
       onFocusOwningGroup(groupId)
     }
-  }, [groupId, isActive, isInOwnWindow, onFocusOwningGroup])
+  }, [groupId, inCard, isActive, isInOwnWindow, onFocusOwningGroup])
   const popOut = useMemo(
     () =>
       isInOwnWindow || !canPopOutBrowser(worktreeId)
@@ -166,45 +189,77 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
     [browserTab.id, isInOwnWindow, worktreeId]
   )
 
+  const handlePress = useCallback(() => {
+    if (card) {
+      changeBrowserCard(worktreeId, (now) => now && usedByPerson(now, browserTab.id))
+    }
+    handleFocus()
+  }, [browserTab.id, card, handleFocus, worktreeId])
+  const canGoToCard = useAppStoreKey('settings', (settings) => hasBrowserCard(settings, worktreeId))
+  const forCard = useMemo(
+    () => (canGoToCard && !windowAnchor ? { id: browserTab.id, worktreeId } : null),
+    [browserTab.id, canGoToCard, windowAnchor, worktreeId]
+  )
+  const cardControls = useMemo<BrowserCardControls | null>(
+    () => (card ? { worktreeId, tabId: browserTab.id, watchOnly } : null),
+    [browserTab.id, card, watchOnly, worktreeId]
+  )
+
   return (
     <div
       style={style}
       // Clip without scrolling: a squeezed toolbar must neither cover the divider nor slide when a hidden control takes focus.
       className="relative flex min-h-0 flex-1 flex-col overflow-clip"
       data-browser-overlay-tab-id={browserTab.id}
-      data-live-browser-float={windowAnchor ? (own ? 'own' : 'watch') : undefined}
+      data-live-browser-float={windowAnchor ? (own ? 'own' : card ? 'card' : 'watch') : undefined}
+      data-browser-card-phase={card}
       data-unfocused-split-group={unfocusedSplitGroup ? '' : undefined}
       {...(windowAnchor ? {} : paneFrame)}
       inert={!isShown}
       aria-hidden={!isShown}
-      onPointerDown={handleFocus}
+      onPointerDown={handlePress}
       onFocusCapture={handleFocus}
     >
       <PaneCard clip="clip" surfaceClassName="bg-background">
-        <div className="relative flex min-h-0 flex-1 flex-col" inert={watchOnly}>
+        <div className="relative flex min-h-0 flex-1 flex-col" inert={watchOnly && !card}>
           {own ? <OwnWindowStepStop step="before-page" /> : null}
-          <div ref={setSlotViewportRef} className="absolute inset-0 flex min-h-0 flex-col" />
+          <div
+            ref={setSlotViewportRef}
+            // In the card only the page is watched: its address row still has Pop out and the other pages.
+            inert={watchOnly}
+            className="absolute inset-0 flex min-h-0 flex-col"
+          />
           {own ? <OwnWindowStepStop step="after-page" /> : null}
           <BrowserExtensionSidePanelDock workspace={browserTab} isPaintable={isPaintable} />
           <DeferredBrowserWorkspace mountEligible={isPaintable} retainMounted={isWorktreeActive}>
-            <BrowserInWindowContext value={windowAnchor !== null && !own}>
+            <BrowserInWindowContext value={windowAnchor !== null && !own && !card}>
               <BrowserPopOutContext value={popOut}>
-                <div className="contents" data-own-window-tools={own ? '' : undefined}>
-                  <BrowserPane
-                    browserTab={browserTab}
-                    isWorktreeActive={isWorktreeActive}
-                    isActive={isShown}
-                    chromeShortcutScope={
-                      own ? 'owned-target' : windowAnchor ? 'inactive' : chromeShortcutScope
-                    }
-                  />
-                </div>
+                <BrowserCardContext value={cardControls}>
+                  <ShowInBrowserCardContext value={forCard}>
+                    <div className="contents" data-own-window-tools={own ? '' : undefined}>
+                      <BrowserPane
+                        browserTab={browserTab}
+                        isWorktreeActive={isWorktreeActive}
+                        isActive={isShown}
+                        chromeShortcutScope={
+                          own || card
+                            ? 'owned-target'
+                            : windowAnchor
+                              ? 'inactive'
+                              : chromeShortcutScope
+                        }
+                      />
+                    </div>
+                  </ShowInBrowserCardContext>
+                </BrowserCardContext>
               </BrowserPopOutContext>
             </BrowserInWindowContext>
           </DeferredBrowserWorkspace>
           {own ? <OwnWindowStepStop step="after-tools" /> : null}
         </div>
-        {isActive && !own ? <LiveBrowserSplitBar pageId={browserTab.activePageId ?? null} /> : null}
+        {isActive && !own && !card ? (
+          <LiveBrowserSplitBar pageId={browserTab.activePageId ?? null} />
+        ) : null}
       </PaneCard>
     </div>
   )
@@ -288,8 +343,13 @@ const BrowserPaneOverlayLayer = memo(function BrowserPaneOverlayLayer({
             (tab) => tab.contentType === 'browser' && tab.entityId === owner.workspaceId
           )?.groupId
         : undefined
-      // A press in the person's own window says nothing about the splits behind it.
-      if (groupId && owner?.workspaceId !== getOwnBrowserWindow()?.browserTabId) {
+      // A press in the person's own window or the card says nothing about the splits behind it.
+      if (
+        groupId &&
+        owner &&
+        owner.workspaceId !== getOwnBrowserWindow()?.browserTabId &&
+        !isInBrowserCard(owner.workspaceId)
+      ) {
         focusOwningGroup(groupId)
       }
     })

@@ -6,12 +6,19 @@ import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 
 const STORAGE_KEY = 'bloom.ownBrowserWindow.v1'
 
-export type OwnBrowserWindow = { browserTabId: string; worktreeId: string }
+export type OwnBrowserWindow = {
+  browserTabId: string
+  worktreeId: string
+  /** Out of its own tab or split, and back to there; otherwise it goes to the card in the sidebar. */
+  fromPane?: true
+}
 
 const listeners = createListenerSet()
 let shown: OwnBrowserWindow | null = null
 /** Pages that left the window and are still on their way to a quiet tab. */
 const leaving = new Set<string>()
+/** Pages in the Browser card of the right sidebar. */
+let inCard: readonly string[] = []
 const NONE: ReadonlySet<string> = new Set()
 let outside = NONE
 /** Whether the window holds the page; until then its pane stays, or the page would have no size for a moment. */
@@ -21,18 +28,21 @@ let takeFocus: (() => void) | null = null
 
 const read = (): OwnBrowserWindow | null => shown
 
-export function setOwnBrowserWindow(next: OwnBrowserWindow | null): void {
+export function setOwnBrowserWindow(
+  next: OwnBrowserWindow | null,
+  { hasPane = true }: { hasPane?: boolean } = {}
+): void {
   if (shown?.browserTabId === next?.browserTabId) {
     return
   }
   shown = next
-  drawn = false
+  drawn = !hasPane
   remember(next)
   changed()
 }
 
 function changed(): void {
-  const ids = [...leaving, ...(shown && drawn ? [shown.browserTabId] : [])]
+  const ids = [...leaving, ...inCard, ...(shown && drawn ? [shown.browserTabId] : [])]
   outside = ids.length > 0 ? new Set(ids) : NONE
   listeners.notify()
 }
@@ -40,6 +50,13 @@ function changed(): void {
 export function noteOwnBrowserWindowDrawn(browserTabId: string): void {
   if (shown?.browserTabId === browserTabId && !drawn) {
     drawn = true
+    changed()
+  }
+}
+
+export function setCardTabsOutsidePanes(browserTabIds: readonly string[]): void {
+  if (browserTabIds.join() !== inCard.join()) {
+    inCard = browserTabIds
     changed()
   }
 }
@@ -73,7 +90,11 @@ export function readRememberedBrowserWindow(): OwnBrowserWindow | null {
       'worktreeId' in saved &&
       typeof saved.browserTabId === 'string' &&
       typeof saved.worktreeId === 'string'
-      ? { browserTabId: saved.browserTabId, worktreeId: saved.worktreeId }
+      ? {
+          browserTabId: saved.browserTabId,
+          worktreeId: saved.worktreeId,
+          ...('fromPane' in saved && saved.fromPane === true ? { fromPane: true } : {})
+        }
       : null
   } catch {
     return null

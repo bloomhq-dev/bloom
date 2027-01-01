@@ -1,4 +1,14 @@
-import { CopyX, Files, PictureInPicture2, Pin, PinOff, Volume2, VolumeX, X } from 'lucide-react'
+import {
+  CopyX,
+  Files,
+  PanelRight,
+  PictureInPicture2,
+  Pin,
+  PinOff,
+  Volume2,
+  VolumeX,
+  X
+} from 'lucide-react'
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -6,7 +16,9 @@ import {
 } from '@/components/ui/context-menu'
 import type { BrowserWorkspace } from '#shared/browser/workspaces/browser-workspace-types'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { hasBrowserCard } from '@/lib/browser/card/browser-card'
+import { showInBrowserCard } from '@/lib/browser/card/browser-card-placement'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   canPopOutBrowser,
   popOutBrowser
@@ -73,6 +85,7 @@ export function BrowserTabContextMenu({
   onOpenExternally: (url: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const forCard = useAppStoreKey('settings', (settings) => hasBrowserCard(settings, tab.worktreeId))
   return (
     <ContextMenuContent
       animation="none"
@@ -83,6 +96,12 @@ export function BrowserTabContextMenu({
         groupId={groupId}
         moveToSplitLabel={t('components.tab.bar.BrowserTab.moveToSplit', 'Move to split')}
       />
+      {forCard ? (
+        <ContextMenuItem onSelect={() => showInBrowserCard(tab)}>
+          <PanelRight className="size-3.5" />
+          {t('components.browserCard.show', 'Show in the sidebar')}
+        </ContextMenuItem>
+      ) : null}
       {canPopOutBrowser(tab.worktreeId) ? (
         <ContextMenuItem onSelect={() => popOutBrowser(tab)}>
           <PictureInPicture2 className="size-3.5" />

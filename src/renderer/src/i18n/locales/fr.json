@@ -27645,12 +27645,25 @@
       "chosenHint": "Clic droit sur un lien pour les autres emplacements.",
       "settingDescription": "Fenêtre flotte au-dessus de toute l’application. Partagé ouvre à côté du volet actuel. Onglet ouvre dans celui-ci.",
       "askTitle": "Demander où ouvrir les liens web",
-      "askDescription": "Désactivé : un clic ouvre le lien au dernier emplacement choisi. Clic droit pour les autres emplacements."
+      "askDescription": "Désactivé : un clic ouvre le lien au dernier emplacement choisi. Clic droit pour les autres emplacements.",
+      "sidebar": "Dans la barre latérale",
+      "sidebarShort": "Barre latérale",
+      "chosenSidebar": "Les liens s’ouvrent maintenant dans la barre latérale",
+      "settingDescriptionSidebar": "La fenêtre flotte au-dessus de toute l’app. La barre latérale ouvre la carte Navigateur à droite. L’onglet s’ouvre à côté des autres."
     },
     "ownBrowserWindow": {
       "backIntoBloom": "Remettre dans Bloom",
       "replaced": "La page qui était dans la fenêtre est maintenant dans son onglet",
-      "showReplaced": "La réafficher"
+      "showReplaced": "La réafficher",
+      "replacedInCard": "La page qui était dans la fenêtre est maintenant dans la barre latérale"
+    },
+    "browserCard": {
+      "close": "Fermer cette page",
+      "newPage": "Nouvelle page",
+      "pages": "{{count}} pages dans la barre latérale",
+      "openInSplit": "Ouvrir dans une vue divisée",
+      "openInTab": "Ouvrir dans un onglet",
+      "show": "Afficher dans la barre latérale"
     }
   },
   "dashboardPopout": {
