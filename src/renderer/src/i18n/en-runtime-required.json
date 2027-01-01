@@ -2615,11 +2615,6 @@
     }
   },
   "cloudMachines": {
-    "count": {
-      "start": "start",
-      "wait": "wait",
-      "work": "work"
-    },
     "placeCloud_one": "On a machine of its own, one after another: your plan allows 1. About a minute to start, 3 the first time in a project.",
     "placeCloud_other": "Each on a machine of its own, {{count}} side by side. About a minute to start, 3 the first time in a project.",
     "settings": {
