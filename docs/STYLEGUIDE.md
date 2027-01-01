@@ -71,6 +71,13 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - The chat is read, and its bot no longer bold, when the end was looked at, not when the chat shows. The line goes 4 seconds later. The person's own message ends it at once.
     - It is kept per chat on each device, in Bloom's own storage (`attention/chat-left-off.ts`), and never sent to a server: another Mac has its own place. Terminal tabs have none.
 
+23. **Each computer on one line.** The pop-up of CPU, RAM and Disk shows a name and three short bars with their number; the names of the columns stand once above them (`components/status-bar/resources/computers/`).
+    - Calm is neutral. Amber with a word only for memory or disk of 90% and more ("95% full"), and for a CPU of 90% and more on average over at least a minute ("97% busy"). The bar at the bottom of the window follows the same limits.
+    - A click opens the details under the line, one computer at a time: the three again in full, then at most five that use the most now, named as the person knows them. Only the open computer is asked for its programs.
+    - Memory in use means one thing everywhere: what Activity Monitor calls "Memory Used", and on Linux all that is not available.
+    - A computer with two servers is one line, once it is certain; until then both show. The name the person gave wins.
+    - What is not known is a dash with a reason, never a guess. A server that is off keeps its line, grey, with "Off since 14:10".
+
 ### Signs for states
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.

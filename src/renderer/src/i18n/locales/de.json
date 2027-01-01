@@ -30588,8 +30588,8 @@
       "endRefusedCount_one": "{{count}} Terminal konnte nicht beendet werden.",
       "endRefusedCount_other": "{{count}} Terminals konnten nicht beendet werden."
     },
-    "resources": "Ressourcen",
-    "ptys": "PTYs",
+    "resources": "Computer",
+    "ptys": "Terminals",
     "memory": "Arbeitsspeicher",
     "trackedMemoryOfCapacity": "{{tracked}} von {{capacity}} physischem Arbeitsspeicher erfasst",
     "countUnavailable": "Terminal-Anzahl nicht verfügbar",
@@ -30630,14 +30630,14 @@
       "orphanCount_other": "{{count}} verwaiste Terminals",
       "orphanEmptySub": "Keine verwaisten Terminals",
       "orphanTitle": "Verwaiste Terminals",
-      "tab": "Bereinigung",
+      "tab": "Aufräumen",
       "workspacesSub": "Zusammengeführte oder veraltete Worktrees entfernen",
       "workspacesTitle": "Arbeitsbereiche"
     },
     "serverNeedsUpdateTitle": "{{host}} benötigt ein Update",
     "serverNeedsUpdateBody": "Aktualisiere Orca auf {{host}}, um die Ressourcen anzuzeigen.",
-    "ptysLocalOnly": "PTYs zeigt nur {{host}}",
-    "cleanupLocalOnly": "Bereinigung zeigt nur {{host}}",
+    "ptysLocalOnly": "Terminals zeigt nur {{host}}",
+    "cleanupLocalOnly": "Aufräumen zeigt nur {{host}}",
     "showMachine": "{{host}} anzeigen",
     "killAllLocalSessionsMenu": "Alle lokalen Sitzungen beenden…",
     "unknownValue": "Unbekannt"

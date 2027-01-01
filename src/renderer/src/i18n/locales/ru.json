@@ -31272,8 +31272,8 @@
       "endRefusedCount_few": "Не удалось завершить работу терминалов ({{count}}).",
       "endRefusedCount_many": "Не удалось завершить работу терминалов ({{count}})."
     },
-    "resources": "Ресурсы",
-    "ptys": "PTY",
+    "resources": "Компьютеры",
+    "ptys": "Терминалы",
     "memory": "Память",
     "trackedMemoryOfCapacity": "Учтено {{tracked}} из {{capacity}} физической оперативной памяти",
     "countUnavailable": "число терминалов недоступно",
@@ -31320,14 +31320,14 @@
       "orphanCount_other": "{{count}} потерянных терминалов",
       "orphanEmptySub": "Нет потерянных терминалов",
       "orphanTitle": "Потерянные терминалы",
-      "tab": "Очистка",
+      "tab": "Очистить",
       "workspacesSub": "Удалить объединённые или устаревшие рабочие деревья",
       "workspacesTitle": "Рабочие пространства"
     },
     "serverNeedsUpdateTitle": "Требуется обновление {{host}}",
     "serverNeedsUpdateBody": "Обновите Orca на {{host}}, чтобы видеть его ресурсы.",
-    "ptysLocalOnly": "PTY показывает только {{host}}",
-    "cleanupLocalOnly": "Очистка показывает только {{host}}",
+    "ptysLocalOnly": "Терминалы: показан только {{host}}",
+    "cleanupLocalOnly": "Очистка: показан только {{host}}",
     "showMachine": "Показать {{host}}",
     "killAllLocalSessionsMenu": "Завершить все локальные сессии…",
     "unknownValue": "Неизвестно"

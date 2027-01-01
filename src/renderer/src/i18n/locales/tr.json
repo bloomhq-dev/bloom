@@ -30146,8 +30146,8 @@
       "endRefusedCount_one": "{{count}} terminal sonlandırılamadı.",
       "endRefusedCount_other": "{{count}} terminal sonlandırılamadı."
     },
-    "resources": "Kaynaklar",
-    "ptys": "PTY'ler",
+    "resources": "Bilgisayarlar",
+    "ptys": "Terminaller",
     "memory": "Bellek",
     "trackedMemoryOfCapacity": "{{capacity}} fiziksel RAM’in {{tracked}} kadarı izleniyor",
     "countUnavailable": "terminal sayısı alınamıyor",
@@ -30188,14 +30188,14 @@
       "orphanCount_other": "{{count}} sahipsiz terminal",
       "orphanEmptySub": "Sahipsiz terminal yok",
       "orphanTitle": "Sahipsiz terminaller",
-      "tab": "Temizlik",
+      "tab": "Temizle",
       "workspacesSub": "Birleştirilmiş veya eski worktree'leri kaldır",
       "workspacesTitle": "Çalışma alanları"
     },
     "serverNeedsUpdateTitle": "{{host}} güncelleme gerektiriyor",
     "serverNeedsUpdateBody": "Kaynaklarını görmek için {{host}} üzerindeki Orca'yı güncelleyin.",
-    "ptysLocalOnly": "PTY'ler yalnızca {{host}} için gösterilir",
-    "cleanupLocalOnly": "Temizlik yalnızca {{host}} için gösterilir",
+    "ptysLocalOnly": "Terminaller yalnızca {{host}} için gösterilir",
+    "cleanupLocalOnly": "Temizleme yalnızca {{host}} için gösterilir",
     "showMachine": "Göster: {{host}}",
     "killAllLocalSessionsMenu": "Tüm yerel oturumları sonlandır…",
     "unknownValue": "Bilinmiyor"

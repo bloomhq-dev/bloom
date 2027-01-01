@@ -29906,8 +29906,8 @@
       "endAllUnverifiableCount_many": "No se pudo comprobar si hay trabajo en ejecución en {{count}} terminales.",
       "endRefusedCount_many": "No se pudieron finalizar {{count}} terminales."
     },
-    "resources": "Recursos",
-    "ptys": "PTY",
+    "resources": "Ordenadores",
+    "ptys": "Terminales",
     "memory": "Memoria",
     "trackedMemoryOfCapacity": "Se contabilizan {{tracked}} de {{capacity}} de RAM física",
     "countUnavailable": "recuento de terminales no disponible",
@@ -29951,14 +29951,14 @@
       "orphanCount_other": "{{count}} terminales huérfanas",
       "orphanEmptySub": "Sin terminales huérfanas",
       "orphanTitle": "Terminales huérfanas",
-      "tab": "Limpieza",
+      "tab": "Limpiar",
       "workspacesSub": "Eliminar worktrees fusionados u obsoletos",
       "workspacesTitle": "Espacios de trabajo"
     },
     "serverNeedsUpdateTitle": "{{host}} necesita una actualización",
     "serverNeedsUpdateBody": "Actualiza Orca en {{host}} para ver sus recursos.",
-    "ptysLocalOnly": "PTY solo muestra {{host}}",
-    "cleanupLocalOnly": "Limpieza solo muestra {{host}}",
+    "ptysLocalOnly": "Terminales solo muestra {{host}}",
+    "cleanupLocalOnly": "Limpiar solo muestra {{host}}",
     "showMachine": "Mostrar {{host}}",
     "killAllLocalSessionsMenu": "Forzar el cierre de todas las sesiones locales…",
     "unknownValue": "Desconocido"
