@@ -14,6 +14,7 @@ import type { CareStep } from '#shared/care-dial/care-dial'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import type { TeamRoles as Roles } from '#shared/team/team-roles'
 import { NeedsNewer, TeamComputer } from './TeamComputers'
+import { TeamContext } from './TeamContext'
 import { TeamMoreForWorkers } from './TeamMoreForWorkers'
 import { TeamRoles } from './TeamRoles'
 import { TeamRoomLeft } from './TeamRoomLeft'
@@ -129,6 +130,12 @@ export default function TeamPage(): React.JSX.Element {
                       : null
                   }
                   onStart={(next, nextStep) => void changeStart(next, nextStep)}
+                  onRoles={(next) => void changeRoles(next)}
+                />
+                <TeamContext
+                  start={start}
+                  roles={roles}
+                  bots={bots}
                   onRoles={(next) => void changeRoles(next)}
                 />
                 <NeedsNewer names={[...new Set(older.map(({ label }) => label))]} />

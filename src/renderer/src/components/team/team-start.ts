@@ -19,7 +19,11 @@ const setupKey = (setup: TeamSetup | undefined): string =>
       ? `${setup.agent ?? ''}/${setup.step}`
       : `${setup.agent}/${setup.model ?? ''}/${setup.effort ?? ''}`
 
+const contextKey = (context: TeamRoles['context']): string =>
+  JSON.stringify(Object.entries(context ?? {}).toSorted(([a], [b]) => (a < b ? -1 : 1)))
+
 export const isSameRoles = (a: TeamRoles, b: TeamRoles): boolean =>
+  contextKey(a.context) === contextKey(b.context) &&
   setupKey(a.workers) === setupKey(b.workers) &&
   setupKey(a.small) === setupKey(b.small) &&
   (a.secondLook ?? 'ask') === (b.secondLook ?? 'ask')

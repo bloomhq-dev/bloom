@@ -38506,7 +38506,7 @@
       "bots_one": "Group of {{count}} bot",
       "bots_other": "Group of {{count}} bots"
     },
-    "needsNewer": "Workers, small jobs and a second look: needs a newer version on {{names}}",
+    "needsNewer": "Workers, small jobs, a second look and context: needs a newer version on {{names}}",
     "serverMissed": "Not changed on {{names}}. Try again there.",
     "count_one": "{{count}} bot",
     "count_other": "{{count}} bots",
@@ -38535,6 +38535,12 @@
       "name": "Small jobs",
       "about": "Texts, looking something up",
       "same": "Same as workers"
+    },
+    "context": {
+      "title": "Context",
+      "about": "A smaller context keeps the agent sharper, and it summarizes earlier. Counts for new chats",
+      "of": "Context of {{model}}",
+      "standard": "Standard"
     },
     "roomLeft": "Room left",
     "saveFailed": "This could not be saved. Try again.",
