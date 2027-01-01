@@ -119,6 +119,19 @@ export const KEYBINDING_DEFINITION_CORE_2: readonly KeybindingDefinition[] = [
     }
   },
   {
+    id: 'tab.newBrowserWindow',
+    title: 'Browser in a window',
+    group: 'Tabs',
+    scope: 'tabs',
+    searchKeywords: ['shortcut', 'browser', 'window', 'pop out', 'float', 'new'],
+    // Why: macOS only, as for the split: Ctrl+Alt+letter is AltGr text input on Windows/Linux.
+    defaultBindings: {
+      darwin: ['Mod+Alt+Shift+B'],
+      linux: [],
+      win32: []
+    }
+  },
+  {
     id: 'tab.newSimulator',
     title: 'New mobile emulator tab',
     group: 'Tabs',

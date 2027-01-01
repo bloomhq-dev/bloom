@@ -68,6 +68,8 @@ const STATIC_TITLE_COPY = {
   'tab.newTerminal': () => translate('keybindings.title.tabNewTerminal', 'New terminal tab'),
   'tab.newAgent': () => translate('keybindings.title.tabNewAgent', 'New agent tab (default agent)'),
   'tab.newBrowser': () => translate('keybindings.title.tabNewBrowser', 'New browser tab'),
+  'tab.newBrowserWindow': () =>
+    translate('components.ownBrowserWindow.open', 'Browser in a window'),
   'tab.newBrowserSplitRight': () =>
     translate('keybindings.title.tabNewBrowserSplitRight', 'New browser tab in right split'),
   'tab.newSimulator': () =>

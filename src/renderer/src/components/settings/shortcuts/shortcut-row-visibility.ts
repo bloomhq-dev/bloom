@@ -16,6 +16,7 @@ import {
   type ShortcutFilter,
   type ShortcutRowsByGroup
 } from './ShortcutFilterRail'
+import { isNewBrowserAction } from './shortcuts-search'
 import type { Translate } from '../../../i18n/use-translate'
 
 export function buildShortcutRowVisibility(
@@ -45,8 +46,7 @@ export function buildShortcutRowVisibility(
     rows: group.items
       .filter(
         (item) =>
-          (options.managedBrowserCreationEnabled ||
-            (item.id !== 'tab.newBrowser' && item.id !== 'tab.newBrowserSplitRight')) &&
+          (options.managedBrowserCreationEnabled || !isNewBrowserAction(item.id)) &&
           (options.mobileEmulatorCreationEnabled || item.id !== 'tab.newSimulator') &&
           // Binding an experimental action while disabled would silently do nothing; a saved
           // chord still reserves its keys, so keep that row to let the user clear it.

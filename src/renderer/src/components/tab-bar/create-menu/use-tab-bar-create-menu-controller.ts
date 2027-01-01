@@ -1,4 +1,10 @@
 import { useCallback, useMemo, useState } from 'react'
+import { toast } from 'sonner'
+import { errorMessage } from '#shared/errors/error-message'
+import {
+  canPopOutBrowser,
+  openBrowserInWindow
+} from '@/components/tab-bar/own-browser-window/own-browser-window-placement'
 import { useAgentLaunchPickerInventorySource } from '../../agent/use-agent-launch-picker-inventory'
 import type { AgentPickerEntry } from '#shared/agent-launch/picker/agent-launch-picker'
 import type { WindowsTerminalCapabilities } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
@@ -137,6 +143,8 @@ export function useTabBarCreateMenuController({
         terminalOnly,
         windowsShellEntries,
         hasNewBrowser: !terminalOnly && managedBrowserCreationEnabled,
+        hasBrowserWindow:
+          !terminalOnly && managedBrowserCreationEnabled && canPopOutBrowser(worktreeId),
         hasNewMarkdown: !terminalOnly && Boolean(onNewFileTab),
         hasOpenMarkdown: !terminalOnly && Boolean(onOpenFileTab),
         hasSimulator:
@@ -155,6 +163,7 @@ export function useTabBarCreateMenuController({
       onOpenFileTab,
       terminalOnly,
       windowsShellEntries,
+      worktreeId,
       workspaceHasSimulatorTab
     ]
   )
@@ -183,6 +192,9 @@ export function useTabBarCreateMenuController({
         break
       case 'new-browser':
         onNewBrowserTab()
+        break
+      case 'new-browser-window':
+        void openBrowserInWindow(resolvedGroupId).catch((error) => toast.error(errorMessage(error)))
         break
       case 'new-markdown':
         onNewFileTab?.()

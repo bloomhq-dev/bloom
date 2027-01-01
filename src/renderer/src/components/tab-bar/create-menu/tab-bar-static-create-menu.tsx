@@ -3,10 +3,14 @@ import {
   FilePlus,
   FileText,
   Globe,
+  PictureInPicture2,
   Smartphone,
   TabletSmartphone,
   TerminalSquare
 } from 'lucide-react'
+import { toast } from 'sonner'
+import { errorMessage } from '#shared/errors/error-message'
+import { openBrowserInWindow } from '@/components/tab-bar/own-browser-window/own-browser-window-placement'
 import { useTranslate } from '@/i18n/use-translate'
 import { MobileEmulatorTabIntroCallout } from '../../emulator-pane/tab-intro/MobileEmulatorTabIntroCallout'
 import { NewTabMenuTipSlot } from '../menu-fit/NewTabMenuTipSlot'
@@ -121,7 +125,22 @@ export function TabBarStaticCreateMenu({
             icon: <Globe className={ICON_CLASS} />,
             actionId: 'tab.newBrowser',
             run: onNewBrowserTab
-          }
+          },
+          // The floating panel is a window already.
+          ...(newTabMenuSurface === 'tab-bar'
+            ? [
+                {
+                  id: 'browser-window',
+                  label: t('components.ownBrowserWindow.open', 'Browser in a window'),
+                  icon: <PictureInPicture2 className={ICON_CLASS} />,
+                  actionId: 'tab.newBrowserWindow' as const,
+                  run: () =>
+                    void openBrowserInWindow(groupId).catch((error) =>
+                      toast.error(errorMessage(error))
+                    )
+                }
+              ]
+            : [])
         ]
       : []
   const markdownItems: TabBarCreateRowItem[] =
