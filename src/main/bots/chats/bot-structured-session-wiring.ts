@@ -7,7 +7,13 @@ import {
 import { BoundedMap } from '../../../shared/collections/bounded-map'
 import type { KnownPairedBotRoster } from '../hosts/paired-bot-rosters'
 import type { StructuredAgentSessionRuntimeDeps } from '../../runtime/agent-session/installation/structured-agent-session-runtime-contract'
-import { rulesFor, starterOfChat, type Starter } from '../services/bot-that-started'
+import {
+  isSameStarter,
+  rulesFor,
+  starterInHome,
+  starterOfChat,
+  type Starter
+} from '../services/bot-that-started'
 import { SessionMcpTools } from '../../mcp-servers/session-mcp-tools'
 import { botHomeFolder, localBotHomeFilesystem } from '../workspaces/bot-home'
 import { createBotContextClearedHook } from '../workspaces/bot-home-clear'
@@ -303,23 +309,27 @@ export function botStructuredSessionWiring(
     // Every session: a bot's own tools in its home, and the host's MCP servers where they're on.
     resolveSessionToolServers: async (record, launchDirectory, relays, spawnToken) => {
       const home = botOfRecord(record)
-      const starter = home ? null : starterOfChat(record.sessionId)
+      const starter = home ? starterInHome(record.sessionId) : starterOfChat(record.sessionId)
       const rules = rulesFor(starter)
       withoutRules.delete(record.sessionId)
-      if (rules === 'nothing') {
+      // In the home of another bot it gets the least of the two, which is nothing: no list has both.
+      const ofAnother =
+        home && starter && !isSameStarter(starter, { botId: home.id }) && rules !== 'own'
+      if (ofAnother || (!home && rules === 'nothing')) {
         launchedTools.set(record.sessionId, null)
         launchedBotIds.delete(record.sessionId)
         return SessionMcpTools.nothing
       }
-      if (starter && rules === 'own') {
+      if (!home && starter && rules === 'own') {
         withoutRules.set(record.sessionId, starter)
       }
-      const bot = rules === 'own' ? home : rules
+      const bot = home ?? (typeof rules === 'string' ? null : rules)
       const { tools, launched } = await sessionMcpLaunchTools(bot, record, launchDirectory, {
         relays,
         ...(spawnToken ? { spawnToken } : {}),
         isHostMcpEnabled: () => (bot ? botById(bot.id)?.hostMcpServers === true : false),
         ...(bot && !home ? { startedFrom: botHomeFolder(bot) } : {}),
+        ...(!bot && starter && starter !== 'unknown' ? { startedBy: starter.botId } : {}),
         ...(bot ? { workspaceKey: getBotMcpWorkspaceKey(bot, deps.store()) } : {})
       })
       launchedTools.set(record.sessionId, launched)

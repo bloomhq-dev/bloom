@@ -14,7 +14,11 @@ import {
   type BotToolRelay,
   type RelayFolders
 } from '../bots/tool-relay/bot-tool-relay'
-import { relayProcessUrl, relayServiceUrl } from '../bots/tool-relay/bot-tool-relay-grants'
+import {
+  relayOwnerStartedBy,
+  relayProcessUrl,
+  relayServiceUrl
+} from '../bots/tool-relay/bot-tool-relay-grants'
 import type { ToolRelayKeep } from '../bots/tool-relay/bot-tool-relay-fronts'
 
 const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '::1']
@@ -98,6 +102,8 @@ export class SessionMcpTools {
     launch: {
       bot: SessionMcpBot
       agent: string
+      /** For no bot's session, but one a bot without a choice started. */
+      startedBy?: string
       terminal?: boolean
       /** A chat's launch the terminal daemon runs, whose agent may outlive the app on its front. */
       keepFor?: ToolRelayKeep
@@ -141,7 +147,8 @@ export class SessionMcpTools {
       ...(sources.host ? { host: sources.host.folder } : {})
     }
     const { origin, token, front } = await relay.grant(
-      launch.bot?.botId ?? MCP_HOST_LIST_RELAY_OWNER,
+      launch.bot?.botId ??
+        (launch.startedBy ? relayOwnerStartedBy(launch.startedBy) : MCP_HOST_LIST_RELAY_OWNER),
       folders,
       {
         ...(launch.keepFor === undefined ? {} : { keepFor: launch.keepFor }),

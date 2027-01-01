@@ -1,7 +1,11 @@
 // A call that waits for the owner's yes. The gate keeps what it will send, so the owner sees exactly
 // that; a yes is for that one call, with those arguments, and ends by itself.
 import { createHash, randomUUID } from 'node:crypto'
-import type { BotServiceQuestion, ServiceToolKind } from '#shared/bots/services/bot-services'
+import type {
+  BotServiceQuestion,
+  ServiceFieldKind,
+  ServiceToolKind
+} from '#shared/bots/services/bot-services'
 import { canonicalJson } from '#shared/json/canonical-json'
 import { isPlainRecord } from '#shared/validation/plain-record'
 
@@ -36,31 +40,55 @@ type Kept = {
   answered: { yes: boolean; at: number } | null
 }
 
-const fieldText = (value: unknown): string =>
-  typeof value === 'string' ? value : (JSON.stringify(value, null, 2) ?? '')
-
-const HIDDEN = /[\p{Cc}\p{Cf}\p{DI}\p{Zl}\p{Zp}]/gu
-/** What these belong to: an emoji of several parts, or a digit in a box. */
-const BEFORE_JOINER = /[\p{ExtPict}\p{Emoji}]\uFE0F?$/u
+const HIDDEN = /[\p{Cc}\p{Cf}\p{DI}\p{Zl}\p{Zp}\u2800]/gu
+/** A picture, so not a letter or digit: those signs would hide after one in an address. */
+const PICTURE = /\p{ExtPict}\p{EMod}?$/u
+const IS_PICTURE = /^\p{ExtPict}/u
+const KEYCAP = /[0-9#*]$/
 
 /** Signs nobody sees, or that turn the text around, by their number: the owner reads what is sent. */
 export const withHiddenSigns = (text: string): string =>
   text.replace(HIDDEN, (sign, at: number) => {
+    const before = text.slice(Math.max(0, at - 5), at)
+    const after = text.slice(at + sign.length, at + sign.length + 2)
     const isPlain =
       sign === '\n' ||
       sign === '\t' ||
       (sign === '\r' && text[at + 1] === '\n') ||
-      (sign === '\uFE0F' && /\p{Emoji}$/u.test(text.slice(Math.max(0, at - 2), at))) ||
-      (sign === '\u200D' && BEFORE_JOINER.test(text.slice(Math.max(0, at - 3), at)))
+      (sign === '\uFE0F' &&
+        (PICTURE.test(before) || (KEYCAP.test(before) && after.startsWith('\u20E3')))) ||
+      (sign === '\u200D' && PICTURE.test(before.replace(/\uFE0F$/, '')) && IS_PICTURE.test(after))
     return isPlain
       ? sign
       : `‹U+${sign.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}›`
   })
 
+/** What a field holds when it is no text: 100 and "100" are not the same call. */
+const kindOf = (value: unknown): ServiceFieldKind | undefined =>
+  typeof value === 'string'
+    ? undefined
+    : typeof value === 'number'
+      ? 'number'
+      : typeof value === 'boolean'
+        ? 'switch'
+        : value === null || value === undefined
+          ? 'nothing'
+          : 'parts'
+
+const field = (name: string, value: unknown): BotServiceQuestion['fields'][number] => {
+  const kind = kindOf(value)
+  const text = typeof value === 'string' ? value : (JSON.stringify(value, null, 2) ?? '')
+  return {
+    name: withHiddenSigns(name),
+    value: withHiddenSigns(text),
+    ...(kind ? { kind } : {})
+  }
+}
+
 /** Every field whole; null when it is too much to read before a yes. */
-export function serviceQuestionFields(args: unknown): { name: string; value: string }[] | null {
+export function serviceQuestionFields(args: unknown): BotServiceQuestion['fields'] | null {
   const fields = (isPlainRecord(args) ? Object.entries(args) : [['', args] as const]).map(
-    ([name, value]) => ({ name: withHiddenSigns(name), value: withHiddenSigns(fieldText(value)) })
+    ([name, value]) => field(name, value)
   )
   const size = fields.reduce((sum, { name, value }) => sum + name.length + value.length, 0)
   return size > MAX_SHOWN_CHARS ? null : fields
@@ -120,7 +148,7 @@ export class ServiceQuestions {
           serviceName: ask.serviceName,
           address: ask.address,
           tool: withHiddenSigns(ask.tool),
-          ...(ask.toolTitle ? { toolTitle: ask.toolTitle } : {}),
+          ...(ask.toolTitle ? { toolTitle: withHiddenSigns(ask.toolTitle) } : {}),
           kind: ask.kind,
           fields,
           at: this.now(),

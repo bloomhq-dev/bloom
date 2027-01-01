@@ -76,6 +76,7 @@ const question: BotServiceQuestion = {
   fields: [
     { name: 'parent', value: 'Product, Meeting notes' },
     { name: 'title', value: 'Storefront, week 2' },
+    { name: 'position', value: '100', kind: 'number' },
     {
       name: 'text',
       value: Array.from(

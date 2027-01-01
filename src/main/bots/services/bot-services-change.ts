@@ -62,7 +62,12 @@ async function assertWholeHostList(bot: Bot): Promise<void> {
 
 /** Saves the choice; what runs under the old one ends, and chats start again with the new. */
 export async function changeBotServices(
-  deps: { records: Records; relay: BotToolRelay },
+  deps: {
+    records: Records
+    relay: BotToolRelay
+    /** Ends what runs outside the bot's home from before it had a choice. */
+    stopStarted?: (botId: string) => Promise<void>
+  },
   botId: string,
   change: (services: BotServices) => BotServices,
   key?: string
@@ -86,6 +91,9 @@ export async function changeBotServices(
   advanceBotToolsEpoch(botHomeFolder(bot))
   if (before.hostMcpServers && !bot.hostMcpServers) {
     await relay.revokeHostMcp(botId)
+  }
+  if (!before.services) {
+    await deps.stopStarted?.(botId)
   }
   return bot
 }

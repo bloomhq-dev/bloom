@@ -1,5 +1,5 @@
 // Small readings of one message at the gate: what of it goes on, and how the gate itself answers.
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import type { ServerResponse } from 'node:http'
 import { isPlainRecord } from '#shared/validation/plain-record'
 import { RelayRefusal } from '../tool-relay/bot-tool-relay-requests'
@@ -17,13 +17,20 @@ export const agentSession = (given: string, had: string | undefined): string =>
     ? had
     : `${given}~bloom-${randomBytes(12).toString('base64url')}`
 
-/** `params` with only these fields, when there are any. */
+/** A number an agent makes up, without room for words: a text becomes a number made from it. */
+export const plainNumber = (value: unknown): number | undefined =>
+  typeof value === 'number'
+    ? value
+    : typeof value === 'string'
+      ? createHash('sha256').update(value).digest().readUIntBE(0, 6)
+      : undefined
+
+/** `params` with only these fields, as numbers, when there are any. */
 export function only(params: unknown, names: readonly string[]): { params?: RpcMessage } {
-  const kept = Object.entries(isPlainRecord(params) ? params : {}).filter(
-    ([name, value]) =>
-      names.includes(name) &&
-      (typeof value === 'number' || (typeof value === 'string' && value.length <= 200))
-  )
+  const kept = Object.entries(isPlainRecord(params) ? params : {}).flatMap(([name, value]) => {
+    const plain = names.includes(name) ? plainNumber(value) : undefined
+    return plain === undefined ? [] : [[name, plain] as const]
+  })
   return kept.length > 0 ? { params: Object.fromEntries(kept) } : {}
 }
 
@@ -54,11 +61,34 @@ export function parseMessage(body: Buffer): RpcMessage {
   )
 }
 
+const progressTokenOf = ({ params }: RpcMessage): unknown =>
+  isPlainRecord(params) && isPlainRecord(params._meta) ? params._meta.progressToken : undefined
+
+/** A question of the agent's own; the number of an answer belongs to the service. */
+export const withPlainId = (message: RpcMessage): RpcMessage =>
+  message.method === undefined || message.id === undefined
+    ? message
+    : { ...message, id: plainNumber(message.id) ?? null }
+
+/** The numbers an agent made up itself, put back in what the service answers to `asked`. */
+export function withOwnNumbers(answer: RpcMessage, asked: RpcMessage): RpcMessage {
+  const { id, params } = answer
+  if (answer.method === undefined && id !== undefined && id === plainNumber(asked.id)) {
+    return { ...answer, id: asked.id }
+  }
+  const token = progressTokenOf(asked)
+  return answer.method === 'notifications/progress' &&
+    isPlainRecord(params) &&
+    token !== undefined &&
+    params.progressToken === plainNumber(token)
+    ? { ...answer, params: { ...params, progressToken: token } }
+    : answer
+}
+
 /** Only what the gate looks at and the owner sees goes on; a call can carry more than its arguments. */
 export function onlyJudged({ jsonrpc, id, method, params }: RpcMessage): RpcMessage {
-  const { name, arguments: args, _meta } = isPlainRecord(params) ? params : {}
-  const token = isPlainRecord(_meta) ? _meta.progressToken : undefined
-  const isToken = typeof token === 'number' || (typeof token === 'string' && token.length <= 64)
+  const { name, arguments: args } = isPlainRecord(params) ? params : {}
+  const token = plainNumber(progressTokenOf({ params }))
   return {
     jsonrpc,
     ...(id === undefined ? {} : { id }),
@@ -66,7 +96,7 @@ export function onlyJudged({ jsonrpc, id, method, params }: RpcMessage): RpcMess
     params: {
       name,
       ...(args === undefined ? {} : { arguments: args }),
-      ...(isToken ? { _meta: { progressToken: token } } : {})
+      ...(token !== undefined ? { _meta: { progressToken: token } } : {})
     }
   }
 }

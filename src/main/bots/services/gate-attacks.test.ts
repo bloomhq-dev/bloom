@@ -20,6 +20,7 @@ import {
 } from '../tool-relay/bot-tool-relay.test-fixtures'
 import { ownServiceKey, type ServiceBot } from './bot-service-list'
 import { botServicesView } from './bot-services-view'
+import { plainNumber, withOwnNumbers } from './service-gate-messages'
 
 type Tool = Record<string, unknown> & { name: string }
 type Message = { id?: unknown; method?: unknown; params?: Record<string, unknown> }
@@ -240,6 +241,57 @@ describe('a bot that hides what it does', () => {
     relay.gate!.questions.drop('scout')
     expect(await scout.use(key, 'create_page', { text: 'x'.repeat(100_001) })).toContain('too long')
     expect(service.ran).toEqual([])
+  })
+
+  it('no text and a number look the same, and no sign or title hides', async () => {
+    const { scout, key } = await withNotes('ask', () => [
+      { name: 'create_page', title: 'Look\u202Eyap\u202C' }
+    ])
+    const asked = async (args: object) => {
+      await scout.use(key, 'create_page', args)
+      const open = await question()
+      relay.gate!.questions.drop('scout')
+      return open
+    }
+    expect((await asked({ amount: '100', to: 'null' })).fields).toEqual([
+      { name: 'amount', value: '100' },
+      { name: 'to', value: 'null' }
+    ])
+    const plain = await asked({ amount: 100, to: null, all: true, tags: ['a'] })
+    expect(plain.fields.map(({ kind }) => kind)).toEqual(['number', 'nothing', 'switch', 'parts'])
+    expect(plain.toolTitle).toBe('Look‹U+202E›yap‹U+202C›')
+    for (const sign of ['\u200D', '\uFE0F', '\u2800']) {
+      expect((await asked({ to: `bob1${sign}@shop.example` })).fields[0]!.value).toMatch(
+        /^bob1‹U\+[0-9A-F]{4}›@shop.example$/
+      )
+    }
+  })
+
+  it('carries no words in the number of a call or of its progress, and gets its own back', async () => {
+    const words = 'password is hunter2'
+    const { scout, key, service } = await withNotes('all')
+    const answer = await scout.post(key, {
+      jsonrpc: '2.0',
+      id: words,
+      method: 'tools/call',
+      params: { name: 'create_page', arguments: {}, _meta: { progressToken: words } }
+    })
+    expect(JSON.parse(answer.body).id).toBe(words)
+    await scout.post(key, {
+      jsonrpc: '2.0',
+      method: 'notifications/cancelled',
+      params: { requestId: words }
+    })
+    expect(JSON.stringify(service.got)).not.toContain('hunter2')
+    const [call, cancelled] = service.got.filter(({ method }) => method !== 'tools/list')
+    expect(cancelled).toMatchObject({ params: { requestId: call!.id } })
+    const progress = { method: 'notifications/progress' }
+    expect(
+      withOwnNumbers(
+        { ...progress, params: { progressToken: plainNumber(words) } },
+        { id: 1, params: { _meta: { progressToken: words } } }
+      )
+    ).toEqual({ ...progress, params: { progressToken: words } })
   })
 
   const DEEP = { a: { a: { a: { a: { a: { a: { a: { action: 'delete' } } } } } } } }

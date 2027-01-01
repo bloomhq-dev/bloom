@@ -5,6 +5,7 @@ import { BOT_PAUSE_CALLER } from '../../native-chat/agent-session-journal/queued
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import { isStartedElsewhereBy } from '../services/bot-that-started'
 import { pausedBotOfChat } from './bot-paused-mail'
 
 /** Every Stop takes its place in its chat before this returns, so it never ends what is sent after
@@ -13,6 +14,14 @@ export async function stopPausedBot(
   runtime: OrcaRuntimeService,
   bot: Pick<Bot, 'id'>
 ): Promise<void> {
+  await stopChatsWhere((sessionId) => pausedBotOfChat(runtime, sessionId)?.id === bot.id)
+}
+
+/** What it took along at its start can't be taken back, so it starts again at its next message. */
+export const stopAgentsStartedBy = (botId: string): Promise<void> =>
+  stopChatsWhere((sessionId) => isStartedElsewhereBy(sessionId, botId))
+
+async function stopChatsWhere(isOne: (sessionId: string) => boolean): Promise<void> {
   const host = getStructuredAgentSessionHost()
   if (!host) {
     return
@@ -21,13 +30,13 @@ export async function stopPausedBot(
   const chats = host.deps.store.listRecords().map(({ sessionId }) => sessionId)
   const open = new Set([...chats.filter(host.hasSession), ...host.startingSessionIds()])
   const stops = [...open].map(async (sessionId) => {
-    if (pausedBotOfChat(runtime, sessionId)?.id === bot.id) {
+    if (isOne(sessionId)) {
       await stopChat(host, sessionId)
     }
   })
   for (const stop of await Promise.allSettled(stops)) {
     if (stop.status === 'rejected') {
-      console.warn("[bots] could not stop a paused bot's chat", stop.reason)
+      console.warn("[bots] could not stop a bot's chat", stop.reason)
     }
   }
 }

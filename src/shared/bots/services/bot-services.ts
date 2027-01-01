@@ -73,6 +73,9 @@ export type BotServiceView = {
 }
 
 /** A call that waits for the owner. */
+/** What a field is when it is no text; the same signs can be either. */
+export type ServiceFieldKind = 'number' | 'switch' | 'nothing' | 'parts'
+
 export type BotServiceQuestion = {
   id: string
   service: string
@@ -83,7 +86,7 @@ export type BotServiceQuestion = {
   toolTitle?: string
   kind: ServiceToolKind
   /** Exactly what is sent, one line for each field. */
-  fields: { name: string; value: string }[]
+  fields: { name: string; value: string; kind?: ServiceFieldKind }[]
   at: number
   /** A yes can count for the rest of the agent's session. */
   wider?: true

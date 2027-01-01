@@ -3,6 +3,7 @@ import type {
   BotServiceLevel,
   BotServiceQuestion,
   BotServiceUse,
+  ServiceFieldKind,
   ServiceToolKind,
   ServiceToolView
 } from '#shared/bots/services/bot-services'
@@ -54,6 +55,15 @@ export function toolCounts(tools: readonly ServiceToolView[], t: Translate): str
       .join(', ')
   })
 }
+
+/** Beside the name of a field that holds no text, so 100 and "100" do not look the same. */
+export const fieldKindWords = (kind: ServiceFieldKind, t: Translate): string =>
+  ({
+    number: t('services.question.kindNumber', 'number'),
+    switch: t('services.question.kindSwitch', 'yes or no'),
+    nothing: t('services.question.kindNothing', 'nothing'),
+    parts: t('services.question.kindParts', 'several parts')
+  })[kind]
 
 export function questionWords(
   bot: string,

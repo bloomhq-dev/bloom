@@ -100,6 +100,8 @@ export async function sessionMcpLaunchTools(
     workspaceKey?: string | null
     /** For an agent the bot started elsewhere: the bot's home; it gets the host's servers, as the bot may. */
     startedFrom?: string
+    /** For an agent a bot without a choice started elsewhere: it gets the list as any session. */
+    startedBy?: string
   } = {}
 ): Promise<{ tools: SessionMcpTools; launched: SessionLaunchedTools | null }> {
   const relay = deps.relay ?? botToolRelay
@@ -177,6 +179,7 @@ export async function sessionMcpLaunchTools(
           {
             bot: null,
             agent: record.provider,
+            ...(deps.startedBy ? { startedBy: deps.startedBy } : {}),
             ...keep
           },
           { host: read.host }

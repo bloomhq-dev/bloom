@@ -23,6 +23,7 @@ import {
   mayChooseServices,
   ownerDevices
 } from '../../../../../bots/services/owner-devices'
+import { stopAgentsStartedBy } from '../../../../../bots/chats/bot-pause-stop'
 import { botToolsHome } from './bots-tools'
 import { targetBot } from './tools-target'
 
@@ -31,7 +32,8 @@ const isOwner = (context: RpcContext): boolean =>
   mayChooseServices(context) &&
   (context.callerScope?.kind !== 'bot-share' || context.callerScope.viewedBy === 'owner')
 
-function assertOwner(context: RpcContext): void {
+/** For every way to choose what a bot may use, also the older switch for all at once. */
+export function assertOwner(context: RpcContext): void {
   if (!isOwner(context)) {
     throw new InvalidArgumentError(
       isPersonRpcCaller(context)
@@ -42,6 +44,12 @@ function assertOwner(context: RpcContext): void {
 }
 
 const records = (context: RpcContext) => context.runtime.parts.bots.records
+
+export const choosing = (context: RpcContext) => ({
+  records: records(context),
+  relay: botToolRelay,
+  stopStarted: stopAgentsStartedBy
+})
 
 function gateOf() {
   const { gate } = botToolRelay
@@ -88,17 +96,13 @@ export async function keepServiceLevel(
   if (!key || key === before || Object.hasOwn(current.services.levels, key)) {
     return
   }
-  await changeBotServices(
-    { records: records(context), relay: botToolRelay },
-    bot.id,
-    (services) => {
-      if (before === undefined) {
-        return withLevel(services, key, 'ask')
-      }
-      const { [before]: level, ...levels } = services.levels
-      return { ...services, levels: level ? { ...levels, [key]: level } : levels }
+  await changeBotServices(choosing(context), bot.id, (services) => {
+    if (before === undefined) {
+      return withLevel(services, key, 'ask')
     }
-  )
+    const { [before]: level, ...levels } = services.levels
+    return { ...services, levels: level ? { ...levels, [key]: level } : levels }
+  })
   // The notice of the write itself went out before this level was there.
   context.runtime.parts.bots.notifyBotsChanged({ botIds: [bot.id], kinds: ['settings'] })
 }
@@ -113,7 +117,7 @@ export const CHANGE_BOT_SERVICES = defineMethod({
     assertOwner(context)
     const bot = targetBot(params, context)
     const gate = gateOf()
-    const deps = { records: records(context), relay: botToolRelay }
+    const deps = choosing(context)
     let changed = bot
     if (params.do === 'level') {
       const { service, level } = params

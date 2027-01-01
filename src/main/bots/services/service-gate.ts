@@ -19,6 +19,8 @@ import {
   idOf,
   only,
   onlyJudged,
+  withOwnNumbers,
+  withPlainId,
   OWN_PART,
   parseMessage,
   plainError,
@@ -167,13 +169,15 @@ export class ServiceGate {
   async mayGoAround(
     botId: string,
     scope: 'bot' | 'host',
-    id: { credentialId?: string; process?: string }
+    id: { credentialId?: string; process?: string },
+    /** The bot only started who asks. */
+    started = false
   ): Promise<{ url?: string } | null> {
     const bots = this.deps.bots()
     const bot = bots?.find((each) => each.id === botId)
     if (!bot) {
       // A bot just made or removed elsewhere has its own checks; unread records open nothing.
-      return bots === null ? null : {}
+      return bots === null || started ? null : {}
     }
     if (!bot.services) {
       return {}
@@ -198,8 +202,10 @@ export class ServiceGate {
     const session = header(req, 'mcp-session-id')
     let told: { tool: string; what: BotServiceUse['what'] } | null = null
     let message: RpcMessage | undefined
+    let asked: RpcMessage | undefined
     if (req.method === 'POST') {
       message = parseMessage(await readBody(req))
+      asked = message
       const method = typeof message.method === 'string' ? message.method : undefined
       if (level === 'before') {
         // As it was before there was a choice.
@@ -241,7 +247,7 @@ export class ServiceGate {
     }
     let answer: Response
     try {
-      answer = await this.send(call, message)
+      answer = await this.send(call, level === 'before' ? message : message && withPlainId(message))
     } catch (error) {
       if (told) {
         this.note(reached, told.tool, 'failed')
@@ -253,8 +259,9 @@ export class ServiceGate {
     await passMessagesOn(
       res,
       answer,
-      (each) => {
-        if (isPlainRecord(each) && each.id === message?.id) {
+      (read) => {
+        const each = asked ? withOwnNumbers(read, asked) : read
+        if (each.id === message?.id) {
           isGood &&=
             each.error === undefined &&
             !(isPlainRecord(each.result) && each.result.isError === true)

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { BotServiceQuestion } from '#shared/bots/services/bot-services'
-import { questionWords } from './services-words'
+import { fieldKindWords, questionWords } from './services-words'
 
 const SHORT_LINES = 6
 const SHORT_CHARS = 600
@@ -18,11 +18,10 @@ const isLong = (value: string): boolean =>
 function Field({
   name,
   value,
+  kind,
   whole,
   showWhole
-}: {
-  name: string
-  value: string
+}: BotServiceQuestion['fields'][number] & {
   whole: boolean
   showWhole: () => void
 }): React.JSX.Element {
@@ -33,7 +32,11 @@ function Field({
     : value
   return (
     <div>
-      {name ? <dt className="text-2xs text-muted-foreground wrap-anywhere">{name}</dt> : null}
+      {name || kind ? (
+        <dt className="text-2xs text-muted-foreground wrap-anywhere">
+          {[name, kind && fieldKindWords(kind, t)].filter(Boolean).join(' · ')}
+        </dt>
+      ) : null}
       <dd className="text-xs whitespace-pre-wrap wrap-anywhere">
         {shown}
         {isCut ? (

@@ -105,7 +105,7 @@ export class BotToolRelay {
   /** The bot a token was granted to; null once revoked, or for one no kept agent carries. */
   botOf(token: string): string | null {
     const owner = this.kept.of(token)?.owner ?? null
-    return owner === grants.MCP_HOST_LIST_RELAY_OWNER ? null : owner
+    return owner === null || grants.isHostListOwner(owner) ? null : owner
   }
 
   /** A deleted bot's token stops working and its calls are cut at once; daemons then drop its kept grants. */
@@ -128,7 +128,9 @@ export class BotToolRelay {
   /** The owner changed what the bot may do: calls and streams under the old choice end now. */
   cutServices(botId: string): void {
     this.admission.abortWhere(
-      (call) => call.botId === botId && this.serviceCalls.has(call),
+      (call) =>
+        (call.botId === botId && this.serviceCalls.has(call)) ||
+        call.botId === grants.relayOwnerStartedBy(botId),
       CREDENTIAL_ENDED
     )
     this.commands?.stopAll(botId)
@@ -232,7 +234,11 @@ export class BotToolRelay {
       }
       let chosen: { url?: string } | null = {}
       if (this.gate && grant.owner !== grants.MCP_HOST_LIST_RELAY_OWNER) {
-        chosen = await this.gate.mayGoAround(grant.owner, match.scope, match)
+        const starter = grants.startingBotOf(grant.owner)
+        chosen =
+          starter === null
+            ? await this.gate.mayGoAround(grant.owner, match.scope, match)
+            : await this.gate.mayGoAround(starter, match.scope, match, true)
         if (chosen === null) {
           throw new RelayRefusal(404, 'This token has no such tool.')
         }
@@ -251,7 +257,7 @@ export class BotToolRelay {
       label = `${grant.owner} ${entry} ${method}`
       // Counted before any wait for a token, so slow refreshes can't pile up calls. Every non-bot
       // session shares the host's token, so only this computer's limits bound its calls.
-      const shared = grant.owner === grants.MCP_HOST_LIST_RELAY_OWNER
+      const shared = grants.isHostListOwner(grant.owner)
       const key = credentialKey(folder, entry)
       call = this.kept.admitThroughFront(req, res, () =>
         this.admission.admit(grant.owner, method, key, !shared, match.process !== undefined)
@@ -312,7 +318,7 @@ export class BotToolRelay {
     admitted: (call: RelayCall) => void
   ): Promise<void> {
     const { gate } = this
-    if (!gate || owner === grants.MCP_HOST_LIST_RELAY_OWNER) {
+    if (!gate || grants.isHostListOwner(owner)) {
       throw new RelayRefusal(404, 'This token has no such tool.')
     }
     const reached = await gate.reach(owner, key)

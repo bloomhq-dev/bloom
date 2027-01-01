@@ -83,7 +83,8 @@ async function offeredTools(
   agent: string,
   workspaceId: string | null,
   wsl: WslLaunch,
-  deps: Deps
+  deps: Deps,
+  startedBy?: string
 ): Promise<OfferedTerminalMcpTools> {
   const { bridged, relayedDigests, ...host } = await terminalServers(agent, workspaceId, wsl, deps)
   if (host.servers.length === 0) {
@@ -91,7 +92,7 @@ async function offeredTools(
   }
   const tools = await SessionMcpTools.for(
     deps.relay ?? botToolRelay,
-    { bot: null, agent, terminal: true },
+    { bot: null, agent, terminal: true, ...(startedBy ? { startedBy } : {}) },
     { host }
   )
   return { tools, bridged, relayedDigests }
@@ -196,13 +197,20 @@ export async function withTerminalMcpServers(
   if (wsl && !adapter.wsl) {
     return { command: input.command, pane: pane(null) }
   }
-  if (rulesFor(starterOfTerminal(workspaceId)) !== 'own') {
+  const starter = starterOfTerminal(workspaceId)
+  if (rulesFor(starter) !== 'own') {
     // A terminal has no gate, so an agent of a bot with a choice gets none of the list there.
     return { command: input.command, pane: pane(null) }
   }
   let offered: OfferedTerminalMcpTools
   try {
-    offered = await offeredTools(adapter.agent, workspaceId, wsl, deps)
+    offered = await offeredTools(
+      adapter.agent,
+      workspaceId,
+      wsl,
+      deps,
+      starter && starter !== 'unknown' ? starter.botId : undefined
+    )
   } catch (error) {
     // A broken list never stops a terminal starting; its settings page shows the file's problem.
     console.warn(

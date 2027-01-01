@@ -14,6 +14,16 @@ export type RelayGrant = { owner: string; folders: RelayFolders }
 /** The one owner every non-bot session's grant is under; it never names a bot (bot ids are UUIDs). */
 export const MCP_HOST_LIST_RELAY_OWNER = 'mcp-host-list'
 
+/** An agent a bot without a choice started gets the list as any session, under a key of its own, so
+ *  that the first choice for that bot holds for it at once. */
+const STARTED_BY = `${MCP_HOST_LIST_RELAY_OWNER}:`
+export const relayOwnerStartedBy = (botId: string): string => `${STARTED_BY}${botId}`
+export const startingBotOf = (owner: string): string | null =>
+  owner.startsWith(STARTED_BY) ? owner.slice(STARTED_BY.length) : null
+/** No bot of its own stands behind the key. */
+export const isHostListOwner = (owner: string): boolean =>
+  owner === MCP_HOST_LIST_RELAY_OWNER || startingBotOf(owner) !== null
+
 const PATH =
   /^\/(bot-tools|mcp-servers|mcp-processes|bot-services|bot-service-hops)\/([A-Za-z0-9_-]{8,64})\/mcp(\?.*)?$/
 const NORMALIZE_QUERY = '?normalize=array-items'
@@ -183,7 +193,7 @@ export class RelayGrants {
    */
   adopt(owner: string, token: string, folders: RelayFolders): void {
     const safeFolders =
-      owner !== MCP_HOST_LIST_RELAY_OWNER && !VERIFIED_HOST_FOLDERS.has(folders)
+      !isHostListOwner(owner) && !VERIFIED_HOST_FOLDERS.has(folders)
         ? folders.bot
           ? { bot: folders.bot }
           : {}

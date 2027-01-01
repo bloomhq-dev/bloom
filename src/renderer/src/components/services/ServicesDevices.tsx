@@ -111,7 +111,7 @@ function DevicesOf({
       <p className="pt-1 text-xs text-muted-foreground">
         {t(
           'services.devices.text',
-          'You, in Bloom on that computer, and the devices that are on here. Turn on only what you paired yourself: a bot can pair one by command, under any name.'
+          'You, in Bloom on that computer, and the devices that are on here; only they can delete a bot there too. Turn on only what you paired yourself: a bot can pair one by command, under any name.'
         )}
       </p>
       <ul className="mt-2 divide-y divide-border rounded-lg border border-border">

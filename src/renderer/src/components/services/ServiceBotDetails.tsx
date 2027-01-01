@@ -122,7 +122,7 @@ export function ServiceBotDetails({
                 )
               : t(
                   'services.owner.off',
-                  'Off: {{bot}} gets only what stands above, and so do the agents it gives work to. {{listed}}',
+                  'Off: {{bot}} gets only what stands above, and so do the agents it gives work to and the automations it makes from now on. {{listed}}',
                   {
                     bot: bot.name,
                     listed
