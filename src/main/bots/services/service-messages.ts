@@ -74,8 +74,14 @@ export async function passMessagesOn(
   res: ServerResponse,
   upstream: Response,
   onMessage: OnMessage,
-  signal: AbortSignal
+  signal: AbortSignal,
+  /** The agent's session, which it gets instead of the service's own number. */
+  session?: string
 ): Promise<void> {
+  if (session !== undefined) {
+    res.setHeader('mcp-session-id', session)
+    upstream.headers.delete('mcp-session-id')
+  }
   if (isEventStream(upstream)) {
     writeUpstreamHeaders(res, upstream)
     for await (const event of eventsOf(upstream)) {

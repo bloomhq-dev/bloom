@@ -10,7 +10,56 @@ import type { BotInheritedTool } from '#shared/bot-tools'
 import { redactedBotToolDetail } from '../tools/bot-tool-redaction'
 import { botOwnTools } from '../tools/bot-tools-file'
 import { levelOf, type BotService, type ServiceBot } from './bot-service-list'
-import { serviceTitle, toolKind, type ServiceGate } from './service-gate'
+import type { ServiceGate } from './service-gate'
+import { serviceTitle, toolKind } from './service-words'
+import type { PinnedTool } from './service-pins'
+import { withHiddenSigns } from './service-questions'
+
+/** What of the tool's other words differs, each with the field it stands at. */
+function differing(from: string | undefined, to: string | undefined): [string, string] {
+  const [before, now] = [leavesOf(from), leavesOf(to)]
+  const at = [...new Set([...before.keys(), ...now.keys()])].filter(
+    (path) => before.get(path) !== now.get(path)
+  )
+  const lines = (leaves: ReadonlyMap<string, string>) =>
+    at.map((path) => `${path}: ${leaves.get(path) ?? '–'}`).join('\n')
+  return [lines(before), lines(now)]
+}
+
+/** Each text or value under its own place: `inputSchema › properties › title › description`. */
+function leavesOf(json: string | undefined): Map<string, string> {
+  const leaves = new Map<string, string>()
+  const walk = (value: unknown, path: string): void => {
+    if (typeof value === 'object' && value !== null && Object.keys(value).length > 0) {
+      for (const [key, inner] of Object.entries(value)) {
+        walk(inner, path ? `${path} › ${key}` : key)
+      }
+    } else {
+      leaves.set(path, typeof value === 'string' ? value : JSON.stringify(value))
+    }
+  }
+  try {
+    walk(JSON.parse(json ?? '{}'), '')
+  } catch {
+    // Longer than what was kept: shown as the text it is.
+    leaves.set('…', json ?? '')
+  }
+  return leaves
+}
+
+function changedWords(pin: PinnedTool): { before?: string; now: string } {
+  const now = pin.off!.now
+  if (pin.off!.why === 'new') {
+    return { now: withHiddenSigns([now.text, now.more].filter(Boolean).join('\n')) }
+  }
+  const [was, is] = differing(pin.more, now.more)
+  const words = (title: string | undefined, said: string, more: string) =>
+    withHiddenSigns(
+      [pin.title === now.title ? '' : (title ?? '–'), said, more].filter(Boolean).join('\n')
+    )
+  const [before, after] = [words(pin.title, pin.text, was), words(now.title, now.text, is)]
+  return before === after ? { before, now: `${after}\n…` } : { before, now: after }
+}
 
 function toolViews(
   gate: ServiceGate,
@@ -31,8 +80,7 @@ function toolViews(
                 off: {
                   why: pin.off.why,
                   seen: pin.off.now.hash,
-                  now: pin.off.now.text,
-                  ...(pin.off.why === 'changed' ? { before: pin.text } : {})
+                  ...changedWords(pin)
                 }
               }
             : {})

@@ -100,6 +100,9 @@ export function lateWords(
     }),
     refused: t('services.lately.refused', 'tried something in {{service}} it may not do', {
       service
+    }),
+    failed: t('services.lately.failed', 'tried something in {{service}}; no good answer came', {
+      service
     })
   }[what]
   return times > 1

@@ -19,7 +19,10 @@ export function otherConnections(bot: Bot): string[] {
     bot.linear ? 'Linear' : null,
     bot.google ? 'Google' : null,
     bot.discordServers?.length ? 'Discord' : null,
-    bot.teamsCompanies?.length ? 'Microsoft Teams' : null
+    bot.teamsCompanies?.length ? 'Microsoft Teams' : null,
+    bot.telegramBots?.length ? 'Telegram' : null,
+    ...new Set((bot.larkApps ?? []).map(({ region }) => (region === 'feishu' ? 'Feishu' : 'Lark'))),
+    ...new Set((bot.pluginAccounts ?? []).map(({ appName }) => appName))
   ].filter((name) => name !== null)
 }
 

@@ -49,6 +49,7 @@ export const withHiddenSigns = (text: string): string =>
     const isPlain =
       sign === '\n' ||
       sign === '\t' ||
+      (sign === '\r' && text[at + 1] === '\n') ||
       (sign === '\uFE0F' && /\p{Emoji}$/u.test(text.slice(Math.max(0, at - 2), at))) ||
       (sign === '\u200D' && BEFORE_JOINER.test(text.slice(Math.max(0, at - 3), at)))
     return isPlain
@@ -196,6 +197,15 @@ export class ServiceQuestions {
     for (const session of this.sessions.keys()) {
       if (session.startsWith(key === undefined ? `${botId}\0` : `${botId}\0${key}\0`)) {
         this.sessions.delete(session)
+      }
+    }
+  }
+
+  /** The agent's session with a service ended, and with it every wider yes in it. */
+  endSession(botId: string, key: string, session: string): void {
+    for (const kept of this.sessions.keys()) {
+      if (kept.startsWith(`${botId}\0${key}\0${session}\0`)) {
+        this.sessions.delete(kept)
       }
     }
   }

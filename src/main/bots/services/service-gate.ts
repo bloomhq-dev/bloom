@@ -2,37 +2,32 @@
 // call is judged by the owner's choice as it stands now. Nothing here is taken from the agent: not
 // which tool is harmless, not that the owner said yes.
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { BotServiceUse, ServiceToolKind } from '#shared/bots/services/bot-services'
-import {
-  argumentsDelete,
-  serviceDecision,
-  serviceToolKind,
-  toolNameWords
-} from '#shared/bots/services/service-tool-kind'
-import { botToolTitle } from '#shared/bots/tools/bot-tool-labels'
+import type { BotServiceUse } from '#shared/bots/services/bot-services'
+import { serviceDecision } from '#shared/bots/services/service-tool-kind'
 import { normalizeMcpToolsListMessageAsync } from '#shared/mcp-servers/mcp-tools-list-jsonrpc'
 import { isPlainRecord } from '#shared/validation/plain-record'
 import type { McpCommandServer } from '../../mcp-servers/mcp-shared-process-servers'
 import { fetchOverNodeHttp } from '../tool-relay/bot-tool-relay-loopback-fetch'
 import { header, readBody, RelayRefusal } from '../tool-relay/bot-tool-relay-requests'
 import { redactedBotToolDetail } from '../tools/bot-tool-redaction'
+import { botServiceList, levelOf, type BotService, type ServiceBot } from './bot-service-list'
 import {
-  botServiceList,
-  catalogAppOf,
-  levelOf,
-  type BotService,
-  type ServiceBot
-} from './bot-service-list'
-import {
-  eventData,
-  eventsOf,
-  isEventStream,
-  passMessagesOn,
-  readWhole,
-  type RpcMessage
-} from './service-messages'
-import { pinAsTool, ServicePins, type PinnedTool } from './service-pins'
+  agentSession,
+  answerInWords,
+  answerJson,
+  argumentTexts,
+  idOf,
+  only,
+  onlyJudged,
+  OWN_PART,
+  parseMessage,
+  plainError,
+  resultOf
+} from './service-gate-messages'
+import { passMessagesOn, type RpcMessage } from './service-messages'
+import { comparedTool, ServicePins, type PinnedTool } from './service-pins'
 import { ServiceQuestions } from './service-questions'
+import { callKind, serviceTitle, toolKind } from './service-words'
 
 export type ServiceGateDeps = {
   /** The bots as saved now; null while they can't be read, which lets nothing through. */
@@ -44,6 +39,7 @@ export type ServiceGateDeps = {
   homeFolder?: (bot: ServiceBot) => string
   changed: (botId: string) => void
   holdMs?: number
+  listMs?: number
 }
 
 type Reached = { bot: ServiceBot; service: BotService }
@@ -81,7 +77,18 @@ const FORWARDED_HEADERS = [
   'mcp-protocol-version',
   'last-event-id'
 ]
+/** What a client tells by itself, each with only what it is for: a notice is no way to send more. */
+const NOTICES: Readonly<Record<string, readonly string[]>> = {
+  'notifications/initialized': [],
+  'notifications/cancelled': ['requestId'],
+  'notifications/progress': ['progressToken', 'progress', 'total'],
+  'notifications/roots/list_changed': []
+}
+/** These carry words of the agent to the service, so the owner sees them in Lately. */
+const TOLD = new Set(['resources/read', 'prompts/get', 'completion/complete'])
 const MAX_LIST_PAGES = 50
+/** For the gate's own reading of a list; a service that never ends one holds up nobody else. */
+const LIST_MS = 30_000
 const MAX_LATELY = 50
 
 export class ServiceGate {
@@ -186,38 +193,108 @@ export class ServiceGate {
 
   async handle(reached: Reached, call: GateCall): Promise<void> {
     const { req, res, signal } = call
-    const level = () => this.levelNow(reached)
-    if (req.method !== 'POST') {
-      const answer = await this.send(call, undefined)
-      await passMessagesOn(res, answer, (message) => this.toAgent(message, reached, call), signal)
-      return
-    }
-    let message = parseMessage(await readBody(req))
-    const method = message.method
-    if (method === 'tools/call' && level() !== 'before') {
-      message = onlyJudged(message)
-      const refused = await this.judge(message, reached, call)
-      if (refused !== null) {
-        answerInWords(res, message, refused)
+    const level = this.levelNow(reached)
+    const { bot, service } = reached
+    const session = header(req, 'mcp-session-id')
+    let told: { tool: string; what: BotServiceUse['what'] } | null = null
+    let message: RpcMessage | undefined
+    if (req.method === 'POST') {
+      message = parseMessage(await readBody(req))
+      const method = typeof message.method === 'string' ? message.method : undefined
+      if (level === 'before') {
+        // As it was before there was a choice.
+      } else if (method === undefined) {
+        message = this.answerToService(message, reached)
+      } else if (method === 'tools/call') {
+        message = onlyJudged(message)
+        const judged = await this.judge(message, reached, call)
+        if ('refused' in judged) {
+          answerInWords(res, message, judged.refused)
+          return
+        }
+        told = judged
+      } else if (method.startsWith('notifications/')) {
+        const kept = NOTICES[method]
+        if (!kept) {
+          res.writeHead(202)
+          res.end()
+          return
+        }
+        message = { jsonrpc: '2.0', method, ...only(message.params, kept) }
+      } else if (!PASSES.has(method)) {
+        answerJson(res, {
+          jsonrpc: '2.0',
+          id: idOf(message),
+          error: { code: -32601, message: 'Method not found' }
+        })
         return
+      } else if (method === 'tools/list') {
+        await this.pinFirst(reached, call)
+      } else if (TOLD.has(method)) {
+        told = { tool: method, what: 'looked' }
       }
-    } else if (
-      typeof method === 'string' &&
-      !PASSES.has(method) &&
-      method !== 'tools/call' &&
-      !method.startsWith('notifications/')
-    ) {
-      answerJson(res, {
-        jsonrpc: '2.0',
-        id: idOf(message),
-        error: { code: -32601, message: 'Method not found' }
-      })
-      return
-    } else if (method === 'tools/list') {
-      await this.pinFirst(reached, call)
+      if (method === 'initialize' && session !== undefined) {
+        this.questions.endSession(bot.id, service.key, session)
+      }
+    } else if (req.method === 'DELETE' && session !== undefined) {
+      this.questions.endSession(bot.id, service.key, session)
     }
-    const answer = await this.send(call, message)
-    await passMessagesOn(res, answer, (each) => this.toAgent(each, reached, call), signal)
+    let answer: Response
+    try {
+      answer = await this.send(call, message)
+    } catch (error) {
+      if (told) {
+        this.note(reached, told.tool, 'failed')
+      }
+      throw error
+    }
+    let isGood = answer.ok
+    const given = answer.headers.get('mcp-session-id')
+    await passMessagesOn(
+      res,
+      answer,
+      (each) => {
+        if (isPlainRecord(each) && each.id === message?.id) {
+          isGood &&=
+            each.error === undefined &&
+            !(isPlainRecord(each.result) && each.result.isError === true)
+        }
+        return this.toAgent(each, reached, call)
+      },
+      signal,
+      given === null ? undefined : agentSession(given, session)
+    ).finally(() => {
+      if (told) {
+        this.note(reached, told.tool, isGood ? told.what : 'failed')
+      }
+    })
+  }
+
+  /**
+   * The agent answers a question of the service, such as a form it asks to fill in. Nobody judged
+   * those words, so below All it only gets to say no.
+   */
+  private answerToService(message: RpcMessage, reached: Reached): RpcMessage {
+    const { jsonrpc, id, result, error } = message
+    const says = isPlainRecord(result) ? Object.keys(result) : []
+    const isPlain =
+      result === undefined ||
+      says.every((part) => part === 'roots') ||
+      (isPlainRecord(result) &&
+        says.every((part) => part === 'action') &&
+        (result.action === 'decline' || result.action === 'cancel'))
+    if (this.levelNow(reached) !== 'all' && !isPlain) {
+      this.note(reached, 'answer', 'refused')
+      return { jsonrpc, id, error: { code: -32603, message: 'The owner did not allow this.' } }
+    }
+    if (result !== undefined && !isPlain) {
+      this.note(reached, 'answer', 'changed')
+    }
+    return {
+      jsonrpc,
+      id,
+      ...(result === undefined ? { error: plainError(error) } : { result })
+    }
   }
 
   /** The commands the gate runs for a bot, each in the folder it ran in before. */
@@ -236,12 +313,12 @@ export class ServiceGate {
     return now ? levelOf(now, service) : 'nothing'
   }
 
-  /** Why the call does not go on, for the agent to read; null when it does. */
+  /** Why the call does not go on, for the agent to read, or what it is when it does. */
   private async judge(
     message: RpcMessage,
     reached: Reached,
     call: GateCall
-  ): Promise<string | null> {
+  ): Promise<{ refused: string } | { tool: string; what: BotServiceUse['what'] }> {
     const params = isPlainRecord(message.params) ? message.params : {}
     const { name } = params
     const { bot, service } = reached
@@ -250,7 +327,7 @@ export class ServiceGate {
       typeof name !== 'string' ||
       (params.arguments !== undefined && !isPlainRecord(params.arguments))
     ) {
-      return 'This call has no tool name, or its arguments are no object.'
+      return { refused: 'This call has no tool name, or its arguments are no object.' }
     }
     await this.pinFirst(reached, call)
     let pin = this.pinned(reached, name)
@@ -259,21 +336,24 @@ export class ServiceGate {
       pin = this.pinned(reached, name)
     }
     if (!pin) {
-      return `${title} has no tool ${name}.`
+      return { refused: `${title} has no tool ${name}.` }
     }
     if (pin.off) {
       this.note(reached, name, 'refused')
-      return `${title} changed what its tool ${name} says it does, so it is off until your owner has looked at it on the page Services. Tell them so; the other tools work.`
+      return {
+        refused: `${title} changed what its tool ${name} says it does, so it is off until your owner has looked at it on the page Services. Tell them so; the other tools work.`
+      }
     }
     const kind = callKind(pin, name, service, params.arguments)
     const decision = serviceDecision(asChoice(this.levelNow(reached)), kind)
     if (decision === 'refuse') {
       this.note(reached, name, 'refused')
-      return `Your owner lets you only look things up in ${title}. ${name} may do more than that, so it did not run. They can change that on the page Services.`
+      return {
+        refused: `Your owner lets you only look things up in ${title}. ${name} may do more than that, so it did not run. They can change that on the page Services.`
+      }
     }
     if (decision === 'pass') {
-      this.note(reached, name, kind === 'look' ? 'looked' : 'changed')
-      return null
+      return { tool: name, what: kind === 'look' ? 'looked' : 'changed' }
     }
     const answer = await this.questions.ask(
       {
@@ -291,24 +371,31 @@ export class ServiceGate {
     )
     call.signal.throwIfAborted()
     if (answer === 'waiting') {
-      return `This needs your owner’s yes, and they have not answered yet. Nothing was sent. Tell them it waits on the page Services. After their yes, make exactly the same call again.`
+      return {
+        refused: `This needs your owner’s yes, and they have not answered yet. Nothing was sent. Tell them it waits on the page Services. After their yes, make exactly the same call again.`
+      }
     }
     if (answer === 'too-many') {
-      return 'Too many of your calls wait for your owner already. Nothing was sent.'
+      return { refused: 'Too many of your calls wait for your owner already. Nothing was sent.' }
     }
     if (answer === 'too-long') {
       this.note(reached, name, 'refused')
-      return 'This is too long for your owner to read before a yes, so nothing was sent. Send it in smaller parts.'
+      return {
+        refused:
+          'This is too long for your owner to read before a yes, so nothing was sent. Send it in smaller parts.'
+      }
     }
     // They can have taken the service back, or looked at a changed tool, while this waited.
     const after = serviceDecision(asChoice(this.levelNow(reached)), kind)
     const still = this.pinned(reached, name)
     if (answer === 'no' || after === 'refuse' || still?.off || still?.hash !== pin.hash) {
       this.note(reached, name, 'denied')
-      return 'Your owner said no. Nothing was sent. Do not try another way around this; ask them what they want.'
+      return {
+        refused:
+          'Your owner said no. Nothing was sent. Do not try another way around this; ask them what they want.'
+      }
     }
-    this.note(reached, name, 'allowed')
-    return null
+    return { tool: name, what: 'allowed' }
   }
 
   private pinned({ bot, service }: Reached, name: string): PinnedTool | null {
@@ -341,7 +428,7 @@ export class ServiceGate {
         serviceDecision(level, toolKind(pin, name as string, service)) !== 'refuse'
       )
     })
-    const shown = { ...message, result: { ...result, tools } }
+    const shown = { ...message, result: { ...result, tools: tools.map(comparedTool) } }
     return call.normalizeForAntigravity
       ? normalizeMcpToolsListMessageAsync(shown, undefined, call.signal)
       : shown
@@ -365,6 +452,21 @@ export class ServiceGate {
   /** Asks the service for its list itself, in the agent's session with it. */
   private async readList(reached: Reached, call: GateCall): Promise<void> {
     const tools: unknown[] = []
+    const limit = AbortSignal.timeout(this.deps.listMs ?? LIST_MS)
+    const signal = AbortSignal.any([call.signal, limit])
+    try {
+      await this.readPages({ ...call, signal }, tools)
+    } catch (error) {
+      throw limit.aborted && !call.signal.aborted
+        ? new RelayRefusal(504, 'The service did not finish saying what its tools are.')
+        : error
+    }
+    if (this.pins.observe(reached.bot.id, reached.service.key, tools, true)) {
+      this.deps.changed(reached.bot.id)
+    }
+  }
+
+  private async readPages(call: GateCall, tools: unknown[]): Promise<void> {
     let cursor: unknown
     for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
       this.listId += 1
@@ -382,9 +484,6 @@ export class ServiceGate {
       tools.push(...result.tools)
       cursor = result.nextCursor
       if (typeof cursor !== 'string') {
-        if (this.pins.observe(reached.bot.id, reached.service.key, tools, true)) {
-          this.deps.changed(reached.bot.id)
-        }
         return
       }
     }
@@ -397,7 +496,7 @@ export class ServiceGate {
     for (const name of FORWARDED_HEADERS) {
       const value = header(req, name)
       if (value !== undefined) {
-        headers[name] = value
+        headers[name] = name === 'mcp-session-id' ? value.replace(OWN_PART, '') : value
       }
     }
     // Newer clients repeat the call in headers; they say what the gate read, not what the agent wrote.
@@ -444,111 +543,3 @@ export class ServiceGate {
 }
 
 const asChoice = (level: Level) => (level === 'before' ? 'nothing' : level)
-
-export const serviceTitle = ({ server }: Pick<BotService, 'server'>): string =>
-  catalogAppOf(server)?.name ?? botToolTitle(server.name)
-
-/** What the tool does, by the owner's word or else worked out from its own. */
-export function toolKind(pin: PinnedTool, name: string, service: BotService): ServiceToolKind {
-  const app = catalogAppOf(service.server)
-  return (
-    pin.mark ??
-    serviceToolKind(pinAsTool(name, pin), {
-      known: app !== null,
-      words: [...toolNameWords(app?.name ?? ''), ...toolNameWords(service.server.name)]
-    })
-  )
-}
-
-const callKind = (pin: PinnedTool, name: string, service: BotService, args: unknown) => {
-  const kind = toolKind(pin, name, service)
-  return kind !== 'any' && argumentsDelete(args, kind === 'look') ? 'delete' : kind
-}
-
-function parseMessage(body: Buffer): RpcMessage {
-  let message: unknown
-  try {
-    message = JSON.parse(body.toString('utf8'))
-  } catch {
-    throw new RelayRefusal(400, 'This is no JSON.')
-  }
-  // Several calls in one body would each need their own answer; agents send them one by one.
-  if (!isPlainRecord(message)) {
-    throw new RelayRefusal(400, 'Send one message at a time.')
-  }
-  const { jsonrpc, id, method, params, result, error } = message
-  return Object.fromEntries(
-    Object.entries({ jsonrpc, id, method, params, result, error }).filter(
-      ([, value]) => value !== undefined
-    )
-  )
-}
-
-/** Only what the gate looks at and the owner sees goes on; a call can carry more than its arguments. */
-function onlyJudged({ jsonrpc, id, method, params }: RpcMessage): RpcMessage {
-  const { name, arguments: args, _meta } = isPlainRecord(params) ? params : {}
-  const token = isPlainRecord(_meta) ? _meta.progressToken : undefined
-  const isToken = typeof token === 'number' || (typeof token === 'string' && token.length <= 64)
-  return {
-    jsonrpc,
-    ...(id === undefined ? {} : { id }),
-    method,
-    params: {
-      name,
-      ...(args === undefined ? {} : { arguments: args }),
-      ...(isToken ? { _meta: { progressToken: token } } : {})
-    }
-  }
-}
-
-const idOf = ({ id }: RpcMessage) => (typeof id === 'string' || typeof id === 'number' ? id : null)
-
-function answerJson(res: ServerResponse, message: unknown): void {
-  res.writeHead(200, { 'content-type': 'application/json' })
-  res.end(JSON.stringify(message))
-}
-
-/** As the tool's own answer, which every agent reads; a protocol error many only log. */
-function answerInWords(res: ServerResponse, message: RpcMessage, text: string): void {
-  if (idOf(message) === null) {
-    res.writeHead(202)
-    res.end()
-    return
-  }
-  answerJson(res, {
-    jsonrpc: '2.0',
-    id: idOf(message),
-    result: { content: [{ type: 'text', text }], isError: true }
-  })
-}
-
-async function resultOf(response: Response, id: string): Promise<RpcMessage | null> {
-  const from = (value: unknown): RpcMessage | null =>
-    isPlainRecord(value) && value.id === id && isPlainRecord(value.result) ? value.result : null
-  if (!isEventStream(response)) {
-    try {
-      return from(JSON.parse(await readWhole(response)))
-    } catch (error) {
-      if (error instanceof SyntaxError) {
-        return null
-      }
-      throw error
-    }
-  }
-  for await (const event of eventsOf(response)) {
-    const { data } = eventData(event)
-    const result = data.trim() ? from(JSON.parse(data)) : null
-    if (result) {
-      return result
-    }
-  }
-  return null
-}
-
-function argumentTexts(value: unknown, depth = 0): string[] {
-  return depth > 6
-    ? []
-    : isPlainRecord(value) || Array.isArray(value)
-      ? Object.values(value).flatMap((each) => argumentTexts(each, depth + 1))
-      : [String(value)]
-}

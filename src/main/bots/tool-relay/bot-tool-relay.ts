@@ -61,7 +61,7 @@ export class BotToolRelay {
   private readonly hops = new Map<string, Hop>()
   private knownGate: ServiceGate | null = null
   /** The commands behind the gate, which Bloom runs itself: one for each bot and service. */
-  private commands: sharedProcesses.RelayProcesses | null = null
+  private commands: sharedProcesses.SharedMcpProcesses | null = null
 
   constructor(
     private readonly fetchUpstream: upstreamClient.RelayFetch,
@@ -112,6 +112,7 @@ export class BotToolRelay {
   async revoke(botId: string): Promise<void> {
     const dropped = this.kept.revoke(botId)
     this.admission.abortWhere((call) => call.botId === botId, CREDENTIAL_ENDED)
+    this.commands?.stopAll(botId)
     await dropped
   }
 
@@ -130,6 +131,7 @@ export class BotToolRelay {
       (call) => call.botId === botId && this.serviceCalls.has(call),
       CREDENTIAL_ENDED
     )
+    this.commands?.stopAll(botId)
   }
 
   /** Why the tool's server last refused, for the Tools row; null when it hasn't. */
@@ -427,7 +429,7 @@ export class BotToolRelay {
     await upstreamClient.streamUpstreamResponse(res, upstream, signal)
   }
 
-  private commandsOf(): sharedProcesses.RelayProcesses {
+  private commandsOf(): sharedProcesses.SharedMcpProcesses {
     this.commands ??= new sharedProcesses.SharedMcpProcesses({
       servers: async (botId) => new Map(await this.gate?.commandServers(botId)),
       prepare: (server: McpCommandServer & { cwd?: string }) =>

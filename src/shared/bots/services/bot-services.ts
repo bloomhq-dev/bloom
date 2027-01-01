@@ -96,7 +96,8 @@ export type BotServiceUse = {
   at: number
   serviceName: string
   tool: string
-  what: 'looked' | 'changed' | 'allowed' | 'denied' | 'refused'
+  /** `failed`: it went on, and no good answer came back. */
+  what: 'looked' | 'changed' | 'allowed' | 'denied' | 'refused' | 'failed'
   times: number
 }
 

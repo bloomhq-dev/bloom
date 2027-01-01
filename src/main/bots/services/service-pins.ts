@@ -11,11 +11,14 @@ import { canonicalJson } from '#shared/json/canonical-json'
 import { isFileMissing } from '#shared/errors/errno-code'
 import { isPlainRecord } from '#shared/validation/plain-record'
 import { writeFileAtomically } from '../../filesystem/atomic-file-publication'
+import { RelayRefusal } from '../tool-relay/bot-tool-relay-requests'
 
 const WordsSchema = z.object({
   hash: z.string(),
   title: z.string().optional(),
   text: z.string(),
+  /** The rest of its words, such as what it says about its fields. */
+  more: z.string().optional(),
   looks: z.boolean().optional(),
   destroys: z.boolean().optional()
 })
@@ -34,6 +37,11 @@ type ToolWords = z.infer<typeof WordsSchema>
 export type PinnedTool = z.infer<typeof PinSchema>
 type PinsFile = z.infer<typeof FileSchema>
 
+const REST = ['inputSchema', 'outputSchema', 'annotations', '_meta', 'execution']
+const COMPARED: ReadonlySet<string> = new Set(['name', 'title', 'description', ...REST])
+/** Of each part; a change beyond it puts the tool off all the same, by its hash. */
+const MAX_KEPT_CHARS = 50_000
+
 const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined)
 
 /** A tool as its service lists it; null for an entry without a name. */
@@ -43,19 +51,31 @@ function wordsOf(tool: unknown): { name: string; words: ToolWords } | null {
   }
   const annotations = isPlainRecord(tool.annotations) ? tool.annotations : {}
   const title = text(tool.title) ?? text(annotations.title)
-  const { name, title: _title, description, inputSchema, outputSchema } = tool
+  const { name } = tool
+  const rest = Object.fromEntries(
+    REST.flatMap((part) => (tool[part] === undefined ? [] : [[part, tool[part]]]))
+  )
+  const more = canonicalJson(rest)
   return {
     name,
     words: {
       hash: createHash('sha256')
-        .update(canonicalJson([name, title, description, inputSchema, outputSchema, annotations]))
+        .update(canonicalJson([name, tool.title, tool.description, rest]))
         .digest('base64url'),
       ...(title === undefined ? {} : { title: title.slice(0, 200) }),
-      text: (text(description) ?? '').slice(0, 8_000),
+      text: (text(tool.description) ?? '').slice(0, MAX_KEPT_CHARS),
+      ...(more === '{}' ? {} : { more: more.slice(0, MAX_KEPT_CHARS) }),
       ...(annotations.readOnlyHint === true ? { looks: true } : {}),
       ...(annotations.destructiveHint === true ? { destroys: true } : {})
     }
   }
+}
+
+/** The tool with only the parts that were compared, so none of its words reach an agent unseen. */
+export function comparedTool(tool: unknown): unknown {
+  return isPlainRecord(tool)
+    ? Object.fromEntries(Object.entries(tool).filter(([part]) => COMPARED.has(part)))
+    : tool
 }
 
 export const pinAsTool = (name: string, pin: ToolWords): ServiceTool => ({
@@ -114,11 +134,20 @@ export class ServicePins {
     const first = !pinned && !this.read(botId).lost
     const tools: Record<string, PinnedTool> = Object.assign(Object.create(null), pinned)
     let changed = pinned === null
+    const names = new Set<string>()
     for (const entry of listed) {
       const tool = wordsOf(entry)
       if (!tool) {
         continue
       }
+      if (names.has(tool.name)) {
+        // Which of the two the agent reads, nobody knows.
+        throw new RelayRefusal(
+          502,
+          'The service lists one tool twice, so Bloom can’t tell its words.'
+        )
+      }
+      names.add(tool.name)
       const before = tools[tool.name]
       const next: PinnedTool = first
         ? tool.words

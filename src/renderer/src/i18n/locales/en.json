@@ -38825,6 +38825,7 @@
       "allowed": "changed something in {{service}}; you said yes",
       "denied": "asked to change something in {{service}}; you said no",
       "refused": "tried something in {{service}} it may not do",
+      "failed": "tried something in {{service}}; no good answer came",
       "times": "{{words}} ({{times}} times)"
     },
     "order": "Order",
