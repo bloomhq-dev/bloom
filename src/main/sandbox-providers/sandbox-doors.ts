@@ -24,6 +24,7 @@ export const DOOR_HOST_ALIAS = 'machine'
 const STREAM_PORT = 22
 const MAX_SOCKET_PATH_BYTES = 103
 const LINE_KEPT_SECONDS = 120
+const SSH_LINE_SUFFIX_BYTES = 17
 
 type OpenDoor = { door: SandboxDoor; close: () => Promise<void> }
 
@@ -89,7 +90,7 @@ export class SandboxDoors {
         '  LogLevel ERROR',
         ...(proxyCommand ? [`  ProxyCommand ${proxyCommand}`] : []),
         // A new connection costs seconds at a far provider; git and ssh share one while it is in use.
-        ...(process.platform === 'win32'
+        ...(process.platform === 'win32' || !this.lineFits(machineName)
           ? []
           : [
               '  ControlMaster auto',
@@ -133,6 +134,14 @@ export class SandboxDoors {
       },
       close: () => closeServer(server)
     })
+  }
+
+  /** ssh makes it under a longer name first, and refuses to connect at all when that does not fit. */
+  private lineFits(machineName: string): boolean {
+    return (
+      Buffer.byteLength(this.path(machineName, 'line')) + SSH_LINE_SUFFIX_BYTES <=
+      MAX_SOCKET_PATH_BYTES
+    )
   }
 
   get(machineName: string): SandboxDoor | null {
