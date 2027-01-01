@@ -138,12 +138,12 @@ The part for a README of a repository.
 >
 > **Install**
 >
-> 1. Open `Bloom-2027.1.1-arm64.dmg` and drag Bloom to Applications. Then eject the disk image.
+> 1. Open `Bloom-2027.1.2-arm64.dmg` and drag Bloom to Applications. Then eject the disk image.
 > 2. Open Bloom. The first time macOS says: _"Bloom" Not Opened. Apple could not verify "Bloom" is free of malware that may harm your Mac or compromise your privacy._ Click **Done**, not Move to Trash. It says this because Bloom has no paid Apple certificate yet.
 > 3. Open System Settings, Privacy & Security, and scroll down to Security. Next to _"Bloom" was blocked to protect your Mac_, click **Open Anyway**. The button is there for about an hour after step 2.
 > 4. Confirm with **Open Anyway** and your password. From then on Bloom opens normally.
 >
-> Do this only with a DMG from a place you trust. Compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-2027.1.1-arm64.dmg`. A company Mac can forbid Open Anyway.
+> Do this only with a DMG from a place you trust. Compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-2027.1.2-arm64.dmg`. A company Mac can forbid Open Anyway.
 >
 > **Your own accounts.** Bloom comes empty: no accounts, chats or projects of anyone else. You sign in with your own accounts, and pay for them as you do now. Bloom uses the command line tools that are already on your Mac, such as `claude`, `codex`, `git` and `gh`. If you are signed in to one of those in Terminal, you are in Bloom too; if not, Bloom asks you to sign in. What you do in Bloom is kept in your own home folder, so another user of the same Mac does not see it.
 >
