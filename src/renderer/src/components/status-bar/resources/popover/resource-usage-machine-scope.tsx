@@ -45,8 +45,10 @@ function LocalOnlyNotice({
       <p>
         {noWrapHost(
           tab === 'ptys'
-            ? t('resourceManager.ptysLocalOnly', 'PTYs shows {{host}} only', { host: HOST_MARK })
-            : t('resourceManager.cleanupLocalOnly', 'Cleanup shows {{host}} only', {
+            ? t('resourceManager.ptysLocalOnly', 'Terminals shows {{host}} only', {
+                host: HOST_MARK
+              })
+            : t('resourceManager.cleanupLocalOnly', 'Clean up shows {{host}} only', {
                 host: HOST_MARK
               }),
           localLabel

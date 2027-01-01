@@ -1,23 +1,16 @@
-import { statfs } from 'node:fs/promises'
 import os from 'node:os'
 import type { ComputerVitals } from '../../shared/diagnostics/computer-vitals'
+import { readDiskRoom } from './disk-room'
+import { readElectronMemoryInUse } from './memory-in-use'
 
 const SHARED_SAMPLE_MS = 2_000
 const CPU_BASELINE_MAX_AGE_MS = 10_000
 const CPU_FIRST_SPAN_MS = 500
-const DISK_READ_INTERVAL_MS = 60_000
-const KIB = 1024
 
 type CpuTimes = { busy: number; total: number; at: number }
-type SystemMemoryInfo = Partial<
-  Record<'total' | 'free' | 'available' | 'fileBacked' | 'purgeable', number>
->
 
 let cpuBaseline: CpuTimes | null = null
 let sample: { at: number; value: Promise<ComputerVitals> } | null = null
-let diskReadAt = Number.NEGATIVE_INFINITY
-let diskReading: Promise<void> | null = null
-let disk: ComputerVitals['disk'] = null
 
 /** Reads platform counters only; no process is started. Windows that ask together share one sample. */
 export function readComputerVitals(dataPath: string): Promise<ComputerVitals> {
@@ -29,8 +22,8 @@ export function readComputerVitals(dataPath: string): Promise<ComputerVitals> {
 }
 
 async function takeSample(dataPath: string): Promise<ComputerVitals> {
-  const [cpuPercent] = await Promise.all([readCpuPercent(), refreshDisk(dataPath)])
-  return { cpuPercent, memory: readMemory(), disk }
+  const [cpuPercent, disk] = await Promise.all([readCpuPercent(), readDiskRoom(dataPath)])
+  return { cpuPercent, memory: readElectronMemoryInUse(), disk }
 }
 
 function readCpuTimes(): CpuTimes {
@@ -55,59 +48,4 @@ async function readCpuPercent(): Promise<number | null> {
   cpuBaseline = to
   const total = to.total - from.total
   return total > 0 ? Math.min(100, Math.max(0, ((to.busy - from.busy) / total) * 100)) : null
-}
-
-/** macOS counts as Activity Monitor's "Memory Used": file cache and purgeable pages are not in use. */
-export function availableMemoryKB(
-  platform: NodeJS.Platform,
-  info: SystemMemoryInfo
-): number | undefined {
-  if (platform === 'darwin') {
-    return info.free === undefined || info.fileBacked === undefined
-      ? undefined
-      : info.free + info.fileBacked + (info.purgeable ?? 0)
-  }
-  return platform === 'linux' ? (info.available ?? info.free) : info.free
-}
-
-function readMemory(): ComputerVitals['memory'] {
-  try {
-    const info: SystemMemoryInfo = process.getSystemMemoryInfo()
-    const available = availableMemoryKB(process.platform, info)
-    if (!info.total || available === undefined) {
-      return null
-    }
-    const totalBytes = info.total * KIB
-    return { totalBytes, usedBytes: Math.max(0, totalBytes - available * KIB) }
-  } catch {
-    return null
-  }
-}
-
-async function refreshDisk(dataPath: string): Promise<void> {
-  if (!diskReading && performance.now() - diskReadAt >= DISK_READ_INTERVAL_MS) {
-    diskReadAt = performance.now()
-    diskReading = statfs(dataPath)
-      .then(
-        (stats) => {
-          disk = {
-            freeBytes: stats.bavail * stats.bsize,
-            totalBytes: stats.blocks * stats.bsize
-          }
-        },
-        () => {
-          disk = null
-        }
-      )
-      .finally(() => {
-        diskReading = null
-      })
-  }
-  if (diskReading) {
-    // Why: a hung volume must not hold back CPU and RAM; its reading joins a later sample.
-    await Promise.race([
-      diskReading,
-      new Promise((resolve) => setTimeout(resolve, CPU_FIRST_SPAN_MS))
-    ])
-  }
 }

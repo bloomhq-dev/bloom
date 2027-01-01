@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import os from 'node:os'
 import type { HostLoad } from '#shared/diagnostics/host-load'
+import { readDiskRoom } from './disk-room'
 import { readHostMemoryUse } from './host-memory'
 
 const REUSE_MS = 1_000
@@ -23,8 +24,12 @@ export function readHostLoad(): Promise<HostLoad> {
 }
 
 async function collectHostLoad(): Promise<HostLoad> {
-  const [cpu, memory] = await Promise.all([readCpuTimes(), readHostMemoryUse()])
-  return { ...cpu, ...memory }
+  const [cpu, memory, disk] = await Promise.all([
+    readCpuTimes(),
+    readHostMemoryUse(),
+    readDiskRoom(os.homedir())
+  ])
+  return { ...cpu, ...memory, disk }
 }
 
 async function readCpuTimes(): Promise<CpuTimes> {

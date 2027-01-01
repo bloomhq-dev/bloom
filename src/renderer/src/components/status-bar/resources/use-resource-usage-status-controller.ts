@@ -24,9 +24,10 @@ import { withPtyTabBindings } from './pty/resource-pty-tab-bindings'
 import { useResourceMemorySnapshot } from './use-resource-memory-snapshot'
 import { trackResourceManagerOpen } from './resource-manager-open-request'
 import { appStoreActions } from '@/store/actions'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 
 let lastSelectedResourceTab: 'resources' | 'ptys' | 'cleanup' = 'resources'
-let lastMachineOpened = false
+let lastOpenedHostId: ExecutionHostId | null = null
 
 const NO_SESSIONS: readonly PtyListedSession[] = []
 
@@ -54,15 +55,15 @@ export function useResourceUsageStatusController() {
       setSelectedTabState(tab)
     }
   }
-  const [machineOpened, setMachineOpenedState] = useState(lastMachineOpened)
-  const setMachineOpened = (opened: boolean): void => {
-    lastMachineOpened = opened
-    setMachineOpenedState(opened)
+  const [openedHostId, setOpenedHostIdState] = useState(lastOpenedHostId)
+  const setOpenedHostId = (hostId: ExecutionHostId | null): void => {
+    lastOpenedHostId = hostId
+    setOpenedHostIdState(hostId)
   }
   const windowVisible = useResourceViewVisible()
   const tabActive = windowVisible && open
   const resourceViewActive = tabActive && selectedTab === 'resources'
-  const shown = useResourceShownMachine(tabActive, resourceViewActive, machineOpened)
+  const shown = useResourceShownMachine(tabActive, resourceViewActive, openedHostId)
   const { serverEnvironmentId, machineViewActive } = shown
   const ptyViewActive = tabActive && selectedTab === 'ptys' && !serverEnvironmentId
   const cleanupViewActive = tabActive && selectedTab === 'cleanup' && !serverEnvironmentId
@@ -255,7 +256,8 @@ export function useResourceUsageStatusController() {
     setPinned,
     selectedTab,
     setSelectedTab,
-    setMachineOpened,
+    openedHostId,
+    setOpenedHostId,
     ptyViewActive,
     resourceViewActive,
     localPtyInventory,

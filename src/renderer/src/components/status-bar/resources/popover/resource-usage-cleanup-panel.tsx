@@ -60,7 +60,7 @@ export function OrphanTerminalsBanner({
             )}
           </Button>
           <Button variant="secondary-pill" size="xs" onClick={onOpenCleanup}>
-            {t('resourceManager.cleanup.tab', 'Cleanup')}
+            {t('resourceManager.cleanup.tab', 'Clean up')}
             <ChevronRight className="size-3" aria-hidden />
           </Button>
         </div>
