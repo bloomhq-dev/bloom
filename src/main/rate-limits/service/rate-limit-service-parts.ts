@@ -141,6 +141,7 @@ export function createRateLimitServiceParts(host: {
       zcode: (...args) => siblings.zcode.runCycle(...args),
       deepSeek: (...args) => siblings.deepSeek.runCycle(...args),
       tokenPass: (...args) => siblings.tokenPass.runCycle(...args),
+      routerPlus: (...args) => siblings.routerPlus.runCycle(...args),
       muse: (signal) => runMuseUsageCycle({ signal, gate, readings, backoff, muse })
     },
     claudeScope: claude.queueScope,

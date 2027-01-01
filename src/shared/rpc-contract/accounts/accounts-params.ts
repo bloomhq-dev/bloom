@@ -150,7 +150,8 @@ export const ExplicitUsageRefreshProvider = lazyZodSchema(() =>
     'opencode-go',
     'zcode',
     'deepseek',
-    'token-pass'
+    'token-pass',
+    'routerplus'
   ])
 )
 export type ExplicitUsageRefreshProvider = z.infer<typeof ExplicitUsageRefreshProvider>

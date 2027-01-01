@@ -16,6 +16,7 @@ export const DEFAULT_STATUS_BAR_ITEMS: StatusBarItem[] = [
   'muse',
   'deepseek',
   'token-pass',
+  'routerplus',
   'mistral-vibe',
   'ssh',
   'resource-usage',
@@ -36,6 +37,7 @@ const DEFAULT_ON_STATUS_BAR_ITEMS = [
   ['_museStatusBarDefaultAdded', 'muse'],
   ['_deepseekStatusBarDefaultAdded', 'deepseek'],
   ['_tokenPassStatusBarDefaultAdded', 'token-pass'],
+  ['_routerPlusStatusBarDefaultAdded', 'routerplus'],
   ['_mistralVibeStatusBarDefaultAdded', 'mistral-vibe'],
   ['_gitBlameStatusBarDefaultAdded', 'git-blame']
 ] as const satisfies readonly (readonly [keyof PersistedUIState, StatusBarItem])[]

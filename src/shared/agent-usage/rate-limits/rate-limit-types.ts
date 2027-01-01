@@ -67,6 +67,60 @@ export type RateLimitBucket = RateLimitWindow & {
   group?: string
   /** Window label reported by the provider when the duration is unknown. */
   windowName?: string
+  /** Money left in this limit as the provider states it; null once its reset passed (RouterPlus). */
+  amountLeft?: { currencyCode: string; amount: number } | null
+}
+
+/** Tokens OpenCode recorded on the host for one model of one provider. Never RouterPlus's own count. */
+export type OpenCodeModelUsage = {
+  model: string
+  requests: number
+  /** Without the cached part. */
+  inputTokens: number
+  cachedInputTokens: number
+  outputTokens: number
+  reasoningTokens: number
+  totalTokens: number
+}
+
+/** Requests, tokens and parallel requests a key may use; null where RouterPlus names none. */
+export type RouterPlusRateLimit = {
+  requestsPerMinute: number | null
+  tokensPerMinute: number | null
+  concurrentRequests: number | null
+}
+
+/** One RouterPlus key that OpenCode on the host uses. Dollars come from RouterPlus. */
+export type RouterPlusAccount = {
+  /** The provider's id in OpenCode's settings, e.g. `routerplus`. */
+  providerId: string
+  /** The key's name with most of it hidden; null when RouterPlus names none. */
+  maskedName: string | null
+  planName: string | null
+  limits: RateLimitBucket[]
+  balanceUsd: number | null
+  /** Everything the organization and this key ever spent from credit; Pass requests count as 0. */
+  spentUsd: number | null
+  keySpentUsd: number | null
+  rateLimit: RouterPlusRateLimit | null
+  updatedAt: number
+  failureKind: UsageRateLimitFailureKind | null
+}
+
+export type RouterPlusModelUsage =
+  | { state: 'tracking-off' | 'not-read' }
+  | {
+      state: 'ok'
+      /** Days counted, today included, in the host's time zone. */
+      days: number
+      readAt: number
+      models: (OpenCodeModelUsage & { providerId: string })[]
+    }
+
+export type RouterPlusReading = {
+  /** The first one is the account of OpenCode's default model; its limits are the row's own. */
+  accounts: RouterPlusAccount[]
+  usage: RouterPlusModelUsage
 }
 
 export type UsageRateLimitSource = 'oauth' | 'cli' | 'web' | 'live-session'
@@ -96,6 +150,8 @@ export type OwnerNotSetUpPlaceholder =
   | { kind: 'not-configured'; ownerLabel: string; signInSavedHereOnly: boolean }
   /** Hosts before API-key detection report Claude on API-key billing and with no login alike. */
   | { kind: 'claude-unknown'; ownerLabel: string }
+  /** The host's version has no reading for this provider. */
+  | { kind: 'host-too-old'; ownerLabel: string }
 
 /** The account and runtime slot whose credentials a reading used; a null id is System default. */
 export type UsageReadingAccount = {
@@ -174,6 +230,7 @@ export type ProviderRateLimits = {
     | 'deepseek'
     | 'mistral-vibe'
     | 'token-pass'
+    | 'routerplus'
   /** 5-hour session window, null if not available. */
   session: RateLimitWindow | null
   /** 7-day weekly window, null if not available. */
@@ -187,6 +244,7 @@ export type ProviderRateLimits = {
   /** Prepaid monetary account balance for providers without percentage windows (DeepSeek). */
   prepaidBalance?: PrepaidAccountBalance | null
   planCredit?: PlanCredit | null
+  routerPlus?: RouterPlusReading | null
   /** Named per-model buckets (Gemini models, Cursor plan pools). */
   buckets?: RateLimitBucket[]
   /** Available earned rate-limit reset credits (Codex). */
@@ -316,6 +374,8 @@ export type RateLimitState = {
   mistralVibe: ProviderRateLimits | null
   /** Older hosts omit it. */
   tokenPass: ProviderRateLimits | null
+  /** Older hosts omit it: they cannot ask RouterPlus. */
+  routerPlus: ProviderRateLimits | null
   /** Cookie is stored outside GlobalSettings; this durable flag keeps MiniMax visible across reloads/snapshot refreshes. */
   minimaxCookieConfigured: boolean
   /** Expose API-key presence only; main retains the secret. Combined with cookie presence, keeps MiniMax visible across reloads. */
@@ -336,6 +396,8 @@ export type RateLimitState = {
   deepseekApiKeyConfigured?: boolean
   /** Presence of a saved Vercel AI Gateway key only; the secret stays in main. */
   tokenPassApiKeyConfigured?: boolean
+  /** OpenCode on this host has a RouterPlus provider; its key stays in main. */
+  routerPlusConfigured?: boolean
   claudeTarget: RateLimitRuntimeTarget
   codexTarget: RateLimitRuntimeTarget
   antigravityTarget?: RateLimitRuntimeTarget

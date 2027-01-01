@@ -37,6 +37,7 @@ export function collectActiveProviderStates(
     muse: state.muse,
     deepseek: state.deepseek,
     'token-pass': state.tokenPass,
+    routerplus: state.routerPlus,
     'mistral-vibe': state.mistralVibe
   }
   return Object.entries(byProvider)

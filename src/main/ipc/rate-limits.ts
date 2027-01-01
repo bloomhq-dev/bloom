@@ -74,6 +74,7 @@ export function registerRateLimitHandlers(
   ipc.handle('rateLimits:refreshZcode', () => rateLimits.refreshZcode())
   ipc.handle('rateLimits:refreshDeepSeek', () => rateLimits.refreshDeepSeek())
   ipc.handle('rateLimits:refreshTokenPass', () => rateLimits.refreshTokenPass())
+  ipc.handle('rateLimits:refreshRouterPlus', () => rateLimits.refreshRouterPlus())
   ipc.handle('rateLimits:refreshAntigravity', () =>
     rateLimits.refreshAntigravity({ allowDisabled: false })
   )

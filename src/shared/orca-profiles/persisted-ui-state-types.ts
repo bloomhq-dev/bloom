@@ -212,6 +212,8 @@ export type PersistedUIState = {
   _deepseekStatusBarDefaultAdded?: boolean
   /** One-shot migration flag for adding the default-on Vercel Token Pass status item. */
   _tokenPassStatusBarDefaultAdded?: boolean
+  /** One-shot migration flag for adding the default-on RouterPlus status item. */
+  _routerPlusStatusBarDefaultAdded?: boolean
   /** One-shot migration flag for adding the default-on Mistral Vibe status item. */
   _mistralVibeStatusBarDefaultAdded?: boolean
   /** One-shot migration flag for adding the default-on Git blame status item. */

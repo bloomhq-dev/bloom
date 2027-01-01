@@ -44,6 +44,8 @@ export const rateLimitsApi = {
   refreshDeepSeek: (): Promise<RateLimitState> => ipcRenderer.invoke('rateLimits:refreshDeepSeek'),
   refreshTokenPass: (): Promise<RateLimitState> =>
     ipcRenderer.invoke('rateLimits:refreshTokenPass'),
+  refreshRouterPlus: (): Promise<RateLimitState> =>
+    ipcRenderer.invoke('rateLimits:refreshRouterPlus'),
   refreshAntigravity: (): Promise<RateLimitState> =>
     ipcRenderer.invoke('rateLimits:refreshAntigravity'),
   readUsageForRuntimeTarget: (

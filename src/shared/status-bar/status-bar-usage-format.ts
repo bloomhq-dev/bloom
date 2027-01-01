@@ -18,6 +18,7 @@ const STATUS_BAR_USAGE_PROVIDERS: ReadonlySet<string> = new Set<StatusBarUsagePr
   'muse',
   'deepseek',
   'token-pass',
+  'routerplus',
   'mistral-vibe'
 ])
 

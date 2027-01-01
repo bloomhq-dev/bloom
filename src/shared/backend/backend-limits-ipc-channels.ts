@@ -19,6 +19,7 @@ export const RATE_LIMIT_IPC_CHANNELS = [
   'rateLimits:refreshZcode',
   'rateLimits:refreshDeepSeek',
   'rateLimits:refreshTokenPass',
+  'rateLimits:refreshRouterPlus',
   'rateLimits:refreshAntigravity',
   'rateLimits:readUsageForRuntimeTarget',
   'rateLimits:readAntigravityUsageForTarget'

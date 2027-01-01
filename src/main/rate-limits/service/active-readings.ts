@@ -28,6 +28,7 @@ export class ActiveReadings {
     muse: null,
     deepseek: null,
     tokenPass: null,
+    routerPlus: null,
     mistralVibe: null
   }
   private readonly museWeeklyExpiry = new MuseWeeklyExpiry()

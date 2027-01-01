@@ -226,6 +226,7 @@ const UI_STATE_GLOBAL_FIELDS = [
   '_copilotStatusBarDefaultAdded',
   '_deepseekStatusBarDefaultAdded',
   '_tokenPassStatusBarDefaultAdded',
+  '_routerPlusStatusBarDefaultAdded',
   '_expandedWorktreeCardPropertiesDefaulted',
   '_explorerDisplayRootMigrated',
   '_gitBlameStatusBarDefaultAdded',

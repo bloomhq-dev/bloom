@@ -84,6 +84,7 @@ export function resolveProviderUsagePolicy(
     case 'minimax':
     case 'deepseek':
     case 'token-pass':
+    case 'routerplus':
       return usageSurfaceShown ? 'enabled' : 'disabled'
     case 'zcode':
       if (isTuiAgentEnabled('zcode', disabled)) {

@@ -6,6 +6,9 @@ function translateOwnerNotSetUpLabel(
   server: string,
   t: UsageCopyTranslate
 ): string {
+  if (placeholder.kind === 'host-too-old') {
+    return t('auto.components.status.bar.tooltip.hostTooOld', 'Needs a newer version')
+  }
   return placeholder.kind === 'claude-unknown'
     ? t('auto.components.status.bar.tooltip.claudeNoUsageFromHost', 'No usage from {{server}}', {
         server
@@ -28,6 +31,13 @@ export function getOwnerNotSetUpNote(
     return t(
       'auto.components.status.bar.tooltip.claudeUnknownOnHost',
       "Claude usage isn't available from {{server}}. It may not be signed in there, or it may use API-key billing.",
+      { server: placeholder.ownerLabel }
+    )
+  }
+  if (placeholder.kind === 'host-too-old') {
+    return t(
+      'auto.components.status.bar.tooltip.hostTooOldForUsage',
+      'Its limits and balance need a newer version on {{server}}.',
       { server: placeholder.ownerLabel }
     )
   }

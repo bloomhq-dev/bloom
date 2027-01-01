@@ -93,6 +93,7 @@ export type RateLimitsApi = {
   refreshZcode: () => Promise<RateLimitState>
   refreshDeepSeek: () => Promise<RateLimitState>
   refreshTokenPass: () => Promise<RateLimitState>
+  refreshRouterPlus: () => Promise<RateLimitState>
   refreshAntigravity: () => Promise<RateLimitState>
   /** Null when this client cannot read another runtime's accounts (web). */
   readUsageForRuntimeTarget: (

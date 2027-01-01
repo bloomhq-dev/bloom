@@ -48,7 +48,8 @@ const PROVIDER_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   muse: 'Muse',
   deepseek: 'DeepSeek',
   'mistral-vibe': 'Mistral Vibe',
-  'token-pass': 'Vercel Token Pass'
+  'token-pass': 'Vercel Token Pass',
+  routerplus: 'RouterPlus'
 } satisfies Record<ProviderRateLimits['provider'], string>
 
 // A provider id from a newer host falls back to the id itself.

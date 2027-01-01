@@ -176,6 +176,14 @@ export function getProviderUsageStatusLabel(
       return t('auto.components.status.bar.tooltip.tokenPass.noPass.label', 'No active pass')
     }
   }
+  if (p.provider === 'routerplus') {
+    if (p.usageMetadata?.failureKind === 'stale-token') {
+      return t('auto.components.status.bar.tooltip.tokenPass.rejected.label', 'Key rejected')
+    }
+    if (p.usageMetadata?.failureKind === 'missing-credentials') {
+      return t('auto.components.status.bar.tooltip.routerPlus.noKey.label', 'No key')
+    }
+  }
   // No subscription is settled account state; refresh-failure copy would imply a fetch problem.
   if (p.usageMetadata?.failureKind === 'no-subscription') {
     return t('auto.components.status.bar.tooltip.usage.noSubscription.label', 'No subscription')
@@ -241,6 +249,41 @@ function getTokenPassErrorMessage(p: UsageStatusCopySource, t: UsageCopyTranslat
       )
     default:
       return formatRateLimitUserFacingError(p.error, t) || (p.error ?? '')
+  }
+}
+
+function getRouterPlusErrorMessage(p: UsageStatusCopySource, t: UsageCopyTranslate): string {
+  switch (p.usageMetadata?.failureKind) {
+    case 'missing-credentials':
+      return t(
+        'auto.components.status.bar.tooltip.routerPlus.noKey.message',
+        'OpenCode has RouterPlus in its settings, but no key for it.'
+      )
+    case 'stale-token':
+      return t(
+        'auto.components.status.bar.tooltip.routerPlus.rejected.message',
+        'RouterPlus rejected the key OpenCode uses. Replace it in OpenCode.'
+      )
+    case 'network':
+      return t(
+        'auto.components.status.bar.tooltip.routerPlus.offline.message',
+        'Could not reach RouterPlus. Check the internet connection of that computer.'
+      )
+    case 'rate-limited':
+      return t(
+        'auto.components.status.bar.tooltip.routerPlus.slowDown.message',
+        'RouterPlus asked to slow down. The next check waits a while.'
+      )
+    case 'parse':
+      return t(
+        'auto.components.status.bar.tooltip.routerPlus.parse.message',
+        'RouterPlus sent an answer this version cannot read.'
+      )
+    default:
+      return t(
+        'auto.components.status.bar.tooltip.routerPlus.server.message',
+        'RouterPlus cannot give its numbers right now.'
+      )
   }
 }
 
@@ -346,6 +389,9 @@ export function getProviderUsageErrorMessage(
   }
   if (p.provider === 'token-pass') {
     return getTokenPassErrorMessage(p, t)
+  }
+  if (p.provider === 'routerplus') {
+    return getRouterPlusErrorMessage(p, t)
   }
   // The entitlement verdict names the account state; generic auth copy would bury it.
   if (isUsageRateLimitError(p) || p.usageMetadata?.failureKind === 'no-subscription') {
