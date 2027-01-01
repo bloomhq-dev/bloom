@@ -169,13 +169,17 @@ git merge-tree --write-tree --merge-base=4f816346f01766765b7f5898dac160e3fed0160
 
 Then set `ORCA` in `blood/mac/bloom.py` to the new commit: `dev` checks the files that differ from it.
 
+New texts of Orca say Bloom by themselves. Run `pnpm check:bloom-name` after the merge, which takes half a minute and needs no build: it names every new text it is not sure about, and what to do with it. `dev` runs it too, with `--built`, which also reads the finished build.
+
 ## The name in the texts
 
 Bloom's texts come from Orca. In a build of Bloom they say Bloom where they mean this app, in every language and in the help of the command `orca`. The texts in the code stay as Orca wrote them, so a newer Orca merges without trouble; the names change while building.
 
-- `src/shared/bloom/bloom-name.ts` holds the one rule, and what keeps the name Orca: the account and cloud, the server on another computer, the app for the phone, the command `orca` with its skills and plugins, another Orca, the company.
+- `src/shared/bloom/orca-stays.ts` is the one list of what keeps the name Orca, with the reason of each: the account and cloud, a server on another computer, the app for the phone and in Slack, GitHub and Linear, another Orca, the project, paths and marks. `pnpm check:bloom-name --list` prints every such text by reason.
+- `src/shared/bloom/bloom-name.ts` holds the one rule: a text that is not on that list says Bloom.
 - `config/build-plugins/bloom-name-source.ts` applies it to the texts in the code. It leaves paths, keys, scripts and every text the code looks for by its words.
 - `config/build-plugins/bloom-name-catalogs.ts` applies it to the translations, with the English text as its guide.
+- Every build that bundles texts has to use these plugins, also the small ones for pages in the browser (`sandboxed-script-bundles.ts`) and for the phone (`mobile-web-bloom-name.mjs`). `check:bloom-name --built` finds one that does not.
 
 What a person or an agent writes is never changed.
 
