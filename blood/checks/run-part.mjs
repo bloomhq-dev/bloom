@@ -1,14 +1,17 @@
 // Runs one part of the tests and writes down what failed; blood/checks/verdict.mjs judges all parts together.
 //   node blood/checks/run-part.mjs PART OF
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { relative } from 'node:path'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, relative } from 'node:path'
 
 const [part, of] = process.argv.slice(2).map(Number)
 const known = JSON.parse(readFileSync(new URL('known-failures.json', import.meta.url), 'utf8'))
 const isKnown = ({ file, test }) => known.some((each) => each.file === file && each.test === test)
 /** More failing files than this is not a shaky test, so a second try would only cost time. */
 const MOST_TO_RETRY = 12
+/** Files that many tests share are then translated once in a part. */
+const translated = mkdtempSync(join(tmpdir(), 'bloom-tests-'))
 
 function run(args, report) {
   rmSync(report, { force: true })
@@ -18,12 +21,21 @@ function run(args, report) {
       'config/scripts/test-runtime/execution-policy/run-vitest.mjs',
       'run',
       '--config=config/vitest.config.ts',
+      '--maxWorkers=4',
       '--reporter=dot',
       '--reporter=json',
       `--outputFile.json=${report}`,
       ...args
     ],
-    { stdio: 'inherit', env: { ...process.env, CI: 'true', ORCA_BALANCE_UNIT_SHARDS: '1' } }
+    {
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        CI: 'true',
+        ORCA_BALANCE_UNIT_SHARDS: '1',
+        ORCA_UNIT_MODULE_CACHE_PATH: translated
+      }
+    }
   )
   if (!existsSync(report)) {
     return { status, tests: null }

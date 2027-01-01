@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "file": "config/scripts/release/workflow-contracts/release-policy.test.mjs",
+    "test": "passes Linux repo signing secrets explicitly from release-cut to linux-signing publish step only",
+    "why": "It reads the workflow with which Orca releases itself. The public Bloom does not have Orca's workflows."
+  },
+  {
+    "file": "src/main/updater/releases/remote-server-distribution.test.ts",
+    "test": "remote server update distribution probes only published release asset(s) per host type and rejects unsupported explicit distributions with zero requests",
+    "why": "It reads the workflow with which Orca releases itself. The public Bloom does not have Orca's workflows."
+  }
+]

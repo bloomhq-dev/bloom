@@ -137,7 +137,12 @@ beforeEach(() => {
   useAppStore.setState(
     {
       ...initial,
-      settings: { ...getDefaultSettings('/home'), defaultTuiAgent: 'claude' },
+      // Bloom has the Unified sidebar on, where this form is the start page; these tests are about the window.
+      settings: {
+        ...getDefaultSettings('/home'),
+        defaultTuiAgent: 'claude',
+        experimentalUnifiedSidebar: false
+      },
       repos: [
         {
           id: 'shop',
