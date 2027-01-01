@@ -215,8 +215,7 @@ You need a Mac with an Apple chip and macOS 14 or newer, Xcode or its command li
 The folder has an older name, and has to be this one:
 
 ```sh
-git clone --depth 1 --branch dev/midego-main \
-  https://github.com/DXTimer/bloom.git ~/Applications/OrcaBlood/code
+git clone --depth 1 https://github.com/bloomhq-dev/bloom.git ~/Applications/OrcaBlood/code
 ~/Applications/OrcaBlood/code/blood/mac/build.sh
 open ~/Applications/OrcaBlood/Bloom.app
 ```
@@ -249,7 +248,7 @@ You do not need Blood to build Bloom, because the compiled sidebar is in the rep
 
 ## Credits and license
 
-Bloom is built on [Orca](https://github.com/stablyai/orca), by its makers and contributors. Thank you. The website and documentation at [orca.dev](https://orca.dev) are about Orca. Please do not report Bloom's problems to them.
+Bloom is built on [Orca](https://github.com/stablyai/orca), by its makers and contributors. Thank you. The website and documentation at [orca.dev](https://orca.dev) are about Orca. Please do not report Bloom's problems to them, but [here](https://github.com/bloomhq-dev/bloom/issues).
 
 The sidebar is written in [Blood](https://github.com/anomalyco/blood), by Anomaly.
 
@@ -257,4 +256,4 @@ Orca is under the [MIT License](LICENSE), copyright (c) 2026 Lovecast Inc. That 
 
 <!-- DOWNLOAD ADDRESS: change the version here and under Install with every new DMG. The clone command under Build it yourself has the address of the project too. -->
 
-[download]: https://github.com/DXTimer/bloom/releases/tag/bloom-v2027.1.1
+[download]: https://github.com/bloomhq-dev/bloom/releases/tag/bloom-v2027.1.1

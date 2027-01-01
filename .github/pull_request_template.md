@@ -1,6 +1,6 @@
 ## Linked Issue
 
-**Required for outside contributors: a PR with no linked issue will not be reviewed.** Use `Fixes #123`; `Refs #123` does not count. No issue yet? [Open one first](https://github.com/stablyai/orca/issues/new/choose).
+**Required for outside contributors: a PR with no linked issue will not be reviewed.** Use `Fixes #123`; `Refs #123` does not count. No issue yet? [Open one first](https://github.com/bloomhq-dev/bloom/issues/new/choose).
 
 <!-- SPECIAL CASE: If you are a maintainer (member of stablyai org) AVOID opening needless issues. Only attach pre-existing ones -->
 
@@ -34,7 +34,7 @@ Fixes #
 
 - [ ] I manually tested these changes locally
 - [ ] No new test files, or each one names the costly regression it catches
-- [ ] Every added test fails without this change and avoids the [test anti-patterns](https://github.com/stablyai/orca/blob/main/docs/agents-md-refs/test-antipatterns.md)
+- [ ] Every added test fails without this change and avoids the [test anti-patterns](https://github.com/bloomhq-dev/bloom/blob/main/docs/agents-md-refs/test-antipatterns.md)
 
 ## Performance
 
@@ -80,4 +80,4 @@ Ensure no issues in: Security, Cross-platform support (Linux, Windows, Mac), Rem
 - [ ] Self-reviewed for correctness, security, and performance
 - [ ] Cross-platform, SSH/remote, and path/shortcut impact considered (or N/A)
 - [ ] `pnpm check:changed` passes (CI runs the full lint, typecheck, test, and build)
-- [ ] (Outside contributors) I've read the [Community PRs](https://github.com/stablyai/orca/blob/main/.github/CONTRIBUTING.md#community-prs) note
+- [ ] (Outside contributors) I've read the [Community PRs](https://github.com/bloomhq-dev/bloom/blob/main/.github/CONTRIBUTING.md#community-prs) note
