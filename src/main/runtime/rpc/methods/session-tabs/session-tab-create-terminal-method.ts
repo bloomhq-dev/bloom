@@ -1,3 +1,4 @@
+import { startingForCaller } from '../../callers/starting-for-caller'
 import { selectsInList } from '../../../../bots/team-share/teammate-rules'
 import { terminalCreateFeatureRequirement } from '../../startup/agent-launch-feature-requirement'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
@@ -37,51 +38,53 @@ export const SESSION_TAB_CREATE_TERMINAL_METHOD = defineLayoutWriteMethod({
             runtime.parts.chatHost.ensureStructuredAgentSessionHost()
           ))
     }
-    return runtime.parts.mobileTerminals.createMobileSessionTerminal(params.worktree, {
-      ...(params.sourceChatFork ? { sourceChatFork: params.sourceChatFork } : {}),
-      terminalImageViewerSupported: terminalImageViewerSupported(context),
-      afterTabId: params.afterTabId,
-      targetGroupId: params.targetGroupId,
-      command: params.command,
-      ...(params.shell ? { shellOverride: params.shell } : {}),
-      cwd: params.cwd,
-      ...(params.env ? { env: params.env } : {}),
-      ...(params.envToDelete ? { envToDelete: params.envToDelete } : {}),
-      startupCommandDelivery: params.startupCommandDelivery,
-      agent: params.agent,
-      ...(params.agentPrompt !== undefined ? { agentPrompt: params.agentPrompt } : {}),
-      ...(params.launchConfig ? { launchConfig: params.launchConfig } : {}),
-      ...(params.launchToken ? { launchToken: params.launchToken } : {}),
-      ...(params.resumeProviderSession
-        ? { resumeProviderSession: params.resumeProviderSession }
-        : {}),
-      ...(params.launchAgent ? { launchAgent: params.launchAgent } : {}),
-      ...(params.trustWorktreeId ? { trustWorktreeId: params.trustWorktreeId } : {}),
-      ...(params.viewMode ? { viewMode: params.viewMode } : {}),
-      activate: params.activate,
-      select: params.select,
-      clientNavigationId: tabTarget.clientNavigationId,
-      navigation: resolveRuntimeNavigationTarget({
-        navigation: params.navigation,
-        clientKind
-      }),
-      clientMutationId: params.clientMutationId,
-      person: tabTarget.person,
-      // Someone else's list (a viewed or watched one) takes it unselected; the caller picks it.
-      selectsList: selectsInList(
-        context.callerScope,
-        tabTarget.person === 'owner' ? 'host' : tabTarget.person
-      ),
-      ...(tabTarget.clientNavigationId
-        ? {
-            supportsSplitGroupPlacement:
-              clientCapabilities?.includes(
-                SESSION_TABS_SPLIT_GROUP_PLACEMENT_RUNTIME_CAPABILITY
-              ) === true
-          }
-        : {}),
-      // Cancel surface waits on disconnect rather than timing out and rolling back a live tab (#7718).
-      signal
-    })
+    return startingForCaller(context, () =>
+      runtime.parts.mobileTerminals.createMobileSessionTerminal(params.worktree, {
+        ...(params.sourceChatFork ? { sourceChatFork: params.sourceChatFork } : {}),
+        terminalImageViewerSupported: terminalImageViewerSupported(context),
+        afterTabId: params.afterTabId,
+        targetGroupId: params.targetGroupId,
+        command: params.command,
+        ...(params.shell ? { shellOverride: params.shell } : {}),
+        cwd: params.cwd,
+        ...(params.env ? { env: params.env } : {}),
+        ...(params.envToDelete ? { envToDelete: params.envToDelete } : {}),
+        startupCommandDelivery: params.startupCommandDelivery,
+        agent: params.agent,
+        ...(params.agentPrompt !== undefined ? { agentPrompt: params.agentPrompt } : {}),
+        ...(params.launchConfig ? { launchConfig: params.launchConfig } : {}),
+        ...(params.launchToken ? { launchToken: params.launchToken } : {}),
+        ...(params.resumeProviderSession
+          ? { resumeProviderSession: params.resumeProviderSession }
+          : {}),
+        ...(params.launchAgent ? { launchAgent: params.launchAgent } : {}),
+        ...(params.trustWorktreeId ? { trustWorktreeId: params.trustWorktreeId } : {}),
+        ...(params.viewMode ? { viewMode: params.viewMode } : {}),
+        activate: params.activate,
+        select: params.select,
+        clientNavigationId: tabTarget.clientNavigationId,
+        navigation: resolveRuntimeNavigationTarget({
+          navigation: params.navigation,
+          clientKind
+        }),
+        clientMutationId: params.clientMutationId,
+        person: tabTarget.person,
+        // Someone else's list (a viewed or watched one) takes it unselected; the caller picks it.
+        selectsList: selectsInList(
+          context.callerScope,
+          tabTarget.person === 'owner' ? 'host' : tabTarget.person
+        ),
+        ...(tabTarget.clientNavigationId
+          ? {
+              supportsSplitGroupPlacement:
+                clientCapabilities?.includes(
+                  SESSION_TABS_SPLIT_GROUP_PLACEMENT_RUNTIME_CAPABILITY
+                ) === true
+            }
+          : {}),
+        // Cancel surface waits on disconnect rather than timing out and rolling back a live tab (#7718).
+        signal
+      })
+    )
   }
 })

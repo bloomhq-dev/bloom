@@ -10,6 +10,7 @@ import { AUTOMATION_AGENT_CALLER } from '../../automations/launch/automation-run
 import type * as HostFolder from '../../mcp-servers/mcp-host-list-folder'
 import { mcpServerConnection } from '../../mcp-servers/mcp-server-connection'
 import { withTerminalMcpServers } from '../../mcp-servers/terminal/terminal-mcp-launch'
+import { withSpawnTerminalMcpServers } from '../../mcp-servers/terminal/terminal-mcp-spawn-step'
 import { setStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { noteChatOfCommand, startingForCaller } from '../../runtime/rpc/callers/starting-for-caller'
 import type { RpcContext } from '../../runtime/rpc/core'
@@ -23,6 +24,8 @@ import { hostServiceKey } from '../services/bot-service-list'
 import { changeBotServices } from '../services/bot-services-change'
 import {
   configureStarters,
+  noteChatGoesOnWith,
+  noteConversation,
   noteStarted,
   starterOfAutomation,
   startingFor
@@ -351,4 +354,63 @@ it('refuses a worker that asks for a service by command, and not the owner’s o
   await expect(ask(WORKER)).rejects.toThrow('doesn’t use')
   await expect(ask(id('9'))).rejects.toThrow('may use none')
   expect(await ask(id('e'))).toMatchObject({ on: true })
+})
+
+const pane = (digit: string) => `tab-${digit}:${id(digit)}`
+const spawn = async (command: string, paneKey: string, asked?: string) =>
+  (
+    await withSpawnTerminalMcpServers(
+      {
+        args: { worktreeId: PROJECT },
+        envToDelete: [],
+        cwd: root,
+        preAdoptedStablePane: false,
+        launchCommand: asked ?? command,
+        codexRuntime: undefined,
+        expectedWslDistro: null,
+        selectedCodexHomePath: null
+      },
+      {
+        launchAgent: 'claude',
+        command,
+        env: { HOME: root, ORCA_PANE_KEY: paneKey },
+        shell: 'posix',
+        connectionId: undefined
+      }
+    )
+  ).command!.includes('mcp')
+const resume = (digit: string) => `claude --resume ${id(digit)}`
+
+it('keeps the limits of a bot’s terminal when it comes back: there, in a new tab, after a restart, as a chat', async () => {
+  const again = () =>
+    configureStarters({
+      db: () => null,
+      homeBot: (sessionId) => (sessionId === LEAD ? 'scout' : null),
+      workspaceBot: () => null,
+      panesOf: (conversation) => (conversation === id('7') ? [pane('1')] : []),
+      bots: () => bots,
+      folder: () => join(root, 'kept')
+    })
+  again()
+  expect(await spawn(resume('6'), pane('0'))).toBe(true)
+  expect(await startingForCaller(contextOf(FROM_BOT), () => spawn('claude', pane('1')))).toBe(false)
+  expect(await spawn('claude', pane('2'))).toBe(true)
+  noteConversation(id('4'), pane('1'), PROJECT)
+  noteConversation(id('5'), pane('2'), PROJECT)
+  again()
+  expect(await spawn('claude', pane('1'))).toBe(false)
+  expect(await spawn(resume('4'), pane('3'))).toBe(false)
+  // A resume that is not there any more starts fresh, in another tab.
+  expect(await spawn('claude', pane('8'), resume('4'))).toBe(false)
+  expect(await spawn(resume('7'), pane('9'))).toBe(false)
+  // Nobody knows whose: a bot opened one here, so it counts as that bot's. The owner's is known.
+  expect(await spawn(resume('8'), pane('a'))).toBe(false)
+  expect(await spawn('claude --continue', pane('b'))).toBe(false)
+  expect(await spawn(resume('5'), pane('c'))).toBe(true)
+  noteConversation(id('5'), pane('1'), PROJECT)
+  expect(await spawn(resume('5'), pane('d'))).toBe(false)
+
+  noteChatGoesOnWith(COPY, id('4'))
+  noteChatGoesOnWith(WORKER, id('6'))
+  expect([await given(COPY), await given(WORKER)]).toEqual([[], ['shop']])
 })

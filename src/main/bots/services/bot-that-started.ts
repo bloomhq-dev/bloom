@@ -24,6 +24,8 @@ type Started = {
   workspaceBot: (workspaceId: string) => string | null
   /** The pane of a terminal that is open here now; absent where there are none. */
   openPane?: (terminal: { handle?: string; paneKey?: string }) => string | null
+  /** The panes an agent's conversation ran in, as far as Bloom remembers. */
+  panesOf?: (conversation: string) => readonly string[]
   bots: () => readonly Bot[] | null
   folder: () => string
 }
@@ -33,17 +35,25 @@ export type CommandPlace = { agentSessionId?: string; terminalHandle?: string; p
 
 /** Stands in the file where the starter is not known. */
 const UNKNOWN = '?'
+/** Stands at a conversation of the owner in a project where a bot opened an agent too. */
+const OWNERS = '='
 const automationKey = (id: string): string => `automation:${id}`
+/** An agent's own number for a conversation, which it keeps in another pane, or as a chat. */
+const CONVERSATION = 'conversation:'
+const openedInKey = (workspaceId: string): string => `opened-in:${workspaceId}`
 
 let source: Started | null = null
 type Notes = { folder: string; bots: Map<string, string>; lost: boolean; unread: boolean }
 let notes: Notes | null = null
+/** The conversation last seen in each pane, so its many events ask only once. */
+const seenInPane = new Map<string, string>()
 /** What Bloom itself is starting now, and for whom. */
 const starting = new AsyncLocalStorage<{ starter: Starter }>()
 
 export function configureStarters(from: Started): void {
   source = from
   notes = null
+  seenInPane.clear()
 }
 
 function read(folder: string): Notes {
@@ -249,12 +259,111 @@ export function noteStartedFor(key: string, starter: Starter): void {
   }
 }
 
-/** At the making of a terminal, before anything runs in it. */
-export function noteStartingPane(paneKey: string | undefined): void {
-  const starter = starting.getStore()?.starter
+/** Whose a conversation is that an agent goes on with; undefined when nothing says so. */
+function starterOfConversation(from: Started, id: string): Starter | undefined {
+  const note = read(from.folder()).bots.get(`${CONVERSATION}${id}`)
+  if (note) {
+    return note === OWNERS ? null : asStarter(note)
+  }
+  const chat = readAgentSessionRecordStore()?.providerAliasOwner?.(id)
+  const panes = from.panesOf?.(id) ?? []
+  const starters = [
+    ...(chat ? [follow(from, { sessionId: chat, paneKey: null })] : []),
+    ...panes.map((paneKey) => follow(from, { sessionId: null, paneKey }))
+  ]
+  return starters.find(Boolean) ?? (starters.length > 0 ? null : undefined)
+}
+
+/** Every conversation a bot's agent had that one of these commands names, in any agent's spelling. */
+const notedIn = (known: ReadonlyMap<string, string>, commands: readonly string[]): string[] =>
+  [...known.keys()].flatMap((key) => {
+    const id = key.startsWith(CONVERSATION) ? key.slice(CONVERSATION.length) : ''
+    return id && commands.some((command) => command.includes(id)) ? [id] : []
+  })
+
+/** An agent that starts in a terminal, for the first time or again. */
+export type TerminalStart = {
+  paneKey: string | undefined
+  workspaceId: string | null
+  commands: readonly string[]
+  /** What it goes on with; null where the command leaves out which conversation. */
+  resumes: readonly (string | null)[]
+}
+
+/**
+ * Who an agent in a terminal works for: who starts it now, else who opened that terminal before, or
+ * had the conversation it goes on with. One that nothing is known of, in a project where a bot
+ * opened an agent, counts as that bot's. Written down before anything runs in it.
+ */
+export function starterOfTerminalStart(start: TerminalStart): Starter {
+  const { paneKey, workspaceId, commands, resumes } = start
+  const starter = asked((from) => {
+    const known = read(from.folder()).bots
+    const now = starting.getStore()?.starter
+    const before = now ?? (paneKey ? follow(from, { sessionId: null, paneKey }) : null)
+    if (before) {
+      return before
+    }
+    const ids = [...notedIn(known, commands), ...resumes]
+    const had = ids.map((id) => (id === null ? undefined : starterOfConversation(from, id)))
+    const ofBot = had.find(Boolean)
+    const openedHere = workspaceId ? known.get(openedInKey(workspaceId)) : undefined
+    return ofBot ?? (had.includes(undefined) && openedHere ? asStarter(openedHere) : null)
+  })
   if (paneKey && starter) {
     write(paneKey, asNote(starter))
   }
+  const opened = starter ?? starterOfTerminal(workspaceId)
+  if (workspaceId && opened) {
+    noteOpenedIn(workspaceId, opened)
+  }
+  return opened
+}
+
+function noteOpenedIn(workspaceId: string, starter: NonNullable<Starter>): void {
+  const key = openedInKey(workspaceId)
+  const was = source && read(source.folder()).bots.get(key)
+  write(key, !was || was === asNote(starter) ? asNote(starter) : UNKNOWN)
+}
+
+/** An agent in a terminal says which conversation it has, also a new one after a clear. */
+export function noteConversation(
+  id: string,
+  paneKey: string,
+  workspaceId: string | undefined
+): void {
+  if (!source || seenInPane.get(paneKey) === id) {
+    return
+  }
+  seenInPane.set(paneKey, id)
+  const key = `${CONVERSATION}${id}`
+  try {
+    const known = read(source.folder()).bots
+    const was = known.get(key)
+    if (was && was !== OWNERS) {
+      return
+    }
+    const starter = starterOfPane(paneKey)
+    const bot = starter ? asNote(starter) : workspaceId && source.workspaceBot(workspaceId)
+    if (bot) {
+      write(key, bot)
+    } else if (!was && workspaceId && known.has(openedInKey(workspaceId))) {
+      write(key, OWNERS)
+    }
+  } catch (error) {
+    seenInPane.delete(paneKey)
+    console.warn('[bot-services] whose a conversation is could not be written down', error)
+  }
+}
+
+/** A chat that goes on with what an agent did in a terminal keeps the limits of that one. */
+export function noteChatGoesOnWith(sessionId: string, conversation: string): void {
+  const starter = asked((from) =>
+    read(from.folder()).bots.has(sessionId)
+      ? null
+      : (starterOfConversation(from, conversation) ?? null)
+  )
+  noteStartedFor(sessionId, starter)
 }
 
 /** Who last said what an automation of a project does; null: the owner, or it is from before this. */

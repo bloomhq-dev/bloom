@@ -24,6 +24,7 @@ import {
 } from '../../bots/look-around/bot-look-around-store'
 import { botServicesFolder, configureServiceGate } from '../../bots/services/service-gate-source'
 import { configureStarters } from '../../bots/services/bot-that-started'
+import { panesOfConversation } from '../../bots/services/panes-of-conversation'
 import { botOfSession } from '../../bots/chats/bot-session-tabs'
 import { getBotMcpWorkspaceKey } from '../../bots/workspaces/bot-project-session-context'
 import { watchBotSettingsChangeSources } from '../../bots/settings/bot-settings-change-sources'
@@ -169,6 +170,7 @@ export class RuntimeBotsPart implements RuntimeBots, BotMessagingHosts {
           ? records.getPaneKeyForTerminalHandle(open)
           : null
       },
+      panesOf: (conversation) => panesOfConversation(host.store, conversation),
       bots: () => (host.store ? this.records.list() : null),
       folder: () => botServicesFolder(getProfileUserDataPath())
     })
