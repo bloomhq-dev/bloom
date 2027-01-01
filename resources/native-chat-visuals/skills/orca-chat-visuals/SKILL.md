@@ -1,14 +1,14 @@
 ---
 name: orca-chat-visuals
-description: Show a chart, diagram, table, report or mockup in this Orca chat as a standalone HTML
+description: Show a chart, diagram, table, report or mockup in this Bloom chat as a standalone HTML
   page. Use when a visual would help the user understand your answer. Only available when the
   ORCA_CHAT_SCRATCH_DIR environment variable is set.
 user-invocable: false
 ---
 
-# Visuals in an Orca chat
+# Visuals in a Bloom chat
 
-Orca can show a standalone HTML page with your reply, and people also open that page on its own in a
+Bloom can show a standalone HTML page with your reply, and people also open that page on its own in a
 browser, so give it normal page padding. Use one whenever a visual would make the answer clearer.
 
 ## Writing the page
