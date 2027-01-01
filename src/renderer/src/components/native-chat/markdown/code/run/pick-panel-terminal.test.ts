@@ -11,44 +11,43 @@ const tab = (tabId: string, environmentId: string | null = null, createdAt = NOW
 })
 const pick = async (
   tabs: ReturnType<typeof tab>[],
-  more: { environmentId?: string | null; activeTabId?: string; inFolder?: string[] } = {}
+  more: { environmentId?: string | null; activeTabId?: string; at?: Record<string, string> } = {}
 ): Promise<string[]> => {
   const found = await terminalsForRun({
     tabs,
     activeTabId: more.activeTabId ?? null,
     chatKey: 'chat-a',
     environmentId: more.environmentId ?? null,
-    isChatFolder: async (ptyId) => (more.inFolder ?? []).includes(ptyId)
+    folder: '/work/app',
+    folderNow: async ({ tabId }) => more.at?.[tabId] ?? '/work/app'
   })
   return found.map(({ tabId }) => tabId)
 }
 
 describe('the terminal a command goes to', () => {
   it('never crosses from one computer to another', async () => {
-    noteRunTerminal('on-server', 'chat-a')
-    noteRunTerminal('on-other', 'chat-a')
+    noteRunTerminal('on-server', { chatKey: 'chat-a', startedIn: '/work/app' })
     const tabs = [tab('on-server', 'env-1'), tab('on-other', 'env-2'), tab('here')]
-    expect(await pick(tabs, { environmentId: 'env-1', inFolder: ['pty-here'] })).toEqual([
-      'on-server'
-    ])
-    expect(await pick(tabs, { inFolder: ['pty-here', 'pty-on-server'] })).toEqual(['here'])
+    expect(await pick(tabs, { environmentId: 'env-1' })).toEqual(['on-server'])
+    expect(await pick(tabs)).toEqual(['here'])
   })
 
-  it('takes its own of this chat first, then one in the folder, never that of another chat', async () => {
-    noteRunTerminal('own', 'chat-a')
-    noteRunTerminal('others', 'chat-b')
-    const inFolder = ['pty-in-folder', 'pty-others', 'pty-active']
-    const tabs = [tab('elsewhere'), tab('in-folder'), tab('active'), tab('others'), tab('own')]
-    expect(await pick(tabs, { inFolder, activeTabId: 'active' })).toEqual([
-      'own',
-      'active',
-      'in-folder'
-    ])
+  it('takes its own of this chat first, then the open one, never that of another chat', async () => {
+    noteRunTerminal('own', { chatKey: 'chat-a', startedIn: null })
+    noteRunTerminal('others', { chatKey: 'chat-b', startedIn: null })
+    const tabs = [tab('back'), tab('open'), tab('others'), tab('own')]
+    expect(await pick(tabs, { activeTabId: 'open' })).toEqual(['own', 'open', 'back'])
+  })
+
+  it('leaves one that went to another folder, also its own', async () => {
+    noteRunTerminal('linked', { chatKey: 'chat-a', startedIn: '/disk/app' })
+    const at = { linked: '/disk/app', gone: '/usr', own: '/work' }
+    expect(await pick([tab('linked'), tab('gone'), tab('own')], { at })).toEqual(['linked'])
   })
 
   it('leaves a terminal from before this window alone: a line can stand half typed in it', async () => {
     const old = tab('old', null, performance.timeOrigin - 1)
-    expect(await pick([old], { inFolder: ['pty-old'] })).toEqual([])
+    expect(await pick([old])).toEqual([])
   })
 })
 

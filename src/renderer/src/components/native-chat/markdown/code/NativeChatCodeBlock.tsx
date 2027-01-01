@@ -22,6 +22,7 @@ export function NativeChatCodeBlock({
   language,
   sourceLine,
   fenceClosed = false,
+  fenceClosedOnceDone = false,
   plain = false,
   runnable = false,
   deferHighlight = false
@@ -30,6 +31,7 @@ export function NativeChatCodeBlock({
   language?: string
   sourceLine?: number
   fenceClosed?: boolean
+  fenceClosedOnceDone?: boolean
   plain?: boolean
   /** A bot's answer: its finished shell blocks get a Run button. */
   runnable?: boolean
@@ -68,7 +70,7 @@ export function NativeChatCodeBlock({
         label={t('components.native-chat.copyCode', 'Copy code')}
       />
       {/* An answer that was cut off can end in half a command, so its fence must be closed. */}
-      {runnable && !growing && fenceClosed && isShellFence(language) ? (
+      {runnable && !growing && fenceClosedOnceDone && isShellFence(language) ? (
         <NativeChatRunButton code={code} block={content} />
       ) : null}
     </>
@@ -202,7 +204,7 @@ function NativeChatCodeWrapButton({
 export function NativeChatAnswerCodeBlock(
   props: Pick<
     React.ComponentProps<typeof NativeChatCodeBlock>,
-    'children' | 'language' | 'sourceLine' | 'fenceClosed'
+    'children' | 'language' | 'sourceLine' | 'fenceClosed' | 'fenceClosedOnceDone'
   >
 ): React.JSX.Element {
   return <NativeChatCodeBlock {...props} runnable />

@@ -281,7 +281,7 @@ function RunQuestion({
       <pre
         id={textId}
         tabIndex={0}
-        className="scrollbar-sleek m-0 max-h-60 min-h-12 overflow-y-auto rounded-md border border-chat-code-border bg-chat-code-surface p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-chat-code-foreground wrap-anywhere focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="scrollbar-sleek m-0 max-h-60 min-h-9 overflow-y-auto rounded-md border border-chat-code-border bg-chat-code-surface p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-chat-code-foreground wrap-anywhere focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         {command.text}
       </pre>

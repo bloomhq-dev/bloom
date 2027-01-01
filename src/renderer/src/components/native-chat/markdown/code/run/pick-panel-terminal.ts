@@ -1,10 +1,15 @@
 import type { TerminalProcessInspection } from '#shared/terminal/pty/lifecycle/terminal-process-inspection'
 
+type RunTerminal = {
+  chatKey: string
+  /** Its folder as the computer names it, which a link in the chat's folder spells otherwise. */
+  startedIn: string | null
+}
 /** Which terminals Run opened itself, and for which chat; lost with the window, and then it opens a new one. */
-const openedByRun = new Map<string, string>()
+const openedByRun = new Map<string, RunTerminal>()
 
-export function noteRunTerminal(tabId: string, chatKey: string): void {
-  openedByRun.set(tabId, chatKey)
+export function noteRunTerminal(tabId: string, terminal: RunTerminal): void {
+  openedByRun.set(tabId, terminal)
 }
 
 export type PanelTerminal = {
@@ -15,39 +20,41 @@ export type PanelTerminal = {
 }
 
 /**
- * The terminals that may take the command, best first: the one Run opened for this chat, wherever it has
- * gone since, then those on this computer that stand in the chat's folder.
+ * The terminals that may take the command, best first: the one Run opened for this chat, then those of the
+ * person. All on the chat's computer and standing in its folder now, as the popover says.
  */
 export async function terminalsForRun({
   tabs,
   activeTabId,
   chatKey,
   environmentId,
-  isChatFolder
+  folder,
+  folderNow
 }: {
   tabs: readonly PanelTerminal[]
   activeTabId: string | null
   chatKey: string
   environmentId: string | null
-  isChatFolder: (ptyId: string) => Promise<boolean>
+  folder: string
+  folderNow: (terminal: PanelTerminal) => Promise<string | null>
 }): Promise<PanelTerminal[]> {
-  const here = tabs.filter((tab) => tab.ptyId !== null && tab.environmentId === environmentId)
-  const own = here.filter((tab) => openedByRun.get(tab.tabId) === chatKey)
-  const others = environmentId === null ? here.filter((tab) => !openedByRun.has(tab.tabId)) : []
-  const fitting: PanelTerminal[] = []
-  for (const tab of others) {
+  const fitting: { tab: PanelTerminal; rank: number }[] = []
+  for (const tab of tabs) {
+    const own = openedByRun.get(tab.tabId)
     // What was half typed in it before this window began is not known, so it is left alone.
-    if (
-      tab.createdAt >= performance.timeOrigin &&
-      tab.ptyId !== null &&
-      (await isChatFolder(tab.ptyId))
-    ) {
-      fitting.push(tab)
+    const known = tab.createdAt >= performance.timeOrigin
+    if (!tab.ptyId || !known || tab.environmentId !== environmentId) {
+      continue
+    }
+    if (own && own.chatKey !== chatKey) {
+      continue
+    }
+    const now = await folderNow(tab)
+    if (now && (sameFolder(now, folder) || (own?.startedIn && sameFolder(now, own.startedIn)))) {
+      fitting.push({ tab, rank: (own ? 0 : 2) + (tab.tabId === activeTabId ? 0 : 1) })
     }
   }
-  const activeFirst = (a: PanelTerminal, b: PanelTerminal): number =>
-    Number(b.tabId === activeTabId) - Number(a.tabId === activeTabId)
-  return [...own.sort(activeFirst), ...fitting.sort(activeFirst)]
+  return fitting.sort((a, b) => a.rank - b.rank).map(({ tab }) => tab)
 }
 
 /** Only proof counts: a terminal that cannot say what runs in it is taken for a busy one. */

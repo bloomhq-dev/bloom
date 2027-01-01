@@ -2,7 +2,10 @@
 import { terminalInputOf } from '@/components/dictation/dictation-insertion-target'
 import { resolvePasteIngestHostPlatform } from '@/lib/agent-session/messaging/paste/agent-paste-enter-delay'
 import { remotePtyOwnerMachineForPtyId } from '@/runtime/hosted-terminals/identity/pty-owner-machine-platform'
-import { getRemoteRuntimePtyEnvironmentId } from '@/runtime/hosted-terminals/identity/remote-runtime-pty-owner'
+import {
+  getRemoteRuntimePtyEnvironmentId,
+  getRemoteRuntimeTerminalHandle
+} from '@/runtime/hosted-terminals/identity/remote-runtime-pty-owner'
 import { inspectRuntimeTerminalProcess } from '@/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
@@ -10,7 +13,7 @@ import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { revealFloatingWorkspacePanel } from '@/store/workspaces/floating/floating-workspace-panel-reveal'
 import { withTimeout } from '#shared/concurrency/promise-timeout-fallback'
-import { toRemoteRuntimePtyId } from '#shared/remote-runtime/remote-runtime-pty-id'
+import type { RuntimeTerminalPathResolution } from '#shared/terminal/runtime-terminal-file-path'
 import type { RuntimeMobileSessionCreateTerminalResult } from '#shared/remote-runtime/session-graph/runtime-session-contracts'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floating-workspace-id'
 import {
@@ -20,6 +23,7 @@ import {
   terminalsForRun,
   type PanelTerminal
 } from './pick-panel-terminal'
+import { keepServerTerminal } from '@/store/terminals/hydration/server-panel-terminals'
 import { SHOW_TERMINAL_PANEL_EVENT } from '@/components/looks/studio/show-terminal-panel-event'
 
 export type RunPlace = {
@@ -55,11 +59,34 @@ function panelTerminals(): { tabs: PanelTerminal[]; activeTabId: string | null }
   return { tabs, activeTabId: state.activeTabIdByWorktree[FLOATING_TERMINAL_WORKTREE_ID] ?? null }
 }
 
-const standsIn = (ptyId: string, folder: string): Promise<boolean> =>
-  window.api.pty.getCwd(ptyId).then(
-    (cwd) => sameFolder(cwd.trim(), folder),
-    () => false
+async function folderNow({
+  ptyId,
+  environmentId
+}: Pick<PanelTerminal, 'ptyId' | 'environmentId'>): Promise<string | null> {
+  if (!ptyId) {
+    return null
+  }
+  const asked = environmentId
+    ? callRuntimeRpc<RuntimeTerminalPathResolution>(
+        { kind: 'environment', environmentId },
+        'files.resolveTerminalPath',
+        {
+          worktree: toRuntimeWorktreeSelector(FLOATING_TERMINAL_WORKTREE_ID),
+          pathText: '.',
+          terminal: getRemoteRuntimeTerminalHandle(ptyId)
+        },
+        { timeoutMs: INSPECT_WAIT_MS }
+      ).then(({ absolutePath }) => absolutePath)
+    : window.api.pty.getCwd(ptyId)
+  return withTimeout(
+    asked.then(
+      (folder) => folder?.trim() || null,
+      () => null
+    ),
+    INSPECT_WAIT_MS,
+    null
   )
+}
 
 async function isFree(ptyId: string): Promise<boolean> {
   const inspection = await withTimeout(
@@ -97,7 +124,8 @@ async function freeTerminal(place: RunPlace): Promise<string | null> {
     ...panelTerminals(),
     chatKey: place.chatKey,
     environmentId: place.environmentId,
-    isChatFolder: (ptyId) => standsIn(ptyId, place.folder)
+    folder: place.folder,
+    folderNow
   })
   for (const { tabId, ptyId } of candidates) {
     if (ptyId === null || !(await isFree(ptyId))) {
@@ -139,11 +167,16 @@ async function newServerTerminal(place: RunPlace, environmentId: string): Promis
     }).catch(() => undefined)
     throw new WrongFolder()
   }
-  // The server's own ids: its pane is found by them, also after a restart.
+  const ptyId = keepServerTerminal(
+    { tabId: tab.parentTabId, leafId: tab.leafId },
+    handle,
+    environmentId
+  )
+  // The server's own ids: its pane is found by them.
   return appStoreActions.createTab(FLOATING_TERMINAL_WORKTREE_ID, undefined, undefined, {
     id: tab.parentTabId,
     initialLeafId: tab.leafId,
-    initialPtyId: toRemoteRuntimePtyId(handle, environmentId),
+    initialPtyId: ptyId,
     ...(place.computer ? { quickCommandLabel: place.computer } : {})
   }).id
 }
@@ -200,7 +233,6 @@ async function runNow(place: RunPlace, text: string, enter: boolean): Promise<Ru
   if (!tabId) {
     return 'no-terminal'
   }
-  noteRunTerminal(tabId, place.chatKey)
   if (!(await readyAtPrompt(tabId, PLAIN_PROMPT_WAIT_MS))) {
     const ptyId = terminalInputOf(tabId)?.onlyPane()?.ptyId
     // A start-up file that still works or asks something is a running program too.
@@ -209,6 +241,9 @@ async function runNow(place: RunPlace, text: string, enter: boolean): Promise<Ru
       return 'not-ready'
     }
   }
+  const ptyId = terminalInputOf(tabId)?.onlyPane()?.ptyId ?? null
+  const startedIn = await folderNow({ ptyId, environmentId: place.environmentId })
+  noteRunTerminal(tabId, { chatKey: place.chatKey, startedIn })
   return put(tabId, text, enter)
 }
 
