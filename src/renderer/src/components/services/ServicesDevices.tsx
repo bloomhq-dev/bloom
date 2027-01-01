@@ -1,6 +1,6 @@
-// Which paired devices may choose on this page. A bot can pair one by command, so a device that did
+// Who else may: programs outside Bloom, and which paired devices may choose on this page. A bot can pair one by command, so a device that did
 // not get its link in a window of Bloom waits here until the owner allows it.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { Smartphone } from 'lucide-react'
 import { toast } from 'sonner'
 import { botToolErrorMessage } from '@/components/bots/tools/bot-tools-client'
@@ -15,10 +15,13 @@ import type { BotServicesDevices } from '#shared/bots/services/bot-services'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 
 type ByHost = ReadonlyMap<ExecutionHostId, BotServicesDevices>
-type Allow = (hostId: ExecutionHostId, id: string, may: boolean) => Promise<void>
+type Change = (
+  hostId: ExecutionHostId,
+  change: { allow: { id: string; may: boolean } } | { outside: boolean }
+) => Promise<void>
 
 /** By computer; one that is older or away is not in it. */
-export function useServicesDevices(bots: readonly Bot[]): { byHost: ByHost; allow: Allow } {
+export function useServicesDevices(bots: readonly Bot[]): { byHost: ByHost; change: Change } {
   const [byHost, setByHost] = useState<ByHost>(new Map())
   const hosts = [...new Set(bots.map(({ hostId }) => hostId))].join('\n')
   const put = useCallback((hostId: ExecutionHostId, answer: BotServicesDevices): void => {
@@ -48,15 +51,12 @@ export function useServicesDevices(bots: readonly Bot[]): { byHost: ByHost; allo
       stop()
     }
   }, [hosts, put])
-  const allow = useCallback<Allow>(
-    async (hostId, id, may) =>
-      put(
-        hostId,
-        await callRuntimeRpc(botHostTarget(hostId), 'bots.services.devices', { allow: { id, may } })
-      ),
+  const change = useCallback<Change>(
+    async (hostId, next) =>
+      put(hostId, await callRuntimeRpc(botHostTarget(hostId), 'bots.services.devices', next)),
     [put]
   )
-  return useMemo(() => ({ byHost, allow }), [byHost, allow])
+  return useMemo(() => ({ byHost, change }), [byHost, change])
 }
 
 function useComputer(hostId: ExecutionHostId): string {
@@ -89,14 +89,53 @@ export function ServicesMayNot({ byHost }: { byHost: ByHost }): React.JSX.Elemen
   )
 }
 
+function OutsidePrograms({
+  hostId,
+  on,
+  change
+}: {
+  hostId: ExecutionHostId
+  on: boolean
+  change: Change
+}): React.JSX.Element {
+  const t = useTranslate()
+  const [isSaving, setSaving] = useState(false)
+  const computer = useComputer(hostId)
+  const title = t('services.outside.title', 'Programs outside Bloom on {{computer}}', { computer })
+  return (
+    <section className="mt-5 flex items-start gap-3 rounded-lg border border-border px-3.5 py-2.5">
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[13px] font-medium">{title}</h2>
+        <p className="pt-0.5 text-xs text-muted-foreground">
+          {t(
+            'services.outside.text',
+            'For an app such as Cursor that uses the services you keep in Bloom. Off at first; it was on already if Bloom kept its services in the settings of Cursor, Grok, Droid or Antigravity. While it is on, a bot can get those services this way too, past its choices here.'
+          )}
+        </p>
+      </div>
+      <Switch
+        checked={on}
+        disabled={isSaving}
+        aria-label={title}
+        onCheckedChange={(next) => {
+          setSaving(true)
+          void change(hostId, { outside: next })
+            .catch((error: unknown) => toast.error(botToolErrorMessage(error)))
+            .finally(() => setSaving(false))
+        }}
+      />
+    </section>
+  )
+}
+
 function DevicesOf({
   hostId,
   devices,
-  allow
+  change
 }: {
   hostId: ExecutionHostId
   devices: BotServicesDevices['devices']
-  allow: Allow
+  change: Change
 }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
@@ -134,7 +173,7 @@ function DevicesOf({
               aria-label={t('services.devices.switch', '{{device}} may choose', { device: name })}
               onCheckedChange={(next) => {
                 setSaving(id)
-                void allow(hostId, id, next)
+                void change(hostId, { allow: { id, may: next } })
                   .catch((error: unknown) => toast.error(botToolErrorMessage(error)))
                   .finally(() => setSaving(null))
               }}
@@ -148,12 +187,15 @@ function DevicesOf({
 
 export function ServicesDevices({
   byHost,
-  allow
+  change
 }: {
   byHost: ByHost
-  allow: Allow
+  change: Change
 }): React.JSX.Element[] {
-  return [...byHost].flatMap(([hostId, { devices }]) =>
-    devices.length > 0 ? [<DevicesOf key={hostId} {...{ hostId, devices, allow }} />] : []
-  )
+  return [...byHost].map(([hostId, { devices, outside }]) => (
+    <Fragment key={hostId}>
+      {outside === undefined ? null : <OutsidePrograms {...{ hostId, on: outside, change }} />}
+      {devices.length > 0 ? <DevicesOf {...{ hostId, devices, change }} /> : null}
+    </Fragment>
+  ))
 }

@@ -113,7 +113,7 @@ export function McpServerAgentsGroup({
           }),
           description: t(
             'settings.mcpServers.fileAgent.line',
-            'Orca manages its servers in {{agent}}’s settings ({{file}}) and leaves your entries intact.',
+            'Orca manages its servers in {{agent}}’s settings ({{file}}) and leaves your entries intact. For this to work, “Programs outside Bloom” on the page Services has to be on.',
             { agent: label, file: AGENT_FILES[agent] }
           ),
           confirmLabel: t('settings.mcpServers.fileAgent.allow', 'Allow'),

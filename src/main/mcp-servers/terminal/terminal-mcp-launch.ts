@@ -12,6 +12,7 @@ import {
 } from '#shared/agent-accounts/claude/claude-profile-routing'
 import { MCP_TOKEN_ENV } from '#shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { mcpServerWorkspaceKeyOf } from '#shared/mcp-servers/mcp-servers'
+import type { BotToolServer } from '#shared/bot-tools'
 import { addWslEnvKeys } from '#shared/shell/wsl/wsl-env'
 import { botToolRelay, type BotToolRelay } from '../../bots/tool-relay/bot-tool-relay'
 import {
@@ -277,7 +278,8 @@ export async function withTerminalMcpServers(
   const delivery = await adapter
     .deliver(
       {
-        servers: tools.servers,
+        // After the fingerprint: an agent may start its servers without the variables of its pane.
+        servers: tools.servers.map((server) => namingPane(server, input.env.ORCA_PANE_KEY)),
         token: tools.env[MCP_TOKEN_ENV] ?? null,
         command,
         shell: input.shell,
@@ -331,6 +333,12 @@ export async function withTerminalMcpServers(
     pane: pane(terminalMcpFingerprint(offered, skipped), delivery.launchFile, skipped)
   }
 }
+
+/** So `orca mcp exec` says which terminal asks. */
+const namingPane = (server: BotToolServer, paneKey: string | undefined): BotToolServer =>
+  paneKey && 'command' in server && server.env?.ORCA_USER_DATA_PATH
+    ? { ...server, env: { ...server.env, ORCA_PANE_KEY: paneKey } }
+    : server
 
 /**
  * What the relay needs in the CLI's env: loopback past any proxy (both spellings, the user's own

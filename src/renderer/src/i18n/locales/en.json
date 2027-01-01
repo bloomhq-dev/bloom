@@ -3316,7 +3316,7 @@
       "fileAgent": {
         "terminalsWait": "Not in {{agent}} terminals until Orca can edit its MCP file",
         "title": "Let Orca edit {{agent}}’s MCP file?",
-        "line": "Orca manages its servers in {{agent}}’s settings ({{file}}) and leaves your entries intact.",
+        "line": "Orca manages its servers in {{agent}}’s settings ({{file}}) and leaves your entries intact. For this to work, “Programs outside Bloom” on the page Services has to be on.",
         "allow": "Allow"
       },
       "agents": {
@@ -38752,6 +38752,10 @@
       "self": "This device",
       "paired": "Paired on {{date}}",
       "switch": "{{device}} may choose"
+    },
+    "outside": {
+      "title": "Programs outside Bloom on {{computer}}",
+      "text": "For an app such as Cursor that uses the services you keep in Bloom. Off at first; it was on already if Bloom kept its services in the settings of Cursor, Grok, Droid or Antigravity. While it is on, a bot can get those services this way too, past its choices here."
     },
     "waits": "Waits for you",
     "owner": {

@@ -145,7 +145,7 @@ function answer(
     return createCompatibleRuntimeStatusResponse('server-1')
   }
   if (method === 'bots.services.devices') {
-    return { ok: true, result: may ? { may, devices } : { may, devices: [] } }
+    return { ok: true, result: may ? { may, devices, outside: false } : { may, devices: [] } }
   }
   const asked =
     typeof params === 'object' && params !== null && 'botId' in params ? String(params.botId) : ''

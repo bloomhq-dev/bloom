@@ -29,6 +29,9 @@ function normalizeConnectError(error: unknown): unknown {
   return error
 }
 
+/** The last refusal said on stderr, so a bridge that asks again doesn't repeat it. */
+let said: string | null = null
+
 /** The host's answer; any refusal (a Look around, an older host) is a server with no tools. */
 async function readConnection(
   client: RuntimeClient,
@@ -63,6 +66,10 @@ async function readConnection(
     return response.result
   } catch (error) {
     if (error instanceof RuntimeRpcFailureError) {
+      if (error.code === 'mcp_server_not_for_caller' && error.message !== said) {
+        said = error.message
+        process.stderr.write(`orca mcp connect: ${said}\n`)
+      }
       return { on: false }
     }
     throw normalizeConnectError(error)

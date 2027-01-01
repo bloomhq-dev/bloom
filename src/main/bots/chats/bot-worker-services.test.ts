@@ -30,6 +30,7 @@ import {
   starterOfAutomation,
   startingFor
 } from '../services/bot-that-started'
+import { setOutsidePrograms } from '../services/outside-programs'
 import { configureServiceGate } from '../services/service-gate-source'
 import { botToolRelay } from '../tool-relay/bot-tool-relay'
 import {
@@ -413,4 +414,27 @@ it('keeps the limits of a bot’s terminal when it comes back: there, in a new t
   noteChatGoesOnWith(COPY, id('4'))
   noteChatGoesOnWith(WORKER, id('6'))
   expect([await given(COPY), await given(WORKER)]).toEqual([[], ['shop']])
+})
+
+it('gives a program that names no chat and no terminal nothing until the owner turns that on, or had it', async () => {
+  const ask = (workspaceId: string | null = PROJECT) =>
+    mcpServerConnection(
+      runtime as unknown as Parameters<typeof mcpServerConnection>[0],
+      { id: SHOP, agent: 'cursor', workspaceId },
+      { folder: where.host }
+    )
+  const kept = join(root, 'pins', 'outside-programs.json')
+  await expect(ask()).rejects.toThrow('turn on “Programs outside Bloom” on the page Services')
+  await expect(ask(null)).rejects.toThrow('Programs outside Bloom')
+  // Letting Bloom into one more file later doesn't turn it on.
+  const list = { servers: [{ id: SHOP, name: 'shop', url: 'https://shop.example/mcp' }] }
+  writeFileSync(botToolsPath(where.host), JSON.stringify({ ...list, agentFiles: { cursor: true } }))
+  await expect(ask()).rejects.toThrow('Programs outside Bloom')
+  setOutsidePrograms(true)
+  expect(await ask()).toMatchObject({ on: true })
+  writeFileSync(kept, 'broken')
+  await expect(ask()).rejects.toThrow('Programs outside Bloom')
+  // Who let Bloom into Cursor's file before this switch was there keeps it.
+  rmSync(kept)
+  expect(await ask()).toMatchObject({ on: true })
 })

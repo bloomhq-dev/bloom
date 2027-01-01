@@ -18,6 +18,7 @@ import {
   starterOfTerminal,
   type Starter
 } from '../bots/services/bot-that-started'
+import { outsidePrograms } from '../bots/services/outside-programs'
 import { resolveBotMcpWorkspaceKey } from '../bots/workspaces/bot-project-session-context'
 import { botOfHomeWorkspace } from '#shared/bots/workspaces/bot-homes'
 import type { WorkspaceLookupsPart } from '../runtime/workspaces/catalog/workspace-lookups-part'
@@ -65,12 +66,15 @@ type CallerRuntime = {
 const notForCaller = (message: string): McpServersError =>
   new McpServersError('mcp_server_not_for_caller', message)
 
+const isNamed = ({ callerSessionId, terminal }: McpConnectCaller): boolean =>
+  Boolean(callerSessionId ?? terminal?.paneKey ?? terminal?.terminalHandle)
+
 /** Who started the agent that asks. One that names no chat and no terminal is the owner's, such as
  *  Cursor opened outside Bloom, unless a bot made the workspace it is in. */
-function starterOfCaller({ callerSessionId, terminal, workspaceId }: McpConnectCaller): Starter {
-  const named = callerSessionId ?? terminal?.paneKey ?? terminal?.terminalHandle
+function starterOfCaller(caller: McpConnectCaller): Starter {
+  const { callerSessionId, terminal, workspaceId } = caller
   return (
-    (named
+    (isNamed(caller)
       ? starterOfCommand({
           ...terminal,
           ...(callerSessionId ? { agentSessionId: callerSessionId } : {})
@@ -83,7 +87,8 @@ function starterOfCaller({ callerSessionId, terminal, workspaceId }: McpConnectC
 function callerTarget(
   runtime: CallerRuntime,
   caller: McpConnectCaller,
-  relay: Pick<BotToolRelay, 'botOf'>
+  relay: Pick<BotToolRelay, 'botOf'>,
+  outside: boolean
 ): { workspace: { key: string | null }; relayOwner: string; botFolder: string | undefined } {
   if (caller.pairedDeviceId !== undefined) {
     throw notForCaller('Only agents on this host connect to its MCP servers.')
@@ -110,6 +115,11 @@ function callerTarget(
           ? botOfHomeWorkspace(runtime.parts.bots.records.list(), caller.workspaceId)
           : null))
   const starter = home ? null : starterOfCaller(caller)
+  if (!home && !starter && !isNamed(caller) && !outside) {
+    throw notForCaller(
+      'This program doesn’t say which chat or terminal of Bloom it runs in. To let such programs use your services, turn on “Programs outside Bloom” on the page Services in Bloom.'
+    )
+  }
   const rules = rulesFor(starter)
   if (rules === 'nothing') {
     throw notForCaller('A bot started this agent, and it may use none of this host’s MCP servers.')
@@ -166,9 +176,11 @@ export async function mcpServerConnection(
   const tokenRelay: Pick<BotToolRelay, 'botOf'> = botOf
     ? { botOf: (token) => botOf.call(relay, token) }
     : botToolRelay
-  const { workspace, relayOwner } = callerTarget(runtime, caller, tokenRelay)
-  const hostGen = relay.hostRevocationGeneration?.(relayOwner)
   const folder = deps.folder ?? mcpHostListFolder()
+  const target = async () =>
+    callerTarget(runtime, caller, tokenRelay, isNamed(caller) || (await outsidePrograms(folder)))
+  const { workspace, relayOwner } = await target()
+  const hostGen = relay.hostRevocationGeneration?.(relayOwner)
   const server = await mcpServerForLaunch(caller.id, caller.agent, workspace, folder)
   if (
     !server ||
@@ -178,7 +190,7 @@ export async function mcpServerConnection(
   }
   const viaRelay = async (address: (origin: string) => string) => {
     // Re-check owner, opt-in, and revocation generation right before granting so a delete or disable wins.
-    const latest = callerTarget(runtime, caller, tokenRelay)
+    const latest = await target()
     if (
       latest.relayOwner !== relayOwner ||
       (hostGen !== undefined && relay.hostRevocationGeneration?.(latest.relayOwner) !== hostGen)

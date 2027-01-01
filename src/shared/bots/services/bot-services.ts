@@ -145,4 +145,6 @@ export type BotServicesDevices = {
   may: boolean
   /** Only for who may. */
   devices: BotServicesDevice[]
+  /** Whether a program that names no chat or terminal gets the services; absent on an older host. */
+  outside?: boolean
 }

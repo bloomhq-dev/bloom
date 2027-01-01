@@ -23,6 +23,7 @@ import {
   mayChooseServices,
   ownerDevices
 } from '../../../../../bots/services/owner-devices'
+import { outsidePrograms, setOutsidePrograms } from '../../../../../bots/services/outside-programs'
 import { stopAgentsStartedBy } from '../../../../../bots/chats/bot-pause-stop'
 import { botToolsHome } from './bots-tools'
 import { targetBot } from './tools-target'
@@ -166,17 +167,23 @@ export const BOT_SERVICES_METHODS = [
     share: 'not-shared',
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: BotServicesDevices,
-    handler: ({ allow }, context) => {
-      if (allow) {
+    handler: async ({ allow, outside }, context) => {
+      if (allow || outside !== undefined) {
         assertOwner(context)
-        allowOwnerDevice(allow.id, allow.may)
+        if (allow) {
+          allowOwnerDevice(allow.id, allow.may)
+        }
+        if (outside !== undefined) {
+          setOutsidePrograms(outside)
+        }
         context.runtime.parts.bots.notifyBotsChanged({ kinds: ['settings'] })
       }
       const may = isOwner(context)
       const { caller } = context
       return {
         may,
-        devices: may ? ownerDevices(caller?.kind === 'paired-device' ? caller.deviceId : null) : []
+        devices: may ? ownerDevices(caller?.kind === 'paired-device' ? caller.deviceId : null) : [],
+        ...(may ? { outside: await outsidePrograms() } : {})
       }
     }
   }),

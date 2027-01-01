@@ -17,10 +17,12 @@ export const BotServicesList = lazyZodSchema(() =>
 /** Every bot of this computer that waits for its owner here. */
 export const BotServicesWaiting = lazyZodSchema(() => z.strictObject({}))
 
-/** Which devices may choose here; with `allow`, after changing that for one. */
+/** Which devices may choose here; with `allow`, after changing that for one; with `outside`, whether
+ *  programs outside Bloom may ask for its services. */
 export const BotServicesDevices = lazyZodSchema(() =>
   z.strictObject({
-    allow: z.strictObject({ id: z.string().min(1).max(128), may: z.boolean() }).optional()
+    allow: z.strictObject({ id: z.string().min(1).max(128), may: z.boolean() }).optional(),
+    outside: z.boolean().optional()
   })
 )
 

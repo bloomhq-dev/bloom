@@ -105,6 +105,7 @@ it('refuses a command, and who comes in by a link a command made, until the owne
   expect(await call('bots.services.change', GIVE)).toMatchObject({ ok: false })
   const allowSelf = { allow: { id: link.deviceId, may: true } }
   expect(await call('bots.services.devices', allowSelf)).toMatchObject({ ok: false })
+  expect(await call('bots.services.devices', { outside: true })).toMatchObject({ ok: false })
   expect(await call('bots.services.devices', {})).toMatchObject({
     result: { may: false, devices: [] }
   })
