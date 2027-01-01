@@ -111,6 +111,7 @@ export type UiViewHistory =
   | 'artifacts'
   | 'mobile'
   | 'team'
+  | 'services'
 
 type DiffNotesSendMenuOpenRequest = {
   worktreeId: string
@@ -163,6 +164,7 @@ export type UISliceCore = {
   previousViewBeforeTeam: Exclude<UiViewHistory, 'team'>
   /** The part Team opens at; the page clears it once it is there. */
   teamPageAt: 'workers' | null
+  previousViewBeforeServices: Exclude<UiViewHistory, 'services'>
   setActiveView: (view: UISliceCore['activeView']) => void
   taskPageData: TaskPageData
   taskResumeState: TaskResumeState | undefined
@@ -227,6 +229,8 @@ export type UISliceCore = {
   closeSpacePage: () => void
   openTeamPage: (at?: 'workers') => void
   closeTeamPage: () => void
+  openServicesPage: () => void
+  closeServicesPage: () => void
   openSkillsPage: () => void
   closeSkillsPage: () => void
   /** The template Bot templates last showed; it reopens on it. Null shows the first. */

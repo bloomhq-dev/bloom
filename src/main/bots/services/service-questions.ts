@@ -97,7 +97,8 @@ export class ServiceQuestions {
           ...(ask.toolTitle ? { toolTitle: ask.toolTitle } : {}),
           kind: ask.kind,
           fields: serviceQuestionFields(ask.args),
-          at: this.now()
+          at: this.now(),
+          ...(ask.session && ask.kind === 'change' ? { wider: true as const } : {})
         }
       }
       this.kept.set(question.view.id, question)

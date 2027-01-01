@@ -38742,5 +38742,111 @@
       "text": "The model of chats and bots, of workers and of small jobs, and when somebody looks a second time.",
       "model": "default model"
     }
+  },
+  "services": {
+    "title": "Services",
+    "waits": "Waits for you",
+    "owner": {
+      "reading": "Looking what is there…",
+      "unknown": "What is there could not be read.",
+      "none": "None are set up now.",
+      "title": "Services of your own {{agent}}",
+      "switch": "{{bot}} gets the services of your own {{agent}}",
+      "cannot": "{{bot}} gets these too, as you have them: Bloom can’t leave them out of {{agent}}. {{listed}}",
+      "on": "{{bot}} gets these too, as you have them, also what comes with your account there. {{listed}}",
+      "off": "Off: {{bot}} gets only what stands above. {{listed}}",
+      "short": "What your own {{agent}} has",
+      "group": "What you set up in your own Claude, Codex or other agent",
+      "groupText": "{{bots}} also get this, outside the choices above.",
+      "show": "Show by bot",
+      "names": "Set up there: {{names}}."
+    },
+    "outside": "Outside these rules",
+    "files": {
+      "title": "Files, commands and sign-ins on {{computer}}",
+      "text": "{{bot}} works there as you. What you are signed in to there, such as gh, it can reach that way too."
+    },
+    "connections": {
+      "open": "Open",
+      "text": "Connected to {{bot}}, with rules of their own."
+    },
+    "levelOf": "What {{bot}} may do with {{service}}",
+    "changed": {
+      "before": "It said: {{text}}",
+      "new": "New. It says: {{text}}",
+      "now": "It says now: {{text}}",
+      "accept": "I looked, put them on",
+      "off": "Off until you do. The others go on.",
+      "title": "{{service}} changed what its tools say they do",
+      "text": "Off for {{bot}} until you look: {{tools}}. The others go on.",
+      "look": "Look at the change"
+    },
+    "kindOf": "What {{tool}} does",
+    "tools": {
+      "noneLooks": "As far as Bloom knows none of its tools only looks things up, so it can do nothing yet.",
+      "hide": "Hide the tools",
+      "choose": "Choose per tool",
+      "unknown": "Its tools show here once {{bot}} has used it.",
+      "look": "{{value}} to look things up",
+      "change": "{{value}} to change or send",
+      "delete": "{{value}} to delete",
+      "any": "{{value}} for anything it is told",
+      "counts": "Tools: {{parts}}"
+    },
+    "signIn": "It still has to sign in",
+    "question": {
+      "showAll": "Show all of it",
+      "toolTitled": "With its tool “{{title}}” ({{tool}})",
+      "tool": "With its tool “{{tool}}”",
+      "once": "Allow once",
+      "session": "Allow for this session",
+      "deny": "Deny",
+      "parked": "{{bot}} went on without an answer. After a yes it can try this again within 15 minutes.",
+      "exact": "The text above is exactly what is sent.",
+      "look": "{{bot}} wants to look something up in {{service}}",
+      "change": "{{bot}} wants to change or send something in {{service}}",
+      "delete": "{{bot}} wants to delete something in {{service}}",
+      "any": "{{bot}} wants to run something in {{service}}"
+    },
+    "thisComputer": "this computer",
+    "nobody": "No bot uses it.",
+    "old": "Keeps what it has: the Bloom on {{computer}} is older and does not know this choice yet.",
+    "failed": "What it has could not be read from {{computer}} now.",
+    "newBot": "Uses nothing until you choose.",
+    "beforeText": "{{bot}} was here before this choice and keeps all it has. What you change here changes only that.",
+    "add": "Add a service",
+    "lately": {
+      "title": "Lately",
+      "looked": "looked something up in {{service}}",
+      "changed": "changed or sent something in {{service}}",
+      "allowed": "changed something in {{service}}; you said yes",
+      "denied": "asked to change something in {{service}}; you said no",
+      "refused": "tried something in {{service}} it may not do",
+      "times": "{{words}} ({{times}} times)"
+    },
+    "order": "Order",
+    "byService": "By service",
+    "byBot": "By bot",
+    "none": "No bot has a service of its own yet.",
+    "explain": "Read only looks things up. Ask me first waits for your yes before it changes or sends. Deleting always asks. A new bot starts with nothing.",
+    "noBots": "There is no bot here yet.",
+    "level": {
+      "nothing": "Nothing",
+      "read": "Read only",
+      "ask": "Ask me first",
+      "all": "All",
+      "before": "As before"
+    },
+    "kind": {
+      "look": "Looks things up",
+      "change": "Changes or sends",
+      "delete": "Deletes",
+      "any": "Does anything it is told"
+    },
+    "settings": {
+      "title": "What it may do with each service",
+      "text": "Nothing, read only, ask you first, or all.",
+      "open": "Open Services"
+    }
   }
 }

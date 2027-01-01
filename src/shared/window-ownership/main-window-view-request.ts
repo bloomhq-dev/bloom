@@ -11,6 +11,7 @@ const MAIN_WINDOW_APP_VIEWS = [
   'mobile',
   'plugins',
   'team',
+  'services',
   'activity',
   'app-update'
 ] as const

@@ -83,6 +83,8 @@ export type BotServiceQuestion = {
   /** Exactly what is sent, one line for each field. */
   fields: { name: string; value: string }[]
   at: number
+  /** A yes can count for the rest of the agent's session. */
+  wider?: true
   /** The bot no longer waits at the other end; a yes counts for its next try. */
   parked?: true
 }
@@ -96,6 +98,14 @@ export type BotServiceUse = {
   times: number
 }
 
+/** What waits for the owner at one bot. */
+export type BotServicesWaiting = {
+  botId: string
+  questions: BotServiceQuestion[]
+  /** Tools that are off until the owner looked. */
+  off: number
+}
+
 export type BotServicesView = {
   /** False: from before the choice, and it keeps all it has until the owner changes something. */
   chosen: boolean
@@ -105,7 +115,8 @@ export type BotServicesView = {
     on: boolean
     /** Whether Bloom can leave them out for this agent. */
     canLeaveOut: boolean
-    names: { name: string; plugin?: true }[]
+    /** Absent until it was asked for. */
+    names?: { name: string; plugin?: true }[]
     /** The list could not be read. */
     unknown?: true
   }

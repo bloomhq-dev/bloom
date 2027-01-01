@@ -11,7 +11,7 @@ import type * as BotToolsHost from '../../../../../bots/tools/bot-tools-host'
 import { botToolsPath } from '../../../../../bots/tools/bot-tools-path'
 import type * as BotHome from '../../../../../bots/workspaces/bot-home'
 import type { RpcContext } from '../../../core'
-import { BOT_SERVICES_METHODS, keepServiceLevel } from './bots-services'
+import { CHANGE_BOT_SERVICES as change, keepServiceLevel } from './bots-services'
 
 vi.mock('../../../../../bots/workspaces/bot-home', async (original) => ({
   ...(await original<typeof BotHome>()),
@@ -24,7 +24,6 @@ vi.mock('../../../../../bots/tools/bot-tools-host', async (original) => ({
 }))
 vi.mock('./bots-tools', () => ({ botToolsHome: async () => ({}) }))
 
-const change = BOT_SERVICES_METHODS.find(({ name }) => name === 'bots.services.change')!
 const NOTES = { name: 'notes', url: 'https://notes.example/mcp' }
 const TRACKER = { name: 'tracker', url: 'https://tracker.example/mcp' }
 const notes = ownServiceKey(NOTES)

@@ -5,6 +5,7 @@ import { useBotLinkPrompt } from '@/lib/agent-session/open/bot-link-item-target'
 import { NativeChatPairedServerAskStack } from './paired-server-asks/NativeChatPairedServerAskStack'
 import { NativeChatUsageLimitActionsProvider } from './usage/NativeChatUsageLimitActions'
 import { ChatLiveBrowserWindow } from '../browser-live-view/ChatLiveBrowserWindow'
+import { ServiceQuestionsInChat } from '@/components/services/ServiceQuestionsInChat'
 import { NativeChatStructuredDockFooter } from './pane/dock/NativeChatStructuredDockFooter'
 import { NativeChatOrcaStopContext } from './messages/notices/native-chat-orca-stop-context'
 import { useNativeChatHandOff } from './pane/actions/use-native-chat-hand-off'
@@ -427,6 +428,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               <NativeChatUsageLimitActionsProvider {...usageProviderProps}>
                 {subagents.dock}
                 <NativeChatPairedServerAskStack {...pairedAsks} />
+                {bot.kickoff.bot ? <ServiceQuestionsInChat bot={bot.kickoff.bot} /> : null}
                 {composerShown ? null : <NativeChatPromptSlotNotices notices={notices} />}
                 {subagents.promptSlot(
                   <NativeChatStructuredPromptCard

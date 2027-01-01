@@ -6,7 +6,16 @@ const BotId = z.string().min(1)
 const Service = z.string().regex(BOT_SERVICE_KEY_PATTERN)
 const ToolName = z.string().min(1).max(512)
 
-export const BotServicesList = lazyZodSchema(() => z.strictObject({ botId: BotId }))
+export const BotServicesList = lazyZodSchema(() =>
+  z.strictObject({
+    botId: BotId,
+    /** Also what the owner set up in their own agent, which starts that agent's program. */
+    owner: z.boolean().optional()
+  })
+)
+
+/** Every bot of this computer that waits for its owner here. */
+export const BotServicesWaiting = lazyZodSchema(() => z.strictObject({}))
 
 /** One thing the owner changes or answers; only a person can. */
 export const BotServicesChange = lazyZodSchema(() =>

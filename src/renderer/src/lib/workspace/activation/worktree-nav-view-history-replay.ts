@@ -8,7 +8,13 @@ export function applyWorktreeNavViewEntry(entry: WorktreeNavHistoryViewEntry): v
     useAppStore.getState().showStartPage(entry.id)
     return
   }
-  if (entry === 'automations' || entry === 'artifacts' || entry === 'skills' || entry === 'team') {
+  if (
+    entry === 'automations' ||
+    entry === 'artifacts' ||
+    entry === 'skills' ||
+    entry === 'team' ||
+    entry === 'services'
+  ) {
     if (entry === 'automations') {
       // Why: Back/Forward is a user navigation; the page focuses its title once it settles.
       useAppStore.setState({ automationsPageFocusTitleOnOpen: true })

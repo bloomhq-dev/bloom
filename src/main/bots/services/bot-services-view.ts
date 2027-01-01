@@ -2,6 +2,7 @@
 import {
   canLeaveOwnerServicesOut,
   type BotServicesView,
+  type BotServicesWaiting,
   type BotServiceView,
   type ServiceToolView
 } from '#shared/bots/services/bot-services'
@@ -51,8 +52,8 @@ const needsSignIn = (service: BotService): boolean => {
 export async function botServicesView(
   gate: ServiceGate,
   bot: ServiceBot,
-  /** Null when what the owner set up in their own agent can't be read. */
-  inherited: readonly BotInheritedTool[] | null
+  /** What the owner set up in their own agent; null when it can't be read, absent when not asked. */
+  inherited?: readonly BotInheritedTool[] | null
 ): Promise<BotServicesView> {
   const services = (await gate.services(bot)).map((service): BotServiceView => {
     const tools = toolViews(gate, bot, service)
@@ -73,10 +74,37 @@ export async function botServicesView(
     owner: {
       on: bot.services === undefined || bot.services.owner === true || !canLeaveOut,
       canLeaveOut,
-      names: [...(inherited ?? [])],
+      ...(inherited ? { names: [...inherited] } : {}),
       ...(inherited === null ? { unknown: true as const } : {})
     },
     questions: gate.questions.open(bot.id),
     lately: gate.lately(bot.id)
   }
+}
+
+/** Only what is known without asking a service or starting a program. */
+export async function botServicesWaiting(
+  gate: ServiceGate,
+  bots: readonly ServiceBot[]
+): Promise<BotServicesWaiting[]> {
+  const all = await Promise.all(
+    bots
+      .filter((bot) => bot.services)
+      .map(async (bot): Promise<BotServicesWaiting> => {
+        const used = (await gate.services(bot)).filter(
+          (service) => !['nothing', 'before'].includes(levelOf(bot, service))
+        )
+        return {
+          botId: bot.id,
+          questions: gate.questions.open(bot.id),
+          off: used.reduce(
+            (sum, { key }) =>
+              sum +
+              Object.values(gate.pins.tools(bot.id, key) ?? {}).filter((pin) => pin.off).length,
+            0
+          )
+        }
+      })
+  )
+  return all.filter(({ questions, off }) => questions.length > 0 || off > 0)
 }
