@@ -58,6 +58,7 @@ export function readApprovalToolInput(
     fields.every((field) => EDIT_FIELDS.has(field)) &&
     (input.replace_all === undefined || input.replace_all === false) &&
     typeof oldText === 'string' &&
+    oldText !== '' &&
     typeof newText === 'string' &&
     oldText.endsWith('\n') === newText.endsWith('\n') &&
     oldText.replace(INVISIBLE, '') !== newText.replace(INVISIBLE, '')

@@ -25,6 +25,7 @@ describe('what an approval of raw tool input shows', () => {
     { file_path: path, old_string: 'a', new_string: 'b', also: 'this' },
     { file_path: path, old_string: 'a', new_string: 'a ' },
     { file_path: path, old_string: 'a\n', new_string: 'b' },
+    { file_path: path, old_string: '', new_string: 'b' },
     { file_path: path, content: 'safe() // \u202E hidden' },
     { file_path: path, content: 'a\rb' },
     { file_path: path, content: '' },
