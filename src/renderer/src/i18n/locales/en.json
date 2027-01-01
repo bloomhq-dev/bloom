@@ -38849,7 +38849,7 @@
       "back1": "At InstaBox, under Secrets, delete {{secret}}. Within a minute no machine can use it, and agents ask you to sign in again.",
       "back2": "The token itself ends one year after you made it. If you think someone else has it, ask Anthropic to end it sooner.",
       "step1": "In a terminal on this computer, let Claude make a token. It works for one year and only for asking Claude.",
-      "step2": "Give it to InstaBox with its own program. It asks for the token; paste it there, never in a chat.",
+      "step2": "Give the token to that program. It asks for it; paste it there, never in a chat.",
       "step3": "That is all. Bloom finds the name here within a minute and asks for machines that may use it. A machine never holds the token itself: InstaBox puts it in on the way to Claude.",
       "copy": "Copy",
       "stepProgram": "Get InstaBox's own program, unless you have it. It asks you to sign in there."

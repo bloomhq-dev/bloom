@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { useId, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { askCloud } from '@/components/cloud-machines/use-cloud-machines'
@@ -14,8 +15,6 @@ import {
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
 import { ClaudeTokenRow } from './ClaudeTokenRow'
-
-const whyOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
 /** What the key should be allowed to do, in the words of the provider's own page. */
 const INSTABOX_SCOPES = [
@@ -91,7 +90,7 @@ function KeyRow({ provider }: { provider: CloudProviderView }): React.JSX.Elemen
     setWhy(null)
     askCloud('cloudMachines.connect', { provider: provider.id, key })
       .then(() => setKey(''))
-      .catch((error: unknown) => setWhy(whyOf(error)))
+      .catch((error: unknown) => setWhy(errorMessage(error)))
       .finally(() => setBusy(false))
   }
   return (
@@ -212,38 +211,40 @@ function ConnectedRow({
               {t('cloudMachines.settings.takeAway', 'Take the key away')}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="flex w-72 flex-col gap-3 p-3">
-            <div className="space-y-1">
-              <p className="text-sm font-medium">
-                {t('cloudMachines.settings.takeAwayTitle', 'Take away the key of {{name}}?', {
-                  name
-                })}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {t(
-                  'cloudMachines.settings.takeAwayText',
-                  'Bloom forgets it. Machines stay at {{name}} with their work and their cost, and the key itself lives on until you delete it there.',
-                  { name }
-                )}
-              </p>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" autoFocus onClick={() => setOpen(false)}>
-                {t('cloudMachines.cancel', 'Cancel')}
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => {
-                  setOpen(false)
-                  setWhy(null)
-                  askCloud('cloudMachines.disconnect', { provider: provider.id }).catch(
-                    (error: unknown) => setWhy(whyOf(error))
-                  )
-                }}
-              >
-                {t('cloudMachines.settings.takeAwayYes', 'Take away')}
-              </Button>
+          <PopoverContent align="end" tone="panel" className="w-72">
+            <div className="flex flex-col gap-3 p-3">
+              <div className="space-y-1">
+                <p className="text-sm font-medium">
+                  {t('cloudMachines.settings.takeAwayTitle', 'Take away the key of {{name}}?', {
+                    name
+                  })}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    'cloudMachines.settings.takeAwayText',
+                    'Bloom forgets it. Machines stay at {{name}} with their work and their cost, and the key itself lives on until you delete it there.',
+                    { name }
+                  )}
+                </p>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" size="sm" autoFocus onClick={() => setOpen(false)}>
+                  {t('cloudMachines.cancel', 'Cancel')}
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    setOpen(false)
+                    setWhy(null)
+                    askCloud('cloudMachines.disconnect', { provider: provider.id }).catch(
+                      (error: unknown) => setWhy(errorMessage(error))
+                    )
+                  }}
+                >
+                  {t('cloudMachines.settings.takeAwayYes', 'Take away')}
+                </Button>
+              </div>
             </div>
           </PopoverContent>
         </Popover>
@@ -283,7 +284,7 @@ function LimitsRow({ provider }: { provider: CloudProviderView }): React.JSX.Ele
         provider: provider.id,
         maxMachines,
         maxPerMonth
-      }).catch((error: unknown) => setWhy(whyOf(error)))
+      }).catch((error: unknown) => setWhy(errorMessage(error)))
     }
   }
   const field = {
@@ -293,7 +294,7 @@ function LimitsRow({ provider }: { provider: CloudProviderView }): React.JSX.Ele
         save()
       }
     },
-    className: 'inline-flex h-8 w-16 text-right tabular-nums'
+    className: 'inline-flex h-8 w-16 text-right'
   }
   const plan = planWords(provider, t)
   return (

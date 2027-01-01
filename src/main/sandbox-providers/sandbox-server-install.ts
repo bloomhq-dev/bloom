@@ -14,7 +14,7 @@ import type { SandboxDoor } from './sandbox-doors'
 
 /** The version a machine prepared by this Bloom holds; null when this build carries no server. */
 export async function sandboxServerVersion(): Promise<string | null> {
-  return (await hasOrcadTemplate()) ? getAppEnvironment().getVersion() : null
+  return hasOrcadTemplate() ? getAppEnvironment().getVersion() : null
 }
 
 export async function installSandboxServer(

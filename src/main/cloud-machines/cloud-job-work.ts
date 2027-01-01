@@ -377,7 +377,7 @@ function withoutPlace(params: unknown): Record<string, unknown> {
     terminal: _terminal,
     moreWorkers: _more,
     ...others
-  } = params && typeof params === 'object' ? { ...(params as Record<string, unknown>) } : {}
+  } = params && typeof params === 'object' ? Object.fromEntries(Object.entries(params)) : {}
   return others
 }
 

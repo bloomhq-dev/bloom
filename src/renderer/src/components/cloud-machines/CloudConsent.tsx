@@ -1,4 +1,5 @@
 // Asked once per project, before its code goes to another company.
+import { errorMessage } from '#shared/errors/error-message'
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -29,7 +30,7 @@ export function CloudConsent({
     setBusy(true)
     askCloud('cloudMachines.agree', { provider: provider.id, repoId, envFiles })
       .then(() => onAgreed?.())
-      .catch((error: unknown) => setWhy(error instanceof Error ? error.message : String(error)))
+      .catch((error: unknown) => setWhy(errorMessage(error)))
       .finally(() => setBusy(false))
   }
   return (

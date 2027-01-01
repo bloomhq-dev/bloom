@@ -1,21 +1,26 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { stageCredentialFile } from '../credentials/credential-file-io'
 import type { SandboxProviderId } from './sandbox-provider'
 
-const BaseSchema = z.object({
-  provider: z.enum(['boxd', 'boat', 'instabox']),
-  repoId: z.string(),
-  ref: z.string(),
-  projectRoot: z.string(),
-  startSha: z.string(),
-  accountAccess: z.boolean(),
-  preparedAt: z.number(),
-  /** The Bloom whose server it holds; absent when it holds none. */
-  serverVersion: z.string().optional()
-})
-const FileSchema = z.object({ installId: z.string(), bases: z.array(BaseSchema) })
+const BaseSchema = lazyZodSchema(() =>
+  z.object({
+    provider: z.enum(['boxd', 'boat', 'instabox']),
+    repoId: z.string(),
+    ref: z.string(),
+    projectRoot: z.string(),
+    startSha: z.string(),
+    accountAccess: z.boolean(),
+    preparedAt: z.number(),
+    /** The Bloom whose server it holds; absent when it holds none. */
+    serverVersion: z.string().optional()
+  })
+)
+const FileSchema = lazyZodSchema(() =>
+  z.object({ installId: z.string(), bases: z.array(BaseSchema) })
+)
 
 export type PreparedBase = z.infer<typeof BaseSchema>
 type BaseFile = z.infer<typeof FileSchema>
@@ -59,7 +64,7 @@ export class SandboxBaseStore {
     try {
       text = await readFile(this.file, 'utf8')
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
         return null
       }
       throw error
