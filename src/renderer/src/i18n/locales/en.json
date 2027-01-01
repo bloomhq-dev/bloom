@@ -38649,6 +38649,9 @@
       "goneBot": "A bot that is gone",
       "severalItems": "Several items at once",
       "goneItem": "An item that is gone"
+    },
+    "limits": {
+      "none": "Its limit is not known"
     }
   },
   "team": {
