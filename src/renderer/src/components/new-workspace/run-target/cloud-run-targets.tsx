@@ -7,7 +7,7 @@ import {
   connectedProviders,
   useCloudMachines
 } from '@/components/cloud-machines/use-cloud-machines'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -115,25 +115,31 @@ export function useCloudRunTargets({
   }
 }
 
-export function CloudConsentDialog({ asked, onClose, onAgreed }: Consent): React.JSX.Element {
-  const t = useTranslate()
+/** The question stands at the field it belongs to. */
+export function CloudConsentAt({
+  asked,
+  onClose,
+  onAgreed,
+  children
+}: Consent & { children: React.ReactNode }): React.JSX.Element {
   return (
-    <Dialog open={asked !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-sm p-4" showCloseButton={false}>
-        <DialogTitle className="sr-only">
-          {t('cloudMachines.consentDialog', 'Before the code goes there')}
-        </DialogTitle>
-        <DialogDescription className="sr-only">{asked?.provider.name}</DialogDescription>
+    <Popover open={asked !== null} onOpenChange={(open) => !open && onClose()}>
+      <PopoverAnchor asChild>
+        <span className="inline-flex min-w-0">{children}</span>
+      </PopoverAnchor>
+      <PopoverContent align="start" tone="panel" className="w-80">
         {asked && (
-          <CloudConsent
-            provider={asked.provider}
-            repoId={asked.repoId}
-            project={asked.project}
-            onAgreed={onAgreed}
-            onCancel={onClose}
-          />
+          <div className="p-3">
+            <CloudConsent
+              provider={asked.provider}
+              repoId={asked.repoId}
+              project={asked.project}
+              onAgreed={onAgreed}
+              onCancel={onClose}
+            />
+          </div>
         )}
-      </DialogContent>
-    </Dialog>
+      </PopoverContent>
+    </Popover>
   )
 }

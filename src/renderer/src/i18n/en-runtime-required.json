@@ -2615,6 +2615,7 @@
     }
   },
   "cloudMachines": {
+    "consentDialog": "Before the code goes there",
     "placeCloud_one": "On a machine of its own, one after another: your plan allows 1. About a minute to start, 3 the first time in a project.",
     "placeCloud_other": "Each on a machine of its own, {{count}} side by side. About a minute to start, 3 the first time in a project.",
     "settings": {
@@ -2622,10 +2623,7 @@
       "machines_other": "{{count}} machines now"
     },
     "stopAllTitle_one": "Stop this one?",
-    "stopAllTitle_other": "Stop all {{count}}?",
-    "token": {
-      "step2": "Give it to InstaBox with its own program. It asks for the token; paste it there, never in a chat."
-    }
+    "stopAllTitle_other": "Stop all {{count}}?"
   },
   "codeHost": {
     "bitbucketConnect": {

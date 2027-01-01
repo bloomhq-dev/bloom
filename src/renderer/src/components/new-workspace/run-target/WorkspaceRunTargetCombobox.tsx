@@ -7,7 +7,7 @@ import {
 import { syncSshConfigTargetsPassively } from '@/runtime/hosts/ssh/ssh-config-passive-sync'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import RunTargetCombobox from './RunTargetCombobox'
-import { CloudConsentDialog, useCloudRunTargets } from './cloud-run-targets'
+import { CloudConsentAt, useCloudRunTargets } from './cloud-run-targets'
 import { ConnectHostButton, NeedsSetupHostIcon, SetLocationButton } from './RunTargetRowActions'
 import type { EphemeralVmRecipeOption, RunTargetHostOption } from './run-target-options'
 import type { WslHostDistro } from '../../../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
@@ -126,7 +126,7 @@ export default function WorkspaceRunTargetCombobox({
   })
 
   return (
-    <>
+    <CloudConsentAt {...cloud.consent}>
       <RunTargetCombobox
         {...picker}
         recipes={cloud.otherRecipes}
@@ -138,7 +138,6 @@ export default function WorkspaceRunTargetCombobox({
         }
         onOpenChange={handleRunTargetOpenChange}
       />
-      <CloudConsentDialog {...cloud.consent} />
-    </>
+    </CloudConsentAt>
   )
 }

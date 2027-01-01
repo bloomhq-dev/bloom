@@ -488,7 +488,7 @@ const NO_MACHINE = {
 const isWaiting = (job: CloudJob): boolean => job.state === 'waiting'
 const warn = (error: unknown): void => console.warn('[cloud-machines]', error)
 const sameValue = (job: CloudJob, key: string, value: unknown): boolean =>
-  key in job && job[key as keyof CloudJob] === value
+  Reflect.get(job, key) === value
 
 /** Errors that the same try gives again: a refused key, a limit, a chat that is gone. */
 export class CloudJobFinalError extends Error {}

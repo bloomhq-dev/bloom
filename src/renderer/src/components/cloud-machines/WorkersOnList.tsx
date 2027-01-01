@@ -75,9 +75,10 @@ export function WorkersOnList({
           <Button
             key={on}
             type="button"
-            variant="ghost"
+            variant={on === chosen ? 'secondary' : 'ghost'}
+            size="choice-row"
             aria-pressed={on === chosen}
-            className="h-auto w-full items-start justify-start gap-2 px-2 py-1.5 text-left font-normal whitespace-normal aria-pressed:bg-accent"
+            className="items-start"
             onClick={() => onChoose(on)}
           >
             <span className="flex h-[18px] shrink-0 items-center">

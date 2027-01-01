@@ -99,6 +99,7 @@ export function createSandboxJsonApi(options: {
         retryAfterSeconds: read.retryAfterSeconds ?? (after > 0 ? after : undefined)
       })
     }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: callers name the answer that the provider documents.
     return body as T
   }
 }
@@ -121,10 +122,7 @@ function codeForStatus(status: number): EnvironmentProviderErrorCode {
 }
 
 export function readNestedError(body: unknown): ReadError {
-  const nested =
-    typeof body === 'object' && body !== null && 'error' in body
-      ? (body as { error: unknown }).error
-      : null
+  const nested = typeof body === 'object' && body !== null && 'error' in body ? body.error : null
   const error = typeof nested === 'object' && nested !== null ? nested : null
   const read = (key: string, fallback: string): string => {
     const value = error ? Reflect.get(error, key) : null

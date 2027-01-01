@@ -56,7 +56,8 @@ export function makeStage(pictures: string | undefined, extraEnv: () => Record<s
     }
     mkdirSync(pictures, { recursive: true })
     const page = copy.page!
-    for (const theme of ['light', 'dark'] as const) {
+    // Ends light, as it began: a hidden window only paints anew when something changes.
+    for (const theme of ['dark', 'light'] as const) {
       await page.evaluate(async (next) => {
         await window.__store?.getState().updateSettings({ theme: next })
       }, theme)

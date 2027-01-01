@@ -2,8 +2,7 @@
 // provider with only a command channel a local socket that carries SSH through it. The provider key
 // stays in this process; ssh itself never sees it.
 import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs'
-import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server, type Socket } from 'node:net'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream'
@@ -157,7 +156,11 @@ export class SandboxDoors {
   }
 
   private async closeLine(machineName: string): Promise<void> {
-    if (existsSync(this.path(machineName, 'line'))) {
+    const hasLine = await access(this.path(machineName, 'line')).then(
+      () => true,
+      () => false
+    )
+    if (hasLine) {
       await runProcess({
         program: 'ssh',
         args: ['-F', this.path(machineName, 'ssh'), '-O', 'exit', DOOR_HOST_ALIAS],

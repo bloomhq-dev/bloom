@@ -1,4 +1,5 @@
 // "Workers run on", at the end of the place line above a chat's message box.
+import { errorMessage } from '#shared/errors/error-message'
 import { useState } from 'react'
 import { Cloud } from 'lucide-react'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
@@ -67,7 +68,7 @@ export function WorkersOnButton({
         ).agreed !== null
       setAsking(agreed ? null : next)
     } catch (error) {
-      setWhy(error instanceof Error ? error.message : String(error))
+      setWhy(errorMessage(error))
     }
   }
   return (
@@ -103,7 +104,7 @@ export function WorkersOnButton({
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" side="top" className="w-80 p-0">
+      <PopoverContent align="start" side="top" tone="panel" className="w-80">
         {waiting && provider ? (
           <div className="p-3">
             <CloudConsent
@@ -143,9 +144,9 @@ export function WorkersOnButton({
                   key={String(next)}
                   type="button"
                   size="xs"
-                  variant="ghost"
+                  variant={onlyNext === next ? 'secondary' : 'ghost'}
                   aria-pressed={onlyNext === next}
-                  className="flex-1 aria-pressed:bg-accent"
+                  className="flex-1"
                   onClick={() => {
                     setNextOnly(next)
                     void choose(choice.on, next)

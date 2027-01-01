@@ -1,4 +1,5 @@
 // What runs in the cloud and what it costs, as one list: jobs, workspaces, and machines left over.
+import { errorMessage } from '#shared/errors/error-message'
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
@@ -47,9 +48,7 @@ function useActs(): Act {
       setBusy(id)
       setFailed(null)
       work()
-        .catch((error: unknown) =>
-          setFailed({ id, why: error instanceof Error ? error.message : String(error) })
-        )
+        .catch((error: unknown) => setFailed({ id, why: errorMessage(error) }))
         .finally(() => setBusy(null))
     }
   }
@@ -478,25 +477,27 @@ function Confirm({
           </Button>
         )}
       </PopoverTrigger>
-      <PopoverContent align="end" className="flex w-72 flex-col gap-3 p-3">
-        <div className="space-y-1">
-          <p className="text-sm font-medium">{title}</p>
-          <p className="text-xs text-muted-foreground">{text}</p>
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" autoFocus onClick={() => setOpen(false)}>
-            {t('cloudMachines.cancel', 'Cancel')}
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => {
-              setOpen(false)
-              onConfirm()
-            }}
-          >
-            {confirm}
-          </Button>
+      <PopoverContent align="end" tone="panel" className="w-72">
+        <div className="flex flex-col gap-3 p-3">
+          <div className="space-y-1">
+            <p className="text-sm font-medium">{title}</p>
+            <p className="text-xs text-muted-foreground">{text}</p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" size="sm" autoFocus onClick={() => setOpen(false)}>
+              {t('cloudMachines.cancel', 'Cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                setOpen(false)
+                onConfirm()
+              }}
+            >
+              {confirm}
+            </Button>
+          </div>
         </div>
       </PopoverContent>
     </Popover>

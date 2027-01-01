@@ -1,4 +1,5 @@
 // Where the workers of one bot run, among its other answers about work.
+import { errorMessage } from '#shared/errors/error-message'
 import { useState } from 'react'
 import { ChevronDown, Cloud } from 'lucide-react'
 import { SettingsInsetRow } from '@/components/bots/settings-view/BotSettingsRows'
@@ -35,7 +36,7 @@ export function BotWorkersOnRow({ botId }: { botId: string }): React.JSX.Element
               <ChevronDown className="size-3 opacity-60" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-80 p-0">
+          <PopoverContent align="end" tone="panel" className="w-80">
             <WorkersOnList
               places={places}
               chosen={choice.on}
@@ -43,9 +44,7 @@ export function BotWorkersOnRow({ botId }: { botId: string }): React.JSX.Element
                 setWhy(null)
                 choose(on, false)
                   .then(() => setOpen(false))
-                  .catch((error: unknown) =>
-                    setWhy(error instanceof Error ? error.message : String(error))
-                  )
+                  .catch((error: unknown) => setWhy(errorMessage(error)))
               }}
             />
           </PopoverContent>
