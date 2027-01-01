@@ -2,8 +2,20 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import type { UsagePagePeriod } from '#shared/usage-book/usage-page'
 import type { UsageComputer } from './usage-page-model'
-import { madeUpComputers, madeUpEmpty, madeUpFirstTime } from './usage-page-made-up.test-fixture'
+import {
+  madeUpComputers,
+  madeUpEmpty,
+  madeUpFirstTime,
+  madeUpSevenAgents,
+  madeUpThreeAgents
+} from './usage-page-made-up.test-fixture'
 import { UsagePageView } from './UsagePage'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { UsageRosterPanel } from '../status-bar/usage/UsageRosterPanel'
 
 const page = (
   computers: () => UsageComputer[],
@@ -61,3 +73,37 @@ export const serversThatCannotTell = page(() => [
 export const firstTime = page(() => madeUpFirstTime(false))
 export const filling = page(() => madeUpFirstTime(true))
 export const empty = page(madeUpEmpty)
+export const limitsOfThree = page(madeUpThreeAgents)
+export const limitsOfThreeNarrow = page(madeUpThreeAgents, { width: 400 })
+export const limitsOfSeven = page(madeUpSevenAgents)
+export const limitsOfSevenNarrow = page(madeUpSevenAgents, { width: 400 })
+
+const noop = (): void => undefined
+export const popUpOfThree = defineFixture({
+  look: 'studio',
+  width: 460,
+  render: () => (
+    <div className="p-4">
+      <DropdownMenu open modal={false}>
+        <DropdownMenuTrigger asChild>
+          <span className="sr-only">Usage</span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-[420px]" variant="picker">
+          <UsageRosterPanel
+            providers={madeUpThreeAgents().flatMap(
+              ({ answer }) => answer?.limits.map(({ reading }) => reading) ?? []
+            )}
+            statusBarUsageMode="verbose"
+            isRefreshing={false}
+            onRefresh={noop}
+            onOpenProvider={noop}
+            onSignIn={noop}
+            canSignIn={() => false}
+            onManageAccounts={noop}
+            onUsageDetails={noop}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+})

@@ -1,5 +1,4 @@
 import { formatCurrencyAmount } from '#shared/agent-usage/display/currency-format'
-import { forecastLimit, type LimitForecast } from '#shared/agent-usage/forecast/limit-forecast'
 import { clampUsedPercent } from '#shared/agent-usage/display/usage-percentage-display'
 import { getBlockedUsageWindows } from '#shared/agent-usage/rate-limits/rate-limit-spent-windows'
 import { validResetAt } from '#shared/agent-usage/rate-limits/rate-limit-reset-format'
@@ -13,7 +12,7 @@ import { dayOf } from '@/components/bots/work/finished-worker-time'
 import { formatBlockedUsageReason } from '../usage-blocked-reason'
 import { isScopedUsageWindow, usedSections } from '../usage-headline-sections'
 import type { Translate } from '@/i18n/use-translate'
-import { forecastWords } from './forecast-words'
+import { limitOutlook, type LimitOutlook } from './forecast-words'
 
 /** Used % from which a limit counts as nearly used up. */
 const HIGH_PERCENT = 85
@@ -23,6 +22,7 @@ const OLD_READING_MS = 30 * 60_000
 export type UsageLimit = {
   id: string
   label: string
+  window: RateLimitWindow
   /** Null once its reset passed without a new reading: what was used since is not known. */
   usedPercent: number | null
   /** Money left, for a limit that is told in money. */
@@ -32,8 +32,8 @@ export type UsageLimit = {
   reset: string | null
   /** How much of its period has passed, 0 to 100. */
   passedPercent: number | null
-  /** At the pace so far; null while there is too little to go on. */
-  forecast: { kind: LimitForecast['kind']; words: string } | null
+  /** Whether it lasts; null while there is too little to go on. */
+  forecast: LimitOutlook | null
   /** Set while another limit that is used up stands in its way. */
   blocked: string | null
 }
@@ -73,6 +73,25 @@ function passedPercent(window: RateLimitWindow, now: number): number | null {
   return (1 - (resetsAt - now) / length) * 100
 }
 
+function limitLabel(
+  p: ProviderRateLimits,
+  { label, window }: { label: string; window: RateLimitWindow },
+  t: Translate
+): string {
+  if (window === p.session) {
+    return window.windowMinutes === 5 * 60
+      ? t('statusBar.usage.fiveHours', '5 hours')
+      : t('statusBar.usage.session', 'Session')
+  }
+  if (window === p.weekly) {
+    return t('statusBar.usage.week', 'Week')
+  }
+  // ZCode's is for its tools only, and Cursor's is its plan.
+  return window === p.monthly && p.provider !== 'zcode' && p.provider !== 'cursor'
+    ? t('statusBar.usage.month', 'Month')
+    : label
+}
+
 function usageLimit(
   p: ProviderRateLimits,
   section: { label: string; window: RateLimitWindow & Pick<RateLimitBucket, 'amountLeft'> },
@@ -85,16 +104,11 @@ function usageLimit(
   const over = resetsAt !== null && resetsAt <= clock.now
   const time = resetsAt === null ? '' : formatUsageTime(resetsAt, clock)
   const usedPercent = over ? null : clampUsedPercent(window.usedPercent)
-  const forecast = blocker ? null : forecastLimit(window, clock.now)
-  const label =
-    window === p.session
-      ? t('statusBar.usage.session', 'Session')
-      : window === p.weekly
-        ? t('statusBar.usage.week', 'Week')
-        : section.label
+  const label = limitLabel(p, section, t)
   return {
     id: `${label}:${window.windowMinutes}`,
     label,
+    window,
     usedPercent,
     left: over ? null : formatAmountLeft(section.window, clock.locale, t),
     high: usedPercent !== null && usedPercent >= HIGH_PERCENT,
@@ -105,10 +119,7 @@ function usageLimit(
           ? t('statusBar.usage.resetPassed', 'reset {{time}}, no reading since', { time })
           : t('statusBar.usage.resets', 'resets {{time}}', { time }),
     passedPercent: over ? null : passedPercent(window, clock.now),
-    forecast: forecast && {
-      kind: forecast.kind,
-      words: forecastWords(forecast, clock, window.windowMinutes, t)
-    },
+    forecast: blocker ? null : limitOutlook(window, clock, t),
     blocked: formatBlockedUsageReason(p, blocker, clock.now, t)
   }
 }
@@ -150,15 +161,4 @@ export function readingLimits(
     .filter(({ section, limit }) => every || limit.high || !isScopedUsageWindow(p, section.window))
     .map(({ limit }) => limit)
   return { limits, note: limits.length > 0 ? readingNote(p, clock, t) : null }
-}
-
-/** One of a reading's limits, by its window. */
-export function readingLimit(
-  p: ProviderRateLimits,
-  window: RateLimitWindow,
-  clock: UsageClock,
-  t: Translate
-): UsageLimit | null {
-  const section = usedSections(p, t).find((each) => each.window === window)
-  return section ? usageLimit(p, section, getBlockedUsageWindows(p).get(window), clock, t) : null
 }
