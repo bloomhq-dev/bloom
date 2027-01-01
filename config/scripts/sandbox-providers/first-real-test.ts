@@ -245,7 +245,7 @@ async function oneMachine(instanceId: string): Promise<void> {
   console.log(
     await ssh(
       instanceId,
-      'cd project && git log -1 --format="  at commit %h" && (claude --version; codex --version) 2>&1 | head -2; (nohup sleep 900 >/dev/null 2>&1 & echo $! > ~/.bloom-test-pid)'
+      'cd ~/*/.git/.. && git log -1 --format="  at commit %h" && (claude --version; codex --version) 2>&1 | head -2; (nohup sleep 900 >/dev/null 2>&1 & echo $! > ~/.bloom-test-pid)'
     )
   )
   await check('  sleep', () => runner.runSuspend(steps))

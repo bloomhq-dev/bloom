@@ -1,0 +1,24 @@
+# Cloud machines: the proofs
+
+Two scripts that start a hidden Bloom of their own. Neither touches the Bloom a person works in.
+
+|          | `real.sh`                                  | `run.sh`                                       |
+| -------- | ------------------------------------------ | ---------------------------------------------- |
+| For      | the person, on their own computer          | a change to the code, on Linux with Docker     |
+| Machines | one real one at InstaBox, twice in a row   | Linux containers behind a stand-in of InstaBox |
+| Needs    | a key, which it asks for and keeps nowhere | a test build and `out/orcad-template`          |
+| Takes    | about five minutes, 15 at most             | one to two minutes                             |
+
+`real.sh` makes a workspace by hand on InstaBox: choose, agree, open it, leave a file unsaved, sleep, delete.
+It ends by asking InstaBox itself what is left of the test, and deletes that, also after Ctrl-C.
+
+`run.sh` lets a bot give parts of a job to workers there:
+
+- `--parts 4`: as many machines at once. `--far 100`: 100 ms each way on every line.
+- `--break close`: Bloom closes while it connects and while it works. `--break line`: every line goes away
+  four times. `--break key`: the key is taken back.
+- `--workspace`: the round of `real.sh`, against the containers. `--serve`: only the stand-in, for `run.sh real`.
+- `--pictures FOLDER`: pictures, light and dark. `--keep`: leaves its folder for a look.
+
+The test build: `VITE_EXPOSE_STORE=true node config/scripts/desktop-build/execution/run-electron-vite-build.mjs --mode e2e`,
+`node config/scripts/cli-build/build-cli.mjs` and `blood/mac/linux-server.sh`.

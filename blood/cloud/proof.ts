@@ -2,11 +2,9 @@
 // a stand-in on this computer with Linux containers as machines. Real: Bloom, its server on the
 // machine, SSH, Git. Not real: the provider and the agent, which only does what its message says.
 //   blood/cloud/run.sh [--workspace] [--parts 2] [--pictures FOLDER] [--far MS] [--keep] [--break close|line|key]
-// --break: Bloom closes halfway (twice), every line goes away while it works, the key is taken back.
-import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+// --serve: only the stand-in, to try real.ts against. --break: Bloom closes halfway (twice), every line goes away while it works, the key is taken back.
+import { rmSync, writeFileSync } from 'node:fs'
 import { connect, createServer, type Socket } from 'node:net'
-import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import {
@@ -14,9 +12,10 @@ import {
   startInstaboxStandIn
 } from '../../src/main/sandbox-providers/instabox/instabox-stand-in.test-fixture'
 import type { CloudView } from '../../src/shared/cloud-machines/cloud-machines'
-import { sleep, TestCopy, until } from '../test-copy'
+import { sleep, until } from '../test-copy'
 import { bloomUses } from './bloom-uses'
 import { containersAsMachines } from './containers'
+import { makeStage } from './stage'
 import { workspaceByHand } from './workspace-by-hand'
 
 const { values } = parseArgs({
@@ -26,7 +25,8 @@ const { values } = parseArgs({
     far: { type: 'string', default: '0' },
     keep: { type: 'boolean', default: false },
     break: { type: 'string', default: '' },
-    workspace: { type: 'boolean', default: false }
+    workspace: { type: 'boolean', default: false },
+    serve: { type: 'boolean', default: false }
   }
 })
 const parts = Number(values.parts)
@@ -34,31 +34,8 @@ const far = Number(values.far)
 const breaks = values.break
 // Long enough to break something in the middle of it.
 const jobSeconds = breaks === 'close' || breaks === 'line' ? 20 : 4
-const began = Date.now()
-const say = (text: string): void =>
-  console.log(`${((Date.now() - began) / 1000).toFixed(1).padStart(6)} s  ${text}`)
-let failed = 0
-const check = (what: string, good: boolean, more = ''): void => {
-  failed += good ? 0 : 1
-  say(`${good ? 'ok  ' : 'FAIL'} ${what}${good || !more ? '' : `: ${more}`}`)
-}
-
-const work = mkdtempSync(path.join(tmpdir(), 'bloom-cloud-proof-'))
-const project = path.join(work, 'storefront')
-const git = (...args: string[]): string =>
-  execFileSync('git', ['-c', 'user.name=Sam', '-c', 'user.email=sam@example.com', ...args], {
-    cwd: project,
-    encoding: 'utf8'
-  }).trim()
-mkdirSync(project)
-git('init', '-q', '-b', 'main')
-writeFileSync(path.join(project, 'README.md'), '# Storefront\n')
-writeFileSync(path.join(project, '.gitignore'), '.env\n')
-writeFileSync(path.join(project, '.env'), 'SECRET=stays-home\n')
-git('add', '-A')
-git('commit', '-qm', 'First')
-git('remote', 'add', 'origin', 'https://github.com/sam-dev/storefront.git')
-
+const stage = makeStage(values.pictures, () => ({ BLOOM_INSTABOX_STAND_IN: standIn.url }))
+const { work, project, git, copy, say, check, failed, open, shoot, isRescued } = stage
 const containers = await containersAsMachines(
   path.basename(work).slice(-6).toLowerCase(),
   // All of them together leave this computer a core.
@@ -68,7 +45,6 @@ const standIn = await startInstaboxStandIn(containers.world, 'pro')
 const door = far > 0 ? await farDoor(standIn.gateway.port, far) : null
 standIn.settings.sshPort = door?.port ?? null
 
-const copy = new TestCopy('one', work)
 writeFileSync(
   path.join(work, 'one', 'bin', 'give-part'),
   `#!/bin/sh
@@ -90,23 +66,13 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => void close().finally(() => process.exit(130)))
 }
 
-const view = (): Promise<CloudView> => copy.rpc<CloudView>('cloudMachines.view', {})
-
-async function open(): Promise<void> {
-  await copy.open({
-    BLOOM_INSTABOX_STAND_IN: standIn.url,
-    ...(process.env.ORCA_ORCAD_TEMPLATE_PATH
-      ? { ORCA_ORCAD_TEMPLATE_PATH: process.env.ORCA_ORCAD_TEMPLATE_PATH }
-      : {})
-  })
-  // A server has no keychain to ask; on a Mac the test program adds a pretend one.
-  await copy.app!.evaluate(({ safeStorage }) => {
-    if (process.platform === 'linux') {
-      safeStorage.setUsePlainTextEncryption(true)
-    }
-  })
-  await copy.page!.setViewportSize({ width: 1440, height: 940 })
+if (values.serve) {
+  // For real.ts, which then finds this stand-in at the address of InstaBox.
+  console.log(`BLOOM_INSTABOX_STAND_IN=${standIn.url} INSTABOX_API_KEY=${INSTABOX_STAND_IN_KEY}`)
+  await new Promise(() => undefined)
 }
+
+const view = (): Promise<CloudView> => copy.rpc<CloudView>('cloudMachines.view', {})
 
 const broken = new Set<string>()
 /** Breaks what was asked for, once at each moment. */
@@ -134,24 +100,6 @@ async function breakAt(now: CloudView): Promise<void> {
       await sleep(2000)
     }
     say('every line went away four times in eight seconds')
-  }
-}
-
-async function shoot(name: string): Promise<void> {
-  if (!values.pictures) {
-    return
-  }
-  mkdirSync(values.pictures, { recursive: true })
-  const page = copy.page!
-  for (const theme of ['light', 'dark'] as const) {
-    await page.evaluate(async (next) => {
-      await window.__store?.getState().updateSettings({ theme: next })
-    }, theme)
-    await sleep(500)
-    const cdp = await page.context().newCDPSession(page)
-    const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' })
-    await cdp.detach()
-    writeFileSync(path.join(values.pictures, `${name}-${theme}.png`), Buffer.from(data, 'base64'))
   }
 }
 
@@ -183,15 +131,11 @@ try {
   if (values.workspace) {
     const { repos } = await copy.rpc<{ repos: { id: string }[] }>('repo.list', {})
     await workspaceByHand({
-      page: copy.page!,
+      stage,
       repoId: repos[0]!.id,
-      machineState: () => workspaceMachine()?.state,
-      unsaved: async () => {
-        await containers.read(workspaceMachine()!.id, 'echo later > ~/storefront/later.txt')
-      },
-      say,
-      check,
-      shoot
+      machineState: async () => workspaceMachine()?.state,
+      onMachine: (command) => containers.read(workspaceMachine()!.id, command),
+      patienceMs: 90_000
     })
     check('a file nobody saved came home first', isRescued('later.txt'))
   } else {
@@ -206,16 +150,10 @@ try {
   await close()
   say(values.keep ? `kept: ${work}` : 'nothing is left behind')
 }
-process.exit(failed === 0 ? 0 : 1)
+process.exit(failed() === 0 ? 0 : 1)
 
 function workspaceMachine() {
   return [...standIn.machines.values()].find(({ name }) => !/prepar|base/.test(name))
-}
-
-function isRescued(file: string): boolean {
-  return git('for-each-ref', '--format=%(refname)', 'refs/bloom/rescued')
-    .split('\n')
-    .some((ref) => ref && git('ls-tree', '--name-only', ref).includes(file))
 }
 
 async function jobs(): Promise<void> {

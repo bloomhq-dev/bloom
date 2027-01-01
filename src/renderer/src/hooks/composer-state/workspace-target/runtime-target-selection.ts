@@ -258,7 +258,7 @@ export function useComposerRuntimeTargetSelection(
   const ownRecipesEnabled = settings?.experimentalEphemeralVms === true
 
   // A connected cloud provider needs no experiment; the project's own recipes still do.
-  const cloudConnected = connectedProviders(useCloudMachines()).length > 0
+  const cloudConnected = connectedProviders(useCloudMachines('once')).length > 0
   const ephemeralVmsEnabled = ownRecipesEnabled || cloudConnected
   const {
     recipes: listedRecipes,

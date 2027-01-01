@@ -55,13 +55,18 @@ function watch(what: keyof typeof watchers): () => void {
   }
 }
 
-/** `live` keeps it fresh, for a list the person looks at; `jobs` only what Bloom's own jobs do. */
-export function useCloudMachines(live: boolean | 'jobs' = false): CloudView {
-  useEffect(
-    () =>
-      live && !isPairedWebClientWindow() ? watch(live === 'jobs' ? 'jobs' : 'all') : undefined,
-    [live]
-  )
+/** `live` keeps it fresh, for a list the person looks at; `jobs` only what Bloom's own jobs do; `once` reads it as the page opens. */
+export function useCloudMachines(live: boolean | 'jobs' | 'once' = false): CloudView {
+  useEffect(() => {
+    if (!live || isPairedWebClientWindow()) {
+      return
+    }
+    if (live === 'once') {
+      void refreshCloud(true)
+      return
+    }
+    return watch(live === 'jobs' ? 'jobs' : 'all')
+  }, [live])
   return useSyncExternalStore(subscribe, read)
 }
 
