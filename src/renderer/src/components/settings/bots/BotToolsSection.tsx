@@ -29,6 +29,7 @@ import {
 } from '#shared/bot-tools'
 import { cn } from '@/lib/class-names'
 import { BotHostMcpServersRow } from './BotHostMcpServersRow'
+import { BotServicesRow } from './BotServicesRow'
 import { SettingsSubsectionHeader } from '../form-controls/SettingsFormControls'
 import { SettingsGroupScrollRows } from '../section-layout/SettingsGroup'
 import { ComposioToolRow } from '@/components/bots/composio/ComposioToolRow'
@@ -304,12 +305,13 @@ export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element {
   const [editor, setEditor] = useState<{ name?: string; open: boolean }>({ open: false })
   const tools = view.status === 'ready' ? view.tools : null
   const hostMcpServers = maySetUpBotTools(bot) ? tools?.hostMcpServers : undefined
+  const byService = bot.services !== undefined && maySetUpBotTools(bot)
   // The Composio row is this tool, drawn as its app catalog.
   const ownTools = tools?.own.filter((tool) => !COMPOSIO_SESSION_MCP_URL.test(tool.detail)) ?? []
   const title = t('settings.bots.tools.title', 'Tools')
   // Composio's row counts though it may draw nothing; the cap is measured from the rows shown.
   const rowCount =
-    (hostMcpServers !== undefined ? 1 : 0) +
+    (byService || hostMcpServers !== undefined ? 1 : 0) +
     1 +
     ownTools.length +
     (tools && tools.inherited.length > 0 ? 1 : 0)
@@ -333,7 +335,9 @@ export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element {
           rowsClassName="divide-y divide-border"
         >
           {/* Present only from a host that serves MCP servers. */}
-          {tools && hostMcpServers !== undefined ? (
+          {byService ? (
+            <BotServicesRow />
+          ) : tools && hostMcpServers !== undefined ? (
             <BotHostMcpServersRow
               bot={bot}
               enabled={hostMcpServers}

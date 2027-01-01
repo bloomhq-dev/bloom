@@ -1,9 +1,20 @@
-import { Bell, BookOpen, CalendarClock, Clock, ListChecks, Monitor, Network } from 'lucide-react'
+import {
+  Bell,
+  BookOpen,
+  CalendarClock,
+  Clock,
+  ListChecks,
+  Monitor,
+  Network,
+  Plug
+} from 'lucide-react'
 import { threadAgentStateLabel } from '@/components/activity/threads/activity-thread-presentation'
 import {
   shouldShowAutomationsButton,
   shouldShowSkillsButton
 } from '@/components/sidebar/chrome/SidebarNav'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
+import { useServicesWait } from '@/components/services/services-waiting'
 import { useHighlightedNavPage } from '@/components/sidebar/chrome/sidebar-nav-controls'
 import type { SidebarThread } from '@/components/sidebar/threads/thread-record'
 import { threadMark } from '@/components/sidebar/threads/unified/thread-mark'
@@ -26,6 +37,7 @@ function StudioNav(): React.JSX.Element {
   const t = useTranslate()
   const shownPage = useHighlightedNavPage()
   const settings = useAppStoreKey('settings')
+  const servicesWait = useServicesWait()
   const activity = useAppStoreKey('sidebarBody', (body) => body === 'agents')
   // One row is marked: the activity list, else the page.
   const page = activity ? null : shownPage
@@ -66,6 +78,19 @@ function StudioNav(): React.JSX.Element {
       <StudioRow active={page === 'team'} onClick={go(() => appStoreActions.openTeamPage())}>
         <Network className="size-4" />
         {t('team.title', 'Team')}
+      </StudioRow>
+      <StudioRow
+        active={page === 'services'}
+        onClick={go(() => appStoreActions.openServicesPage())}
+      >
+        <Plug className="size-4" />
+        {t('services.title', 'Services')}
+        {servicesWait ? (
+          <>
+            <AgentQuestionIcon className="ml-auto size-4" />
+            <span className="sr-only">{t('services.waits', 'Waits for you')}</span>
+          </>
+        ) : null}
       </StudioRow>
       {shouldShowSkillsButton(settings) ? (
         <StudioRow active={page === 'skills'} onClick={go(() => appStoreActions.openSkillsPage())}>

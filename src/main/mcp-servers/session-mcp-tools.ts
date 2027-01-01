@@ -3,7 +3,7 @@
 // saved value reaches the CLI's argv, env or config, and so does a command server Orca runs once for
 // every session. A bot's token also names the bot to the runtime.
 import { BotFailureError } from '#shared/bots/core/bot-failure-copy'
-import type { BotToolServer } from '#shared/bot-tools'
+import { freeBotToolName, type BotToolServer } from '#shared/bot-tools'
 import {
   BOT_TOOLS_TOKEN_ENV,
   MCP_TOKEN_ENV
@@ -14,7 +14,11 @@ import {
   type BotToolRelay,
   type RelayFolders
 } from '../bots/tool-relay/bot-tool-relay'
-import { relayProcessUrl } from '../bots/tool-relay/bot-tool-relay-grants'
+import {
+  relayOwnerStartedBy,
+  relayProcessUrl,
+  relayServiceUrl
+} from '../bots/tool-relay/bot-tool-relay-grants'
 import type { ToolRelayKeep } from '../bots/tool-relay/bot-tool-relay-fronts'
 
 const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '::1']
@@ -36,6 +40,18 @@ const relayed = (server: BotToolServer): server is BotToolServer & { credential:
 /** A session's servers ready for its CLI; only `SessionMcpTools.for` (or the empty singletons) makes one, so no saved value slips through. */
 export class SessionMcpTools {
   static readonly none = new SessionMcpTools([], {}, {}, false, new Set(), null, null, false)
+  /** An agent a bot started that may have none of the owner's services. */
+  static readonly nothing = new SessionMcpTools(
+    [],
+    {},
+    {},
+    false,
+    new Set(),
+    null,
+    null,
+    false,
+    true
+  )
   /** Non-bot launch whose host MCP config file and `.orca` directory are absent (`ENOENT`). */
   static readonly noneWithAbsentHostConfig = new SessionMcpTools(
     [],
@@ -69,7 +85,9 @@ export class SessionMcpTools {
     /** Owning bot id when these tools belong to a bot session; null for non-bot sessions. */
     readonly botId: string | null,
     /** True only when the non-bot host MCP config file and `.orca` directory are absent (`ENOENT`). */
-    readonly hostMcpConfigAbsent: boolean = false
+    readonly hostMcpConfigAbsent: boolean = false,
+    /** The bot doesn't get what its owner set up in their own agent, so the agent starts without it. */
+    readonly ownerLeftOut: boolean = false
   ) {}
 
   /**
@@ -84,12 +102,20 @@ export class SessionMcpTools {
     launch: {
       bot: SessionMcpBot
       agent: string
+      /** For no bot's session, but one a bot without a choice started. */
+      startedBy?: string
       terminal?: boolean
       /** A chat's launch the terminal daemon runs, whose agent may outlive the app on its front. */
       keepFor?: ToolRelayKeep
       hostRevocationGeneration?: number
+      ownerLeftOut?: boolean
     },
-    sources: { own?: readonly BotToolServer[]; host?: SessionHostMcpServers | undefined }
+    sources: {
+      own?: readonly BotToolServer[]
+      host?: SessionHostMcpServers | undefined
+      /** The bot's services that its owner limits, reached through the gate under these keys. */
+      gated?: ReadonlyMap<BotToolServer, string>
+    }
   ): Promise<SessionMcpTools> {
     const own = sources.own ?? []
     const ownNames = new Set(own.map((server) => server.name))
@@ -121,7 +147,8 @@ export class SessionMcpTools {
       ...(sources.host ? { host: sources.host.folder } : {})
     }
     const { origin, token, front } = await relay.grant(
-      launch.bot?.botId ?? MCP_HOST_LIST_RELAY_OWNER,
+      launch.bot?.botId ??
+        (launch.startedBy ? relayOwnerStartedBy(launch.startedBy) : MCP_HOST_LIST_RELAY_OWNER),
       folders,
       {
         ...(launch.keepFor === undefined ? {} : { keepFor: launch.keepFor }),
@@ -149,6 +176,10 @@ export class SessionMcpTools {
     const throughRelay =
       (scope: keyof RelayFolders) =>
       (server: BotToolServer): BotToolServer => {
+        const gated = sources.gated?.get(server)
+        if (gated !== undefined) {
+          return viaRelay(server, relayServiceUrl(origin, gated, normalize))
+        }
         if (relayed(server)) {
           return viaRelay(server, relayToolUrl(origin, scope, server.credential, normalize))
         }
@@ -163,11 +194,40 @@ export class SessionMcpTools {
       [...own.map(throughRelay('bot')), ...host.map(throughRelay('host'))],
       commandsOnly ? {} : tokenEnv,
       commandsOnly ? tokenEnv : {},
-      own.some(relayed) || hostRelayed,
+      own.some(relayed) || hostRelayed || (sources.gated?.size ?? 0) > 0,
       new Set(host.map((server) => server.name)),
       front ?? null,
-      launch.bot?.botId ?? null
+      launch.bot?.botId ?? null,
+      false,
+      launch.ownerLeftOut === true
     )
+  }
+
+  /** For an agent that merges a server into its own one of that name, even one that is switched off. */
+  namedApartFrom(taken: Iterable<string>): SessionMcpTools {
+    const names = new Set(taken)
+    const renamed = new Map<string, string>()
+    for (const { name } of this.servers) {
+      if (names.has(name)) {
+        const free = freeBotToolName(name, new Set([...names, ...this.servers.map((s) => s.name)]))
+        names.add(free)
+        renamed.set(name, free)
+      }
+    }
+    const called = (name: string): string => renamed.get(name) ?? name
+    return renamed.size === 0
+      ? this
+      : new SessionMcpTools(
+          this.servers.map((server) => ({ ...server, name: called(server.name) })),
+          this.env,
+          this.commandEnv,
+          this.relayed,
+          new Set([...this.hostNames].map(called)),
+          this.front,
+          this.botId,
+          false,
+          this.ownerLeftOut
+        )
   }
 
   /**
@@ -194,6 +254,9 @@ export class SessionMcpTools {
    * into or shadow it; the agent's own server runs instead. A bot's own servers are kept.
    */
   beside(taken: Iterable<string>): { tools: SessionMcpTools; skipped: string[] } {
+    if (this.ownerLeftOut) {
+      return { tools: this, skipped: [] }
+    }
     const names = new Set(taken)
     const skipped = new Set([...this.hostNames].filter((name) => names.has(name)))
     if (skipped.size === 0) {

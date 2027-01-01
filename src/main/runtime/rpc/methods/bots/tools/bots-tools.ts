@@ -56,6 +56,8 @@ import { appendOrcaChatCard } from '../../../../orca-chat-card'
 import { defineMethod, sharedByBot, InvalidArgumentError } from '../../../core'
 import { notifyAfterToolWrite, refuseFromLook, targetBot } from './tools-target'
 import { problemsClient } from '../../problems-client'
+import { ownServiceKey } from '../../../../../bots/services/bot-service-list'
+import { keepServiceLevel } from './bots-services'
 import { rememberClientWrite } from '../../client-writes/client-write-answers'
 import { MEMBER_SCOPED } from '../../../callers/rpc-method-callers'
 
@@ -72,6 +74,7 @@ export async function botToolsHome(rt: OrcaRuntimeService, bot: Bot, agent = bot
     signInFolder: botToolSignInFolder(bot.id),
     // Sample live opt-in alongside hostRevocationGeneration so a stale Bot snapshot can't restore a revoked grant.
     hostMcpServers: current?.hostMcpServers === true,
+    ...(current?.services ? { services: current.services } : {}),
     hostRevocationGeneration: botToolRelay.hostRevocationGeneration(bot.id),
     otherBotFolders: bots
       .filter((other) => other.id !== bot.id && other.agent === agent)
@@ -140,6 +143,7 @@ export async function forgetDeletedBotTools(runtime: OrcaRuntimeService, bot: Bo
     .then(forgetBotTools)
     .catch(warn("[bots] signing out a deleted bot's tools failed:"))
   // Whether or not its CLI could run, the bot's token and saved values go with it.
+  botToolRelay.gate?.forget(bot.id)
   await botToolRelay
     .revoke(bot.id)
     .catch(warn("[bots] a deleted bot's kept tool grant could not be removed:"))
@@ -222,6 +226,7 @@ export const BOT_TOOLS_METHODS = [
           // With a write id the caller can ask after a lost line, so the add outlives it.
           addSortedBotTool(cli, given, params.clientWriteId ? undefined : context.signal)
         )
+        await keepServiceLevel(context, bot, tool.name)
         // Added from the bot's chat: the chat shows it, with its sign-in and a way to remove it.
         const caller = context.pairedDeviceId === undefined ? params.callerSessionId : undefined
         if (caller) {
@@ -270,9 +275,11 @@ export const BOT_TOOLS_METHODS = [
       refuseFromLook(params, context)
       const bot = targetBot(params, context)
       const cli = await botToolsHome(context.runtime, bot)
+      const before = (await readBotToolServers(cli.folder)).find(({ name }) => name === params.name)
       const server = await notifyAfterToolWrite(context, bot, () =>
         updateBotTool(cli, params.name, params.version, params.config)
       )
+      await keepServiceLevel(context, bot, server.name, before && ownServiceKey(before))
       forgetBotToolSignIns(bot.id, params.name)
       return { tool: botOwnTool(server, cli.folder) }
     }

@@ -46,8 +46,29 @@ import {
 import { botById } from '../access/caller-bot'
 import { ownerOnly } from '../access/caller-gates'
 import { botToolsHome } from '../tools/bots-tools'
+import { keepServiceLevel } from '../tools/bots-services'
+import { composioServerOf } from '../../../../../composio/composio-bot-tool'
+import { readBotToolServers } from '../../../../../bots/tools/bot-tools-file'
+import { botHomeFolder } from '../../../../../bots/workspaces/bot-home'
 import { MEMBER_SCOPED } from '../../../callers/rpc-method-callers'
 import { endSignInWithAccess } from '../../../../../bots/team-share/bot-share-chats'
+
+/** A Composio tool the owner gives the bot here starts at Ask me first, as any tool they add. */
+async function withNewTool<T>(
+  context: RpcContext,
+  botId: string,
+  work: () => Promise<T>
+): Promise<T> {
+  const bot = botById(context, botId)
+  const folder = botHomeFolder(bot)
+  const had = composioServerOf(await readBotToolServers(folder))
+  const done = await work()
+  const tool = had ? undefined : composioServerOf(await readBotToolServers(folder))
+  if (tool) {
+    await keepServiceLevel(context, bot, tool.name)
+  }
+  return done
+}
 
 const instances = new WeakMap<
   OrcaRuntimeService,
@@ -249,7 +270,7 @@ export const BOT_COMPOSIO_METHODS = [
       if (card) {
         instanceOf(context.runtime).setup.in(by).forgetCard(botId, app)
       }
-      const connect = await bots.connect(botId, app, by, card)
+      const connect = await withNewTool(context, botId, () => bots.connect(botId, app, by, card))
       endSignInWithAccess(context, {
         isOpen: () => bots.isConnecting(botId, app, connect.url),
         end: () => bots.cancelConnect(botId, app, by)
@@ -283,7 +304,7 @@ export const BOT_COMPOSIO_METHODS = [
     callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: ComposioBot,
     handler: async ({ botId }, context) => {
-      await composio(context, botId).ensureTool(botId)
+      await withNewTool(context, botId, () => composio(context, botId).ensureTool(botId))
       return { added: true }
     }
   }),

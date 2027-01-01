@@ -21,6 +21,8 @@ import { isPlainRecord } from '#shared/validation/plain-record'
 
 export { codexReadOnlyThreadConfig } from './codex-read-only-thread-config'
 
+const OWNER_NOT_OFF =
+  "Bloom couldn't leave out what you set up in your own Codex, so it won't start this bot with it."
 const MCP_NOT_OFF =
   "Orca couldn't turn off this Codex's MCP servers, so it won't start a read-only run with them."
 /** Layers Codex loads over a thread's own config, so a server they turn on stays on. */
@@ -48,8 +50,11 @@ function layerType(origin: unknown): string | null {
 export async function codexReadOnlyMcpOff(
   connection: Pick<CodexAppServerConnection, 'request'>,
   cwd: string,
-  timeoutMs?: number
+  timeoutMs?: number,
+  /** A bot that gets only its own servers: these stay, and so does what an administrator turns on. */
+  kept?: ReadonlySet<string>
 ): Promise<Record<string, false>> {
+  const notOff = kept ? OWNER_NOT_OFF : MCP_NOT_OFF
   let response: unknown
   try {
     response = await connection.request(
@@ -58,43 +63,48 @@ export async function codexReadOnlyMcpOff(
       timeoutMs === undefined ? {} : { timeoutMs }
     )
   } catch (error) {
-    throw new Error(MCP_NOT_OFF, { cause: error })
+    throw new Error(notOff, { cause: error })
   }
   const config = isPlainRecord(response) ? response.config : undefined
   const origins = isPlainRecord(response) ? response.origins : undefined
   if (!isPlainRecord(config) || !isPlainRecord(origins)) {
-    throw new Error(MCP_NOT_OFF)
+    throw new Error(notOff)
   }
   const servers = config.mcp_servers ?? {}
   if (!isPlainRecord(servers)) {
-    throw new Error(MCP_NOT_OFF)
+    throw new Error(notOff)
   }
-  const names = Object.keys(servers)
-  if (
-    names.some(
-      (name) =>
-        !SERVER_NAME.test(name) ||
-        LAYERS_OVER_THREAD.has(layerType(origins[`mcp_servers.${name}.enabled`]) ?? '')
-    )
-  ) {
-    throw new Error(MCP_NOT_OFF)
+  const overThread = (name: string): boolean =>
+    LAYERS_OVER_THREAD.has(layerType(origins[`mcp_servers.${name}.enabled`]) ?? '')
+  const names = Object.keys(servers).filter(
+    (name) => !kept || !(kept.has(name) || overThread(name))
+  )
+  if (names.some((name) => !SERVER_NAME.test(name) || overThread(name))) {
+    throw new Error(notOff)
   }
   return Object.fromEntries(names.map((name) => [`mcp_servers.${name}.enabled`, false as const]))
 }
 
 /** The launch a read-only thread opens with: its thread config turns off every MCP server
- *  (`codexReadOnlyMcpOff`). Any other launch opens as it is. */
+ *  (`codexReadOnlyMcpOff`). That of a bot without its owner's servers turns off all but its own.
+ *  Any other launch opens as it is. */
 export async function withCodexReadOnlyMcpOff<
-  T extends { readOnly?: ReadOnlySessionMode; cwd: string; threadConfig?: Record<string, unknown> }
+  T extends {
+    readOnly?: ReadOnlySessionMode
+    onlyServers?: readonly string[]
+    cwd: string
+    threadConfig?: Record<string, unknown>
+  }
 >(
   connection: Pick<CodexAppServerConnection, 'request'>,
   launch: T,
   timeoutMs?: number
 ): Promise<T> {
-  if (!launch.readOnly) {
+  if (!launch.readOnly && !launch.onlyServers) {
     return launch
   }
-  const off = await codexReadOnlyMcpOff(connection, launch.cwd, timeoutMs)
+  const kept = launch.readOnly ? undefined : new Set(launch.onlyServers)
+  const off = await codexReadOnlyMcpOff(connection, launch.cwd, timeoutMs, kept)
   return { ...launch, threadConfig: { ...launch.threadConfig, ...off } }
 }
 

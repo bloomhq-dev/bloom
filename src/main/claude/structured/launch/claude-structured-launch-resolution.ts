@@ -317,7 +317,11 @@ export function claudeStructuredLaunchPart(
           ? { forkedFromKey: agentSessionProviderHandleKey(head) }
           : {})
       },
-      env: withSessionMcpToolsEnv(baseEnv, delivered),
+      env: {
+        ...withSessionMcpToolsEnv(baseEnv, delivered),
+        // Strict config covers Claude's files and plugins; this covers what hangs on the account.
+        ...(delivered.ownerLeftOut ? { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' } : {})
+      },
       configDir: launchHome,
       inheritedEnvToDelete: refused.envToDelete,
       // The agent runtime follows Orca's CLI directory on PATH so another orca cannot shadow it.

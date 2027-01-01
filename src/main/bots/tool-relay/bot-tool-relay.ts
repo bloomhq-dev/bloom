@@ -1,12 +1,17 @@
 // Orca's loopback relay for bots' HTTP tools: a bot's agent sends each call to 127.0.0.1 with its own
 // token, and Orca adds the tool's saved headers or its own sign-in's token and streams it to the
 // real server and back. A host list command server Orca runs once is reached through it too.
+import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
 import { BoundedMap } from '#shared/collections/bounded-map'
 import { COMPOSIO_HEADER_SOURCE } from '#shared/composio/composio-apps'
 import { readComposioKey } from '../../composio/composio-key-store'
 import * as sharedProcesses from '../../mcp-servers/shared-process/shared-mcp-processes'
+import type { McpCommandServer } from '../../mcp-servers/mcp-shared-process-servers'
+import type { BotService } from '../services/bot-service-list'
+import { ServiceGate, type ServiceGateDeps } from '../services/service-gate'
+import { serviceGateSource } from '../services/service-gate-source'
 import { onBotToolCredentialEnded } from '../tools/bot-tool-credential-ended'
 import type { BotToolCredentialEnded } from '../tools/bot-tool-credential-ended'
 import * as credentials from '../tool-oauth/bot-tool-credential-source'
@@ -30,8 +35,12 @@ type Forwarded = {
   folder: string
   credentialId: string
   normalizeForAntigravity: boolean
+  /** The address the owner chose for: a sign-in to another is never lent to it. */
+  url?: string
 }
 const credentialKey = (folder: string, credentialId: string) => `${folder}\0${credentialId}`
+/** Where the gate goes on to for one request, with the sign-in added there. */
+type Hop = { owner: string; service: BotService }
 const SESSION_ENDED = 'This tool’s session ended. Start a new one.'
 
 export { MCP_HOST_LIST_RELAY_OWNER, relayToolUrl, type RelayFolders } from './bot-tool-relay-grants'
@@ -48,13 +57,25 @@ export class BotToolRelay {
   private readonly problems = new BoundedMap<string, string>({ maxEntries: 1_000 })
   private readonly admission = new RelayAdmission()
   private readonly hostCalls = new WeakSet<RelayCall>()
+  private readonly serviceCalls = new WeakSet<RelayCall>()
+  private readonly hops = new Map<string, Hop>()
+  private knownGate: ServiceGate | null = null
+  /** The commands behind the gate, which Bloom runs itself: one for each bot and service. */
+  private commands: sharedProcesses.SharedMcpProcesses | null = null
 
   constructor(
     private readonly fetchUpstream: upstreamClient.RelayFetch,
     private readonly source: credentials.BotToolCredentialSource = credentials.botToolCredentialSource(),
     /** Read when used: the host list's processes import modules that import this one. */
-    private readonly processes: () => sharedProcesses.RelayProcesses | null = () => null
+    private readonly processes: () => sharedProcesses.RelayProcesses | null = () => null,
+    private readonly gateDeps: () => ServiceGateDeps | null = () => null
   ) {}
+
+  /** Keeps what each bot may do with its services. */
+  get gate(): ServiceGate | null {
+    const deps = this.knownGate ? null : this.gateDeps()
+    return (this.knownGate ??= deps && new ServiceGate(deps))
+  }
 
   /** Current host-MCP revocation generation for `owner`; pass to `grant` to guard async reads. */
   hostRevocationGeneration(owner: string): number {
@@ -84,13 +105,14 @@ export class BotToolRelay {
   /** The bot a token was granted to; null once revoked, or for one no kept agent carries. */
   botOf(token: string): string | null {
     const owner = this.kept.of(token)?.owner ?? null
-    return owner === grants.MCP_HOST_LIST_RELAY_OWNER ? null : owner
+    return owner === null || grants.isHostListOwner(owner) ? null : owner
   }
 
   /** A deleted bot's token stops working and its calls are cut at once; daemons then drop its kept grants. */
   async revoke(botId: string): Promise<void> {
     const dropped = this.kept.revoke(botId)
     this.admission.abortWhere((call) => call.botId === botId, CREDENTIAL_ENDED)
+    this.commands?.stopAll(botId)
     await dropped
   }
 
@@ -103,6 +125,17 @@ export class BotToolRelay {
     )
   }
 
+  /** The owner changed what the bot may do: calls and streams under the old choice end now. */
+  cutServices(botId: string): void {
+    this.admission.abortWhere(
+      (call) =>
+        (call.botId === botId && this.serviceCalls.has(call)) ||
+        call.botId === grants.relayOwnerStartedBy(botId),
+      CREDENTIAL_ENDED
+    )
+    this.commands?.stopAll(botId)
+  }
+
   /** Why the tool's server last refused, for the Tools row; null when it hasn't. */
   lastProblem(folder: string, credentialId: string): string | null {
     return this.problems.peek(credentialKey(resolve(folder), credentialId)) ?? null
@@ -112,6 +145,9 @@ export class BotToolRelay {
   close(): void {
     this.kept.close()
     this.processes()?.close()
+    this.commands?.close()
+    this.commands = null
+    this.hops.clear()
     this.admission.abortWhere(() => true, CREDENTIAL_ENDED)
     this.stopListeningForEnds?.()
     this.stopListeningForEnds = null
@@ -176,6 +212,10 @@ export class BotToolRelay {
       if (!['POST', 'GET', 'DELETE'].includes(method)) {
         throw new RelayRefusal(405, 'Method not allowed.')
       }
+      if (match.scope === 'hop') {
+        await this.goOn(req, res, match.ticket)
+        return
+      }
       const grant = await this.kept.bearer(req)
       // The agent may hang up while a front is served; its close already fired, so a call admitted
       // now would hold its front slot forever and still run.
@@ -184,6 +224,27 @@ export class BotToolRelay {
       }
       if (!grant) {
         throw new RelayRefusal(401, 'This tool needs the bot’s Orca token.')
+      }
+      if (match.scope === 'service') {
+        label = `${grant.owner} ${match.service} ${method}`
+        await this.callService(req, res, grant.owner, match, (admitted) => {
+          call = admitted
+        })
+        return
+      }
+      let chosen: { url?: string } | null = {}
+      if (this.gate && grant.owner !== grants.MCP_HOST_LIST_RELAY_OWNER) {
+        const starter = grants.startingBotOf(grant.owner)
+        chosen =
+          starter === null
+            ? await this.gate.mayGoAround(grant.owner, match.scope, match)
+            : await this.gate.mayGoAround(starter, match.scope, match, true)
+        if (chosen === null) {
+          throw new RelayRefusal(404, 'This token has no such tool.')
+        }
+      }
+      if (res.closed) {
+        return
       }
       const folder =
         match.scope === 'host' && this.kept.isHostRevoked(grant.owner)
@@ -196,7 +257,7 @@ export class BotToolRelay {
       label = `${grant.owner} ${entry} ${method}`
       // Counted before any wait for a token, so slow refreshes can't pile up calls. Every non-bot
       // session shares the host's token, so only this computer's limits bound its calls.
-      const shared = grant.owner === grants.MCP_HOST_LIST_RELAY_OWNER
+      const shared = grants.isHostListOwner(grant.owner)
       const key = credentialKey(folder, entry)
       call = this.kept.admitThroughFront(req, res, () =>
         this.admission.admit(grant.owner, method, key, !shared, match.process !== undefined)
@@ -215,7 +276,14 @@ export class BotToolRelay {
       })
       if (match.process === undefined) {
         const { scope, credentialId, normalizeForAntigravity } = match
-        const target = { owner: grant.owner, scope, folder, credentialId, normalizeForAntigravity }
+        const target = {
+          ...chosen,
+          owner: grant.owner,
+          scope,
+          folder,
+          credentialId,
+          normalizeForAntigravity
+        }
         await this.forward(req, res, target, abort.signal)
         return
       }
@@ -236,6 +304,144 @@ export class BotToolRelay {
         this.admission.release(call)
       }
     }
+  }
+
+  /** A call to a service behind the gate; `admitted` learns of it before the first wait. */
+  private async callService(
+    req: IncomingMessage,
+    res: ServerResponse,
+    owner: string,
+    {
+      service: key,
+      normalizeForAntigravity
+    }: { service: string; normalizeForAntigravity: boolean },
+    admitted: (call: RelayCall) => void
+  ): Promise<void> {
+    const { gate } = this
+    if (!gate || grants.isHostListOwner(owner)) {
+      throw new RelayRefusal(404, 'This token has no such tool.')
+    }
+    const reached = await gate.reach(owner, key)
+    if (res.closed) {
+      throw new RelayRefusal(404, SESSION_ENDED)
+    }
+    const { service } = reached
+    const { server } = service
+    const entry = ('url' in server ? server.credential : undefined) ?? key
+    const command = !('url' in server)
+    const call = this.kept.admitThroughFront(req, res, () =>
+      this.admission.admit(
+        owner,
+        req.method ?? '',
+        credentialKey(service.folder, entry),
+        true,
+        command
+      )
+    )
+    if (!call) {
+      throw new RelayRefusal(429, 'Too many tool calls at once.')
+    }
+    admitted(call)
+    this.serviceCalls.add(call)
+    if (service.source === 'host') {
+      this.hostCalls.add(call)
+    }
+    const { abort } = call
+    res.on('close', () => {
+      if (!res.writableFinished) {
+        abort.abort(AGENT_LEFT)
+      }
+    })
+    const tickets: string[] = []
+    const hop = (): string => {
+      const ticket = randomBytes(32).toString('base64url')
+      tickets.push(ticket)
+      this.hops.set(ticket, { owner, service })
+      return grants.relayHopUrl(`http://127.0.0.1:${this.port}`, ticket)
+    }
+    try {
+      await gate.handle(reached, { req, res, hop, signal: abort.signal, normalizeForAntigravity })
+    } finally {
+      tickets.forEach((ticket) => this.hops.delete(ticket))
+    }
+  }
+
+  /** The gate let this request through: the service itself, as a bot without a gate reaches it. */
+  private async goOn(req: IncomingMessage, res: ServerResponse, ticket: string): Promise<void> {
+    const hop = this.hops.get(ticket)
+    this.hops.delete(ticket)
+    if (!hop) {
+      throw new RelayRefusal(404, 'Not found.')
+    }
+    const abort = new AbortController()
+    res.on('close', () => {
+      if (!res.writableFinished) {
+        abort.abort(AGENT_LEFT)
+      }
+    })
+    const { owner, service } = hop
+    const { server, folder } = service
+    try {
+      if ('url' in server) {
+        const scope = service.source === 'own' ? 'bot' : 'host'
+        const target = { owner, scope, folder, normalizeForAntigravity: false } as const
+        await (server.credential === undefined
+          ? this.forwardPlain(req, res, server.url, abort.signal)
+          : this.forward(
+              req,
+              res,
+              { ...target, credentialId: server.credential, url: server.url },
+              abort.signal
+            ))
+        return
+      }
+      const body = req.method === 'POST' ? await readBody(req) : undefined
+      const shared = service.sharedProcess
+      const processes = shared === undefined ? this.commandsOf() : this.processes()
+      if (!processes) {
+        throw new RelayRefusal(404, 'This token has no such tool.')
+      }
+      await processes.handle({
+        folder: shared === undefined ? owner : folder,
+        serverId: shared ?? service.key,
+        req,
+        res,
+        body,
+        signal: abort.signal
+      })
+    } catch (error) {
+      this.fail(res, abort.signal, error, `${owner} ${service.key}`)
+    }
+  }
+
+  private async forwardPlain(
+    req: IncomingMessage,
+    res: ServerResponse,
+    url: string,
+    signal: AbortSignal
+  ): Promise<void> {
+    const body = req.method === 'POST' ? await readBody(req) : undefined
+    const open = { kind: 'ready' as const, url, headers: {}, session: '' }
+    const upstream = await upstreamClient.sendUpstream(this.fetchUpstream, req, open, body, signal)
+    if (upstream.status === 401) {
+      await upstream.body?.cancel()
+      answers.answerSignInNeeded(req, res, body)
+      return
+    }
+    if (upstream.status >= 300 && upstream.status < 400) {
+      await upstream.body?.cancel()
+      throw new RelayRefusal(502, 'The tool’s server redirected to another address.')
+    }
+    await upstreamClient.streamUpstreamResponse(res, upstream, signal)
+  }
+
+  private commandsOf(): sharedProcesses.SharedMcpProcesses {
+    this.commands ??= new sharedProcesses.SharedMcpProcesses({
+      servers: async (botId) => new Map(await this.gate?.commandServers(botId)),
+      prepare: (server: McpCommandServer & { cwd?: string }) =>
+        sharedProcesses.prepareMcpCommandLaunch(server, server.cwd)
+    })
+    return this.commands
   }
 
   private fail(
@@ -266,7 +472,7 @@ export class BotToolRelay {
   private async forward(
     req: IncomingMessage,
     res: ServerResponse,
-    { owner, scope, folder, credentialId, normalizeForAntigravity }: Forwarded,
+    { owner, scope, folder, credentialId, normalizeForAntigravity, url }: Forwarded,
     signal: AbortSignal
   ): Promise<void> {
     const body = req.method === 'POST' ? await readBody(req) : undefined
@@ -294,6 +500,9 @@ export class BotToolRelay {
           : answer.kind === 'unavailable'
             ? answers.answerUnavailable(req, res, body)
             : answers.answerToolGone(req, res, body, scope, answer.kind)
+      }
+      if (url !== undefined && answer.url !== url) {
+        throw new RelayRefusal(404, 'This token has no such tool.')
       }
       if (sessionId) {
         const known = this.sessions.get(`${key}\0${sessionId}`)
@@ -345,5 +554,6 @@ export const botToolRelay = new BotToolRelay(
   credentials.botToolCredentialSource({
     [COMPOSIO_HEADER_SOURCE]: composioHeaderSource(readComposioKey)
   }),
-  () => sharedProcesses.sharedMcpProcesses
+  () => sharedProcesses.sharedMcpProcesses,
+  serviceGateSource
 )

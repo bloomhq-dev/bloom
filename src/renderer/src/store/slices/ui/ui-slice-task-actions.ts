@@ -72,6 +72,7 @@ export function createUiTaskActions(set: AppStoreSet, get: AppStoreGet): Partial
     previousViewBeforeArtifacts: 'terminal',
     previousViewBeforeTeam: 'terminal',
     teamPageAt: null,
+    previousViewBeforeServices: 'terminal',
     setActiveView: (view) => set({ activeView: view }),
     taskPageData: {},
     taskResumeState: undefined,

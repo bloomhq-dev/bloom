@@ -2,6 +2,7 @@
 import type { AddedReplyField } from '#shared/rpc-contract/added-reply-field'
 import type { MobilePairingConnectionMode } from '#shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { MobileRelayMintFailure } from '#shared/remote-runtime/relay/mobile-relay-mint-failure'
+import { linkGivenToCommand } from '../../../../bots/services/owner-devices'
 import type { PairingAdminRpcContext } from '../../core'
 import type { DesktopPairingNotification } from '#shared/remote-runtime/pairing/desktop-pairing-notification'
 import type {
@@ -272,6 +273,7 @@ export function createOwnerPairingAdminContext(args: {
     create: async (params, createdByDeviceId, createdByClientInstanceId) => {
       const offer = await createOwnerPairingOffer(args.server, params, undefined, createdByDeviceId)
       if (offer.available) {
+        linkGivenToCommand(offer.deviceId)
         if (createdByClientInstanceId) {
           args.setOriginClientInstance(offer.deviceId, createdByClientInstanceId)
         }

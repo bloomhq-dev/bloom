@@ -6,6 +6,7 @@ import {
 } from '../../../terminal/launch/window-tab-start-inputs'
 import { bindTerminalToCallingWorker } from '../../../orchestration/workers/lifecycle/worker-created-terminal-owner'
 import { terminalCreateFeatureRequirement } from '../../startup/agent-launch-feature-requirement'
+import { startingForCaller } from '../../callers/starting-for-caller'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
 import { colorDeviceOf } from '../../../terminal/view/terminal-view-attribute-store'
 import { TERMINAL_WORKSPACE_STOP_METHODS } from './terminal-workspace-stop-methods'
@@ -104,57 +105,59 @@ export const TERMINAL_LIFECYCLE_METHODS = [
         params.worktree,
         context.callerScope
       )
-      const terminal = await runtime.parts.launches.dedupeTerminalCreate(
-        pairedDeviceId ?? clientId ?? 'local',
-        params.worktree,
-        params.clientMutationId,
-        params.reconcileExisting === true,
-        async (canonicalWorktreeSelector, preAllocatedHandle) => {
-          return runtime.parts.launches.createTerminal(canonicalWorktreeSelector, {
-            checkResume:
-              clientKind === 'runtime' && params.resumeOrigin === 'saved' ? 'saved' : 'command',
-            ...userAct,
-            command: params.command,
-            terminalImageViewerSupported: terminalImageViewerSupported(context),
-            ...(params.shell ? { shellOverride: params.shell } : {}),
-            startupCommandDelivery: params.startupCommandDelivery,
-            env: params.env,
-            envToDelete: params.envToDelete,
-            ...(params.launchConfig ? { launchConfig: params.launchConfig } : {}),
-            ...(params.resumeProviderSession
-              ? { resumeProviderSession: params.resumeProviderSession }
-              : {}),
-            ...(params.resumeOrigin ? { resumeOrigin: params.resumeOrigin } : {}),
-            ...(params.launchToken ? { launchToken: params.launchToken } : {}),
-            ...(params.launchAgent ? { launchAgent: params.launchAgent } : {}),
-            ...(params.trustWorktreeId ? { trustWorktreeId: params.trustWorktreeId } : {}),
-            ...(params.terminalKittyKeyboardProtocol === true
-              ? { terminalKittyKeyboardProtocol: true }
-              : {}),
-            ...(params.terminalColorQueryReplies
-              ? {
-                  terminalColorQueryReplies: params.terminalColorQueryReplies,
-                  terminalViewAttributes: params.terminalViewAttributes,
-                  colorDevice: colorDeviceOf(context)
-                }
-              : {}),
-            // As terminal rename: the name is stored trimmed, a blank one means the automatic title.
-            title: params.title?.trim() || undefined,
-            focus,
-            activate,
-            presentation,
-            ...(focusedOnViewer ? { saveTitle: true as const } : {}),
-            tabId: params.tabId,
-            leafId: params.leafId,
-            ...(params.callerPaneKey ? { callerPaneKey: params.callerPaneKey } : {}),
-            ...(params.spawnIntent ? { spawnIntent: params.spawnIntent } : {}),
-            // A paired window starts its mounted panes here, activation spawns included, and can't tell them apart.
-            ...(clientKind === 'runtime' ? { reopensPane: true as const } : {}),
-            ...(preAllocatedHandle ? { preAllocatedHandle } : {}),
-            ...(holder ? { holder } : {})
-          })
-        },
-        userAct
+      const terminal = await startingForCaller(context, () =>
+        runtime.parts.launches.dedupeTerminalCreate(
+          pairedDeviceId ?? clientId ?? 'local',
+          params.worktree,
+          params.clientMutationId,
+          params.reconcileExisting === true,
+          async (canonicalWorktreeSelector, preAllocatedHandle) => {
+            return runtime.parts.launches.createTerminal(canonicalWorktreeSelector, {
+              checkResume:
+                clientKind === 'runtime' && params.resumeOrigin === 'saved' ? 'saved' : 'command',
+              ...userAct,
+              command: params.command,
+              terminalImageViewerSupported: terminalImageViewerSupported(context),
+              ...(params.shell ? { shellOverride: params.shell } : {}),
+              startupCommandDelivery: params.startupCommandDelivery,
+              env: params.env,
+              envToDelete: params.envToDelete,
+              ...(params.launchConfig ? { launchConfig: params.launchConfig } : {}),
+              ...(params.resumeProviderSession
+                ? { resumeProviderSession: params.resumeProviderSession }
+                : {}),
+              ...(params.resumeOrigin ? { resumeOrigin: params.resumeOrigin } : {}),
+              ...(params.launchToken ? { launchToken: params.launchToken } : {}),
+              ...(params.launchAgent ? { launchAgent: params.launchAgent } : {}),
+              ...(params.trustWorktreeId ? { trustWorktreeId: params.trustWorktreeId } : {}),
+              ...(params.terminalKittyKeyboardProtocol === true
+                ? { terminalKittyKeyboardProtocol: true }
+                : {}),
+              ...(params.terminalColorQueryReplies
+                ? {
+                    terminalColorQueryReplies: params.terminalColorQueryReplies,
+                    terminalViewAttributes: params.terminalViewAttributes,
+                    colorDevice: colorDeviceOf(context)
+                  }
+                : {}),
+              // As terminal rename: the name is stored trimmed, a blank one means the automatic title.
+              title: params.title?.trim() || undefined,
+              focus,
+              activate,
+              presentation,
+              ...(focusedOnViewer ? { saveTitle: true as const } : {}),
+              tabId: params.tabId,
+              leafId: params.leafId,
+              ...(params.callerPaneKey ? { callerPaneKey: params.callerPaneKey } : {}),
+              ...(params.spawnIntent ? { spawnIntent: params.spawnIntent } : {}),
+              // A paired window starts its mounted panes here, activation spawns included, and can't tell them apart.
+              ...(clientKind === 'runtime' ? { reopensPane: true as const } : {}),
+              ...(preAllocatedHandle ? { preAllocatedHandle } : {}),
+              ...(holder ? { holder } : {})
+            })
+          },
+          userAct
+        )
       )
       // Switch point. A CLI start is work in the workspace; a window or phone tab is a person opening one.
       if (
@@ -207,23 +210,25 @@ export const TERMINAL_LIFECYCLE_METHODS = [
       const source = params.terminal ?? ''
       // A retry starts nothing; it waits for the split it names.
       const byAgent = !params.retrySplit && (await admitAgentTerminal(context, { split: source }))
-      const split = await runtime.parts.launches.splitTerminal(source, {
-        direction: params.direction,
-        command: params.command,
-        env: params.env,
-        ...viewer,
-        equalize: params.equalize,
-        telemetrySource: params.telemetrySource,
-        retrySplit: params.retrySplit,
-        ...(caller?.kind === 'local-cli' && !params.retrySplit
-          ? { notifyEqualizedSplit: true }
-          : {}),
-        ...(caller?.kind === 'local-cli' ||
-        !splitFocuses(runtime.parts.tabs.callerTabLists, context.callerScope, params)
-          ? { activate: false }
-          : {}),
-        ...(byAgent ? {} : { wslUserAct: true })
-      })
+      const split = await startingForCaller(context, () =>
+        runtime.parts.launches.splitTerminal(source, {
+          direction: params.direction,
+          command: params.command,
+          env: params.env,
+          ...viewer,
+          equalize: params.equalize,
+          telemetrySource: params.telemetrySource,
+          retrySplit: params.retrySplit,
+          ...(caller?.kind === 'local-cli' && !params.retrySplit
+            ? { notifyEqualizedSplit: true }
+            : {}),
+          ...(caller?.kind === 'local-cli' ||
+          !splitFocuses(runtime.parts.tabs.callerTabLists, context.callerScope, params)
+            ? { activate: false }
+            : {}),
+          ...(byAgent ? {} : { wslUserAct: true })
+        })
+      )
       bindCreatedTerminal(runtime, context, split.handle, params.keepOpen === true)
       return { split }
     }

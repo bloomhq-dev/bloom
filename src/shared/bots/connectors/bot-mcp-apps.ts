@@ -310,3 +310,19 @@ export const BOT_MCP_APPS: readonly BotMcpApp[] = [
     composio: ['intercom']
   }
 ]
+
+/** The app of the catalog at this address. A typed host is not the vendor's own, so it names none. */
+export function catalogAppAt(url: string): BotMcpApp | null {
+  const href = url.startsWith('https://') ? parseWebUrl(url)?.href : undefined
+  if (!href) {
+    return null
+  }
+  return (
+    BOT_MCP_APPS.find((app) => {
+      const place = botMcpAppUrlPlace(app, url)
+      return app.variable
+        ? place !== null && (place.isDefault || 'choices' in app.variable)
+        : parseWebUrl(app.url)?.href === href
+    }) ?? null
+  )
+}

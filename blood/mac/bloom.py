@@ -447,6 +447,9 @@ def rollback(pair, yes, data):
         say('Threads and settings stay as they are today, also threads made since then. An older version can fail to read what a\n'
             'newer one wrote. If it does not open, Bloom goes back to the version of now by itself.')
     say('Projects, files and sign-ins (the folder home) stay as they are, either way.')
+    if not os.path.isfile(f'{before}/code/src/main/bots/services/service-gate.ts'):
+        say('That version has no Services: there every bot uses all its services again without asking.'
+            + (' The choices you made since then are lost.' if data else ' Your choices are kept, and count again once Bloom is back on this version or a later one.'))
     refuse_when_busy(bloom, back=True)
     confirm('rollback', info['commit'], yes)
     remove(bloom.at('next'))

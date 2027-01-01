@@ -16,6 +16,7 @@ import { agentSessionFingerprintConflict } from '../../../../../../shared/agent-
 import { AGENT_SESSION_CREATE_MESSAGE_RUNTIME_CAPABILITY } from '../../../../../../shared/agent-session/lifecycle/operations/agent-session-create-capabilities'
 import type { RpcContext } from '../../../core'
 import { isPersonRpcCaller } from '../../../callers/rpc-caller-identity'
+import { noteChatOfCommand } from '../../../callers/starting-for-caller'
 import {
   ensureStructuredHostInstalled as ensureHostInstalled,
   requireStructuredHost as requireHost,
@@ -72,6 +73,7 @@ export async function attachClientSuppliedLocation(
   params: z.infer<typeof AttachParams>,
   ctx: RpcContext
 ): Promise<unknown> {
+  await noteChatOfCommand(ctx, params.envelope.sessionId)
   const { host, attachParams } = await resolveClientSuppliedAttach(params, ctx)
   const workspaceId = attachParams.location.workspaceId
   const person = callerTabPerson(ctx.callerScope)
@@ -97,6 +99,7 @@ export async function handleStructuredAgentSessionCreate(
       reason: 'requestMalformed'
     })
   }
+  await noteChatOfCommand(ctx, params.envelope.sessionId)
   if ('worktree' in params && params.forkFrom) {
     await ensureHostInstalled(ctx, params.agent)
     return requireHost(ctx, params.agent).serializeCreateIntent(

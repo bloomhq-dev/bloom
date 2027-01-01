@@ -5,7 +5,9 @@ import type { Bot } from '#shared/bot-types'
 import { botHomeFolder } from '../workspaces/bot-home'
 import { mcpHostListFolder } from '../../mcp-servers/mcp-host-list-folder'
 import {
+  isHostListOwner,
   MCP_HOST_LIST_RELAY_OWNER,
+  startingBotOf,
   verifiedRelayFolders,
   type RelayFolders
 } from './bot-tool-relay-grants'
@@ -32,18 +34,20 @@ export function keptGrantOwnerFolders(): (owner: string) => RelayFolders | null 
   const bots = config?.bots()
   if (!bots) {
     return (owner) =>
-      owner === MCP_HOST_LIST_RELAY_OWNER
-        ? verifiedRelayFolders({ host: mcpHostListFolder() })
-        : undefined
+      isHostListOwner(owner) ? verifiedRelayFolders({ host: mcpHostListFolder() }) : undefined
   }
   const byId = new Map(bots.map((bot) => [bot.id, bot]))
   return (owner) => {
     if (owner === MCP_HOST_LIST_RELAY_OWNER) {
       return verifiedRelayFolders({ host: mcpHostListFolder() })
     }
-    const bot = byId.get(owner)
+    const starter = startingBotOf(owner)
+    const bot = byId.get(starter ?? owner)
     if (!bot) {
       return null
+    }
+    if (starter !== null) {
+      return verifiedRelayFolders({ host: mcpHostListFolder() })
     }
     return verifiedRelayFolders({
       bot: botHomeFolder(bot),

@@ -8,6 +8,7 @@ import {
   type BotToolSignInFailed,
   type BotToolSignInProgress
 } from '#shared/bot-tool-sign-in'
+import { catalogAppAt } from '#shared/bots/connectors/bot-mcp-apps'
 import { newBotToolCredentialId } from '../tools/bot-tool-credentials'
 import { readBotToolCredentialsReader } from '../tools/bot-tool-credentials-async'
 import { botOwnTool, readBotToolServers, type BotToolNewCredential } from '../tools/bot-tools-file'
@@ -50,7 +51,9 @@ export async function sortAddedBotTool(
     return { server }
   }
   const need = await discoverBotToolAuth(server.url, discoveryOptions(signal))
-  if (need.kind === 'none') {
+  // It can offer an account it does not ask for, and then wait for a sign-in nobody needs.
+  const isOptional = need.kind === 'oauth' && catalogAppAt(server.url)?.signIn === 'none'
+  if (need.kind === 'none' || isOptional) {
     return { server }
   }
   if (need.kind === 'oauth') {

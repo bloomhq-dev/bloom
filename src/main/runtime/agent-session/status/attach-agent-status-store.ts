@@ -1,3 +1,4 @@
+import { noteConversation } from '../../../bots/services/bot-that-started'
 import { watchHookRowsForCrews } from '../../orchestration/crew/crew-changes'
 import type { RuntimeParts } from '../../parts/runtime-part-list'
 import { hookRowWorkspace } from '../../session-tabs/person/hook-row-workspace'
@@ -49,6 +50,9 @@ export function attachAgentStatusStore(
       const row = toAgentStatusIpcPayload(event)
       tabs.agentTabTitles.noteStatus(row, event.sessionCleared === true)
       parts.threads.agentRowChanged(row)
+      if (row.providerSession) {
+        noteConversation(row.providerSession.id, row.paneKey, row.worktreeId)
+      }
       if (parts.usageLimits.terminalUsageLimit.hasPendingClaude) {
         parts.usageLimits.terminalUsageLimit.observeClaudeStop(event.hookEventName, row)
       }

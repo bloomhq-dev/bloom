@@ -25,6 +25,8 @@ import { resolveBotToolInput, withSavedBotToolHeaders } from './bot-tool-details
 import { claudeBotToolProblems } from './bot-tools-claude-check'
 import { acpLaunchSpecFor } from '../../agent-acp/acp-launch-registry'
 import { redactBotToolProblems } from './bot-tool-redaction'
+import { ownServiceKey } from '../services/bot-service-list'
+import { servicesAtLaunch } from '../services/service-launch'
 import { cliWithLaunchTools, withRelayProblems } from './bot-launch-tools'
 import {
   hasBotToolsCli,
@@ -112,7 +114,12 @@ export async function botToolProblems(
   cli: BotToolsHome,
   { remote = false, only, signal }: ProblemsScope = {}
 ): Promise<Record<string, BotToolProblem>> {
-  const own = (await readBotToolServers(cli.folder)).filter((tool) => only?.has(tool.name) ?? true)
+  // One its owner gives it nothing of starts in no chat, so there is nothing to check.
+  const own = servicesAtLaunch(
+    cli.services,
+    (await readBotToolServers(cli.folder)).filter((tool) => only?.has(tool.name) ?? true),
+    ownServiceKey
+  ).servers
   // Its chats start without them, so each row says why instead of looking ready.
   const off = acpLaunchSpecFor(cli.agent)?.botToolsOff
   if (off) {

@@ -117,6 +117,12 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - Context has one row per model, with the steps and bots that use it under the name, because the size belongs to the model and not to the step. It offers only sizes the model and its agent can take; a model without that choice has no row. "Standard" means Bloom gives no size along and the agent decides. The ring in a chat counts against the chosen size.
     - What a server's version cannot do stands there once, grey with a lock: "needs a newer version on north-2". Nothing is changed in a way around it. Nothing is shown of what somebody does not have: no bots, no room left, no servers.
 
+28. **What a bot may do with a service** is chosen in one place, the page Services (`components/services/`): Nothing, Read only, Ask me first, All, in that order and with those words everywhere. Other places only link there. Every promise on it names where it ends, and what the choices do not cover stands under Outside these rules. Only a window of Bloom on that computer chooses, and the devices the owner lets choose. Adding goes through the page Find, opened from Services and never a row in the sidebar: only what Bloom can connect or already has, drawn without asking anything outside, with the signs the app carries or a letter. Its signs walk to their place once and then stand still, or stand still at once with reduced motion.
+    - The page works for everybody. By service and By bot show the same facts.
+    - A bot from before the choice says "As before" and keeps all it has; a change of one service changes only that one. A new bot starts with nothing.
+    - It says what it cannot hold back under "Outside these rules": the services of the person's own Claude or Codex, and files, commands and sign-ins on the computer.
+    - A question shows exactly what is sent, the same card on the page and above the message box of the bot's chats. Deleting, and a tool that does anything it is told, have no wider answer.
+
 ### Signs for states
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.

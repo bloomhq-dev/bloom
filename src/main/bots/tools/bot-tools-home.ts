@@ -1,4 +1,5 @@
 import type { BotAgent } from '#shared/bot-types'
+import type { BotServices } from '#shared/bots/services/bot-services'
 
 export type BotToolsFolder = {
   /** The relay grant's owner: the bot, or the host list's reserved owner. */
@@ -10,6 +11,8 @@ export type BotToolsFolder = {
   otherBotFolders: readonly string[]
   /** The bot takes the host's MCP list too, so its token keeps reaching it; absent for the list's own. */
   hostMcpServers?: boolean
+  /** What its owner lets the bot do with each; absent for a bot from before that, and for the list. */
+  services?: BotServices
   /** Host-MCP revocation generation captured alongside `hostMcpServers` so a disable wins over awaits. */
   hostRevocationGeneration?: number
 }
