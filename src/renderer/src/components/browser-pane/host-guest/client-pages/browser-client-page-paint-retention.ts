@@ -79,8 +79,8 @@ export function syncBrowserClientPagePaintRetention(page: BrowserClientRetainedR
               rounded ? ` round 0 0 ${bottomRight} ${bottomLeft}` : ''
             })`
           : '',
-        // Right over the frame of the person's own window, like a local page in it.
-        'z-index': container?.closest('[data-live-browser-float="own"]') ? '35' : '',
+        // Right over the frame it is drawn in, like a local page in the person's own window or the card.
+        'z-index': frameLayer(container),
         // The body-level host escapes the framed card's clip, so it rounds the corners it shares with the card.
         'border-bottom-right-radius': rounded ? bottomRight : '',
         'border-bottom-left-radius': rounded ? bottomLeft : ''
@@ -104,6 +104,19 @@ export function syncBrowserClientPagePaintRetention(page: BrowserClientRetainedR
   if (revealed) {
     // Attachment assigns the webview ref just after the initial paint sync returns.
     queueMicrotask(() => notifyBrowserAgentPageRevealed(page.identity.browserPageId))
+  }
+}
+
+/** As BrowserPaneOverlayLayer.tsx places those frames; in an ordinary tab the page needs none. */
+function frameLayer(container: HTMLElement | null | undefined): string {
+  const frame = container?.closest<HTMLElement>('[data-live-browser-float]')
+  switch (frame?.dataset.liveBrowserFloat) {
+    case 'own':
+      return '35'
+    case 'card':
+      return '5'
+    default:
+      return ''
   }
 }
 
