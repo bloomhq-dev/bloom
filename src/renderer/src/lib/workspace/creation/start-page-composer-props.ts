@@ -1,3 +1,4 @@
+import type { CareAgent } from '#shared/care-dial/care-dial'
 import type { ReactNode, Ref, RefObject } from 'react'
 import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import type {
@@ -135,6 +136,8 @@ export type StartPageComposerProps = {
         options: string
         chatModel?: SessionOptionDescriptor
         effort?: SessionOptionDescriptor
+        /** Where the chat would run, for the dial of an agent that has one. */
+        care?: { agent: CareAgent; environmentId: string | null }
       }
     | undefined
   /** What a plain terminal runs first; null where a create cannot pass one on. */

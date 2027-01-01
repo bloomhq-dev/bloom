@@ -23,6 +23,7 @@ import {
 } from '../../../../../../../shared/native-chat/input/session-options/native-chat-session-option-labels'
 import { sayNativeChatSessionOptionTranslated as say } from './native-chat-session-option-labels-text'
 import type { NativeChatOptionPickerRequest } from './native-chat-option-picker-request'
+import { withPendingValue, type PendingPick } from './native-chat-session-option-pending-pick'
 import { runSessionOptionSurfaceCall } from './native-chat-session-option-surface-call'
 import { steppedEffortLevel } from '#shared/native-chat/input/session-options/native-chat-effort-levels'
 import { useEffortLabel } from './NativeChatEffortLabel'
@@ -41,6 +42,11 @@ import {
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 import { isAgentSessionProviderSwitchReleased } from '../../../../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
 import { useNativeChatViewGuard } from '../../../pane/ownership/native-chat-view-memory'
+import { chatCareDial } from '@/components/care-dial/chat-care-dial'
+import { CareDialBackRow } from '@/components/care-dial/CareDialBackRow'
+import { CareDialSteps } from '@/components/care-dial/CareDialSteps'
+import { careStepName, ownChoiceName } from '@/components/care-dial/care-dial-words'
+import type { CareDialControl } from '@/components/care-dial/use-care-dial'
 import { useNativeChatShownChat } from '../../../pane/ownership/use-native-chat-shown-chat'
 
 export type NativeChatSessionOptionPickersProps = {
@@ -55,39 +61,13 @@ export type NativeChatSessionOptionPickersProps = {
   harnessSwitch?: NativeChatHarnessSwitchControl | null
   /** The chat's agent, whose logo the compact pill shows when no switch picks another. */
   agent?: string
+  /** Light, Balanced, Thorough; absent on a host without them, which leaves the model's own button. */
+  careDial?: (CareDialControl & { here: boolean }) | null
   /** Fixtures only: open the popover on initial mount. */
   defaultOpen?: boolean
 }
 
-/** A descriptor write in flight; its value shows until it settles. */
-type PendingPick = { id: string; value?: SessionOptionValue }
 const NO_PENDING_PICKS: ReadonlyMap<string, PendingPick> = new Map()
-
-// Show pending picks in place while open; refusal restores the host snapshot.
-function withPendingValue(
-  descriptor: SessionOptionDescriptor,
-  pending: PendingPick | null
-): SessionOptionDescriptor {
-  if (pending?.id !== descriptor.id) {
-    return descriptor
-  }
-  const { kind } = descriptor
-  if (kind.type === 'select' && typeof pending.value === 'string') {
-    return {
-      ...descriptor,
-      valueSource: 'dispatched',
-      kind: { ...kind, currentValue: pending.value }
-    }
-  }
-  if (kind.type === 'boolean' && typeof pending.value === 'boolean') {
-    return {
-      ...descriptor,
-      valueSource: 'dispatched',
-      kind: { ...kind, currentValue: pending.value }
-    }
-  }
-  return descriptor
-}
 
 type SessionOptionPopoverProps = {
   stepEffortRef?: NativeChatSessionOptionPickersProps['stepEffortRef']
@@ -105,6 +85,7 @@ type SessionOptionPopoverProps = {
   focusComposer?: () => void
   harnessSwitch?: NativeChatHarnessSwitchControl | null
   agent?: string
+  careDial?: NativeChatSessionOptionPickersProps['careDial']
   defaultOpen?: boolean
 }
 
@@ -141,7 +122,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
   const t = useTranslate()
   const { model, options, pendingIds, demandModelCatalog, checkCliUpdate } = props
   // Until released, the pill and picker stay as they were before switching: no agent icon or tabs.
-  const harnessSwitch = isAgentSessionProviderSwitchReleased() ? props.harnessSwitch : null
+  const harnessSwitch = (isAgentSessionProviderSwitchReleased() && props.harnessSwitch) || null
   const canOpen =
     Boolean(harnessSwitch) ||
     [model, ...options].some(
@@ -152,6 +133,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
     )
   // Why here: this unmounts with the pill, so a picker that went away comes back closed.
   const [open, setOpen] = useState(Boolean(props.defaultOpen))
+  const [choosesModel, setChoosesModel] = useState(false)
   const [seenRequest, setSeenRequest] = useState<NativeChatOptionPickerRequest | null>(null)
   // The option a slash command asked for, focused in place of the search by that opening only.
   const [requestedOptionId, setRequestedOptionId] = useState<string | null>(null)
@@ -159,6 +141,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
     setSeenRequest(props.request)
     if (props.request && canOpen) {
       setOpen(true)
+      setChoosesModel(true)
       setRequestedOptionId(props.request.id === model.id ? null : props.request.id)
     }
   }
@@ -196,7 +179,21 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
   const optionsLabel = harnessSwitch
     ? harnessSwitchOptionsLabel(pendingSwitch, liveOptionsLabel, say)
     : liveOptionsLabel
-  useEffortShortcut(props, effort, harnessSwitch, open)
+  const care = props.careDial
+    ? chatCareDial({
+        dial: props.careDial,
+        agent: props.agent,
+        harnessSwitch,
+        model,
+        options,
+        set: (descriptor, value) => set(descriptor, value, true)
+      })
+    : null
+  const write = (descriptor: SessionOptionDescriptor, value: SessionOptionValue): void => {
+    care?.noteOwnPick(descriptor.id)
+    props.onSet(descriptor, value)
+  }
+  useEffortShortcut({ ...props, onSet: write }, effort, harnessSwitch, open)
   const effortLabel = useEffortLabel({
     agent: shownAgent ?? props.agent,
     model,
@@ -236,7 +233,11 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
       ? nativeChatSessionOptionDisabledReason(options[0]?.disabledReason, say)
       : null
 
-  const set = (descriptor: SessionOptionDescriptor, value: SessionOptionValue): void => {
+  const set = (
+    descriptor: SessionOptionDescriptor,
+    value: SessionOptionValue,
+    byStep = false
+  ): void => {
     if (pendingIds.has(descriptor.id)) {
       return
     }
@@ -246,7 +247,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
       descriptor.valueSource === 'default' ||
       (descriptor.fallbackModel ?? descriptor.kind.currentValue) !== value
     ) {
-      props.onSet(descriptor, value)
+      ;(byStep ? props.onSet : write)(descriptor, value)
     }
   }
 
@@ -261,24 +262,40 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
     props.onAction(descriptor)
   }
 
+  const step = care?.step ?? null
+  const showsSteps = care !== null && care.agent !== null && !choosesModel
+  // Beside a step only what it does not set is worth saying, such as Fast.
+  const besideStep = nativeChatOptionValuesLabel(
+    options.filter(({ id }) => id !== 'effort'),
+    say
+  ).replaceAll(' · ', ' ')
+  const shownName = step ? careStepName(step, t) : care?.agent ? ownChoiceName(t) : null
+
   return (
-    <Popover open={open} onOpenChange={(next) => setOpen(next && canOpen)}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next && canOpen)
+        setChoosesModel(false)
+      }}
+    >
       <NativeChatSessionOptionPickerTrigger
-        effort={effortLabel}
+        effort={step ? undefined : effortLabel}
+        leadLabel={step ? null : shownName}
         agentIcon={shownAgent}
         compactAgentIcon={shownAgent ?? props.agent}
-        modelLabel={modelLabel}
+        modelLabel={step ? careStepName(step, t) : modelLabel}
         answeringModel={
           pendingSwitch || harnessSwitch?.pickedTargetSelection || pendingIds.has(model.id)
             ? undefined
             : model.answeringModelLabel
         }
-        optionsLabel={optionsLabel}
-        tooltipLabel={tooltipLabel}
+        optionsLabel={step ? (pendingSwitch ? '' : besideStep) : optionsLabel}
+        tooltipLabel={shownName ? `${shownName} · ${tooltipLabel}` : tooltipLabel}
         pendingSwitchHint={pendingSwitchHint}
-        accessibleName={
-          agentOnly && !harnessSwitch ? `${accessibleName}, ${modelLabel}` : accessibleName
-        }
+        accessibleName={[shownName, accessibleName, agentOnly && !harnessSwitch ? modelLabel : null]
+          .filter(Boolean)
+          .join(', ')}
         ariaDescription={ariaDescription}
         disabled={!canOpen}
         disabledReason={harnessSwitch ? null : (modelReason ?? optionsReason)}
@@ -292,6 +309,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' && canOpen) {
             event.preventDefault()
+            setChoosesModel(false)
             setOpen(true)
           }
         }}
@@ -303,9 +321,11 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
         side="top"
         collisionPadding={8}
         className={
-          harnessSwitch
-            ? 'flex w-[min(26rem,var(--radix-popover-content-available-width))] max-w-(--radix-popover-content-available-width) flex-col'
-            : 'flex w-96 max-w-(--radix-popover-content-available-width) flex-col'
+          showsSteps
+            ? 'flex w-[min(23.5rem,var(--radix-popover-content-available-width))] flex-col'
+            : harnessSwitch
+              ? 'flex w-[min(26rem,var(--radix-popover-content-available-width))] max-w-(--radix-popover-content-available-width) flex-col'
+              : 'flex w-96 max-w-(--radix-popover-content-available-width) flex-col'
         }
         onOpenAutoFocus={(event) => {
           const content = event.currentTarget
@@ -326,7 +346,13 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
               return
             }
           }
-          if (harnessSwitch) {
+          if (showsSteps) {
+            const row = content.querySelector<HTMLElement>('[aria-pressed="true"]:not(:disabled)')
+            if (row) {
+              event.preventDefault()
+              row.focus({ preventScroll: true })
+            }
+          } else if (harnessSwitch) {
             const search = content.querySelector<HTMLElement>('[cmdk-input]')
             if (search) {
               event.preventDefault()
@@ -349,9 +375,30 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
           }
         }}
       >
-        {harnessSwitch ? (
+        {care && !showsSteps ? (
+          <CareDialBackRow
+            agentWithoutSteps={care.agentWithoutSteps}
+            onBack={() => setChoosesModel(false)}
+          />
+        ) : null}
+        {care?.agent && showsSteps ? (
+          <CareDialSteps
+            agent={care.agent}
+            here={props.careDial?.here === true}
+            step={step}
+            ownModel={[modelLabel, optionsLabel].filter(Boolean).join(' ')}
+            missing={care.missing}
+            disabledReason={pendingSwitch ? null : model.settable ? null : (modelReason ?? '')}
+            onTurn={(next) => {
+              focusReturn.notePick()
+              care.turn(next)
+              setOpen(false)
+            }}
+            onChooseModel={() => setChoosesModel(true)}
+          />
+        ) : harnessSwitch ? (
           <NativeChatHarnessSwitcherPopover
-            harnessSwitch={harnessSwitch}
+            harnessSwitch={care?.harnessSwitch ?? harnessSwitch}
             model={model}
             options={options}
             pendingIds={pendingIds}

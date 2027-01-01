@@ -27,7 +27,7 @@ function shareWords({ percent, rough }: LimitAmount, t: Translate): string {
   })
 }
 
-function limitName({ limit }: LimitAmount, t: Translate): string {
+export function limitName({ limit }: Pick<LimitAmount, 'limit'>, t: Translate): string {
   switch (limit) {
     case 'session':
       return t('jobCosts.limitName.session', '5-hour limit')

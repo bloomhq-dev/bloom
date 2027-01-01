@@ -45,6 +45,11 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - What is open, pinned, found by search or just renamed is listed too. When the main one is not listed, none is hidden.
     - "Show all" in the card, or "Show all bots" in the row's menu, brings them back with one click. The choice stands in Bot options, per server, and changes only this app, never the server.
     - The phone still lists every bot.
+17. **One dial for care and cost.** Light, Balanced and Thorough stand where the model button was, in a chat and for a new one, and first in the model list of a bot (`components/care-dial/`).
+    - The button says the step. A model the person chose shows as "Own choice" with its name, and stays theirs until they turn the dial: a step is never guessed from the model.
+    - The window says in plain words what a step does, without names of models. Those stand in one table, `src/shared/care-dial/care-dial.ts`.
+    - An agent without steps keeps its model button, and its list says so.
+    - Estimates come at the right of each step once there are enough jobs; until then the caption says there is none yet, and names the limit ("weekly limit" where that is the only one).
 
 ### Signs for states
 
