@@ -37480,7 +37480,9 @@
       "passed": "{{percent}}% of the time has passed",
       "nearlyUsedUp": "nearly used up",
       "session": "Session",
+      "fiveHours": "5 hours",
       "week": "Week",
+      "month": "Month",
       "resetPassed": "reset {{time}}, no reading since",
       "resets": "resets {{time}}",
       "oldReading": "reading from {{time}}",
@@ -38496,7 +38498,10 @@
       "afternoon": "used up {{day}} afternoon",
       "evening": "used up {{day}} evening",
       "justLasts": "just lasts",
-      "lasts": "lasts"
+      "lasts": "lasts",
+      "used": "used up",
+      "usedUntil": "used up until {{time}}",
+      "plenty": "plenty left"
     },
     "description": "How far your limits are, how long they last, and what used them.",
     "answer": {
@@ -38555,9 +38560,6 @@
       "title": "{{name}}, {{period}}"
     },
     "notKnown": "not known",
-    "limits": {
-      "none": "Its limit is not known"
-    },
     "missing": {
       "older": "Not counted: {{names}}, which has an older version.",
       "away": "Out of reach now: {{names}}."

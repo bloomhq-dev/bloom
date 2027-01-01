@@ -340,3 +340,97 @@ export function madeUpEmpty(): UsageComputer[] {
     answer: computer.answer && { ...computer.answer, limits: [] }
   }))
 }
+
+function withLimits(readings: readonly ProviderRateLimits[]): UsageComputer[] {
+  return madeUpComputers('now')
+    .slice(0, 1)
+    .map((computer) => ({
+      ...computer,
+      answer: computer.answer && {
+        ...computer.answer,
+        rows: computer.answer.rows.filter(({ agent }) =>
+          readings.some(({ provider }) => provider === agent)
+        ),
+        limits: readings.map((each) => ({
+          reading: each,
+          name: each.weekly ? 'weekly' : each.monthly ? 'monthly' : null,
+          points: each.weekly?.resetsAt
+            ? climb(each.weekly.usedPercent, each.weekly.resetsAt - now, 45)
+            : []
+        }))
+      }
+    }))
+}
+
+const NEW_SESSION = 4.98 * HOUR
+const openCodeGo = reading('opencode-go', {
+  session: window(0, 300, NEW_SESSION),
+  weekly: window(100, WEEK_MINUTES, 2.87 * DAY),
+  monthly: window(51, 30 * 24 * 60, 17.4 * DAY)
+})
+
+/** A week alone, all three, and a week that has just begun. */
+export const madeUpThreeAgents = (): UsageComputer[] =>
+  withLimits([
+    reading('claude', { planType: 'max_20x', weekly: window(49, WEEK_MINUTES, 3.5 * DAY) }),
+    openCodeGo,
+    reading('codex', {
+      planType: 'team',
+      session: window(0, 300, NEW_SESSION),
+      weekly: window(0, WEEK_MINUTES, 6.99 * DAY)
+    })
+  ])
+
+export const madeUpSevenAgents = (): UsageComputer[] =>
+  withLimits([
+    reading('claude', {
+      planType: 'max_20x',
+      session: window(34, 300, 2.2 * HOUR),
+      weekly: window(78, WEEK_MINUTES, 2.4 * DAY)
+    }),
+    reading('codex', {
+      planType: 'team',
+      session: window(18, 300, 3.1 * HOUR),
+      weekly: window(44, WEEK_MINUTES, 3.1 * DAY)
+    }),
+    openCodeGo,
+    reading('grok', { planType: 'SuperGrok', monthly: window(21, 30 * 24 * 60, 14 * DAY) }),
+    reading('muse', {
+      session: window(9, 300, 4.7 * HOUR),
+      weekly: window(12, WEEK_MINUTES, 5 * DAY)
+    }),
+    reading('routerplus', {
+      buckets: [
+        {
+          id: 'pass',
+          name: 'Pass Plus',
+          ...window(38, 31 * 24 * 60, 16.6 * DAY),
+          amountLeft: { currencyCode: 'USD', amount: 161.2 }
+        },
+        { id: 'org-monthly-cap', name: 'Monthly cap', ...window(6, 31 * 24 * 60, 20 * DAY) }
+      ],
+      routerPlus: {
+        accounts: [
+          {
+            providerId: 'routerplus',
+            maskedName: 'la•••ey',
+            planName: 'Pass Plus',
+            limits: [],
+            balanceUsd: 7.45,
+            spentUsd: null,
+            keySpentUsd: null,
+            rateLimit: null,
+            updatedAt: now,
+            failureKind: null
+          }
+        ],
+        usage: { state: 'not-read' }
+      }
+    }),
+    reading('token-pass', {
+      prepaidBalance: {
+        available: true,
+        entries: [{ currencyCode: 'USD', total: 18.4, granted: 0, toppedUp: 18.4 }]
+      }
+    })
+  ])

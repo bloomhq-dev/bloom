@@ -14,7 +14,13 @@ export function UsageLimitRows({ limits }: { limits: readonly UsageLimit[] }): R
           remark={
             <>
               {limit.forecast ? (
-                <span className={limit.forecast.kind === 'used-up' ? 'text-foreground' : undefined}>
+                <span
+                  className={
+                    limit.forecast.kind === 'used' || limit.forecast.kind === 'used-up'
+                      ? 'text-foreground'
+                      : undefined
+                  }
+                >
                   {limit.forecast.words}
                   {limit.left || limit.reset ? ' · ' : null}
                 </span>

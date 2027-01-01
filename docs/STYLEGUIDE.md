@@ -84,7 +84,8 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - A computer with two servers is one line, once it is certain; until then both show. The name the person gave wins.
     - What is not known is a dash with a reason, never a guess. A server that is off keeps its line, grey, with "Off since 14:10".
 
-25. **Usage says it in words first.** Every limit says when it is used up at this pace, or that it lasts, in the pop-up and on the page with the same words (`status-bar/usage/limits/forecast-words.ts`). Coral carries what is used and grey what belongs to nobody; amber starts at 85%.
+25. **Usage says it in words first.** Every limit says when it is used up at this pace, or that it lasts, in the pop-up and on the page with the same words (`status-bar/usage/limits/forecast-words.ts`). Coral carries what is used and grey what belongs to nobody. In the pop-up amber starts at 85%; on the page it is only for a limit that is used up, or will be before its reset.
+    - On the page every agent is one row, and its limits stand in columns that line up: Week, 5 hours, Month, and one for the rest. A missing limit leaves its place empty; a column nobody has is not there.
     - No dollars for a subscription. Only money that is really left is shown, such as RouterPlus or a Token Pass.
     - Tokens are shown in full: input, output, cache read, cache written, reasoning and the total. What an agent does not tell is "not known", never 0, and tokens of different agents are never added up.
     - An estimate says so, with "about" or in the line under it. Nothing is read from the agents' logs without the one switch on the page.
