@@ -200,6 +200,8 @@ export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
   }
 
   return {
+    allowed: (job) => settings.agreed(job.provider, job.repoId) !== null,
+
     room: async (id) => {
       const { provider, limits, store } = await getSandboxServices(id, userDataPath)
       const installId = await store.installId()

@@ -122,7 +122,7 @@ export class CloudMachines {
     return {
       providers: asked.map(({ provider }) => provider),
       machines: asked.flatMap(({ answer }) => answer.machines),
-      jobs: this.settings.jobs.map((job) => jobView(job, spentBy)).toReversed()
+      jobs: this.settings.jobs.map((job) => jobView(job, spentBy, this.needsOk(job))).toReversed()
     }
   }
 
@@ -255,8 +255,13 @@ export class CloudMachines {
     return this.settings.agreed(id, repoId)
   }
 
-  agree(id: CloudProviderId, repoId: string, envFiles: boolean): Promise<void> {
-    return this.settings.agree(id, repoId, envFiles, Date.now())
+  async agree(id: CloudProviderId, repoId: string, envFiles: boolean): Promise<void> {
+    await this.settings.agree(id, repoId, envFiles, Date.now())
+    void this.jobs.kick()
+  }
+
+  private needsOk(job: CloudJob): boolean {
+    return job.state === 'waiting' && this.settings.agreed(job.provider, job.repoId) === null
   }
 
   private keysOf(sessionId: string): { chat: string; next: string; bot: string | null } {
@@ -353,15 +358,6 @@ export class CloudMachines {
       )
     }
     const repo = await this.repoOf(params, ask)
-    if (!this.settings.agreed(provider, repo.id)) {
-      throw refused(
-        'cloud_not_agreed',
-        `The code of ${repo.displayName} would go to ${name}, another company, and nobody agreed to that for this project yet.`,
-        [
-          `Ask the person to choose ${name} once under "Workers run on" in this chat; Bloom asks it there.`
-        ]
-      )
-    }
     const startSha = await resolveCloudStart(repo.path, params.baseBranch)
     const prepared = await prepareWorkerStart({ ...params, moreWorkers: true }, ask)
     const db = this.runtime.parts.orchestration.getOrchestrationDb()
@@ -404,12 +400,15 @@ export class CloudMachines {
 
   private receipt(job: CloudJob): WorkerStartReceipt {
     const { name } = getSandboxProviderEntry(job.provider)
+    const ok = this.needsOk(job)
+      ? `The code of ${job.project} goes to ${name}, another company, so this waits until the person agrees once: Bloom asks them above the message box of this chat. Tell them so. `
+      : ''
     return {
       taskId: job.taskId,
       dispatchId: job.dispatchId ?? '',
       state: 'waiting_for_machine',
       server: { name },
-      next: `Queued for a machine of its own at ${name}; the first one of a project takes a few minutes, later ones about one. Start the other jobs now, then end your turn: Orca wakes you when a worker reports, and again when its work is home as branch ${job.branch}. Join branches one after another.`
+      next: `${ok}Queued for a machine of its own at ${name}; the first one of a project takes a few minutes, later ones about one. Start the other jobs now, then end your turn: Orca wakes you when a worker reports, and again when its work is home as branch ${job.branch}. Join branches one after another.`
     }
   }
 
@@ -520,10 +519,14 @@ const NOT_ASKED: ProviderAnswer = {
 const needsCare = (job: CloudJob): boolean =>
   job.state === 'waiting' || job.state === 'starting' || job.machine === 'awake'
 
-function jobView(job: CloudJob, spentBy: ReadonlyMap<string, number>): CloudJobView {
-  const { ask: _ask, repoId: _repo, runtimeId: _runtime, quietSince: _quiet, ...shown } = job
+function jobView(
+  job: CloudJob,
+  spentBy: ReadonlyMap<string, number>,
+  needsOk: boolean
+): CloudJobView {
+  const { ask: _ask, runtimeId: _runtime, quietSince: _quiet, ...shown } = job
   const { attempt: _attempt, startSha: _start, ...view } = shown
-  return { ...view, spent: (job.machineId && spentBy.get(job.machineId)) || null }
+  return { ...view, needsOk, spent: (job.machineId && spentBy.get(job.machineId)) || null }
 }
 
 const firstWords = (text: string): string => text.trim().split('\n')[0]?.slice(0, 60) ?? ''

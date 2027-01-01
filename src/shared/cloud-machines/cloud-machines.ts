@@ -47,7 +47,10 @@ export type CloudJobView = {
   id: string
   provider: CloudProviderId
   title: string
+  repoId: string
   project: string
+  /** Waits until the person agrees to send this project there. */
+  needsOk: boolean
   agent: string | null
   state: CloudJobState
   step: CloudJobStep | null

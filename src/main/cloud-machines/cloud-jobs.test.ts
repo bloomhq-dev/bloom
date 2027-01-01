@@ -26,6 +26,7 @@ function standIn() {
     lookMs: 0,
     failStarts: new Map<string, number>(),
     finalError: false,
+    allowed: true,
     roomError: null as string | null,
     homeError: null as string | null,
     removeError: null as string | null,
@@ -39,6 +40,7 @@ function standIn() {
     removed: [] as string[]
   }
   const work: CloudJobWork = {
+    allowed: () => state.allowed,
     room: async () => {
       if (state.roomError) {
         throw new Error(state.roomError)
@@ -287,6 +289,17 @@ it('does not open a stopped job again with what a slow look saw before', async (
   await look
   expect(titlesIn('stopped')).toEqual(['a'])
   expect(cloud.state.awake.size).toBe(0)
+})
+
+it('sends nothing before the person agreed', async () => {
+  cloud.state.allowed = false
+  await add('a')
+  await jobs.kick()
+  expect(titlesIn('waiting')).toEqual(['a'])
+  expect([cloud.state.prepared, cloud.state.made]).toEqual([0, 0])
+  cloud.state.allowed = true
+  void jobs.kick()
+  await until(() => titlesIn('working').length === 1)
 })
 
 it('does not read a broken file as "no machines"', async () => {

@@ -13,6 +13,8 @@ import type { CloudJob, CloudSettings } from './cloud-settings'
 export type CloudJobSight = 'working' | 'asks' | 'done' | 'failed' | 'stopped' | 'unknown'
 
 export type CloudJobWork = {
+  /** Whether the person agreed to send this project to that provider. */
+  allowed(job: CloudJob): boolean
   /** How many more machines may be made now, and how many a minute. Throws when nobody can say. */
   room(provider: CloudProviderId): Promise<{ free: number; startsPerMinute: number }>
   /** One machine per project that the others are copies of; at once when it is there. */
@@ -157,7 +159,11 @@ export class CloudJobs {
 
   private async startSome(provider: CloudProviderId): Promise<void> {
     const waiting = this.settings.jobs.filter(
-      (job) => isWaiting(job) && job.provider === provider && !this.running.has(job.id)
+      (job) =>
+        isWaiting(job) &&
+        job.provider === provider &&
+        !this.running.has(job.id) &&
+        this.work.allowed(job)
     )
     if (waiting.length === 0) {
       return
