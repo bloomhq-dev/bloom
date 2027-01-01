@@ -14,6 +14,12 @@ import type { TeamStart } from './team-start'
 
 export type ModelWords = { name: string; provider?: string }
 
+/** "gpt-6.2-sol" as Codex writes it in its own list: "GPT-6.2-Sol". */
+function codexName(id: string): string | undefined {
+  const [, version, name] = /^gpt-([\d.]+)-([a-z]+)$/.exec(id) ?? []
+  return version && name ? `GPT-${version}-${name[0]!.toUpperCase()}${name.slice(1)}` : undefined
+}
+
 /** The model's own name and the company it runs through, as the agent's list has them. */
 export function modelWords(
   agent: string,
@@ -41,7 +47,7 @@ export function modelWords(
     return { name: labelFromModelId(id.slice(id.lastIndexOf('/') + 1)), provider: company }
   }
   const known = launchModelLabel(agent, id)
-  return { name: known && known !== id ? known : savedModelLabel(agent, id) }
+  return { name: known && known !== id ? known : (codexName(id) ?? savedModelLabel(agent, id)) }
 }
 
 const isNamedWithoutList = ({ agent, model }: TeamStart): boolean =>
