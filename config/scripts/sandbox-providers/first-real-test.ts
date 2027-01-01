@@ -209,7 +209,8 @@ async function wholeTest(): Promise<void> {
   })
   awake(false)
 
-  for (const instanceId of ['first-1', 'first-2']) {
+  // New names in every run: a provider can remember a request, or a name, for days.
+  for (const instanceId of [`${testId}-1`, `${testId}-2`]) {
     await oneMachine(instanceId)
   }
 }

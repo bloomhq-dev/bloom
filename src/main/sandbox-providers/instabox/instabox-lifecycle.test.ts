@@ -208,6 +208,8 @@ describe('InstaBox', () => {
   it('money: the test script finishes with nothing left and no key or token in its result', async () => {
     // The free plan's three starts a minute would make this take minutes.
     instabox.settings.plan = 'pro'
+    expect(await script([]).ended).toBe(0)
+    // Again, since InstaBox remembers the requests of the first time for a week.
     const { ended, text } = script([])
     expect(await ended).toBe(0)
     expect(text().trim().split('\n').at(-1)).toBe(
