@@ -51,6 +51,8 @@ export type NativeChatMessageListProps = {
   timedRows?: readonly NativeChatTimedRow[]
   /** Set while the turn waits on the reader; the live activity line yields to it. */
   awaitingInput?: NativeChatAwaitingInput | null
+  /** What the approval card above the message box says. */
+  approvalCardText?: string | null
   turnActivity?: NativeChatTurnActivity | null
   /** A person's Stop is ending the live turn: its tail line reads "Stopping…". */
   stopping?: boolean

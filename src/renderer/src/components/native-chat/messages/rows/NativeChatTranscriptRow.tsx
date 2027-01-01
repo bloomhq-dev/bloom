@@ -56,6 +56,8 @@ export type NativeChatTranscriptRowContext = {
   savesAsRepliesGrow?: boolean
   /** The prompts the host says still wait on the person; absent from an older host. */
   actionablePromptIds?: readonly string[] | undefined
+  /** What the approval card above the message box says. */
+  approvalCardText?: string | null
   expandSignal: boolean
   revealedDiff: NativeChatDiffReveal | null
   taskListPredecessors: ReadonlyMap<string, NativeChatTaskListPredecessors>

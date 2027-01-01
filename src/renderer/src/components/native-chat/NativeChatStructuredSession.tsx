@@ -178,6 +178,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   // Unknown prompts leave the composer usable; a send starts a turn whose cancel can resolve them.
   const promptsUnanswerable = pendingPromptsAllUnanswerableHere(controller.prompts)
   const subagents = useStructuredNativeChatSubagents({ ...activeProps, paneKey, controller })
+  const approvalCardText =
+    prompt?.body.kind === 'approval' ? `${prompt.body.title}\n${prompt.body.detail ?? ''}` : null
   const answerable = prompt !== null && !promptsUnanswerable
   const draftScopeKey = structuredAgentSessionDraftScopeKey(props.sessionId)
   const imeHoldsComposer = useNativeChatComposerImeHold(draftScopeKey, answerable)
@@ -384,6 +386,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                                         runtimeContext={imageRuntimeContext}
                                         deliveryNotices={deliveryNotices}
                                         {...{ turnBot, botHome: bot.kickoff, timedRows, transport }}
+                                        approvalCardText={approvalCardText}
                                         workflowAgents={subagents.workflowAgents}
                                         workerChip={<NativeChatWorkerChipSlot />}
                                       />

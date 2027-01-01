@@ -28,6 +28,9 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 9. **No signal that needs explaining.** Say it in words or with a time: no bare coloured dot, and bold is not a signal on its own. A state has the one sign of the table below, everywhere, and what needs the owner always stays visible.
 10. **Text is for people:** what happened, never commands or tool calls. Icons of agents keep their own colour.
 11. **Questions** can be answered where they are read, with one click or typed text, and close everywhere at once.
+    - An edit that waits for approval shows on the approval card only; its step in the Execution card names it and shows the change after the answer.
+    - The answer for this once is the coral main button. A wider one ("Allow for this session") and Deny stay grey, so the wider one is never the button that stands out.
+    - A bot named in a sent message is coral, like other links to a bot; never blue.
 12. **Buttons of a panel** stand in its header or tab row, never loose over the content. A button never changes its meaning by itself: Split Right and Split Down each have their own place, and in a narrow row they go into the ... menu together.
 13. **A split is separate cards.** Each part has its own border and rounded corners, with the same space between the parts as around them, and no line. That space resizes the parts: a resize pointer and a short grip show it under the pointer. Splits inside a terminal tab, and in the Terminal panel, keep their line: no card in a card. Every part, also an empty one, has Split Right and Split Down right before its ... menu, and closing a part gives its room to its neighbour. No part gets smaller than 240px by 200px by splitting or resizing; a button that would do that is dimmed and says why.
 14. **Watching an agent work.** What an agent does outside its chat, now in the built-in browser and later in Mac apps, shows the same way:

@@ -18,6 +18,7 @@ import { NativeChatToolName } from '../tools/lines/NativeChatToolAnnotations'
 import { NativeChatToolOutput } from '../tools/lines/NativeChatToolOutput'
 import {
   nativeChatCallState,
+  nativeChatEditIsOnApprovalCard,
   nativeChatRunningCalls,
   NativeChatStepRunContext
 } from './native-chat-call-state'
@@ -35,13 +36,19 @@ export function NativeChatLiveCall({
   turnIsWorking: boolean | undefined
 }): React.JSX.Element {
   const t = useTranslate()
-  const waiting = useContext(NativeChatStepRunContext)?.waiting === true
+  const step = useContext(NativeChatStepRunContext)
+  const waiting = step?.waiting === true
+  const approvalCard = step?.approvalCardText ?? null
   const { open, setOpen } = useNativeChatDisclosure(
     call.callId === undefined ? undefined : `live:${call.callId}`,
     false
   )
   const view = useMemo(() => nativeChatToolLineView(call, result, false), [call, result])
-  const diff = useMemo(() => diffForToolCallRow(call, false), [call])
+  const diff = useMemo(
+    () =>
+      nativeChatEditIsOnApprovalCard(call, approvalCard) ? null : diffForToolCallRow(call, false),
+    [call, approvalCard]
+  )
   const state = nativeChatCallState(call, result, turnIsWorking)
   const { label } = view
   const command = label?.fullCommand ?? null
@@ -149,13 +156,14 @@ export function NativeChatLiveCallFrame({
   blocks: readonly NativeChatBlock[]
   turnIsWorking: boolean | undefined
 }): React.JSX.Element {
+  const approvalCard = useContext(NativeChatStepRunContext)?.approvalCardText ?? null
   const shown = useMemo(() => {
     const running = nativeChatRunningCalls(blocks, turnIsWorking)
     const latest = pairToolBlocks(blocks).findLast(({ call }) => call)
-    return running.length > 0 || !latest?.call
-      ? running
-      : [{ call: latest.call, result: latest.result }]
-  }, [blocks, turnIsWorking])
+    const now =
+      running.length > 0 || !latest?.call ? running : [{ call: latest.call, result: latest.result }]
+    return now.filter(({ call }) => !nativeChatEditIsOnApprovalCard(call, approvalCard))
+  }, [blocks, turnIsWorking, approvalCard])
   return (
     <>
       {occurrenceKeyed(shown, ({ call }) => call.callId ?? call.name).map(

@@ -1,16 +1,6 @@
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { MobileSettingsPane } from './MobileSettingsPane'
-import { MobileViewsBanner } from './MobileViewsBanner'
-
-export const narrow = defineFixture({
-  width: 360,
-  render: () => (
-    <div className="settings-view-shell p-4">
-      <MobileViewsBanner />
-    </div>
-  )
-})
 
 export const inPane = defineFixture({
   width: 720,

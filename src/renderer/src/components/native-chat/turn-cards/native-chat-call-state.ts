@@ -7,6 +7,8 @@ import {
   type NativeChatToolCallBlock,
   type NativeChatToolResultBlock
 } from '#shared/native-chat/native-chat-types'
+import { diffForToolCallRow } from '#shared/native-chat/tools/native-chat-diff'
+import { nativeChatEditFileBaseName } from '#shared/native-chat/tools/native-chat-edit-model'
 import { pairToolBlocks } from '#shared/native-chat/tools/native-chat-tool-pairs'
 
 export type NativeChatCallState = 'running' | 'done' | 'failed' | 'stopped'
@@ -84,7 +86,31 @@ export type NativeChatStepRun = {
   messages: readonly NativeChatMessage[]
   /** The agent waits for the person, so its open call is not running yet. */
   waiting: boolean
+  /** What the approval card above the message box says; null without such a card. */
+  approvalCardText: string | null
 }
 
 /** The step a call is drawn in; null outside Studio's cards. */
 export const NativeChatStepRunContext = createContext<NativeChatStepRun | null>(null)
+
+/** Whether the approval card shows all of this edit, so its step need not draw it again. */
+export function nativeChatEditIsOnApprovalCard(
+  call: NativeChatToolCallBlock,
+  cardText: string | null
+): boolean {
+  const diff = cardText === null ? null : diffForToolCallRow(call, false)
+  if (cardText === null || !diff) {
+    return false
+  }
+  // The card marks a line that stays the same as context; the call has it on both sides.
+  const onCard = new Set(cardText.split('\n'))
+  const edited = diff.filter(({ kind }) => kind === 'add' || kind === 'del')
+  const named = diff.filter(({ kind }) => kind === 'meta')
+  return (
+    edited.length > 0 &&
+    edited.every(({ kind, text }) =>
+      [kind === 'add' ? '+' : '-', ' ', ''].some((mark) => onCard.has(`${mark}${text}`))
+    ) &&
+    named.every(({ text }) => cardText.includes(nativeChatEditFileBaseName(text)))
+  )
+}

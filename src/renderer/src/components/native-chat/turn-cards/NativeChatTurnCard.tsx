@@ -83,7 +83,10 @@ export function NativeChatTurnCardStep({
 }: {
   slot: NativeChatMessageSlot
   row: NativeChatTurnCardRow
-  context: Pick<NativeChatTranscriptRowContext, 'actionablePromptIds' | 'taskListPredecessors'>
+  context: Pick<
+    NativeChatTranscriptRowContext,
+    'actionablePromptIds' | 'approvalCardText' | 'taskListPredecessors'
+  >
   /** The "New" line, when it opens this row. */
   marker: ReactNode
   /** Rows from outside the conversation that came right after this one. */
@@ -100,9 +103,10 @@ export function NativeChatTurnCardStep({
   )
   const current = nativeChatSlotIsCurrentStep(slot, context.actionablePromptIds)
   const waiting = (context.actionablePromptIds?.length ?? 0) > 0
+  const approvalCardText = context.approvalCardText ?? null
   const run = useMemo(
-    () => ({ messages: slot.workRun ?? [message], waiting }),
-    [slot.workRun, message, waiting]
+    () => ({ messages: slot.workRun ?? [message], waiting, approvalCardText }),
+    [slot.workRun, message, waiting, approvalCardText]
   )
   const words = updates?.flatMap((update) => planUpdateWords(update, t))
   return (

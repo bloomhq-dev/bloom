@@ -57,6 +57,11 @@
 
   --chat-user-message: #f0e7dc;
   --chat-code-block: #f4f2ee;
+  --chat-mention-foreground: var(--studio-accent-ink);
+  --chat-mention-surface: #ffe9e5;
+  /* Dialogs and cards that ask for trust keep Orca's own surface, with Bloom's main button. */
+  --orca-security-primary: #bf382b;
+  --orca-security-primary-foreground: #fff;
 }
 
 :root.dark[data-look='studio'] {
@@ -114,6 +119,9 @@
   --chat-canvas-mix: 0%;
   --chat-user-message: #322b25;
   --chat-code-block: #1d1a18;
+  --chat-mention-surface: #43241f;
+  --orca-security-primary: #ff6f5f;
+  --orca-security-primary-foreground: #2a0b07;
 }
 
 /* Orca mixes hints down to about 3:1; this look keeps all text at 4.5 or more. */
