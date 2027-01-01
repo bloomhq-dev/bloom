@@ -53,6 +53,7 @@ export function syncBrowserClientPagePaintRetention(page: BrowserClientRetainedR
         visibility: '',
         'pointer-events': 'none',
         'clip-path': '',
+        'z-index': '',
         'border-bottom-right-radius': '',
         'border-bottom-left-radius': ''
       }
@@ -78,6 +79,8 @@ export function syncBrowserClientPagePaintRetention(page: BrowserClientRetainedR
               rounded ? ` round 0 0 ${bottomRight} ${bottomLeft}` : ''
             })`
           : '',
+        // Right over the frame of the person's own window, like a local page in it.
+        'z-index': container?.closest('[data-live-browser-float="own"]') ? '35' : '',
         // The body-level host escapes the framed card's clip, so it rounds the corners it shares with the card.
         'border-bottom-right-radius': rounded ? bottomRight : '',
         'border-bottom-left-radius': rounded ? bottomLeft : ''

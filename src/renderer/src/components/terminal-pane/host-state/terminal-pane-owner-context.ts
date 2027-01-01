@@ -83,7 +83,13 @@ export function resolveTerminalPaneOwnerContext(
         ? resolveWorktreeOperationRouteForHost(state, worktreeId, selectedHost.id)
         : acquiredRoute
   const runtimeOwners = new Set(
-    (selectedHost || isWebTerminalSurfaceTabId(tabId) ? [restoredPtyId, tab?.ptyId] : [])
+    // A floating tab can hold a server's terminal before main has named the tab's host.
+    (selectedHost ||
+    isWebTerminalSurfaceTabId(tabId) ||
+    worktreeId === FLOATING_TERMINAL_WORKTREE_ID
+      ? [restoredPtyId, tab?.ptyId]
+      : []
+    )
       .map((id) => (id ? getRemoteRuntimePtyEnvironmentId(id) : null))
       .filter((id): id is string => Boolean(id))
   )

@@ -1,9 +1,10 @@
-import { useId, useLayoutEffect, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { ChevronDown, SquareTerminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { tooLow } from '@/components/panel-heights/too-low'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { getRemoteRuntimePtyEnvironmentId } from '@/runtime/hosted-terminals/identity/remote-runtime-pty-owner'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { revealFloatingWorkspacePanel } from '@/store/workspaces/floating/floating-workspace-panel-reveal'
@@ -12,6 +13,9 @@ import { PanelHeightHandle } from '@/components/panel-heights/PanelHeightHandle'
 import { usePanelHeight } from '@/components/panel-heights/use-panel-height'
 import { StudioDot } from './StudioDot'
 import { useStudioComputers } from './studio-computers'
+import { toRuntimeExecutionHostId } from '#shared/execution-host/execution-host'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floating-workspace-id'
+import { SHOW_TERMINAL_PANEL_EVENT } from './show-terminal-panel-event'
 import { useTerminalFold } from './use-terminal-fold'
 
 /** Its header, its tabs and a few lines. */
@@ -19,6 +23,20 @@ const LEAST = 150
 /** Part of the column, or as high as its list while nothing is open. */
 const automaticHeight = ({ height }: { height: number }): number =>
   Math.floor(Math.min(height * 0.35, emptyTerminalHeight() ?? height * 0.28))
+
+/** The computer of the open terminal: this one, or the server a Run button opened it on. */
+function useTerminalComputerId(): string {
+  const tabId = useAppStoreKey(
+    'activeTabIdByWorktree',
+    (active) => active[FLOATING_TERMINAL_WORKTREE_ID]
+  )
+  const ptyId = useAppStoreKey(
+    'tabsByWorktree',
+    (tabs) => tabs[FLOATING_TERMINAL_WORKTREE_ID]?.find(({ id }) => id === tabId)?.ptyId
+  )
+  const environmentId = ptyId ? getRemoteRuntimePtyEnvironmentId(ptyId) : null
+  return environmentId ? toRuntimeExecutionHostId(environmentId) : 'local'
+}
 
 /** The place of Orca's floating terminal; studio.css lays that panel over it and slides both. */
 export default function StudioTerminalPanel(): React.JSX.Element {
@@ -42,8 +60,17 @@ export default function StudioTerminalPanel(): React.JSX.Element {
   const squeezed = shut === 'squeezed'
   const folded = wantsFold || shut !== null
   const { computers } = useStudioComputers()
-  // The floating terminal always runs on the computer Orca itself runs on.
-  const here = computers.find((computer) => computer.id === 'local')
+  const computerId = useTerminalComputerId()
+  const here = computers.find((computer) => computer.id === computerId)
+  useEffect(() => {
+    const show = (): void => {
+      if (squeezed && canOpen) {
+        makeRoom()
+      }
+    }
+    window.addEventListener(SHOW_TERMINAL_PANEL_EVENT, show)
+    return () => window.removeEventListener(SHOW_TERMINAL_PANEL_EVENT, show)
+  }, [squeezed, canOpen, makeRoom])
   useLayoutEffect(() => {
     const app = root.current?.closest('.app-layout')
     app?.setAttribute('data-studio-terminal', '')

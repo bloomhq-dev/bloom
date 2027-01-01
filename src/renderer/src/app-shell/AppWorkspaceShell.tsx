@@ -21,6 +21,7 @@ import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending
 import { showsFloatingRightSidebarToggle } from '@/store/slices/right-sidebar/right-sidebar-visibility'
 import { RightSidebar } from '@/components/right-sidebar/right-sidebar-preload'
 import { withTerminalWebglPrime } from '@/lib/pane-manager/terminal-rendering/terminal-webgl-chunk-prime'
+import { useOwnBrowserWindowOpen } from '@/lib/browser/live-view/own-browser-window'
 import { PlayerSlot } from '../components/player/PlayerSlot'
 import { StudioRightColumn } from '../components/looks/studio/StudioRightColumn'
 import { useSplitCards } from '../components/looks/studio/use-split-cards'
@@ -252,6 +253,7 @@ export function AppWorkspaceShell(props: {
   )
 
   const splitCards = useSplitCards(layout.studio && layout.terminalWorkbenchVisible)
+  const ownBrowserOpen = useOwnBrowserWindowOpen()
   const leftListOpen = layout.showSidebar && layout.sidebarOpen
   // Without a docked left rail or open sidebar, inset the card's left edge so its rounded corners stay framed.
   const insetCardLeft =
@@ -370,7 +372,10 @@ export function AppWorkspaceShell(props: {
                     className={
                       layout.terminalWorkbenchVisible
                         ? 'relative flex flex-1 min-w-0 min-h-0 flex-col'
-                        : 'relative isolate flex flex-1 min-w-0 min-h-0 flex-col'
+                        : ownBrowserOpen
+                          ? // Each page by itself: the workbench draws the person's own window over the whole app.
+                            'relative flex flex-1 min-w-0 min-h-0 flex-col *:not-data-terminal-workbench-container:isolate'
+                          : 'relative isolate flex flex-1 min-w-0 min-h-0 flex-col'
                     }
                   >
                     {layout.shouldMountTerminalWorkbench ? (

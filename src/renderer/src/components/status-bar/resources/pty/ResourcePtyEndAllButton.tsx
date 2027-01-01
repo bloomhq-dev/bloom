@@ -24,7 +24,7 @@ export function ResourcePtyEndAllButton({
       disabled={disabled}
       hidden={checking}
       onClick={onClick}
-      aria-label={t('resourceManager.pty.endAllNamed', 'End all PTYs in {{group}}', {
+      aria-label={t('resourceManager.pty.endAllNamed', 'End all terminals in {{group}}', {
         group: groupName
       })}
       className={cn(

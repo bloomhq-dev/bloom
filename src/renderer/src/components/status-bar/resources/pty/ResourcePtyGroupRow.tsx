@@ -53,9 +53,9 @@ export const ResourcePtyGroupRow = memo(function ResourcePtyGroupRow({
           )}
         />
         <span className="sr-only">
-          {t('resourceManager.pty.count', '{{count}} PTYs', {
+          {t('resourceManager.pty.count', '{{count}} terminals', {
             count: group.rows.length,
-            defaultValue_one: '{{count}} PTY'
+            defaultValue_one: '{{count}} terminal'
           })}
         </span>
       </button>

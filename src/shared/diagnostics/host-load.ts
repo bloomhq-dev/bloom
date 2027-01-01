@@ -1,3 +1,5 @@
+import type { DiskRoom } from './computer-vitals'
+
 /** One machine's load. CPU times are running totals across all cores, so a reader compares two replies
  *  and the machine keeps no state between them. */
 export type HostLoad = {
@@ -5,6 +7,8 @@ export type HostLoad = {
   cpuTotalMs: number
   usedMemory: number
   totalMemory: number
+  /** The disk with the server's home folder. Null: it could not be read. Absent: a server from before it was told. */
+  disk?: DiskRoom | null
 }
 
 /** Whole-machine CPU use between two replies, 0-100; null when they can't be compared. */

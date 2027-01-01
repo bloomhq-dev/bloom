@@ -41,6 +41,7 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - A page an agent uses has one sign everywhere, in the window, a split or its own tab: a soft coral glow along its edge and on its tab (`--agent-page-accent`, the accent). Its line stays faint and it breathes slowly, so it never looks like an error, which is raspberry with an exclamation mark. It goes when the person takes over.
     - Taking over holds the agent back for real, and says so in the window and the label until the person gives it back.
     - Small keeps the label, close lets it go; neither closes the page or stops the agent. The same controls stand under the page when it is put beside the chat.
+    - A browser the person pops out themselves ("Pop out", "Browser in a window") gets the same window, but over the whole app: one at a time, used at once, with its own address row; it stays while they go to other chats and pages until they close it or put it back, and the page never loads again. When an agent uses that page, the rules above hold there too.
 15. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
 16. **One row per server.** Of another server the list of bots shows only the main one: its group, or a bot the person chose. The bots on this computer are all listed.
     - The row of the main one has the arrow of every other bot, at the same place. Folded is the default; it is remembered per server. Open, the bots stand under it on the tree lines, one line each: picture, name, and at the right the count, the sign or the time, who waits first. A click opens the bot, and it stays where it stands. Its card and menu are those of a full row. When the main one is a bot, its own arrow is for its chats, and a line under those ("7 more on Server two") opens the others.
@@ -70,6 +71,18 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - One button goes to the end: "8 new below" counts messages and cards, not the steps of a card; "1 question below" when one waits there.
     - The chat is read, and its bot no longer bold, when the end was looked at, not when the chat shows. The line goes 4 seconds later. The person's own message ends it at once.
     - It is kept per chat on each device, in Bloom's own storage (`attention/chat-left-off.ts`), and never sent to a server: another Mac has its own place. Terminal tabs have none.
+23. **Run on a command.** A finished shell block in a bot's answer has Run, first in the row of Copy: it comes when the answer ends, and may not take the place of Copy under the pointer. It puts the command in the Terminal panel, on the chat's own computer and in its folder, and only a press of the person does that.
+    - On a server the button names it, "Run on north-1". When it cannot run it stays there, dimmed, with the reason in the tooltip.
+    - One plain line runs at once. Several lines, a long line, a command that is cut off, scrolled out of sight or lost in a high block, `~` where that is Bloom's own home folder, or something that can do harm first shows a small popover by the button: where, the folder, the whole text, why it asks, Cancel (which has the keyboard) and Run. What was read is what runs: when the answer or the computer changes meanwhile, the popover goes.
+    - The button then says "Sent to the terminal" for a moment, never that it worked; the terminal shows that.
+    - Not in the person's own text, files, diffs, other languages, an answer still being written, or a chat that came from outside. The list of harmful commands (`run/shell-command-dangers.ts`) is a help, not a guard.
+
+24. **Each computer on one line.** The pop-up of CPU, RAM and Disk shows a name and three short bars with their number; the names of the columns stand once above them (`components/status-bar/resources/computers/`).
+    - Calm is neutral. Amber with a word only for memory or disk of 90% and more ("95% full"), and for a CPU of 90% and more on average over at least a minute ("97% busy"). The bar at the bottom of the window follows the same limits.
+    - A click opens the details under the line, one computer at a time: the three again in full, then at most five that use the most now, named as the person knows them. Only the open computer is asked for its programs.
+    - Memory in use means one thing everywhere: what Activity Monitor calls "Memory Used", and on Linux all that is not available.
+    - A computer with two servers is one line, once it is certain; until then both show. The name the person gave wins.
+    - What is not known is a dash with a reason, never a guess. A server that is off keeps its line, grey, with "Off since 14:10".
 
 23. **Usage says it in words first.** Every limit says when it is used up at this pace, or that it lasts, in the pop-up and on the page with the same words (`status-bar/usage/limits/forecast-words.ts`). Coral carries what is used and grey what belongs to nobody; amber starts at 85%.
     - No dollars for a subscription. Only money that is really left is shown, such as RouterPlus or a Token Pass.

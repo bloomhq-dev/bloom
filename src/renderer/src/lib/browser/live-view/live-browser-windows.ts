@@ -9,7 +9,12 @@ export type LiveBrowserWindowState = {
 }
 
 /** A window that draws a page: the page's own pane goes to this CSS anchor, without being moved in the DOM. */
-export type LiveBrowserFloat = { owner: string; anchorName: string }
+export type LiveBrowserFloat = {
+  owner: string
+  anchorName: string
+  /** The person's own window over the whole app: they use the page there, also while its tab is in front. */
+  own?: true
+}
 
 const listeners = createListenerSet()
 const windows = new Map<string, LiveBrowserWindowState>()

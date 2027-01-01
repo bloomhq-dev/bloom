@@ -1,3 +1,4 @@
+import { openBrowserInWindow } from '@/components/tab-bar/own-browser-window/own-browser-window-placement'
 import { reopenClosedWorkspaceTab } from '../tab-lifecycle/reopen-closed-workspace-tab'
 import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
 import { keybindingMatchesAction } from '../../../../../shared/keybindings/matching'
@@ -150,6 +151,14 @@ export function handleTerminalWorkspaceKeyDown(
       ensureClientCreationActionAllowed(activeWorktreeId, 'managed-browser')
     ) {
       handleNewBrowserTabSplitRight()
+    }
+    return
+  }
+  if (!event.repeat && matchTabShortcut('tab.newBrowserWindow')) {
+    event.preventDefault()
+    notifyTerminalCapture('tab.newBrowserWindow')
+    if (ensureClientCreationActionAllowed(activeWorktreeId, 'managed-browser')) {
+      openBrowserInWindow().catch(showClientCreationActionError)
     }
     return
   }

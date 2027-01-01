@@ -301,7 +301,7 @@ export function ResourcePtyPanel({
           <span className="min-w-0 flex-1">
             {t(
               'resourceManager.pty.refreshFailed',
-              "Couldn't refresh. Showing last observed PTYs."
+              "Couldn't refresh. Showing the last terminals that were seen."
             )}
           </span>
           <Button
@@ -327,7 +327,7 @@ export function ResourcePtyPanel({
         )}
         {inventory.observedAt !== null && sessions.length === 0 && (
           <p className="p-3 text-xs text-muted-foreground">
-            {t('resourceManager.pty.noLocalOrcaPtys', 'No local Orca PTYs')}
+            {t('resourceManager.pty.noLocalOrcaPtys', 'No local Orca terminals')}
           </p>
         )}
         <ResourcePtyList

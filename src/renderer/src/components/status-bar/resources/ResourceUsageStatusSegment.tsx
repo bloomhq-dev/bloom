@@ -8,6 +8,7 @@ import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-
 import { isUsageOptionsMenuTarget } from '../usage/status-bar-menu-handoff'
 import { useResourceUsageStatusController } from './use-resource-usage-status-controller'
 import { useStatusBarPeek } from '../composition/use-status-bar-peek'
+import { focusFirstComputer } from './computers/computer-line-keys'
 import { ResourceUsageStatusTrigger } from './popover/resource-usage-status-trigger'
 
 // The popover's tabs and confirmations load on the trigger's first hover or focus, so the closed segment stays light.
@@ -80,7 +81,7 @@ export const ResourceUsageStatusSegment = React.memo(
           commitToneClass={commitToneClass}
           triggerSessionCount={triggerSessionCount}
           orphanCount={orphanCount}
-          otherMachineShown={controller.serverEnvironmentId !== null}
+          otherMachineShown={controller.isWorkElsewhere}
           pointerProps={peek.triggerProps}
           onIntent={preloadPanel}
         />
@@ -92,8 +93,9 @@ export const ResourceUsageStatusSegment = React.memo(
           sideOffset={8}
           collisionPadding={8}
           {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-          className="flex max-h-(--radix-popover-content-available-height) w-[26rem] max-w-[calc(100vw-2rem)] flex-col select-none"
+          className="flex max-h-(--radix-popover-content-available-height) w-[380px] max-w-[calc(100vw-2rem)] flex-col select-none"
           {...peek.contentProps}
+          onKeyDown={focusFirstComputer}
           onOpenAutoFocus={peek.onOpenAutoFocus}
           onCloseAutoFocus={(event) => {
             // A peek never took focus, so its end must not move it to the trigger.

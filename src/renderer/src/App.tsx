@@ -20,6 +20,8 @@ import { UnreadDockBadgeSync } from './attention/unread/UnreadDockBadgeSync'
 import { supportsUnreadIconBadge } from './app-shell/platform/unread-icon-badge-support'
 import { isWebClientLocation } from './app-shell/platform/web-client-location'
 import { AppBackgroundServices } from './app-shell/AppBackgroundServices'
+import { OwnBrowserWindow } from './components/own-browser-window/OwnBrowserWindow'
+import { OverlayBoundary } from './app-shell/root-surfaces/app-root-surface-boundaries'
 import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
 import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
 import { CollapsedSidebarHeaderWidthContext } from './app-shell/chrome/CollapsedSidebarHeaderSpacer'
@@ -209,6 +211,10 @@ function App(): React.JSX.Element {
                 <CollapsedSidebarHeaderWidthContext.Provider
                   value={layout.collapsedSidebarHeaderWidth}
                 >
+                  {/* Before the panes: a page is only placed by a frame that is laid out before it. */}
+                  <OverlayBoundary boundaryId="overlay.own-browser-window" resetKey>
+                    <OwnBrowserWindow />
+                  </OverlayBoundary>
                   <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
                 </CollapsedSidebarHeaderWidthContext.Provider>
                 {nativeControls.active && (

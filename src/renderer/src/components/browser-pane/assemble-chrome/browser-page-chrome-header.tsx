@@ -82,7 +82,7 @@ export function BrowserPageChromeHeader({
 
   return (
     <div ref={chromeHeaderRef} className="pointer-events-auto shrink-0">
-      <div className="in-data-[live-browser-float]:hidden">
+      <div className="in-data-[live-browser-float=watch]:hidden">
         <BrowserPageToolbar
           browserPageId={browserTab.id}
           workspaceId={workspaceId}

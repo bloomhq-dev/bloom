@@ -1,3 +1,8 @@
+import { useAppStore } from '@/store'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floating-workspace-id'
+import { isRemoteRuntimePtyId } from '#shared/remote-runtime/remote-runtime-pty-id'
+import { translate } from '@/i18n/i18n'
+import { toast } from 'sonner'
 import type { TerminalPaneSplitSource } from '#shared/feature-education/feature-education-telemetry'
 import { shouldEqualizeTerminalSplits } from '@/lib/terminal/layout/terminal-split-preference'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
@@ -38,6 +43,14 @@ export function splitTerminalPaneWithInheritedCwd(args: SplitArgs): void {
   const ptyId =
     args.paneTransports.get(args.pane.id)?.getPtyId() ??
     readHostPublishedSplitSourcePtyId(sourcePane)
+  if (args.worktreeId === FLOATING_TERMINAL_WORKTREE_ID && isServerPanelTab(args.tabId, ptyId)) {
+    // The server would start a second shell that this panel never draws.
+    toast.info(
+      translate('terminal.serverPanelSplit', 'A server’s terminal can’t be split in this panel.'),
+      { id: 'server-panel-split' }
+    )
+    return
+  }
   if (
     splitWebRuntimeTerminal(
       ptyId,
@@ -75,6 +88,11 @@ export function splitTerminalPaneWithInheritedCwd(args: SplitArgs): void {
     return
   }
   splitLocally(args, () => splitCwd(args, ptyId))
+}
+
+function isServerPanelTab(tabId: string, ptyId: string | null | undefined): boolean {
+  const ids = [ptyId, ...(useAppStore.getState().ptyIdsByTabId[tabId] ?? [])]
+  return ids.some((id) => id && isRemoteRuntimePtyId(id))
 }
 
 /** The new pane's cwd: the source pane's when known, else resolved from its terminal. */

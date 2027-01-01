@@ -179,6 +179,7 @@ const TAB_ACTIONS_BEFORE_EDITOR_TOGGLES = new Set<KeybindingActionId>([
   'tab.newTerminal',
   'tab.newBrowser',
   'tab.newBrowserSplitRight',
+  'tab.newBrowserWindow',
   'tab.reopenClosed'
 ])
 // These can leave the chord to the editor, e.g. with the mobile emulator off.

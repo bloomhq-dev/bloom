@@ -167,6 +167,14 @@ export function useResourceUsageActions({
     },
     [setOpen]
   )
+  const openTerminal = useCallback(
+    (tabId: string, paneKey: string | null): void => {
+      chatOpenedRef.current = true
+      setOpen(false)
+      navigateToTab(tabId, paneKey)
+    },
+    [navigateToTab, setOpen]
+  )
   /** True once after a chat row closed the panel. */
   const takeChatOpenedClose = useCallback((): boolean => {
     const opened = chatOpenedRef.current
@@ -313,6 +321,7 @@ export function useResourceUsageActions({
     navigateToWorktree,
     navigateToTab,
     openChat,
+    openTerminal,
     takeChatOpenedClose,
     deleteWorktree,
     handleOpenWorkspaceCleanup,

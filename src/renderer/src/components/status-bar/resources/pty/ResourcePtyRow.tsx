@@ -57,7 +57,10 @@ export const ResourcePtyRow = memo(function ResourcePtyRow({
   const ending = !!row.session.exiting || action === 'ending'
   const error = action === 'ending' ? undefined : action
   const endUnavailable = unverifiable
-    ? t('resourceManager.pty.refreshBeforeEnd', 'End is unavailable until PTYs are refreshed.')
+    ? t(
+        'resourceManager.pty.refreshBeforeEnd',
+        'End is unavailable until the terminals are refreshed.'
+      )
     : row.session.heldByOtherWindow
       ? t('sidebar.windowMarker.inAnotherWindow', 'In another window')
       : !row.session.incarnationId || !row.session.fencedTermination

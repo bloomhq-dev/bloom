@@ -42,6 +42,15 @@ const getShortcutDefinitionSearchEntries = createLocalizedCatalog(() =>
   }))
 )
 
+/** Without a browser here, its shortcuts have nothing to do. */
+export function isNewBrowserAction(actionId: string): boolean {
+  return (
+    actionId === 'tab.newBrowser' ||
+    actionId === 'tab.newBrowserSplitRight' ||
+    actionId === 'tab.newBrowserWindow'
+  )
+}
+
 export function getShortcutsPaneSearchEntries(options?: {
   includeManagedBrowser?: boolean
   includeMobileEmulator?: boolean
@@ -58,8 +67,7 @@ export function getShortcutsPaneSearchEntries(options?: {
     ...getShortcutDefinitionSearchEntries()
       .filter(
         ({ actionId }) =>
-          (includeManagedBrowser ||
-            (actionId !== 'tab.newBrowser' && actionId !== 'tab.newBrowserSplitRight')) &&
+          (includeManagedBrowser || !isNewBrowserAction(actionId)) &&
           (includeMobileEmulator || actionId !== 'tab.newSimulator') &&
           (includeFloatingWorkspace || !isFloatingWorkspaceKeybindingActionId(actionId)) &&
           (includeWorkspaceBoard || actionId !== 'workspace.openBoard')

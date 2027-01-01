@@ -9,6 +9,7 @@ import {
   Globe,
   Loader2,
   MessageSquare,
+  PictureInPicture2,
   Search,
   Smartphone,
   TabletSmartphone,
@@ -285,6 +286,8 @@ function getActionPresentation(
     const icon =
       option.option.kind === 'new-browser' ? (
         <Globe className="size-3.5 shrink-0" aria-hidden="true" />
+      ) : option.option.kind === 'new-browser-window' ? (
+        <PictureInPicture2 className="size-3.5 shrink-0" aria-hidden="true" />
       ) : option.option.kind === 'new-markdown' ? (
         <FilePlus className="size-3.5 shrink-0" aria-hidden="true" />
       ) : option.option.kind === 'new-plugin-file' ? (
