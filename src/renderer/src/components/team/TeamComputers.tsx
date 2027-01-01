@@ -356,20 +356,30 @@ function UnderName({
 }
 
 /** What a computer cannot do yet, named once, so nobody looks for it in the rows. */
-export function NeedsNewer({ names }: { names: readonly string[] }): React.JSX.Element | null {
+export function NeedsNewer({
+  names,
+  onlyContext = false
+}: {
+  names: readonly string[]
+  /** Its version has the other choices already. */
+  onlyContext?: boolean
+}): React.JSX.Element | null {
   const t = useTranslate()
   const locale = useIntlLocale()
+  const listed = new Intl.ListFormat(locale).format([...new Set(names)])
   return names.length === 0 ? null : (
     <p className="flex items-start gap-2 px-3.5 pt-2 text-xs text-muted-foreground">
       <Lock aria-hidden className="mt-0.5 size-3 shrink-0" />
       <span>
-        {t(
-          'team.needsNewer',
-          'Workers, small jobs, a second look and context: needs a newer version on {{names}}',
-          {
-            names: new Intl.ListFormat(locale).format(names)
-          }
-        )}
+        {onlyContext
+          ? t('team.contextNeedsNewer', 'Context: needs a newer version on {{names}}', {
+              names: listed
+            })
+          : t(
+              'team.needsNewer',
+              'Workers, small jobs, a second look and context: needs a newer version on {{names}}',
+              { names: listed }
+            )}
       </span>
     </p>
   )

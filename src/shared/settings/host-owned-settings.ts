@@ -252,8 +252,12 @@ export const HOST_OWNED_SETTING_KEYS = HostOwnedSettingsSchema.keyof().options
 /** A host without the service behind one of these leaves it out of its reply. */
 export type WithholdableHostOwnedSettingKey = 'artifactSharingEnabled' | 'agentSkillSharingEnabled'
 
+/** Part of a setting that came later: an older host keeps the rest and drops this without a word. */
+type HostOwnedSettingPart = 'teamRoles.context'
+
 type HostWriteKey =
   | HostOwnedSettingKey
+  | HostOwnedSettingPart
   | HostOwnedIntegration
   | 'experimentalAccountSwitching'
   // COMPAT: hosts from before Slack question cards were on for everyone still list it.
@@ -294,7 +298,7 @@ export function settingScope(key: keyof GlobalSettings): SettingScope {
 /** Whether the host that sent `settings` accepts a write to `key` (settings.update is strict). */
 export function hostAcceptsSettingWrite(
   settings: Readonly<Record<string, unknown>>,
-  key: HostOwnedSettingKey
+  key: HostOwnedSettingKey | HostOwnedSettingPart
 ): boolean {
   const accepted = settings.hostSettingWrites
   return Array.isArray(accepted)
@@ -360,6 +364,7 @@ export function projectHostOwnedSettings(
     experimentalAccountSwitching: automaticAccountSwitching,
     hostSettingWrites: [
       ...reported,
+      'teamRoles.context',
       ...HOST_OWNED_INTEGRATIONS,
       ...(automaticAccountSwitching ? (['experimentalAccountSwitching'] as const) : [])
     ]

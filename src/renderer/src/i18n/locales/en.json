@@ -38747,6 +38747,7 @@
       "title": "Team: who does what, and on which model",
       "text": "The model of chats and bots, of workers and of small jobs, and when somebody looks a second time.",
       "model": "default model"
-    }
+    },
+    "contextNeedsNewer": "Context: needs a newer version on {{names}}"
   }
 }

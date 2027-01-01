@@ -27,6 +27,8 @@ export type ServerTeam = {
   starts: Readonly<Record<string, TeamStart>>
   /** Null where its version has no such choices. */
   roles: TeamRoles | null
+  /** Whether its version keeps how much context a model works with. */
+  takesContext: boolean
   /** Whether its version lets another computer set what new chats start on. */
   takesStart: boolean
 }
@@ -64,6 +66,7 @@ export async function readServerTeam(
     roles: hostAcceptsSettingWrite(settings, 'teamRoles')
       ? (readHostOwnedSetting(settings, 'teamRoles') ?? {})
       : null,
+    takesContext: hostAcceptsSettingWrite(settings, 'teamRoles.context'),
     takesStart
   }
 }
@@ -86,7 +89,10 @@ export const serverFollows = (
   roles: TeamRoles
 ): { start: boolean; roles: boolean } => ({
   start: start !== null && isSameStart(team.starts[start.agent] ?? null, start),
-  roles: team.roles !== null && isSameRoles(team.roles, roles)
+  // What its version cannot keep is no choice of its own.
+  roles:
+    team.roles !== null &&
+    isSameRoles(team.roles, team.takesContext ? roles : { ...roles, context: undefined })
 })
 
 async function writeServerStart(
