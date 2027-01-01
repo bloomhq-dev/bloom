@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Bloom is the daily app; Bloom Dev is the app to try changes in. Both are made from this checkout.
 
-  dev                      builds this checkout into Bloom Dev, opens it behind the other windows and runs the checks
+  dev [--open]             builds this checkout into Bloom Dev, opens it without a window to see that it opens well, runs
+                           the checks and closes it again; --open leaves it open, and so does a person or agent using it
   promote                  puts the build that is in Bloom Dev into Bloom, after asking
   rollback [--data]        puts the version before back into Bloom, after asking; threads stay as they are today,
                            unless --data also brings back the threads and settings from that moment
@@ -19,6 +20,8 @@ person = pwd.getpwuid(os.getuid())
 # A terminal in Bloom has Bloom's home folder in HOME.
 REAL = person.pw_dir
 WAIT = 15 * 60
+# The app makes this file when a person goes to it after `dev` opened it behind their work.
+VISITED = 'visited'
 
 # What a new Bloom Dev takes over from Bloom, and nothing else: how the window looks.
 LOOK = {
@@ -140,6 +143,17 @@ class Copy:
         return [each for each in agents if each.get('orcaSessionId') not in but and each.get('paneKey') not in but]
 
 
+    def used(self):
+        """Why it has to stay open, or nothing."""
+        if os.path.exists(self.at(VISITED)):
+            return 'you went to it'
+        try:
+            working = [each for state in ('working', 'blocked', 'waiting') for each in self.busy(state=state)]
+        except Stop:
+            return 'it does not say whether an agent works in it'
+        return f'{len(working)} agent(s) run in it' if working else ''
+
+
 def until(done, seconds):
     end = time.monotonic() + seconds
     while not done():
@@ -252,14 +266,14 @@ def look_like(bloom, copy):
     write(copy.at('data/orca-data.json'), first)
 
 
-def dev(pair):
+def dev(pair, stays):
     source, copy = pair.source, pair.dev
     here = out('git', 'rev-parse', '--show-toplevel', '--git-common-dir').stdout.split('\n')
     if here[0] and os.path.realpath(here[0]) != os.path.realpath(source) and os.path.realpath(here[1]) == os.path.realpath(pair.git('rev-parse', '--path-format=absolute', '--git-common-dir')):
         raise Stop(f'you are in {here[0]}, but Bloom Dev is built from {source}. Bring the change there first.')
     held = lock(copy, '.busy')
     state = lambda: (pair.git('rev-parse', 'HEAD'), pair.git('status', '--porcelain'))
-    before = state()
+    before, was_open = state(), bool(copy.app())
     label = subprocess.run(['/usr/bin/git', '-C', source, 'log', '-1', '--format=%h %s'], env=ENV, capture_output=True, text=True).stdout.strip()
     say(f'Building {copy.name} from {label}' + (', with changes that are not committed' if before[1] else ''))
     command = [f'{source}/blood/mac/build.sh', *copy.args]
@@ -272,17 +286,24 @@ def dev(pair):
     record = {'commit': before[0], 'committed': same and not before[1], 'built': stamp(), 'print': print_of(copy.at('code')), 'checks': 'running'}
     write(copy.at('build.json'), record)
     look_like(pair.bloom, copy)
+    remove(copy.at(VISITED))
     copy.open(behind=True)
-    say(f'\n{copy.name} opens without a window in front of you; click it in the Dock to see it. The checks run now.')
+    say(f'\n{copy.name} opens without a window, to see that it opens well. '
+        + ('Click it in the Dock to see it.' if stays or was_open else 'It closes by itself after the checks; click it in the Dock to see it and keep it open.') + ' The checks run now.')
     failed = checks(pair)
     record['opens'] = copy.well()
     if state() != before:
         record['committed'] = False
     record['checks'] = 'failed: ' + ', '.join(failed) if failed else 'passed'
     write(copy.at('build.json'), record)
+    used = 'you asked for it with --open' if stays else 'it was open before, too' if was_open else copy.used() if record['opens'] else ''
+    closed = not used and copy.quit()
+    if closed:
+        copy.end()
     if not record['opens']:
         raise Stop(f'{copy.name} was built but does not open well. Its log: {copy.at("data/logs")}')
-    say(f'\n{copy.name} is open. Checks {record["checks"]}.')
+    say(f'\n{copy.name} opens well' + (' and is closed again; `dev --open` leaves it open, and its icon opens it.' if closed else f' and stays open, because {used}.' if used else ', but does not close.')
+        + f' Checks {record["checks"]}.')
     if not record['committed']:
         say('This build holds changes that are not committed, or that came while it was made: commit and run dev again before a promote.')
     return 1 if failed else 0
@@ -635,13 +656,13 @@ def main(args):
     if args[:1] == ['finish']:
         return finish(Copy(*args[1:]))
     folder, yes = take(args, '--pair'), take(args, '--yes')
-    data = '--data' in args and not args.remove('--data')
-    if len(args) != 1 or args[0] not in ('dev', 'promote', 'rollback', 'status', 'setup') or (data and args[0] != 'rollback'):
+    data, stays = ('--data' in args and not args.remove('--data')), ('--open' in args and not args.remove('--open'))
+    if len(args) != 1 or args[0] not in ('dev', 'promote', 'rollback', 'status', 'setup') or (data and args[0] != 'rollback') or (stays and args[0] != 'dev'):
         say(__doc__)
         return 2
     pair = Pair(folder)
     if args[0] == 'dev':
-        return dev(pair)
+        return dev(pair, stays)
     if args[0] == 'promote':
         return promote(pair, yes)
     if args[0] == 'rollback':

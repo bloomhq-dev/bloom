@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs'
+import { join } from 'node:path'
 import { app as electronApp, BaseWindow, type BrowserWindow } from 'electron'
 
 /** Automation must not steal OS foreground. Background/sidecar requests override E2E_FOREGROUND; the hosted-Xvfb benchmark may present explicitly after startup (tests/AGENTS.md), while automatic reveals stay suppressed. */
@@ -21,6 +23,18 @@ let opensBehind = process.env.BLOOM_OPEN_BEHIND === '1'
 if (opensBehind) {
   // They may come before the first window is ready.
   electronApp.once('did-become-active', revealWindowsAwaitingAppActive)
+}
+
+/** blood/mac/bloom.py closes the app it opened after the checks, but not one a person went to. */
+function tellDevOfVisit(): void {
+  const root = process.env.ORCA_BLOOD_COPY
+  if (root) {
+    writeFile(join(root, 'visited'), '', (error) => {
+      if (error) {
+        console.warn('[window] Could not say that someone came to this app', error)
+      }
+    })
+  }
 }
 
 /** True until the user first goes to an app that was opened behind their work. */
@@ -155,6 +169,9 @@ function stopAwaitingAppActive(): void {
 /** The user is back in Orca. Origin-bar popups (plain BaseWindows) call this on focus, since only BrowserWindows raise `browser-window-focus`. */
 export function revealWindowsAwaitingAppActive(): void {
   const firstVisit = opensBehind
+  if (firstVisit) {
+    tellDevOfVisit()
+  }
   opensBehind = false
   // A relaunch by the user must show its window.
   delete process.env.BLOOM_OPEN_BEHIND
