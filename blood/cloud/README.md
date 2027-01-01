@@ -1,6 +1,6 @@
 # Cloud machines: the proofs
 
-Two scripts that start a hidden Bloom of their own. Neither touches the Bloom a person works in.
+Scripts that start a hidden Bloom of their own. Neither touches the Bloom a person works in.
 
 |          | `real.sh`                                  | `run.sh`                                       |
 | -------- | ------------------------------------------ | ---------------------------------------------- |
@@ -18,6 +18,8 @@ It ends by asking InstaBox itself what is left of the test, and deletes that, al
 - `--break close`: Bloom closes while it connects and while it works. `--break line`: every line goes away
   four times. `--break key`: the key is taken back.
 - `--workspace`: the round of `real.sh`, against the containers. `--serve`: only the stand-in, for `run.sh real`.
+- `run.sh off [PICTURES]`, without Docker: Bloom without a key. Nothing shows, runs, is written or is asked, and a bot's
+  worker runs here as before. Then a key is connected in Settings and taken away again.
 - `--pictures FOLDER`: pictures, light and dark. `--keep`: leaves its folder for a look.
 
 The test build: `VITE_EXPOSE_STORE=true node config/scripts/desktop-build/execution/run-electron-vite-build.mjs --mode e2e`,

@@ -170,6 +170,8 @@ git merge-tree --write-tree --merge-base=5295be1d143c49f3fa2756b27820b05b69a9fdf
 
 Then set `ORCA` in `blood/mac/bloom.py` and `orca_commit` in `blood/mac/dmg.sh` to the new commit: `dev` checks the files that differ from it.
 
+**Bloom's server for Linux goes along in the app**, for cloud machines: 78 MB, 31 MB of it in the DMG. `linux-server.sh` makes it on the Mac in about 20 seconds, without a Linux compiler: the few small programs that need one are kept ready-made in `linux-server/` with a mark of their sources. When those sources change it says so, and `linux-server.sh parts` makes them again with Docker. `dmg.sh` stops without it; `dev` goes on and says so.
+
 **A server never fetches Orca.** From 1.4.329 a Linux server of Orca replaces itself with Orca's newest release. A server built from this checkout does not: `orcad-command-startup.ts` never starts that updater and tells apps that updates are off, and `bloom-server-never-fetches-orca.test.ts` fails when a merge brings it back. A server with Orca itself, also one that Bloom is connected to, keeps Orca's own rule.
 
 New texts of Orca say Bloom by themselves. Run `pnpm check:bloom-name` after the merge, which takes half a minute and needs no build: it names every new text it is not sure about, and what to do with it. `dev` runs it too, with `--built`, which also reads the finished build.

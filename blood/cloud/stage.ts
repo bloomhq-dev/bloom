@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { sleep, TestCopy } from '../test-copy'
+import { sleep, TestCopy, until } from '../test-copy'
 
 export type Stage = ReturnType<typeof makeStage>
 
@@ -68,10 +68,78 @@ export function makeStage(pictures: string | undefined, extraEnv: () => Record<s
     }
   }
 
+  /** The stand-in agent of a bot can now run `give-part 1`, which starts a worker that writes one file. */
+  function canGiveParts(seconds: number): void {
+    writeFileSync(
+      path.join(work, 'one', 'bin', 'give-part'),
+      `#!/bin/sh
+part=$1; shift
+exec "\${ORCA_CLI_COMMAND:-orca}" orchestration worker-start --repo ${project} --agent claude --task-title "Part $part" --spec "$(printf 'Write part %s.\\nrun: echo %s > part-%s.txt && git add -A && git commit -qm "Part %s"\\nrun: sleep ${seconds}; finish-job\\n' "$part" "$part" "$part" "$part")" --json "$@"
+`,
+      { mode: 0o755 }
+    )
+  }
+
+  async function sendToBot(bot: string, text: string): Promise<string> {
+    const page = copy.page!
+    const { bots } = await until(
+      () => copy.rpc<{ bots: { id: string; chatSessionId?: string | null }[] }>('bots.list', {}),
+      (answer) => answer.bots.some(({ id, chatSessionId }) => id === bot && chatSessionId)
+    )
+    const sessionId = bots.find(({ id }) => id === bot)?.chatSessionId ?? ''
+    await copy.rpc('bots.chats.open', { bot, chatId: sessionId, focus: true })
+    const chat = page.locator('[data-native-chat-root="true"]:visible').first()
+    await chat.waitFor({ timeout: 30_000 })
+    await chat.getByRole('textbox').click()
+    await page.keyboard.insertText(text)
+    await chat.getByRole('button', { name: 'Send', exact: true }).click()
+    return sessionId
+  }
+
+  async function openPlaceToConnect(): Promise<void> {
+    await copy.page!.evaluate(() => {
+      const store = window.__store?.getState()
+      store?.openSettingsTarget({ pane: 'cloud-machines', repoId: null })
+      store?.openSettingsPage()
+    })
+    await instabox().getByLabel('Your key').waitFor({ timeout: 20_000 })
+  }
+  const instabox = () => copy.page!.locator('form').filter({ hasText: 'machines:read' })
+
+  async function giveKey(key: string): Promise<void> {
+    await instabox().getByLabel('Your key').fill(key)
+    await instabox().getByRole('button', { name: 'Connect', exact: true }).click()
+  }
+
+  /** In Settings, as a person does it. */
+  async function connect(key: string): Promise<void> {
+    await openPlaceToConnect()
+    await giveKey(key)
+    await copy.page!.getByText('Connected', { exact: true }).waitFor({ timeout: 30_000 })
+    await copy.page!.getByRole('button', { name: 'Back to app' }).click()
+  }
+
   const isRescued = (file: string): boolean =>
     git('for-each-ref', '--format=%(refname)', 'refs/bloom/rescued')
       .split('\n')
       .some((ref) => ref && git('ls-tree', '--name-only', ref).includes(file))
 
-  return { work, project, git, copy, say, check, failed: () => failed, open, shoot, isRescued }
+  return {
+    work,
+    project,
+    git,
+    copy,
+    say,
+    check,
+    failed: () => failed,
+    open,
+    shoot,
+    canGiveParts,
+    sendToBot,
+    openPlaceToConnect,
+    instabox,
+    giveKey,
+    connect,
+    isRescued
+  }
 }

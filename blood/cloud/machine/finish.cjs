@@ -2,7 +2,7 @@
 const { execFileSync } = require('node:child_process')
 const { readFileSync } = require('node:fs')
 
-const text = readFileSync('/data/home/agent-inputs.jsonl', 'utf8')
+const text = readFileSync(process.env.AGENT_INPUTS ?? '/data/home/agent-inputs.jsonl', 'utf8')
 const last = (pattern) => [...text.matchAll(pattern)].at(-1)?.[1]
 const from = last(/--from ([\w:-]+)/g)
 const task = last(/(task_\w+)/g)

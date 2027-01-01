@@ -276,7 +276,7 @@ function toProviderError(error: unknown): unknown {
   const code = codeFor(error)
   const words =
     error instanceof AuthenticationError
-      ? 'This key does not work any more. Make a new one there and connect again.'
+      ? 'This key is not accepted (any more). Make a new one there and connect again.'
       : error.message
   return new EnvironmentProviderError(code, words, error.reason ?? null)
 }

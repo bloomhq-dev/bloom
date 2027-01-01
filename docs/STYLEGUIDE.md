@@ -116,6 +116,13 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - Context has one row per model, with the steps and bots that use it under the name, because the size belongs to the model and not to the step. It offers only sizes the model and its agent can take; a model without that choice has no row. "Standard" means Bloom gives no size along and the agent decides. The ring in a chat counts against the chosen size.
     - What a server's version cannot do stands there once, grey with a lock: "needs a newer version on north-2". Nothing is changed in a way around it. Nothing is shown of what somebody does not have: no bots, no room left, no servers.
 
+28. **Cloud machines stay out of sight until somebody connects one.** Without a key the only trace is the page Cloud machines in Settings: no choice, no tab, no button, and nothing is asked. With a key:
+    - Where work runs is chosen where it is given: "Run on" for a new workspace, "Workers run on" beside the place under the chat, for every job or only the next. The line says what it takes, "About a minute, 3 the first time".
+    - The first time in a project one question says that the code goes to that company. `.env` and ignored files stay home unless ticked. Until the answer nothing is made.
+    - What runs stands in the tab Cloud of the pop-up of CPU, RAM and Disk (`components/cloud-machines/`): the job's name, what it does in words, since when, and the cost as the provider tells it, with the sum on top. Sleep, Wake, Delete and Stop all are there.
+    - A machine sleeps after 15 quiet minutes, never while its agent works. Bloom never deletes one by itself; Delete brings home what was not saved first, and keeps the machine when that fails.
+    - It has the provider's name everywhere, "On InstaBox", never an id or an address.
+
 ### Signs for states
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.

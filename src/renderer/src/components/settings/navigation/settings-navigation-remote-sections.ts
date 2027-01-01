@@ -1,3 +1,4 @@
+import { searchKeywords } from '../search/settings-search-keywords'
 import { feedbackOff } from '#shared/bloom/bloom-build'
 import { projectGroupHookOwner } from '#shared/workspace-setup/hooks/workspace-hook-owner'
 import { getRepositoryGitHooksSearchEntries } from '@/components/settings/repository/hooks/repository-git-hooks-search-entries'
@@ -88,7 +89,13 @@ export function buildRemoteSettingsSections(
               {
                 title: t('cloudMachines.settings.title', 'Cloud machines'),
                 description: cloudMachinesDescription(t),
-                keywords: ['InstaBox', 'boxd', 'sandbox', 'cloud', 'key']
+                keywords: searchKeywords([
+                  ['cloudMachines.search.instabox', 'InstaBox'],
+                  ['cloudMachines.search.boxd', 'boxd'],
+                  ['cloudMachines.search.sandbox', 'sandbox'],
+                  ['cloudMachines.search.cloud', 'cloud'],
+                  ['cloudMachines.search.key', 'key']
+                ])
               }
             ],
             group: 'remote'

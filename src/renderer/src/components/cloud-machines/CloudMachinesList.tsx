@@ -164,9 +164,9 @@ function Summary({
     jobs.filter(({ state }) => states.includes(state)).length
   const counts = [
     { many: count('asks'), words: t('cloudMachines.count.ask', 'ask you') },
-    { many: count('working'), words: t('cloudMachines.count.work', 'work') },
-    { many: count('starting'), words: t('cloudMachines.count.start', 'start') },
-    { many: count('waiting'), words: t('cloudMachines.count.wait', 'wait') },
+    { many: count('working'), words: t('cloudMachines.count.working', 'working') },
+    { many: count('starting'), words: t('cloudMachines.count.starting', 'starting') },
+    { many: count('waiting'), words: t('cloudMachines.count.waiting', 'waiting') },
     { many: count('done'), words: t('cloudMachines.count.done', 'done') }
   ].filter(({ many }) => many > 0)
   const costs = providers.flatMap(({ name, spent, currency, limits }) =>

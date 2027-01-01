@@ -26,6 +26,7 @@ export async function workspaceByHand(round: Round): Promise<void> {
   await where.click()
   await shoot('w1-where')
   await page.getByRole('option', { name: /InstaBox/ }).click()
+  await page.getByRole('button', { name: 'Send it', exact: true }).waitFor()
   await shoot('w2-consent')
   check('choosing it asks first, and makes nothing', (await machineState()) === undefined)
   await page.getByRole('button', { name: 'Send it', exact: true }).click()

@@ -3,7 +3,7 @@
 // machine, SSH, Git. Not real: the provider and the agent, which only does what its message says.
 //   blood/cloud/run.sh [--workspace] [--parts 2] [--pictures FOLDER] [--far MS] [--keep] [--break close|line|key]
 // --serve: only the stand-in, to try real.ts against. --break: Bloom closes halfway (twice), every line goes away while it works, the key is taken back.
-import { rmSync, writeFileSync } from 'node:fs'
+import { rmSync } from 'node:fs'
 import { connect, createServer, type Socket } from 'node:net'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
@@ -33,7 +33,7 @@ const parts = Number(values.parts)
 const far = Number(values.far)
 const breaks = values.break
 // Long enough to break something in the middle of it.
-const jobSeconds = breaks === 'close' || breaks === 'line' ? 20 : 4
+const jobSeconds = breaks === 'close' || breaks === 'line' || values.pictures ? 20 : 4
 const stage = makeStage(values.pictures, () => ({ BLOOM_INSTABOX_STAND_IN: standIn.url }))
 const { work, project, git, copy, say, check, failed, open, shoot, isRescued } = stage
 const containers = await containersAsMachines(
@@ -45,13 +45,7 @@ const standIn = await startInstaboxStandIn(containers.world, 'pro')
 const door = far > 0 ? await farDoor(standIn.gateway.port, far) : null
 standIn.settings.sshPort = door?.port ?? null
 
-writeFileSync(
-  path.join(work, 'one', 'bin', 'give-part'),
-  `#!/bin/sh
-exec "\${ORCA_CLI_COMMAND:-orca}" orchestration worker-start --repo ${project} --agent claude --task-title "Part $1" --spec "$(printf 'Write part %s.\\nrun: echo %s > part-%s.txt && git add -A && git commit -qm "Part %s"\\nrun: sleep ${jobSeconds}; finish-job\\n' "$1" "$1" "$1" "$1")" --json
-`,
-  { mode: 0o755 }
-)
+stage.canGiveParts(jobSeconds)
 
 async function close(): Promise<void> {
   await copy.session.dispose(copy.app ?? undefined).catch(() => undefined)
@@ -103,22 +97,6 @@ async function breakAt(now: CloudView): Promise<void> {
   }
 }
 
-async function sendToBot(bot: string, text: string): Promise<string> {
-  const page = copy.page!
-  const { bots } = await until(
-    () => copy.rpc<{ bots: { id: string; chatSessionId?: string | null }[] }>('bots.list', {}),
-    (answer) => answer.bots.some(({ id, chatSessionId }) => id === bot && chatSessionId)
-  )
-  const sessionId = bots.find(({ id }) => id === bot)?.chatSessionId ?? ''
-  await copy.rpc('bots.chats.open', { bot, chatId: sessionId, focus: true })
-  const chat = page.locator('[data-native-chat-root="true"]:visible').first()
-  await chat.waitFor({ timeout: 30_000 })
-  await chat.getByRole('textbox').click()
-  await page.keyboard.insertText(text)
-  await chat.getByRole('button', { name: 'Send', exact: true }).click()
-  return sessionId
-}
-
 const MADE = /^POST machines$/
 const states = ({ jobs }: CloudView): string =>
   jobs.map(({ state, step, why }) => [state, step, why].filter(Boolean).join('/')).join(', ')
@@ -127,7 +105,7 @@ try {
   await open()
   say('Bloom is open')
   await copy.rpc('repo.add', { path: project })
-  await copy.rpc('cloudMachines.connect', { provider: 'instabox', key: INSTABOX_STAND_IN_KEY })
+  await stage.connect(INSTABOX_STAND_IN_KEY)
   if (values.workspace) {
     const { repos } = await copy.rpc<{ repos: { id: string }[] }>('repo.list', {})
     await workspaceByHand({
@@ -164,7 +142,7 @@ async function jobs(): Promise<void> {
     nextOnly: false
   })
   const asked = Array.from({ length: parts }, (_, index) => `run: give-part ${index + 1}`)
-  await sendToBot(bot, ['Do this in a sandbox, in parts.', ...asked].join('\n'))
+  await stage.sendToBot(bot, ['Do this in a sandbox, in parts.', ...asked].join('\n'))
 
   const waiting = await until(view, ({ jobs }) => jobs.length === parts, 60_000)
   check(`${parts} jobs wait for the person's yes`, waiting.jobs.length === parts, states(waiting))
@@ -199,6 +177,9 @@ async function jobs(): Promise<void> {
           say(`all ${state}, ${since()}; ${standIn.gateway.lines.open()} SSH lines open`)
           say(`Bloom here: ${uses()}`)
           await shoot(`2-${state}`)
+          if (state === 'working' && values.pictures) {
+            await showWorkers()
+          }
         }
       }
       await breakAt(now)
@@ -262,6 +243,9 @@ async function jobs(): Promise<void> {
   }
 
   await copy.rpc('cloudMachines.sleep', { jobId: first!.id })
+  if (values.pictures) {
+    await showList('3-one-asleep')
+  }
   check('one sleeps', standIn.machines.get(first!.machineId!)?.state === 'suspended')
   await copy.rpc('cloudMachines.wake', { jobId: first!.id })
   check('and wakes', standIn.machines.get(first!.machineId!)?.state === 'running')
@@ -272,6 +256,25 @@ async function jobs(): Promise<void> {
   check('deleted, and no container is left', (await containers.left()) === 0)
   check('a file nobody saved came home first', isRescued('later.txt'))
   say(`${standIn.gateway.lines.opened} SSH lines opened in all`)
+}
+
+/** What the person can open while two work: where workers run, and what runs. */
+async function showWorkers(): Promise<void> {
+  const page = copy.page!
+  await page.getByRole('button', { name: /^Workers run on/ }).click()
+  await shoot('2-workers-run-on')
+  await page.keyboard.press('Escape')
+  await showList('2-what-runs')
+}
+
+async function showList(name: string): Promise<void> {
+  const page = copy.page!
+  await page.getByText('CPU', { exact: true }).last().click()
+  await page.getByRole('tab', { name: /cloud/i }).click()
+  await page.locator('[data-cloud-row]').first().waitFor({ timeout: 20_000 })
+  await sleep(1000)
+  await shoot(name)
+  await page.keyboard.press('Escape')
 }
 
 /** The same gateway, as if it stood `ms` away in each direction. */

@@ -1612,6 +1612,14 @@
             }
           }
         }
+      },
+      "worktree": {
+        "creation": {
+          "VmBuildSheet": {
+            "checksFailed": "The VM is up, but its environment checks failed",
+            "openAnywayHint": "Open anyway keeps this VM and creates the workspace on it as is. Dismiss destroys the VM."
+          }
+        }
       }
     },
     "hooks": {
@@ -2604,6 +2612,24 @@
     "permission": {
       "manyOtherSites_one": "Read and change your data on {{hosts}} and {{count}} other site",
       "manyOtherSites_other": "Read and change your data on {{hosts}} and {{count}} other sites"
+    }
+  },
+  "cloudMachines": {
+    "count": {
+      "start": "start",
+      "wait": "wait",
+      "work": "work"
+    },
+    "placeCloud_one": "On a machine of its own, one after another: your plan allows 1. About a minute to start, 3 the first time in a project.",
+    "placeCloud_other": "Each on a machine of its own, {{count}} side by side. About a minute to start, 3 the first time in a project.",
+    "settings": {
+      "machines_one": "1 machine now",
+      "machines_other": "{{count}} machines now"
+    },
+    "stopAllTitle_one": "Stop this one?",
+    "stopAllTitle_other": "Stop all {{count}}?",
+    "token": {
+      "step2": "Give it to InstaBox with its own program. It asks for the token; paste it there, never in a chat."
     }
   },
   "codeHost": {

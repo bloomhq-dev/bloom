@@ -97,7 +97,7 @@ async function wholeTest(): Promise<void> {
   )
   await stage.open()
   await copy.rpc('repo.add', { path: stage.project })
-  await copy.rpc('cloudMachines.connect', { provider: 'instabox', key })
+  await stage.connect(key)
   const { repos } = await copy.rpc<{ repos: { id: string }[] }>('repo.list', {})
   const onMachine = async (command: string): Promise<string> => {
     const [machine] = await ours('workspace')

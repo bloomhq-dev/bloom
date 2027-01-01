@@ -7,6 +7,7 @@ import { CLAUDE_TOKEN_SECRET, type CloudProviderView } from '#shared/cloud-machi
 import { SettingsGroupDisclosure } from '../section-layout/SettingsGroupDisclosure'
 import { SettingsRow } from '../form-controls/SettingsFormControls'
 
+const GET = 'npx instabox@latest'
 const MAKE = 'claude setup-token'
 const KEEP = `instabox secrets set ${CLAUDE_TOKEN_SECRET} --ai anthropic`
 
@@ -73,8 +74,15 @@ export function ClaudeTokenRow({ provider }: { provider: CloudProviderView }): R
             </li>
             <li>
               {t(
+                'cloudMachines.token.stepProgram',
+                "Get InstaBox's own program, unless you have it. It asks you to sign in there."
+              )}
+              <Command text={GET} />
+            </li>
+            <li>
+              {t(
                 'cloudMachines.token.step2',
-                'Give it to InstaBox with its own program. It asks for the token; paste it there, never in a chat.'
+                'Give the token to that program. It asks for it; paste it there, never in a chat.'
               )}
               <Command text={KEEP} />
             </li>

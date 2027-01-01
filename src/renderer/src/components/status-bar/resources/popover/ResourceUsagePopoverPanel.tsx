@@ -19,7 +19,11 @@ import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import { formatTerminalSessionCount } from './resource-manager-terminal-copy'
 import { OpenedMachineBar } from '../machines/ResourceMachines'
 import { CloudMachinesList } from '@/components/cloud-machines/CloudMachinesList'
-import { isCloudShown, useCloudMachines } from '@/components/cloud-machines/use-cloud-machines'
+import {
+  isCloudShown,
+  refreshCloud,
+  useCloudMachines
+} from '@/components/cloud-machines/use-cloud-machines'
 import { ComputersList } from '../computers/ComputersList'
 import type { UsePlace } from '../computers/uses-most'
 import { UsageMachineSwitcher } from '../../usage/UsageMachineSwitcher'
@@ -28,6 +32,8 @@ export { ResourceUsageDialogs } from './ResourceUsageDialogs'
 
 // A narrow popover has room for the words and the menu only.
 const TAB_ICON = 'hidden size-3 @min-[20rem]/tabs:block'
+// Four tabs leave no room for icons in the usual width.
+const TAB_ICON_OF_FOUR = 'hidden size-3 @min-[28rem]/tabs:block'
 
 /** The Resource Manager popover's tabs, loaded on first hover, focus or open of the status-bar trigger. */
 export function ResourceUsagePopoverPanel({
@@ -78,7 +84,8 @@ export function ResourceUsagePopoverPanel({
     openSpaceResults
   } = controller
   const listShown = controller.machineListShown
-  const cloudShown = isCloudShown(useCloudMachines())
+  const cloudShown = isCloudShown(useCloudMachines('once'))
+  const tabIcon = cloudShown ? TAB_ICON_OF_FOUR : TAB_ICON
   const { navigated, leftHostId, showMachine, selectTab } = useMachineNavigation(controller)
 
   return (
@@ -92,17 +99,17 @@ export function ResourceUsagePopoverPanel({
             aria-label={t('auto.components.status.bar.StatusBar.d1e1a7a6bf', 'Resource Manager')}
           >
             <TabsTrigger value="resources">
-              <Activity aria-hidden="true" className={TAB_ICON} />
+              <Activity aria-hidden="true" className={tabIcon} />
               {t('resourceManager.resources', 'Computers')}
             </TabsTrigger>
             {cloudShown && (
               <TabsTrigger value="cloud">
-                <Cloud aria-hidden="true" className={TAB_ICON} />
+                <Cloud aria-hidden="true" className={tabIcon} />
                 {t('cloudMachines.tab', 'Cloud')}
               </TabsTrigger>
             )}
             <TabsTrigger value="ptys">
-              <Terminal aria-hidden="true" className={TAB_ICON} />
+              <Terminal aria-hidden="true" className={tabIcon} />
               {t('resourceManager.ptys', 'Terminals')}
               {!serverEnvironmentId && controller.localPtyInventory.observedAt !== null && (
                 <span className="font-normal text-muted-foreground tabular-nums">
@@ -111,7 +118,7 @@ export function ResourceUsagePopoverPanel({
               )}
             </TabsTrigger>
             <TabsTrigger value="cleanup">
-              <BrushCleaning aria-hidden="true" className={TAB_ICON} />
+              <BrushCleaning aria-hidden="true" className={tabIcon} />
               {t('resourceManager.cleanup.tab', 'Clean up')}
               {orphanCount > 0 ? (
                 <span className="rounded-full bg-status-warning-background px-1.5 py-0.5 text-[10px] leading-none font-semibold text-status-warning-text tabular-nums">
@@ -126,6 +133,7 @@ export function ResourceUsagePopoverPanel({
                 daemonActions,
                 // Resources moves between machines through its list.
                 beforeMenu: controller.machine.hasOtherMachines &&
+                  controller.selectedTab !== 'cloud' &&
                   !(controller.hasMachineList && controller.selectedTab === 'resources') && (
                     <UsageMachineSwitcher machine={controller.machine} iconOnly />
                   ),
@@ -140,17 +148,20 @@ export function ResourceUsagePopoverPanel({
                   controller.resourcesObservedAt === null
                     ? null
                     : new Date(controller.resourcesObservedAt).toLocaleTimeString(intlLocale),
-                onRefresh: listShown
-                  ? undefined
-                  : serverEnvironmentId
-                    ? controller.selectedTab === 'resources'
-                      ? controller.refreshResources
-                      : undefined
-                    : controller.selectedTab === 'ptys'
-                      ? () => void controller.localPtyInventory.refreshSessions()
-                      : controller.selectedTab === 'cleanup'
-                        ? controller.refreshCleanupSessions
-                        : controller.refreshResources
+                onRefresh:
+                  controller.selectedTab === 'cloud'
+                    ? () => void refreshCloud()
+                    : listShown
+                      ? undefined
+                      : serverEnvironmentId
+                        ? controller.selectedTab === 'resources'
+                          ? controller.refreshResources
+                          : undefined
+                        : controller.selectedTab === 'ptys'
+                          ? () => void controller.localPtyInventory.refreshSessions()
+                          : controller.selectedTab === 'cleanup'
+                            ? controller.refreshCleanupSessions
+                            : controller.refreshResources
               },
               t
             )}
