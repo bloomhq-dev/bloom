@@ -17,11 +17,17 @@ type Source = {
   bots: () => readonly { createdAt: number }[]
   folder: string
 }
-const FileSchema = z.object({ devices: z.record(z.string(), z.boolean()) })
-type Decisions = Readonly<Record<string, boolean>>
+const FileSchema = z.object({
+  devices: z.record(z.string(), z.boolean()),
+  /** Written once: a device from before it was here first, whichever bots go later. */
+  firstBotAt: z.number().optional(),
+  /** Links a command got, so a window that hands out the same one does not vouch for it. */
+  toCommands: z.array(z.string()).optional()
+})
+type Kept = z.infer<typeof FileSchema>
 
 let source: Source | null = null
-let kept: Decisions | null = null
+let kept: Kept | null = null
 
 export function configureOwnerDevices(from: Source): void {
   source = from
@@ -30,30 +36,51 @@ export function configureOwnerDevices(from: Source): void {
 
 const pathIn = (folder: string) => join(folder, 'owner-devices.json')
 
-function decisions(from: Source): Decisions {
+function read(from: Source): Kept {
   if (!kept) {
     try {
-      kept = FileSchema.parse(JSON.parse(readFileSync(pathIn(from.folder), 'utf8'))).devices
+      kept = FileSchema.parse(JSON.parse(readFileSync(pathIn(from.folder), 'utf8')))
     } catch (error) {
-      if (!isFileMissing(error)) {
+      const fresh = isFileMissing(error)
+      if (!fresh) {
         console.warn('[bot-services] which devices may choose could not be read', error)
       }
-      kept = {}
+      // A refusal may be lost with the file, so then no device was here first.
+      kept = { devices: {}, ...(fresh ? {} : { firstBotAt: 0 }) }
     }
   }
   return kept
 }
 
+function save(from: Source, next: Kept): void {
+  mkdirSync(from.folder, { recursive: true })
+  writeFileAtomically(pathIn(from.folder), JSON.stringify(next), { mode: 0o600 })
+  kept = next
+}
+
 function decide(from: Source, deviceId: string, may: boolean | undefined): void {
   const known = new Set(from.devices().map((device) => device.deviceId))
-  const next = Object.fromEntries(
-    Object.entries({ ...decisions(from), [deviceId]: may }).filter(
+  const was = read(from)
+  const devices = Object.fromEntries(
+    Object.entries({ ...was.devices, [deviceId]: may }).filter(
       (entry): entry is [string, boolean] => entry[1] !== undefined && known.has(entry[0])
     )
   )
-  mkdirSync(from.folder, { recursive: true })
-  writeFileAtomically(pathIn(from.folder), JSON.stringify({ devices: next }), { mode: 0o600 })
-  kept = next
+  const toCommands = was.toCommands?.filter((id) => known.has(id))
+  save(from, { ...was, devices, ...(toCommands ? { toCommands } : {}) })
+}
+
+/** When the first bot came; without one every device is from before it. */
+function firstBotAt(from: Source): number {
+  const was = read(from)
+  if (was.firstBotAt !== undefined) {
+    return was.firstBotAt
+  }
+  const at = Math.min(...from.bots().map(({ createdAt }) => createdAt))
+  if (Number.isFinite(at)) {
+    save(from, { ...was, firstBotAt: at })
+  }
+  return at
 }
 
 /** When it first signed in; undefined for a link that says no more than when it was made. */
@@ -62,7 +89,7 @@ const firstSignIn = (device: DeviceEntry): number | undefined =>
 
 function isOwners(from: Source, deviceId: string): boolean {
   const devices = from.devices()
-  const oldestBot = Math.min(...from.bots().map(({ createdAt }) => createdAt))
+  const oldestBot = firstBotAt(from)
   let at: string | undefined = deviceId
   // A device key goes back to the link it came from, and a phone to the computer that passes it on.
   for (let steps = 0; at !== undefined && steps < 8; steps += 1) {
@@ -70,7 +97,7 @@ function isOwners(from: Source, deviceId: string): boolean {
     if (!device) {
       return false
     }
-    const decided = decisions(from)[at]
+    const decided = read(from).devices[at]
     if (decided !== undefined) {
       return decided
     }
@@ -86,6 +113,10 @@ function isOwners(from: Source, deviceId: string): boolean {
 /** Whether this call is the owner choosing: a window here, or a device that counts as theirs. */
 export function mayChooseServices(context: Pick<RpcContext, 'caller' | 'plugin'>): boolean {
   const { caller } = context
+  if (source) {
+    // Also when a window asks: it may be about to remove the oldest bot.
+    firstBotAt(source)
+  }
   if (!caller || !isPersonRpcCaller(context)) {
     return false
   }
@@ -98,14 +129,22 @@ export function mayChooseServices(context: Pick<RpcContext, 'caller' | 'plugin'>
 /** A link somebody asked for in a window of Bloom; one that was there already stays what it was. */
 export function linkMadeInWindow(deviceId: string, askedAt: number): void {
   const device = source?.devices().find((each) => each.deviceId === deviceId)
-  if (source && device && device.pairedAt >= askedAt) {
+  const given = source && read(source).toCommands?.includes(deviceId)
+  if (source && device && device.pairedAt >= askedAt && !given) {
     decide(source, deviceId, true)
   }
 }
 
 /** A command got this link, so whoever uses it may be a bot, also when a window made it first. */
 export function linkGivenToCommand(deviceId: string): void {
-  if (source && decisions(source)[deviceId] !== undefined) {
+  if (!source) {
+    return
+  }
+  const { toCommands = [], ...was } = read(source)
+  if (!toCommands.includes(deviceId)) {
+    save(source, { ...was, toCommands: [...toCommands, deviceId] })
+  }
+  if (was.devices[deviceId] !== undefined) {
     decide(source, deviceId, undefined)
   }
 }

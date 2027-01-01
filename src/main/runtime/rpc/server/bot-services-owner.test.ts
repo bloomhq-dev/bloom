@@ -1,6 +1,6 @@
 // Who may choose what a bot may do, over the real server: a command may make a pairing link, and a bot
 // can run commands, so that link must not open the owner's choices.
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
@@ -9,7 +9,12 @@ import { NO_BOT_SERVICES, type BotServicesDevices } from '#shared/bots/services/
 import { RemoteRuntimeSharedControlConnection } from '#shared/remote-runtime/control/remote-runtime-shared-control-connection'
 import { parsePairingCode } from '#shared/remote-runtime/pairing/pairing'
 import { pairedRuntimeConnectionFromOffer } from '#shared/remote-runtime/pairing/paired-runtime-connection'
-import { allowOwnerDevice, linkMadeInWindow } from '../../../bots/services/owner-devices'
+import {
+  allowOwnerDevice,
+  configureOwnerDevices,
+  linkMadeInWindow,
+  mayChooseServices
+} from '../../../bots/services/owner-devices'
 import { configureServiceGate } from '../../../bots/services/service-gate-source'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import { requestRuntimePairingOffer } from './pairing/pairing-offer-requests'
@@ -20,6 +25,7 @@ import { sendRequest } from './runtime-rpc-test-harness'
 const GIVE = { do: 'owner', botId: 'scout', on: true }
 let root: string
 let bot: Bot
+let young: Bot | null
 let server: OrcaRuntimeRpcServer
 const clients: RemoteRuntimeSharedControlConnection[] = []
 
@@ -27,6 +33,7 @@ beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), 'services-owner-'))
   const userDataPath = join(root, 'data')
   mkdirSync(userDataPath)
+  young = null
   bot = {
     id: 'scout',
     name: 'Scout',
@@ -40,7 +47,7 @@ beforeEach(async () => {
   Object.assign(runtime.parts.bots, {
     records: {
       assertEnabled: () => {},
-      list: () => [bot],
+      list: () => (young ? [young] : [bot]),
       update: async (_id: string, edit: (bot: Bot) => Partial<Bot> | null) =>
         (bot = { ...bot, ...edit(bot) })
     },
@@ -138,3 +145,45 @@ it('trusts no link that a command was given, whichever of the two asked first', 
   expect(again.deviceId).toBe(theirs.deviceId)
   expect(await connect(again.pairingUrl)('bots.services.change', GIVE)).toMatchObject({ ok: false })
 }, 30_000)
+
+it('refuses who came in by a command the old switch and deleting a bot, and is no first device once the oldest bot is gone', async () => {
+  const { pairingUrl } = await linkByCommand()
+  const call = connect(pairingUrl)
+  await call('bots.services.list', { botId: 'scout' })
+  expect(
+    await call('bots.tools.setHostMcpServers', { botId: 'scout', enabled: true })
+  ).toMatchObject({ ok: false })
+  expect(await call('bots.delete', { botId: 'scout' })).toMatchObject({ ok: false })
+  expect(bot.services).toEqual(NO_BOT_SERVICES)
+  young = { ...bot, id: 'young', createdAt: Date.now() + 60_000 }
+  expect(await call('bots.services.devices', {})).toMatchObject({ result: { may: false } })
+}, 30_000)
+
+it('does not trust a link of a command because a window asked for one at the same time', async () => {
+  const askedAt = Date.now()
+  await new Promise((resolve) => setTimeout(resolve, 3))
+  const theirs = await linkByCommand()
+  linkMadeInWindow(theirs.deviceId, askedAt)
+  expect(await connect(theirs.pairingUrl)('bots.services.change', GIVE)).toMatchObject({
+    ok: false
+  })
+}, 30_000)
+
+it('lets no device choose once the file with who may can’t be read', () => {
+  const folder = join(root, 'own')
+  const source = {
+    devices: () => [{ deviceId: 'd', pairedAt: 1, credentialKind: 'device-key' }],
+    bots: () => [{ createdAt: 5 }],
+    folder
+  } as unknown as Parameters<typeof configureOwnerDevices>[0]
+  const may = () =>
+    mayChooseServices({ caller: { kind: 'paired-device', deviceId: 'd' } } as Parameters<
+      typeof mayChooseServices
+    >[0])
+  configureOwnerDevices(source)
+  expect(may()).toBe(true)
+  allowOwnerDevice('d', false)
+  writeFileSync(join(folder, 'owner-devices.json'), '{"devi')
+  configureOwnerDevices(source)
+  expect(may()).toBe(false)
+})

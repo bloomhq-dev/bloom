@@ -40,6 +40,7 @@ import { newHomeChatOf } from './bots/chats/caller-home'
 import { createChatOrcaSessionIdResolver } from '../../orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { namedOrCallerBot } from './bots/access/caller-bot'
 import { ownerOnly } from './bots/access/caller-gates'
+import { assertOwner } from './bots/tools/bots-services'
 import { deleteBotHandler } from './bots/roster/delete-cleanup'
 import { defineMethod, type RpcContext, notShared } from '../core'
 import { botSkillProjectViews } from '../../../bots/skills/bot-skill-projects'
@@ -247,6 +248,7 @@ export const BOT_METHODS = [
     params: BotDelete,
     handler: (params, context) => {
       ownerOnly(context, 'Only your owner deletes a bot, in Orca.')
+      assertOwner(context)
       return deleteBotHandler(params, context.runtime)
     }
   }),
