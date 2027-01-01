@@ -118,7 +118,7 @@ export function tokenValue(
 
 export type UsageNames = {
   bots: Readonly<Record<string, string>>
-  items: Readonly<Record<string, { title: string; done: boolean }>>
+  items: Readonly<Record<string, string>>
   computers: Readonly<Record<string, string>>
 }
 
@@ -147,7 +147,7 @@ export function groupName(
     case 'item':
       return key === SEVERAL_ITEMS
         ? t('usagePage.group.severalItems', 'Several items at once')
-        : (names.items[key]?.title ?? t('usagePage.group.goneItem', 'An item that is gone'))
+        : (names.items[key] ?? t('usagePage.group.goneItem', 'An item that is gone'))
     case 'model':
       return modelName(key)
     case 'computer':

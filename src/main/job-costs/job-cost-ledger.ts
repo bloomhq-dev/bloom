@@ -360,6 +360,45 @@ export class JobCostLedger {
       .map((row) => String(row.item_uid))
   }
 
+  /** Turns of every chat that worked since, whole chats at a time, each with what it was about. */
+  workOfChatsSince(since: number): (Pick<
+    LedgerTurn,
+    'sessionId' | 'dispatchId' | 'jobId' | 'startedAt' | 'endedAt'
+  > & {
+    rootSessionId: string | null
+    itemUids: string[]
+    jobItemUids: string[]
+  })[] {
+    const uids = (value: unknown): string[] =>
+      typeof value === 'string' && value !== '' ? value.split(',') : []
+    return this.db
+      .prepare(`WITH about(session_id, turn_item_id, uids) AS (
+          SELECT session_id, turn_item_id, group_concat(item_uid) FROM turn_items GROUP BY 1, 2),
+        job_about(job_id, uids) AS (
+          SELECT t.job_id, group_concat(DISTINCT i.item_uid) FROM turn_items i JOIN turns t
+          ON t.session_id = i.session_id AND t.turn_item_id = i.turn_item_id GROUP BY 1),
+        roots(job_id, session_id) AS (
+          SELECT job_id, session_id FROM turns WHERE job_id = session_id || ':' || turn_item_id)
+        SELECT t.session_id, t.dispatch_id, t.job_id, t.started_at, t.ended_at,
+          roots.session_id AS root, about.uids AS uids, job_about.uids AS job_uids
+        FROM turns t LEFT JOIN roots ON roots.job_id = t.job_id
+        LEFT JOIN about ON about.session_id = t.session_id AND about.turn_item_id = t.turn_item_id
+        LEFT JOIN job_about ON job_about.job_id = t.job_id
+        WHERE t.session_id IN (SELECT session_id FROM turns WHERE started_at >= ? OR ended_at >= ?)
+        ORDER BY t.session_id, t.started_at`)
+      .all(since, since)
+      .map((row) => ({
+        sessionId: String(row.session_id),
+        dispatchId: textOf(row.dispatch_id),
+        jobId: String(row.job_id),
+        startedAt: Number(row.started_at),
+        endedAt: numberOf(row.ended_at),
+        rootSessionId: textOf(row.root),
+        itemUids: uids(row.uids),
+        jobItemUids: uids(row.job_uids)
+      }))
+  }
+
   /** These workers through every try and follow-up, and all the workers they started. */
   workersUnder(dispatchIds: readonly string[]): LedgerDispatch[] {
     return this.db

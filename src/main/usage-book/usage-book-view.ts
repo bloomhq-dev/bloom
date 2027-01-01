@@ -22,7 +22,8 @@ const EMPTY: UsageBookView = {
   fill: null,
   readAt: null,
   sinceDay: null,
-  failed: null
+  failed: null,
+  botNames: {}
 }
 
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null)
@@ -127,7 +128,8 @@ export function readUsageBook(
       fill: fill ? (JSON.parse(fill) as UsageBookView['fill']) : null,
       readAt: readAt ? Number(readAt) : null,
       sinceDay: text(db.prepare('SELECT MIN(day) AS day FROM days').get()?.day),
-      failed: facts.get('failed') ?? null
+      failed: facts.get('failed') ?? null,
+      botNames: JSON.parse(facts.get('botNames') ?? '{}')
     }
   } finally {
     db.close()

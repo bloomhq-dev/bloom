@@ -9,11 +9,12 @@ import {
   resolveUsageReadingAccountKey,
   type UsageReadingsSnapshot
 } from '#shared/agent-usage/rate-limits/usage-readings-types'
-import type {
-  UsageBookAgent,
-  UsageBookLimitPeriod,
-  UsageBookPeriod,
-  UsageBookView
+import {
+  SEVERAL_ITEMS,
+  type UsageBookAgent,
+  type UsageBookLimitPeriod,
+  type UsageBookPeriod,
+  type UsageBookView
 } from '#shared/usage-book/usage-book'
 import {
   leadingLimit,
@@ -23,9 +24,16 @@ import {
   type UsagePageLimit,
   type UsagePagePeriod
 } from '#shared/usage-book/usage-page'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { jobCostsOf } from '../job-costs/job-costs-runtime'
+import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
+import type { BookOwner } from './usage-book-file'
+import { bookOwners, type OwnedChat } from './usage-book-owners'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { invokeHostUsageAnalytics } from '../usage/host-usage-analytics'
 
+/** A turn's items and end are counted some seconds after it, and a job's can come later. */
+const OWNERS_AGAIN_MS = 60 * 60_000
 const WEEK_MS = 7 * 24 * 3_600_000
 
 export type UsageBookRuntime = {
@@ -137,12 +145,58 @@ function createUsageBook(runtime: OrcaRuntimeService): UsageBookRuntime {
     })
   }
 
+  const botNames = (): Record<string, string> =>
+    Object.fromEntries(runtime.parts.bots.records.list().map(({ id, name }) => [id, name]))
+
+  let ownersSince = 0
+  let knownChats: unknown = null
+  const readOwners = async (): Promise<{ owners: BookOwner[]; readAt: number }> => {
+    const readAt = Date.now()
+    const records = readAgentSessionRecordStore()
+    if (!records) {
+      return { owners: [], readAt: ownersSince }
+    }
+    const turns = await jobCostsOf(runtime).workSince(ownersSince)
+    const revision = records.lineageRevision?.() ?? null
+    // Without new chats and new turns there is nothing to tell, which is most of the time.
+    if (ownersSince > 0 && turns.length === 0 && revision !== null && revision === knownChats) {
+      return { owners: [], readAt }
+    }
+    knownChats = revision
+    const homes = new Map(
+      runtime.parts.bots.records
+        .list()
+        .map((bot) => [folderWorkspaceKey(bot.folderWorkspaceId) as string, bot.id])
+    )
+    const chats = records.listRecords().map((record): OwnedChat => ({
+      sessionId: record.sessionId,
+      natives: record.providerHandleChain.map(({ handle: { agent, nativeId } }) => ({
+        agent,
+        nativeId
+      })),
+      botId: homes.get(record.location.workspaceId) ?? null
+    }))
+    return { owners: bookOwners(chats, turns), readAt }
+  }
+
   const sync = async (): Promise<void> => {
-    const snapshot = await service()?.getUsageReadings(LOCAL_USAGE_READINGS_HOST_ID)
+    const [snapshot, { owners, readAt }] = await Promise.all([
+      service()?.getUsageReadings(LOCAL_USAGE_READINGS_HOST_ID),
+      readOwners()
+    ])
     await invokeHostUsageAnalytics({
       method: 'usageBook:sync',
-      params: { owners: [], limits: snapshot ? limitPeriods(snapshot) : [] }
+      params: { owners, limits: snapshot ? limitPeriods(snapshot) : [], botNames: botNames() }
     })
+    ownersSince = Math.max(0, readAt - OWNERS_AGAIN_MS)
+  }
+
+  const itemTitles = async (uids: readonly string[]): Promise<Record<string, string>> => {
+    const store = runtime.parts.bots.botItems.openedStore()
+    const found = await Promise.all(
+      uids.map(async (uid) => [uid, (await store?.get(uid))?.title] as const)
+    )
+    return Object.fromEntries(found.flatMap(([uid, title]) => (title ? [[uid, title]] : [])))
   }
 
   return {
@@ -154,7 +208,13 @@ function createUsageBook(runtime: OrcaRuntimeService): UsageBookRuntime {
         params: bookPeriod(period, limits, Date.now())
       })) as UsageBookView
       void sync().catch(warn)
-      return { ...view, limits, names: { bots: {}, items: {} } }
+      const uids = new Set(view.rows.flatMap(({ itemUid }) => itemUid ?? []))
+      uids.delete(SEVERAL_ITEMS)
+      const names = {
+        bots: { ...view.botNames, ...botNames() },
+        items: await itemTitles([...uids])
+      }
+      return { ...view, limits, names }
     },
     setReading: async (on) => {
       await invokeHostUsageAnalytics({ method: 'usageBook:setReading', params: { on } })

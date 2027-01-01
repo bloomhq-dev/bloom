@@ -266,12 +266,13 @@ function answer(works: readonly Work[], period: UsagePagePeriod, here: boolean):
     readAt: now - 60_000,
     sinceDay: dayName(190),
     failed: null,
+    botNames: {},
     names: {
       bots: { poppy: 'Poppy', coder: 'Coder', reviewer: 'Reviewer', fern: 'Fern', wren: 'Wren' },
       items: {
-        maps: { title: 'Maps work without a connection', done: false },
-        'sign-in': { title: 'New sign-in page', done: true },
-        sync: { title: 'Sync keeps both versions', done: false }
+        maps: 'Maps work without a connection',
+        'sign-in': 'New sign-in page',
+        sync: 'Sync keeps both versions'
       }
     },
     limits: [

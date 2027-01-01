@@ -117,7 +117,8 @@ export type BookOwner = {
   agent: UsageBookAgent
   session: string
   botId: string | null
-  items: { from: number; to: number; uids: readonly string[] }[]
+  /** Null when it is not known now: what the book has stays. */
+  items: { from: number; to: number; uids: readonly string[] }[] | null
 }
 
 /** A clock set wrong writes times that have not come; those count as now. */
@@ -392,12 +393,32 @@ export class UsageBook {
     }
   }
 
+  addBotNames(names: Record<string, string>): void {
+    const known = this.fact('botNames')
+    const all = JSON.stringify({ ...(known ? JSON.parse(known) : {}), ...names })
+    if (all !== known) {
+      this.setFact('botNames', all)
+    }
+  }
+
   putOwner({ agent, session, botId, items }: BookOwner): void {
     const id = this.nameId(sessionName(agent, session))
-    const bot = botId === null ? null : this.nameId(botId)
-    const stretches = itemStretches(items).map(
-      ({ from, to, uid }) => [from, to, bot, this.nameId(uid)] as const
-    )
+    const before = this.db
+      .prepare('SELECT bot FROM owners WHERE session = ? AND bot IS NOT NULL LIMIT 1')
+      .get(id)?.bot
+    // A bot that is gone is no longer named, but its work stays its own.
+    const bot = botId === null ? (typeof before === 'number' ? before : null) : this.nameId(botId)
+    const stretches =
+      items === null
+        ? this.db
+            .prepare(
+              'SELECT from_at, to_at, item FROM owners WHERE session = ? AND item IS NOT NULL'
+            )
+            .all(id)
+            .map((row) => [Number(row.from_at), Number(row.to_at), bot, Number(row.item)] as const)
+        : itemStretches(items).map(
+            ({ from, to, uid }) => [from, to, bot, this.nameId(uid)] as const
+          )
     const rows = [[0, ALWAYS, bot, null] as const, ...stretches]
     const known = this.db
       .prepare('SELECT from_at, to_at, bot, item FROM owners WHERE session = ? ORDER BY 1, 2')
@@ -527,7 +548,9 @@ function largestTokens(a: UsageBookTokens, b: UsageBookTokens): UsageBookTokens 
   }
 }
 
-function itemStretches(items: BookOwner['items']): { from: number; to: number; uid: string }[] {
+function itemStretches(
+  items: NonNullable<BookOwner['items']>
+): { from: number; to: number; uid: string }[] {
   return items.flatMap(({ from, to, uids }) => {
     const [only] = uids
     return only === undefined ? [] : [{ from, to, uid: uids.length > 1 ? SEVERAL_ITEMS : only }]

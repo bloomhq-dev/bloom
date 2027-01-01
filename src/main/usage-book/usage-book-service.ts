@@ -30,7 +30,8 @@ const readSchema = lazyZodSchema(() => z.custom<UsageBookPeriod>((value) => valu
 const syncSchema = lazyZodSchema(() =>
   z.object({
     owners: z.array(z.custom<BookOwner>()),
-    limits: z.array(z.custom<UsageBookLimitPeriod>())
+    limits: z.array(z.custom<UsageBookLimitPeriod>()),
+    botNames: z.record(z.string(), z.string())
   })
 )
 
@@ -44,6 +45,7 @@ export function createUsageBookService(
   let failed: string | null = null
   let owners = new Map<string, BookOwner>()
   let limits: UsageBookLimitPeriod[] = []
+  let botNames: Record<string, string> = {}
   let loaded = false
   let stopping = false
 
@@ -80,7 +82,8 @@ export function createUsageBookService(
           main ? [[repoId, main.displayName] as [string, string]] : []
         ),
         owners: [...taken.owners.values()],
-        limits: taken.limits
+        limits: taken.limits,
+        botNames
       })
       return more
     } catch (error) {
@@ -123,6 +126,7 @@ export function createUsageBookService(
       const given = syncSchema.parse(raw)
       given.owners.forEach((owner) => owners.set(`${owner.agent}:${owner.session}`, owner))
       limits = [...limits, ...given.limits]
+      botNames = { ...botNames, ...given.botNames }
       start()
     },
     async read(raw: unknown): Promise<UsageBookView> {

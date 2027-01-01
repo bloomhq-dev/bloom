@@ -50,6 +50,7 @@ async function fill(agent: UsageBookAgent, more: Partial<UsageBookFillRequest> =
       worktrees: [],
       projectNames: [],
       owners: [],
+      botNames: {},
       limits: [],
       ...more
     })
@@ -296,9 +297,12 @@ it('gives work its item only for the time it was about it, and one that is about
       }
     ]
   })
-  expect(Object.fromEntries(found.map((row) => [row.itemUid, row.requests]))).toEqual({
-    null: 2,
-    'item-a': 1,
-    several: 1
+  const parts = { null: 2, 'item-a': 1, several: 1 }
+  expect(Object.fromEntries(found.map((row) => [row.itemUid, row.requests]))).toEqual(parts)
+  // The bot is deleted, and its chat has no new turns.
+  const later = await fill('claude', {
+    owners: [{ agent: 'claude', session: 'chat', botId: null, items: null }]
   })
+  expect(Object.fromEntries(later.map((row) => [row.itemUid, row.requests]))).toEqual(parts)
+  expect(new Set(later.map((row) => row.botId))).toEqual(new Set(['bot-a']))
 })

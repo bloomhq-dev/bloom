@@ -38,6 +38,8 @@ export type UsageBookFillRequest = {
   projectNames: [repoId: string, name: string][]
   owners: BookOwner[]
   limits: UsageBookLimitPeriod[]
+  /** By id; kept, so a bot that is gone still has its name. */
+  botNames: Record<string, string>
 }
 
 export type UsageBookFillAnswer = { more: boolean; fill: UsageBookFill }
@@ -74,6 +76,7 @@ export class UsageBookFiller {
         book.moveToTimeZone(getUsageTimeZoneKey())
         request.owners.forEach((owner) => book.putOwner(owner))
         request.limits.forEach((limit) => book.putLimitPeriod(limit))
+        book.addBotNames(request.botNames)
         book.setFact('agentsOn', JSON.stringify(request.agents))
       })
       const plan = (this.plan ??= await makePlan(book, request, agents))

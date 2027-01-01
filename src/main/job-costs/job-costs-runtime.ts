@@ -16,6 +16,7 @@ import {
   readAgentSessionRecordStore,
   resolveLineageRunningSession
 } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
+import type { WorkedTurn } from '../usage-book/usage-book-owners'
 import { JobCostLedger } from './job-cost-ledger'
 import { JobCostRecorder } from './job-cost-recorder'
 import {
@@ -42,6 +43,8 @@ export type JobCostsRuntime = {
   ofChat: (sessionId: string) => Promise<ChatJobCosts>
   ofItem: (itemUid: string) => Promise<BotItemJobCost | null>
   ofWorker: (dispatchId: string) => Promise<RemoteWorkerCost | null>
+  /** For the day-book: what each turn was about, for every chat that worked since. */
+  workSince: (since: number) => Promise<WorkedTurn[]>
   forgetDeletedChats: (sessionIds?: readonly string[]) => void
   turnEnded: (sessionId: string) => void
 }
@@ -104,6 +107,17 @@ function createJobCosts(runtime: OrcaRuntimeService): JobCostsRuntime {
   })
   const ratesFor = (jobs: ReadonlyMap<string, JobRows>): Promise<LimitRate> =>
     readLimitRates(limits(), ledger, jobs, Date.now())
+
+  const itemsOfDispatch = new Map<string, readonly string[]>()
+  const readDispatchItems = async (dispatchIds: readonly string[]): Promise<void> => {
+    const store = items()
+    const linked = new Set(store ? await store.linkedDispatchRefs() : [])
+    for (const id of dispatchIds) {
+      if (store && linked.has(id) && !itemsOfDispatch.has(id)) {
+        itemsOfDispatch.set(id, await store.itemsLinking('dispatch', [id]))
+      }
+    }
+  }
 
   const timers = new Map<string, NodeJS.Timeout[]>()
   const count = (sessionId: string): void => {
@@ -194,6 +208,15 @@ function createJobCosts(runtime: OrcaRuntimeService): JobCostsRuntime {
         workedMs: workedMs([...rows.turns, ...rows.dispatches]),
         ...sumJobCosts(agents)
       }
+    },
+    workSince: async (since) => {
+      const turns = ledger.workOfChatsSince(since)
+      await readDispatchItems([...new Set(turns.flatMap((turn) => turn.dispatchId ?? []))])
+      return turns.map(({ itemUids, jobItemUids, dispatchId, ...turn }) => ({
+        ...turn,
+        itemUids:
+          itemsOfDispatch.get(dispatchId ?? '') ?? (itemUids.length > 0 ? itemUids : jobItemUids)
+      }))
     },
     forgetDeletedChats: (sessionIds = ledger.sessionsBeginningJobs()) => {
       const records = readAgentSessionRecordStore()

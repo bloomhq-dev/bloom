@@ -95,6 +95,8 @@ export type UsageBookView = {
   /** The oldest day in the book. */
   sinceDay: string | null
   failed: string | null
+  /** Every bot that ever worked here, also those that are gone. */
+  botNames: Record<string, string>
 }
 
 /** From a moment for each agent, or a number of days up to today. */
@@ -104,5 +106,6 @@ export type UsageBookPeriod =
 
 export type UsageBookNames = {
   bots: Record<string, string>
-  items: Record<string, { title: string; done: boolean }>
+  /** By uid, the title. */
+  items: Record<string, string>
 }
