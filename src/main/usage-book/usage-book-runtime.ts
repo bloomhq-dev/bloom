@@ -1,5 +1,6 @@
 // The runtime's side of the day-book: it knows the limits, and when there is new work to read.
 import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
+import { hasWindowsOrPrepaidBalance } from '#shared/agent-usage/display/usage-provider-windows'
 import {
   buildUsageReadingSeriesKey,
   hasUsageReadingResetChanged,
@@ -84,7 +85,8 @@ function bookPeriod(
   const since: Partial<Record<UsageBookAgent, number>> = {}
   for (const agent of ['claude', 'codex', 'opencode', 'muse'] as const) {
     const reading = limits.find((limit) => limit.reading.provider === PROVIDER_OF[agent])?.reading
-    const start = reading && limitStart(leadingLimit(reading)!.window, now)
+    const leading = reading && leadingLimit(reading)
+    const start = leading && limitStart(leading.window, now)
     if (start) {
       since[agent] = start
     }
@@ -110,11 +112,14 @@ function createUsageBook(runtime: OrcaRuntimeService): UsageBookRuntime {
       limits.getState(),
       limits.getUsageReadings(LOCAL_USAGE_READINGS_HOST_ID)
     ])
-    return Object.values(state).flatMap((value) => {
+    return Object.values(state).flatMap((value): UsagePageLimit[] => {
       const reading = isReading(value) ? value : null
       const leading = reading && leadingLimit(reading)
-      if (!reading || !leading) {
+      if (!reading || !(leading || hasWindowsOrPrepaidBalance(reading))) {
         return []
+      }
+      if (!leading) {
+        return [{ reading: withoutLogin(reading), name: null, points: [] }]
       }
       const key = buildUsageReadingSeriesKey(
         LOCAL_USAGE_READINGS_HOST_ID,

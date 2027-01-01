@@ -151,3 +151,14 @@ export function readingLimits(
     .map(({ limit }) => limit)
   return { limits, note: limits.length > 0 ? readingNote(p, clock, t) : null }
 }
+
+/** One of a reading's limits, by its window. */
+export function readingLimit(
+  p: ProviderRateLimits,
+  window: RateLimitWindow,
+  clock: UsageClock,
+  t: Translate
+): UsageLimit | null {
+  const section = usedSections(p, t).find((each) => each.window === window)
+  return section ? usageLimit(p, section, getBlockedUsageWindows(p).get(window), clock, t) : null
+}

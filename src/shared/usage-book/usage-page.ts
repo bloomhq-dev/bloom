@@ -14,8 +14,8 @@ export const USAGE_PAGE_DAYS = { month: 28, quarter: 84 } as const
 
 export type UsagePageLimit = {
   reading: ProviderRateLimits
-  /** The limit the page follows, as its readings are named. */
-  name: string
+  /** The limit the page follows, as its readings are named; null for an account told only in money. */
+  name: string | null
   /** What the meter stood at over the last two weeks. */
   points: UsageReadingPoint[]
 }
