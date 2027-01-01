@@ -116,6 +116,20 @@ blood/mac/dmg.sh --sign
 
 Keep the file and passwords out of this checkout. This path has not been tried, because there is no certificate yet.
 
+## Checks at GitHub
+
+Three workflows of Bloom's own run on the machines of GitHub, never on one of ours. Those of Orca are not in the public version.
+
+| File in `.github/workflows` | When                                      | What                                                                                                |
+| --------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `bloom-check.yml`           | every pull request, every push to `main`  | types, lint, format, the name Bloom, and all tests in 12 parts side by side                         |
+| `bloom-safety.yml`          | the same, and Monday morning              | keys in the new commits; on Monday, and when the packages changed, serious holes that have a repair |
+| `bloom-release.yml`         | only by hand, from `main`, with a version | `dmg.sh` on a Mac of GitHub, and a release as a draft with its checksum; a person publishes it      |
+
+- **Tests that fail through no fault of ours** stand in `blood/checks/known-failures.json`, each with its reason. The check is red for a new one, and also for one in the list that passes again or is gone. `"sometimes": true` is for a test that does both.
+- **A package with a serious hole** that cannot be updated yet goes into `blood/checks/accepted-packages.json`, with a reason and a last day.
+- **The DMG from GitHub** is made with another Xcode than here, so it is not the same file. It is not searched for the names of the owner, because those never go online: search it here before it is published.
+
 ## Install Bloom
 
 The part for a README of a repository.
