@@ -49,6 +49,7 @@ export function mockBrowserManager(
         run: (execute: () => Promise<unknown>) => execute(),
         end: () => {}
       }),
+      assertNotHeldFromAgent: () => {},
       showAgentPointer: async () => {},
       creditPageInput: () => {},
       runPageCommand: (_pageId: string, _caller: unknown, execute: () => Promise<unknown>) =>
