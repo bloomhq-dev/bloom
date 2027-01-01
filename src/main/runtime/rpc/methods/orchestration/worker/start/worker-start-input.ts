@@ -17,7 +17,7 @@ import type { z } from 'zod'
 import type { WorkerStartParams } from '../../../../../../../shared/rpc-contract/orchestration/orchestration-worker-start-params'
 
 export type WorkerStartInput = z.infer<typeof WorkerStartParams> & {
-  /** Set internally when `model`/`effort` were defaulted from `--retry-of` or a follow-up, never supplied by callers. */
+  /** Set internally when `model`/`effort` were defaulted from `--retry-of`, a follow-up or the chat's dial, never supplied by callers. */
   inheritedLaunchPreferences?: boolean
   /** Set internally when `worktree` was defaulted from `--retry-of`, never supplied by callers. */
   inheritedWorktree?: boolean
@@ -31,6 +31,8 @@ export type LocalWorkerStartRequest = {
   db: OrchestrationDb
   /** Called only once effect-free validation passes, so a refused start binds no new Run. */
   bindRun: () => RunRow
+  /** Called with no await before the Dispatch is written, so starts sent together are counted. */
+  assertRoom?: () => void
   taskDeps: string[] | undefined
   coordinator: OrchestrationCallerIdentity | null
   callerSession?: OrchestrationEntryCaller

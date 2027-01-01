@@ -19,6 +19,8 @@ export type FederatedWorkerStartRequest = {
   db: OrchestrationDb
   /** Called only once preflight passes, so a refused start binds no new Run. */
   bindRunId: () => string
+  /** As for a local start (`LocalWorkerStartRequest`). */
+  assertRoom?: () => void
   task?: { id: string; spec: string; status: string }
   taskDeps: string[] | undefined
   orchestrationMutation?: WorkerStartMutation

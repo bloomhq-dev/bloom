@@ -15,6 +15,7 @@ export function createLocalWorkerStartDispatch(
     runtime,
     db,
     bindRun,
+    assertRoom,
     taskDeps,
     coordinator,
     callerSession,
@@ -77,6 +78,7 @@ export function createLocalWorkerStartDispatch(
     followUp?.of,
     retained?.authority.paneKey
   )
+  assertRoom?.()
   const run = retainedRun ?? bindRun()
   const effects: WorkerEffect[] = resolvedWorktreeId
     ? [

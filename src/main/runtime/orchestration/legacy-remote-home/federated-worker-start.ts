@@ -122,6 +122,7 @@ export async function startFederatedWorker(
   const federationProtocolVersion = workerFederationProtocol(status.capabilities)
   const setupDecision = createsWorktree ? (params.setup ?? 'inherit') : 'not_applicable'
   const creationSetupSource = params.setup ? 'explicit_request' : 'orchestration_default'
+  args.assertRoom?.()
   const runId = args.bindRunId()
   const started = db.workerStarts.createStartingWorkerDispatch({
     creator: startingDispatchCreator(
