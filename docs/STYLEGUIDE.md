@@ -139,7 +139,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
 | Worker card          | one card wherever a worker is listed (`bots/answer-card/WorkerCard.tsx`); 3 live ports and “4 more”; last its CPU and RAM, which stand in no list       |
 | Server sign          | `Server` 12px, muted, before the time or ring of a worker on another computer; none on this one, crossed out while that one cannot be reached           |
-| Server in a card     | “Runs on north-1” while it works; tooltip “Keeps running when your Mac is off” where a paired server runs it; off, the time of its last word            |
+| Place in a card      | “Runs on this Mac” or “Runs on north-1”; tooltip: pauses while this Mac sleeps, or keeps running when it is off; out of reach, when it last answered    |
 | Item card            | title, state, agent and model with tokens, one piece of news (a question, the busy worker that spoke last, the last comment); no list of workers        |
 | Name of a worker     | the first task it got for the work, never that of a later message such as “Go on”                                                                       |
 | Live window          | first 60% of the chat's width up to 640px, 44px from its top, 8px from its edges, at least 280px by 200px; its header and its line are 36px high        |

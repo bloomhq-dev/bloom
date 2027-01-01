@@ -36623,7 +36623,12 @@
       "lastWordOn": "{{words}}. Last word {{day}}",
       "runsOn": "Runs on {{server}}",
       "keepsRunningMac": "Keeps running when your Mac is off",
-      "keepsRunning": "Keeps running when your computer is off"
+      "keepsRunning": "Keeps running when your computer is off",
+      "thisServer": "this server",
+      "thisMac": "this Mac",
+      "thisComputer": "this computer",
+      "pausesMac": "Pauses while this Mac sleeps",
+      "pauses": "Pauses while this computer sleeps"
     },
     "offlineSkills": {
       "inWsl": "Skills not loaded from offline WSL projects: {{projects}}. To use them, copy their skill folders into {{bot}}'s own skills in its settings.",

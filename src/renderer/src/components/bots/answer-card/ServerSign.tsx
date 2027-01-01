@@ -1,5 +1,6 @@
-// Where a worker runs, said only of another computer: a small sign in a list, a line in a card.
-import { Server, ServerOff } from 'lucide-react'
+// Where a worker runs: in a card always one line, in a list a small sign for another computer only.
+import { Laptop, Server, ServerOff } from 'lucide-react'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -63,7 +64,7 @@ export function ServerSign({
   isWorking = false
 }: {
   server: WorkerServer
-  /** Something goes on there. */
+  /** Its work is not over. */
   isWorking?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -82,7 +83,7 @@ export function ServerSign({
   )
 }
 
-/** In a card. `workerHeardAt`: when the worker itself last said something; `isWorking`: something goes on there. */
+/** In a card. `workerHeardAt`: when the worker itself last said something; `isWorking`: its work is not over. */
 function useServerWords(
   server: WorkerServer | null,
   { isWorking, workerHeardAt }: { isWorking: boolean; workerHeardAt?: number }
@@ -106,7 +107,50 @@ function useServerWords(
   return words
 }
 
-export function ServerLine({
+/** In a card: the other computer, else this one. */
+export function PlaceLine({
+  server,
+  ...when
+}: { server: WorkerServer | null } & Parameters<typeof useServerWords>[1]): React.JSX.Element {
+  return server ? <ServerLine server={server} {...when} /> : <HereLine {...when} />
+}
+
+function HereLine({ isWorking }: { isWorking: boolean }): React.JSX.Element {
+  const t = useTranslate()
+  // A browser's "here" is the server it shows.
+  const isServer = isPairedWebClientWindow()
+  const isMac = !isServer && getLocalExecutionHostLabel() === 'Local Mac'
+  const computer = isServer
+    ? t('bots.server.thisServer', 'this server')
+    : isMac
+      ? t('bots.server.thisMac', 'this Mac')
+      : t('bots.server.thisComputer', 'this computer')
+  // A sleeping computer holds its workers still; they go on when it wakes.
+  const pauses =
+    isServer || !isWorking
+      ? ''
+      : isMac
+        ? t('bots.server.pausesMac', 'Pauses while this Mac sleeps')
+        : t('bots.server.pauses', 'Pauses while this computer sleeps')
+  const Icon = isServer ? Server : Laptop
+  return (
+    <div
+      data-server-line="here"
+      title={pauses || undefined}
+      className="flex items-start gap-1.5 text-xs leading-4 text-muted-foreground"
+    >
+      <Icon aria-hidden className="mt-0.5 size-3 shrink-0" />
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        {isWorking
+          ? t('bots.server.runsOn', 'Runs on {{server}}', { server: computer })
+          : t('bots.server.on', 'On {{server}}', { server: computer })}
+      </span>
+      {pauses ? <span className="sr-only">{pauses}</span> : null}
+    </div>
+  )
+}
+
+function ServerLine({
   server,
   ...when
 }: { server: WorkerServer } & Parameters<typeof useServerWords>[1]): React.JSX.Element {
