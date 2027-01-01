@@ -99,6 +99,8 @@ export async function keepServiceLevel(
       return { ...services, levels: level ? { ...levels, [key]: level } : levels }
     }
   )
+  // The notice of the write itself went out before this level was there.
+  context.runtime.parts.bots.notifyBotsChanged({ botIds: [bot.id], kinds: ['settings'] })
 }
 
 export const CHANGE_BOT_SERVICES = defineMethod({
