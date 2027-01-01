@@ -23,6 +23,8 @@ import {
   lookAroundStoreFile
 } from '../../bots/look-around/bot-look-around-store'
 import { botServicesFolder, configureServiceGate } from '../../bots/services/service-gate-source'
+import { configureStarters } from '../../bots/services/bot-that-started'
+import { botOfSession } from '../../bots/chats/bot-session-tabs'
 import { getBotMcpWorkspaceKey } from '../../bots/workspaces/bot-project-session-context'
 import { watchBotSettingsChangeSources } from '../../bots/settings/bot-settings-change-sources'
 import type { BotShareDownloadPolicy } from '../../bots/sharing/bot-share-receive'
@@ -152,6 +154,16 @@ export class RuntimeBotsPart implements RuntimeBots, BotMessagingHosts {
       workspaceKey: (bot) => getBotMcpWorkspaceKey(bot, host.store ?? undefined),
       folder: () => botServicesFolder(getProfileUserDataPath()),
       changed: (botId) => this.notifyBotsChanged({ kinds: ['settings'], botIds: [botId] })
+    })
+    configureStarters({
+      db: () => orchestration.getExistingOrchestrationDb(),
+      homeBot: (sessionId) => botOfSession(this.records, sessionId)?.id ?? null,
+      workspaceBot: (workspaceId) => {
+        const owner = host.store?.getWorktreeMeta(workspaceId)?.botOwner
+        return owner?.how === 'created' && !owner.released ? owner.botId : null
+      },
+      bots: () => (host.store ? this.records.list() : null),
+      folder: () => botServicesFolder(getProfileUserDataPath())
     })
     this.workspaces = new BotWorkspaces(deps, this.records, () => this.botChatTreeIndex)
     this.botGroupHomeIds = this.workspaces.groupHomeIds

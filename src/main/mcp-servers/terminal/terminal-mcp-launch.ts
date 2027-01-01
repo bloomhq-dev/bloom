@@ -20,6 +20,7 @@ import {
   type OfferedTerminalMcpTools,
   type WslLaunch
 } from './terminal-mcp-servers'
+import { rulesFor, starterOfTerminal } from '../../bots/services/bot-that-started'
 import { readBotToolsSnapshot } from '../../bots/tools/bot-tools-file'
 import type { McpHostListRead } from '../mcp-host-list-launch'
 import { mcpHostListFolder } from '../mcp-host-list-folder'
@@ -193,6 +194,10 @@ export async function withTerminalMcpServers(
     ...(skipped && skipped.length > 0 ? { skipped } : {})
   })
   if (wsl && !adapter.wsl) {
+    return { command: input.command, pane: pane(null) }
+  }
+  if (rulesFor(starterOfTerminal(workspaceId)) !== 'own') {
+    // A terminal has no gate, so an agent of a bot with a choice gets none of the list there.
     return { command: input.command, pane: pane(null) }
   }
   let offered: OfferedTerminalMcpTools

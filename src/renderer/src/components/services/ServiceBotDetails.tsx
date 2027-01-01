@@ -120,10 +120,14 @@ export function ServiceBotDetails({
                   '{{bot}} gets these too, as you have them, also what comes with your account there. {{listed}}',
                   { bot: bot.name, listed }
                 )
-              : t('services.owner.off', 'Off: {{bot}} gets only what stands above. {{listed}}', {
-                  bot: bot.name,
-                  listed
-                })}
+              : t(
+                  'services.owner.off',
+                  'Off: {{bot}} gets only what stands above, and so do the agents it gives work to. {{listed}}',
+                  {
+                    bot: bot.name,
+                    listed
+                  }
+                )}
         </Line>
         <Line
           title={t('services.files.title', 'Files, commands and sign-ins on {{computer}}', {
@@ -132,7 +136,7 @@ export function ServiceBotDetails({
         >
           {t(
             'services.files.text',
-            '{{bot}} works there as you. What you are signed in to there, such as gh, it can reach that way too.',
+            '{{bot}} works there as you. What you are signed in to there, such as gh, it can reach that way too. With commands it can also get around these choices, such as by starting an agent in a terminal.',
             { bot: bot.name }
           )}
         </Line>

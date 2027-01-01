@@ -38754,7 +38754,7 @@
       "switch": "{{bot}} gets the services of your own {{agent}}",
       "cannot": "{{bot}} gets these too, as you have them: Bloom can’t leave them out of {{agent}}. {{listed}}",
       "on": "{{bot}} gets these too, as you have them, also what comes with your account there. {{listed}}",
-      "off": "Off: {{bot}} gets only what stands above. {{listed}}",
+      "off": "Off: {{bot}} gets only what stands above, and so do the agents it gives work to. {{listed}}",
       "short": "What your own {{agent}} has",
       "group": "What you set up in your own Claude, Codex or other agent",
       "groupText": "{{bots}} also get this, outside the choices above.",
@@ -38764,7 +38764,7 @@
     "outside": "Outside these rules",
     "files": {
       "title": "Files, commands and sign-ins on {{computer}}",
-      "text": "{{bot}} works there as you. What you are signed in to there, such as gh, it can reach that way too."
+      "text": "{{bot}} works there as you. What you are signed in to there, such as gh, it can reach that way too. With commands it can also get around these choices, such as by starting an agent in a terminal."
     },
     "connections": {
       "open": "Open",

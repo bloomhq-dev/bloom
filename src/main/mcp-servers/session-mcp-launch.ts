@@ -98,6 +98,8 @@ export async function sessionMcpLaunchTools(
     isHostMcpEnabled?: () => boolean
     /** Optional override workspace key (e.g., bound Project primary repo ID for project-bound bots). */
     workspaceKey?: string | null
+    /** For an agent the bot started elsewhere: the bot's home; it gets the host's servers, as the bot may. */
+    startedFrom?: string
   } = {}
 ): Promise<{ tools: SessionMcpTools; launched: SessionLaunchedTools | null }> {
   const relay = deps.relay ?? botToolRelay
@@ -115,7 +117,7 @@ export async function sessionMcpLaunchTools(
   const defaultKey = mcpServerWorkspaceKeyOf(record.location.workspaceId)
   if (bot) {
     const hostGen = relay.hostRevocationGeneration?.(bot.id)
-    const own = await readBotLaunchServers(launchDirectory)
+    const own = deps.startedFrom ? null : await readBotLaunchServers(launchDirectory)
     const botWorkspace: HostWorkspace = {
       key: deps.workspaceKey !== undefined ? deps.workspaceKey : defaultKey
     }
@@ -138,7 +140,7 @@ export async function sessionMcpLaunchTools(
           ).entries.flatMap(({ id, server }) => (id ? [[server.name, hostServiceKey(id)]] : []))
         : []
     )
-    const ownGiven = servicesAtLaunch(bot.services, own.servers, ownServiceKey)
+    const ownGiven = servicesAtLaunch(bot.services, own?.servers ?? [], ownServiceKey)
     const hostGiven = servicesAtLaunch(bot.services, offered?.servers ?? [], ({ name }) =>
       hostKeys.get(name)
     )
@@ -146,7 +148,7 @@ export async function sessionMcpLaunchTools(
     const tools = await SessionMcpTools.for(
       relay,
       {
-        bot: { botId: bot.id, folder: launchDirectory },
+        bot: { botId: bot.id, folder: deps.startedFrom ?? launchDirectory },
         agent: record.provider,
         ...keep,
         ...(hostGen === undefined ? {} : { hostRevocationGeneration: hostGen }),
@@ -160,7 +162,7 @@ export async function sessionMcpLaunchTools(
     )
     return {
       tools,
-      launched: { bot: own.launched, host: stillEnabled ? (read?.launched ?? null) : null }
+      launched: { bot: own?.launched ?? null, host: stillEnabled ? (read?.launched ?? null) : null }
     }
   }
   const read = await hostServersFor(record.provider, { key: defaultKey }, deps.hostFolder)
