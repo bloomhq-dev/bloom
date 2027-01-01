@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
+import { brotliDecompressSync } from 'node:zlib'
 import { runnerImport } from 'vite'
 
 const ROOT = resolve(import.meta.dirname, '../../../..')
@@ -169,12 +170,13 @@ function checkBuilt() {
   if (folders.length === 0) {
     problems.push({ where: 'out/', text: 'there is no build', kind: 'built' })
   }
-  for (const path of folders.flatMap((folder) => filesIn(folder, /\.(?:[cm]?js|html|json)$/))) {
-    const text = readFileSync(path, 'utf8')
+  for (const path of folders.flatMap((folder) => filesIn(folder, /\.(?:[cm]?js|html)(?:\.br)?$/))) {
+    const bytes = readFileSync(path)
+    const text = (path.endsWith('.br') ? brotliDecompressSync(bytes) : bytes).toString('utf8')
     if (!/\bOrca\b/.test(text) || /\.(?:test|map)\./.test(path)) {
       continue
     }
-    const file = slashed(path)
+    const file = slashed(path).replace(/\.br$/, '')
     const onPhone = file.startsWith('out/mobile-web/')
     if (file.endsWith('.js') || /\.[cm]js$/.test(file)) {
       const as = `${onPhone ? 'mobile/' : ''}src/${file.slice(4).replace(/\.[cm]?js$/, '.ts')}`

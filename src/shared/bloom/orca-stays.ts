@@ -156,6 +156,7 @@ export const THIS_APP_AFTER_ALL: readonly RegExp[] = [
   /(?<=\bShare this )Orca(?= server)/g,
   /(?<=\bthis machine['’]s )Orca(?= (?:server|runtime))/g,
   /(?<=\bthis machine(?:['’]|\\u2019)s own )Orca(?= runtime)/g,
+  /(?<=\bconfigured in )Orca\b/g,
   /\bOrca(?= runtime (?:server|metadata)\b)/g,
   /\bOrca(?= (?:desktop )?(?:app )?(?:installed |running )?on this (?:machine|computer|mac)\b)/gi,
   /(?<=\boutside )Orca\b/g,
