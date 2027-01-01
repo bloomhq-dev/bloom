@@ -329,6 +329,13 @@
   border: 0;
 }
 
+/* Another page or no workspace shows: of the workbench only the page in the person's own window is drawn. Visibility,
+   because that page can undo it. */
+.own-browser-page-host {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Of a workspace that is not shown, only that page is. */
 .live-browser-page-host > :not([data-live-browser-float]) {
   opacity: 0 !important;

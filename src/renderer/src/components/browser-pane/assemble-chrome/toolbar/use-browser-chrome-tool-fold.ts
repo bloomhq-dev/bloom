@@ -2,7 +2,13 @@ import { useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } fro
 import { BROWSER_CHROME_ADDRESS_SLOT_ATTRIBUTE } from '../address-bar/browser-chrome-address-slot'
 
 /** Compaction stages run in priority order (lowest priority folds first) so the address bar keeps room. */
-export type BrowserChromeFoldStage = 'extensions' | 'annotate' | 'forward' | 'reload' | 'back'
+export type BrowserChromeFoldStage =
+  | 'extensions'
+  | 'annotate'
+  | 'popOut'
+  | 'forward'
+  | 'reload'
+  | 'back'
 
 /** Below this the host and path stop being readable, so lower-priority controls fold before the address shrinks further. */
 export const BROWSER_CHROME_ADDRESS_MIN_WIDTH_PX = 192

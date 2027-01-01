@@ -1,4 +1,5 @@
 import { terminalViewMountTabIds } from '../workspace-mounting/terminal-provider-probe-holds'
+import { useOwnBrowserWindowOpen } from '@/lib/browser/live-view/own-browser-window'
 import { useAnyBrowserGuestNeedsPaint } from '../../browser-pane/host-guest/retention/browser-guest-paint-retention'
 import { NativeChatSurfaceHost } from '../../native-chat/pane/routing/NativeChatSurfaceHost'
 import { WorktreeSplitSurface } from './TerminalWorktreeSplitSurface'
@@ -32,6 +33,7 @@ export function TerminalSplitWorkspaceSurfaces({
   } = controller
   // Every browser guest has this and TerminalSurface as ancestors; both must allow compositing for remote control to receive frames.
   const retainBrowserGuestPaint = useAnyBrowserGuestNeedsPaint(!effectiveActiveLayout)
+  const drawsWindowPage = useOwnBrowserWindowOpen()
   if (!anyMountedWorktreeHasLayout) {
     return null
   }
@@ -42,9 +44,11 @@ export function TerminalSplitWorkspaceSurfaces({
       className={`relative flex flex-1 min-w-0 min-h-0 overflow-hidden${
         effectiveActiveLayout
           ? ''
-          : retainBrowserGuestPaint
-            ? ' opacity-0 pointer-events-none'
-            : ' hidden'
+          : drawsWindowPage
+            ? ' own-browser-page-host'
+            : retainBrowserGuestPaint
+              ? ' opacity-0 pointer-events-none'
+              : ' hidden'
       }`}
     >
       {workspaceSurfaces

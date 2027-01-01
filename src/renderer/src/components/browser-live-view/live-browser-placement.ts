@@ -2,13 +2,17 @@ import {
   moveTabToGroup,
   moveTabToNewPaneColumn
 } from '@/components/tab-bar/pane-actions/tab-move-to-pane-column'
+import { onceTabMoved } from '@/components/tab-bar/pane-actions/once-tab-moved'
 import {
   setBrowserPageBeside,
   setLiveBrowserWindow
 } from '@/lib/browser/live-view/live-browser-windows'
 import { keepLiveBrowserPageWidth } from '@/lib/browser/live-view/live-browser-page-width'
+import {
+  focusOwnBrowserWindow,
+  getOwnBrowserWindow
+} from '@/lib/browser/live-view/own-browser-window'
 import { useAppStore } from '@/store'
-import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 
 export type LiveBrowserChat = {
@@ -26,29 +30,6 @@ function browserTab({ workspaceId, worktreeId }: PagePlace): Tab | undefined {
     .unifiedTabsByWorktree[worktreeId]?.find(
       (tab) => tab.contentType === 'browser' && tab.entityId === workspaceId
     )
-}
-
-const MOVE_WAIT_MS = 3000
-
-/** Main can own the layout and answer later: runs once the tab has left its group, in the same update. */
-function onceTabMoved({ id, groupId, worktreeId }: Tab, run: () => void): void {
-  const moved = (): boolean =>
-    useAppStore
-      .getState()
-      .unifiedTabsByWorktree[worktreeId]?.some((tab) => tab.id === id && tab.groupId !== groupId) ??
-    false
-  if (moved()) {
-    run()
-    return
-  }
-  const stop = subscribeAppStoreKeys(['unifiedTabsByWorktree'], () => {
-    if (moved()) {
-      clearTimeout(timer)
-      stop()
-      run()
-    }
-  })
-  const timer = setTimeout(() => stop(), MOVE_WAIT_MS)
 }
 
 /** A page of another workspace has no tab here, and moving it there would load it again. */
@@ -81,6 +62,11 @@ export function isShownBeside(
 
 /** Opens the page over its chat. Out of a split it goes back behind the chat's tab first. */
 export function showOverChat(chat: LiveBrowserChat, page: PagePlace): void {
+  // The person has it in their own window already.
+  if (getOwnBrowserWindow()?.browserTabId === page.workspaceId) {
+    focusOwnBrowserWindow()
+    return
+  }
   const tab = browserTab(page)
   keepLiveBrowserPageWidth(page.id)
   const open = (): void => {
