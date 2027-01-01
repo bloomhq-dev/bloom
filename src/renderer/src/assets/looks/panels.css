@@ -185,6 +185,140 @@
   }
 }
 
+/* What lies under the lists of a column is as high as its column says (panel-heights/panel-column.ts). */
+:root .app-layout[data-look-panels][data-look-panels] {
+  --look-edge: 1px;
+
+  [data-height-panel] {
+    height: var(--panel-height);
+  }
+
+  [data-height-panel='folded'] {
+    height: calc(var(--app-header-height) + 2px);
+  }
+
+  [data-height-panel][data-panel-slides] {
+    transition: height 260ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  [data-height-clip] {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: clip;
+    border-radius: 0 0 calc(var(--look-radius) - 1px) calc(var(--look-radius) - 1px);
+  }
+
+  /* It keeps its size while the panel slides over it. */
+  [data-height-body] {
+    height: calc(var(--panel-height) - var(--app-header-height) - 2px);
+  }
+
+  /* The space around a column and between its panels resizes them, as the space of a split does. */
+  [data-app-left-column],
+  [data-studio-right] {
+    position: relative;
+  }
+
+  /* So its edge is as long as the whole column. */
+  [data-sidebar-edge],
+  [data-studio-right] > [data-right-sidebar-open] {
+    position: static;
+  }
+
+  [data-look-divider] {
+    position: absolute;
+    z-index: 20;
+    touch-action: none;
+    outline: none;
+
+    &[hidden] {
+      display: none;
+    }
+
+    > .panel-drag-handle-band {
+      display: none;
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      border-radius: 2px;
+      background-color: var(--muted-foreground);
+      opacity: 0;
+    }
+
+    &:is(:hover, [data-dragging])::before {
+      opacity: 0.55;
+    }
+
+    &:focus-visible::before {
+      opacity: 1;
+    }
+
+    @media (forced-colors: active) {
+      &:is(:hover, [data-dragging], :focus-visible)::before {
+        background-color: Highlight;
+        opacity: 1;
+      }
+    }
+  }
+
+  [data-look-divider='above'] {
+    top: calc(-1 * var(--look-gap) - 3px);
+    right: 0;
+    left: 0;
+    height: calc(var(--look-gap) + 4px);
+    cursor: row-resize;
+
+    &::before {
+      top: calc(50% - 1.5px);
+      left: calc(50% - 16px);
+      width: min(32px, 100%);
+      height: 3px;
+    }
+
+    &:focus-visible::before {
+      left: var(--look-radius);
+      width: calc(100% - 2 * var(--look-radius));
+    }
+  }
+
+  :is([data-look-divider='left'], [data-look-divider='right']) {
+    top: 0;
+    right: auto;
+    left: calc(-1 * var(--look-gap) - 2px);
+    width: calc(var(--look-gap) + 4px);
+    height: 100%;
+    cursor: col-resize;
+
+    &::before {
+      top: calc(50% - 16px);
+      left: calc(50% - 1.5px);
+      width: 3px;
+      height: min(32px, 100%);
+    }
+
+    &:focus-visible::before {
+      top: var(--look-radius);
+      height: calc(100% - 2 * var(--look-radius));
+    }
+  }
+
+  [data-look-divider='left'] {
+    right: calc(-1 * (var(--look-gap) + 2px + var(--look-edge)));
+    left: auto;
+  }
+
+  /* An open drawer covers the outer side. */
+  [data-look-divider='left'][data-under-drawer] {
+    right: -6px;
+  }
+}
+
 /* A page drawn in the window over a chat (LiveBrowserWindow.tsx). Its pane keeps its place in its own workspace. */
 [data-live-browser-float] {
   border-radius: calc(var(--radius) - 3px);

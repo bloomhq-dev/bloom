@@ -1,14 +1,24 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import { ChevronDown, SquareTerminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { tooLow } from '@/components/panel-heights/too-low'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { revealFloatingWorkspacePanel } from '@/store/workspaces/floating/floating-workspace-panel-reveal'
+import { emptyTerminalHeight } from '@/components/panel-heights/panel-height-store'
+import { PanelHeightHandle } from '@/components/panel-heights/PanelHeightHandle'
+import { usePanelHeight } from '@/components/panel-heights/use-panel-height'
 import { StudioDot } from './StudioDot'
 import { useStudioComputers } from './studio-computers'
 import { useTerminalFold } from './use-terminal-fold'
+
+/** Its header, its tabs and a few lines. */
+const LEAST = 150
+/** Part of the column, or as high as its list while nothing is open. */
+const automaticHeight = ({ height }: { height: number }): number =>
+  Math.floor(Math.min(height * 0.35, emptyTerminalHeight() ?? height * 0.28))
 
 /** The place of Orca's floating terminal; studio.css lays that panel over it and slides both. */
 export default function StudioTerminalPanel(): React.JSX.Element {
@@ -16,7 +26,21 @@ export default function StudioTerminalPanel(): React.JSX.Element {
   const root = useRef<HTMLElement>(null)
   const contentId = useId()
   const open = useAppStoreKey('floatingWorkspacePanelOpen')
-  const { folded, toggle } = useTerminalFold()
+  const { folded: wantsFold, toggle, fold } = useTerminalFold()
+  const {
+    shut,
+    canOpen,
+    column,
+    open: makeRoom
+  } = usePanelHeight(root, {
+    id: 'terminal',
+    folded: wantsFold,
+    least: LEAST,
+    auto: automaticHeight,
+    fold
+  })
+  const squeezed = shut === 'squeezed'
+  const folded = wantsFold || shut !== null
   const { computers } = useStudioComputers()
   // The floating terminal always runs on the computer Orca itself runs on.
   const here = computers.find((computer) => computer.id === 'local')
@@ -33,26 +57,38 @@ export default function StudioTerminalPanel(): React.JSX.Element {
     }
   }, [])
   useLayoutEffect(() => {
-    root.current?.closest('.app-layout')?.toggleAttribute('data-studio-terminal-folded', folded)
-  }, [folded])
+    const app = root.current?.closest('.app-layout')
+    app?.toggleAttribute('data-studio-terminal-folded', folded)
+    app?.toggleAttribute('data-studio-terminal-squeezed', squeezed)
+  }, [folded, squeezed])
   return (
     <section
       ref={root}
       data-look-panel=""
       data-studio-terminal-panel=""
-      className="w-0 min-w-full shrink-0"
+      data-height-panel={folded ? 'folded' : 'open'}
+      className="relative w-0 min-w-full shrink-0"
     >
+      <PanelHeightHandle id="terminal" column={column} label={t('studio.terminal', 'Terminal')} />
       <h2 className="h-(--app-header-height) text-[13px] font-semibold">
         <button
           type="button"
           data-studio-terminal-fold=""
           aria-expanded={!folded}
           aria-controls={contentId}
+          aria-disabled={squeezed && !canOpen}
+          title={squeezed && !canOpen ? tooLow(t) : undefined}
           className={cn(
             'flex size-full items-center gap-2 rounded-t-[inherit] border-b px-3 text-left outline-none transition-[border-color] duration-[260ms] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none',
             folded ? 'border-transparent' : 'border-border'
           )}
-          onClick={toggle}
+          onClick={(event) => {
+            if (!squeezed) {
+              toggle(event)
+            } else if (canOpen) {
+              makeRoom()
+            }
+          }}
         >
           <SquareTerminal className="size-4 shrink-0" aria-hidden />
           {t('studio.terminal', 'Terminal')}

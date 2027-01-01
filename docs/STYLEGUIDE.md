@@ -45,9 +45,22 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - While folded, what is open, pinned, found by search or just renamed is listed too. When the main one is not listed, none is hidden.
     - "Separate rows" gives each bot of the server a full row, right below the main one and never spread over the list; a pinned one and one in another folder keep their place. "Under one row" is the way back. It is one switch: in the card, at the right above the bots, and in the menu with the same words. It stands on the main row, and while the rows are separate on each of them. A notice says what happened and has Undo.
     - Which row is the main one is chosen in the menu of a row: "Put the others under this". Bot options has none of this, so nothing stands there twice. All of it changes only this app, never the server. The phone still lists every bot.
-17. **The player** is a panel like Terminal, left or right as the person sets it, and off until then. It shows YouTube's own page and changes nothing in it. That page is one element at the root of the window, drawn over the panel's place (`PlayerPageHost.tsx`), so folding, moving and another page never load it again. Folded, its line has pause, the title and next. In a low window it folds before the lists get short.
+17. **The player** is a panel like Terminal, left or right as the person sets it, and off until then. It shows YouTube's own page and changes nothing in it. That page is one element at the root of the window, drawn over the panel's place (`PlayerPageHost.tsx`), so folding, moving and another page never load it again. Folded, its line has pause, the title and next. Without a height of its own it folds in a low window before the lists or another panel get short.
 18. **What a click does, the same place undoes.** A switch keeps its place and says what the next click does. Whoever hides or moves rows also gets a short notice with Undo.
 19. **One card for a group,** wherever it is: its name, the last news, then its bots, who waits first, each with its state and a click away. For the main one of a server those are all bots of that server.
+20. **One dial for care and cost.** Light, Balanced and Thorough stand where the model button was, in a chat and for a new one, and first in the model list of a bot (`components/care-dial/`).
+    - The button says the step. A model the person chose shows as "Own choice" with its name, and stays theirs until they turn the dial: a step is never guessed from the model.
+    - The window says in plain words what a step does, without names of models. Those stand in one table, `src/shared/care-dial/care-dial.ts`.
+    - A new install starts on Balanced. One that was there before stays as it was, and an own choice has no limit on workers.
+    - The step in use has the check mark and the soft background of a chosen row. Arrows, Enter and Escape work in the window; the focus goes along between the steps and the model list, where typing searches.
+    - An agent without steps keeps its model button, and its list says so.
+    - Estimates come at the right of each step once there are enough jobs; until then the caption says there is none yet, and names the limit ("weekly limit" where that is the only one).
+
+20. **The space between panels resizes them**, everywhere the same: a resize pointer and the short grip of a split under the pointer, a full line on keyboard focus. Beside the left and the right column it is as long as the whole column. Above Artifacts, Player and Terminal it moves room between the nearest open panel on each side; where nothing can move, it is not there.
+    - A panel keeps the height the person gave it, also over a fold and a restart. A double click gives both panels their automatic height back.
+    - In a drag a panel stops at its least height and folds when the pointer goes on. In a low window panels shrink by what they can spare, then fold one by one (Player, Artifacts, Terminal), and all come back with the room. Never half a line.
+    - What is inside uses the room: a larger picture and more small ones, more lines in the terminal. A shell hears its new size once, at the end.
+    - Arrows move 16px, with Shift 64px; Home and End go to the least and the most.
 
 ### Signs for states
 
@@ -74,6 +87,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Panels               | `--look-gap` 8px between them, `--look-radius` 10px, 1px `--look-line`, on `--studio-ground`                                                            |
 | Split                | cards as Panels, `--look-gap` 8px apart; grab area 12px (10px beside a tab row); grip 3px by 32px in the muted colour, a full line on keyboard focus    |
+| Panel heights        | in `components/panel-heights/`; least: lists 160px (320px left), Artifacts 184px, Player a page of 200px, Terminal 150px                                |
 | Panel header         | `--app-header-height` 36px, `px-3`, 13px semibold title, 1px line under it                                                                              |
 | Section title        | 12px semibold in the muted colour at 80%, in a header of 32px (`section_title` in `sidebar.blood`)                                                      |
 | Text                 | 13px names and rows, 12px (`text-xs`) second lines and rows under a chat, 11px (`text-2xs`) captions, 10px (`text-3xs`) counts and the times of workers |

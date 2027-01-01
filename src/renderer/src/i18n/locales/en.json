@@ -38255,5 +38255,29 @@
     },
     "stopped": "Stopped",
     "done": "Done"
+  },
+  "careDial": {
+    "noSteps": "{{agent}} has no Light, Balanced or Thorough. Choose its model here.",
+    "noEstimate": "no estimate yet",
+    "limitNoEstimate": "{{limit}}: no estimate yet",
+    "missing": "Its model is not available here.",
+    "chooseModel": "Choose the model yourself",
+    "light": {
+      "name": "Light",
+      "words": "A smaller model. At most one worker.",
+      "short": "Smaller model, one worker"
+    },
+    "balanced": {
+      "name": "Balanced",
+      "words": "The strong model, one agent. Ask for a second look when you want one.",
+      "short": "Strong model, one agent"
+    },
+    "thorough": {
+      "name": "Thorough",
+      "words": "Thinks longer. Up to three workers for separate parts.",
+      "short": "Thinks longer"
+    },
+    "title": "Care and cost",
+    "ownChoice": "Own choice"
   }
 }

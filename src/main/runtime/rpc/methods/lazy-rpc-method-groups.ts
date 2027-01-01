@@ -18,6 +18,10 @@ const SERVICE_GROUPS = [
     ['jobCosts.'],
     async () => (await import('./job-costs/job-costs-methods')).JOB_COSTS_METHODS
   ),
+  group(
+    ['careDial.'],
+    async () => (await import('./care-dial/care-dial-methods')).CARE_DIAL_METHODS
+  ),
   group(['ssh.'], async () => (await import('./ssh/ssh')).SSH_METHODS),
   group([], async () => (await import('./plugins/plugin-list-rpc')).PLUGIN_LIST_METHODS, {
     exactNames: ['plugins.list']

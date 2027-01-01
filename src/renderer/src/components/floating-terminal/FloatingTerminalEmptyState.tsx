@@ -1,12 +1,14 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect } from 'react'
 import { FileText, Globe, Minus, TerminalSquare } from 'lucide-react'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { Button } from '@/components/ui/button'
 import type { ShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { useTranslate } from '@/i18n/use-translate'
+import { setEmptyTerminalHeight } from '@/components/panel-heights/panel-height-store'
 import { PaneCard } from '@/components/tab-group/panel/PaneCard'
 
 // As studio.css draws the list.
+const STUDIO_HEADER = 36
 const STUDIO_ROW = 32
 const STUDIO_LIST_PADDING = 12
 const STUDIO_PANEL_BORDER = 2
@@ -41,18 +43,15 @@ export function FloatingTerminalEmptyState({
   closeShortcut
 }: FloatingTerminalEmptyStateProps): React.JSX.Element {
   const t = useTranslate()
-  const list = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     // The list lies over the Studio look's panel, which is as high as it.
-    const layout = list.current?.closest<HTMLElement>('.app-layout')
-    const height = (showNewBrowser ? 4 : 3) * STUDIO_ROW + STUDIO_LIST_PADDING + STUDIO_PANEL_BORDER
-    layout?.style.setProperty(
-      '--studio-terminal-empty',
-      `calc(var(--app-header-height) + ${height}px)`
+    setEmptyTerminalHeight(
+      STUDIO_HEADER +
+        (showNewBrowser ? 4 : 3) * STUDIO_ROW +
+        STUDIO_LIST_PADDING +
+        STUDIO_PANEL_BORDER
     )
-    return () => {
-      layout?.style.removeProperty('--studio-terminal-empty')
-    }
+    return () => setEmptyTerminalHeight(null)
   }, [showNewBrowser])
   return (
     <PaneCard
@@ -65,7 +64,6 @@ export function FloatingTerminalEmptyState({
       onPointerDown={onFocusPanel}
     >
       <div
-        ref={list}
         className="flex w-[360px] flex-col items-center gap-1.5"
         data-floating-terminal-empty-list=""
         data-floating-terminal-no-drag

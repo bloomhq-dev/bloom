@@ -36,6 +36,10 @@ export type AgentPickerChoice = {
   checked?: boolean
   /** First in a form's dropdown, over the agent rail, rather than under the card. */
   leading?: boolean
+  /** A step of the dial, in a group of its own ahead of the bots. */
+  careStep?: true
+  /** A few words shown beside it in a list. */
+  detail?: string
   /** What it is, which search matches and shows beside it. */
   searchDetail?: string
   /** Too many to list: only a search shows it. */
@@ -329,7 +333,12 @@ export function AgentPickerChoiceRows({
               : { role: 'menuitemcheckbox', 'aria-checked': choice.checked })}
           >
             {choice.icon}
-            <span className="min-w-0 truncate">{choice.label}</span>
+            <span className={choice.detail ? 'shrink-0' : 'min-w-0 truncate'}>{choice.label}</span>
+            {choice.detail ? (
+              <span className="min-w-0 truncate text-xs text-muted-foreground">
+                {choice.detail}
+              </span>
+            ) : null}
             {choiceCheck(choice.checked)}
           </DropdownMenuItem>
         </AgentDefaultContextMenu>

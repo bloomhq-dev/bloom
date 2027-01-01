@@ -22,6 +22,10 @@ import type {
 import type { LinkedWorkerState } from '../../../../bots/items/bot-items-linked-worker-states'
 import type { ServerOwnedWorkerRow } from '../../../../bots/work/bot-work-server-owned-worker-rows'
 import type {
+  readCareClimb,
+  readOpenWorkersUnder
+} from '../../../../care-dial/care-dial-worker-reads'
+import type {
   readPeerWorkerReportPage,
   readConsumedWorkerReports
 } from '../peer-runs/peer-worker-report-queries'
@@ -103,6 +107,14 @@ export type OrchestrationReads = {
   botItemCommentMail: {
     args: { messageId: string }
     value: { to_handle: string; read: number } | null
+  }
+  careClimb: {
+    args: Parameters<typeof readCareClimb>[1]
+    value: ReturnType<typeof readCareClimb>
+  }
+  openWorkersUnder: {
+    args: Parameters<typeof readOpenWorkersUnder>[1]
+    value: ReturnType<typeof readOpenWorkersUnder>
   }
   inboxReply: {
     args: InboxReplyArgs

@@ -7,6 +7,7 @@ import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
+import type { AgentPickerChoice } from '@/components/agent/agent-picker-search-rows'
 import type { AgentPickerRailVariant } from '@/components/agent/AgentPickerAgentRail'
 import {
   agentLaunchSetupState,
@@ -237,6 +238,8 @@ type BotAgentLaunchPickerProps = {
   showChatDefaultHint?: boolean
   /** Offered first in the menu, in place of the Use chat defaults link. */
   chatDefault?: BotAgentChatDefault
+  /** The dial: its steps lead the menu, and the one held names the field. */
+  care?: { choices: readonly AgentPickerChoice[]; stepName: string | null }
   disabled?: boolean
   /** Offered under the card; while chosen, the field shows it instead of `value`. */
   inherit?: BotAgentLaunchInherit
@@ -303,6 +306,7 @@ function BotAgentLaunchPickerInner({
   withPermission,
   showChatDefaultHint = true,
   chatDefault,
+  care,
   disabled,
   inherit,
   keptPermission,
@@ -425,9 +429,12 @@ function BotAgentLaunchPickerInner({
         }
       }
     })
-  const pickerChoices = [chatDefaultChoice, ...customAgentChoices, extraChoice].filter(
-    (choice) => choice !== undefined
-  )
+  const pickerChoices = [
+    chatDefaultChoice,
+    ...(care?.choices ?? []),
+    ...customAgentChoices,
+    extraChoice
+  ].filter((choice) => choice !== undefined)
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <AgentLaunchPicker
@@ -444,7 +451,9 @@ function BotAgentLaunchPickerInner({
             }
           : chatDefaultChosen
             ? { triggerLabel: chatDefaultLabel, triggerIcon: chatDefaultFieldDot }
-            : {})}
+            : care?.stepName
+              ? { triggerLabel: care.stepName }
+              : {})}
         draftScope={scope}
         draftForEntry={draftForEntry}
         disabled={disabled}

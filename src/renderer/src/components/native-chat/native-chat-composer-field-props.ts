@@ -1,3 +1,4 @@
+import type { NativeChatSessionOptionPickersProps } from './session/options/controls/NativeChatSessionOptionPickers'
 import type { NativeChatLaunchToolbar } from './composer/native-chat-composer-types'
 import type { ImeDeferredSubmission } from './composer/editor/use-deferred-ime-clear'
 import type { NativeChatComposerInput } from './composer/editor/native-chat-composer-input'
@@ -97,6 +98,7 @@ export type NativeChatComposerFieldProps = {
   contextUsage?: NativeChatContextUsageSummary | null
   sessionOptionsPickerRequest?: NativeChatOptionPickerRequest | null
   harnessSwitch?: NativeChatHarnessSwitchControl | null
+  careDial?: NativeChatSessionOptionPickersProps['careDial']
   goalMode?: NativeChatComposerGoalMode
   agent?: string
   launchPrompt?: { placeholder: string; toolbar?: NativeChatLaunchToolbar }
