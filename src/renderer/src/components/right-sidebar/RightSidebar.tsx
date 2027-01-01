@@ -31,6 +31,7 @@ import {
   RIGHT_SIDEBAR_MIN_WIDTH,
   selectRightSidebarActivityBarWidth
 } from './layout/right-sidebar-width'
+import { useWindowLook } from '@/components/looks/use-window-look'
 import { useTranslate } from '@/i18n/use-translate'
 import { RightSidebarResizeHandle, useWidthReadout } from './layout/right-sidebar-resize-handle'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
@@ -172,10 +173,12 @@ function RightSidebarInner(): React.JSX.Element {
     setWidth: setRightSidebarWidth,
     onDraftWidthChange: announceDraftWidth
   })
+  const studio = useWindowLook() === 'studio'
   const topActivityStripRef = useMeasuredWidth(setTopActivityStripWidth)
   // The grab continues 4 px past the handle into the panel; the workspace's scrollbars sit right at the seam.
   const seamBand = useRightSidebarSeamBand({
-    enabled: rightSidebarOpen,
+    // Studio's own edge lies in the space beside the column, as on the left.
+    enabled: rightSidebarOpen && !studio,
     containerRef,
     handleRef: resizeHandleRef,
     startResize: onResizeStart
@@ -214,7 +217,7 @@ function RightSidebarInner(): React.JSX.Element {
         </div>
       ) : (
         // Keep panels mounted across worktree switches; remounts caused Windows IPC storms and multi-second freezes.
-        <RightSidebarGutterResizeProvider value={gutterResize}>
+        <RightSidebarGutterResizeProvider value={studio ? null : gutterResize}>
           <RightSidebarPanelContent
             effectiveTab={effectiveTab}
             tabTitle={tabTitle}

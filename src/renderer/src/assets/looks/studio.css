@@ -343,16 +343,6 @@
     position: relative;
   }
 
-  /* As high as what is in it, up to a part of the column that leaves Home and Terminal usable. */
-  [data-studio-artifacts] {
-    max-height: 47%;
-    transition: grid-template-rows 260ms ease-out;
-
-    &[data-view='grid'] {
-      max-height: 54%;
-    }
-  }
-
   [data-studio-artifact-stage] {
     --stage: clamp(88px, 19vh, 300px);
     max-height: var(--stage);
@@ -375,10 +365,6 @@
 
   /* Too low for the strip; the grid still has them all. */
   @media (max-height: 640px) {
-    [data-studio-artifacts][data-view='grid'] {
-      max-height: 44%;
-    }
-
     [data-studio-artifact-stage] {
       --stage: 14vh;
     }
@@ -388,14 +374,65 @@
     }
   }
 
-  /* With nothing open as high as its list, which scrolls when that is over a third of the column. */
-  [data-studio-right] {
-    --studio-terminal-height: min(35%, var(--studio-terminal-empty, 28%));
-  }
+  /* Made higher or lower by the person: the picture takes its room first, the earlier ones get the rest. */
+  [data-studio-artifacts][data-panel-sized] {
+    [data-studio-artifact-scroller] {
+      container: artifact-room / size;
+    }
 
-  [data-studio-terminal-panel] {
-    height: var(--studio-terminal-height);
-    transition: height 260ms ease-out;
+    [data-studio-artifact-scroller] > [data-studio-artifact-content] {
+      height: 100%;
+    }
+
+    [data-studio-artifact-room] {
+      flex: 0 1 auto;
+      min-height: 88px;
+
+      &:nth-last-child(2) {
+        flex-grow: 1;
+      }
+    }
+
+    [data-studio-artifact-stage] {
+      --stage: none;
+
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+    }
+
+    [data-studio-artifact-stage='page'] {
+      display: block;
+    }
+
+    [data-studio-artifact-stage] > button {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    [data-studio-artifact-stage] > button > img {
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    [data-studio-artifact-strip] {
+      display: flex;
+      flex: 1 0 52px;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      height: 52px;
+      overflow: hidden auto;
+    }
+
+    @container artifact-room (max-height: 196px) {
+      [data-studio-artifact-strip] {
+        display: none;
+      }
+
+      [data-studio-artifact-room] {
+        flex-grow: 1;
+      }
+    }
   }
 
   /* Out of the flow, so it keeps its size while its panel folds and the terminal never wraps its text anew. */
@@ -403,7 +440,7 @@
     anchor-name: --studio-terminal;
     position: absolute;
     width: calc(100% - 2px);
-    height: calc(var(--studio-terminal-height) - var(--app-header-height) - 2px);
+    height: calc(var(--panel-height, 28%) - var(--app-header-height) - 2px);
   }
 
   /* Both hang from the header; what slides out at the bottom is cut off. */
@@ -414,19 +451,18 @@
   }
 
   &[data-studio-terminal-folded] {
-    [data-studio-terminal-panel] {
-      height: calc(var(--app-header-height) + 2px);
-    }
-
     [data-studio-terminal-slot],
     &[data-studio-terminal=''] > [data-floating-terminal-panel] {
       clip-path: inset(0 0 100%);
     }
   }
 
+  /* Open, but without room: no key may reach a shell that is out of sight. */
+  &[data-studio-terminal-squeezed][data-studio-terminal=''] > [data-floating-terminal-panel] {
+    visibility: hidden;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    [data-studio-artifacts],
-    [data-studio-terminal-panel],
     [data-studio-terminal-slot],
     &[data-studio-terminal=''] > [data-floating-terminal-panel] {
       transition: none;

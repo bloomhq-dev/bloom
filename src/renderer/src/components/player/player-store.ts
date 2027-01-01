@@ -23,7 +23,6 @@ export type PlayerState = {
 }
 
 const VIDEO_KEY = 'bloom-player-video'
-const HEIGHT_KEY = 'bloom-player-height'
 
 function readVideo(): PlayerVideo | null {
   try {
@@ -171,18 +170,5 @@ export function offerPlayerPlace(place: 'panel' | 'large'): () => void {
   return () => {
     places.delete(token)
     change()
-  }
-}
-
-export function readPlayerHeight(): number | null {
-  const height = Number(localStorage.getItem(HEIGHT_KEY))
-  return Number.isFinite(height) && height > 0 ? height : null
-}
-
-export function keepPlayerHeight(height: number): void {
-  try {
-    localStorage.setItem(HEIGHT_KEY, String(Math.round(height)))
-  } catch {
-    // Only a restart would miss it.
   }
 }

@@ -4,8 +4,8 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { observeSidebarLiveWidth } from './sidebar-live-width'
 
-const MIN_WIDTH = 220
-const MAX_WIDTH = 500
+export const SIDEBAR_MIN_WIDTH = 220
+export const SIDEBAR_MAX_WIDTH = 500
 
 // Why the drawn width: the docked left column can render the list wider than its saved width (a wider titlebar).
 export function useWorkspaceSidebarResize(
@@ -15,8 +15,8 @@ export function useWorkspaceSidebarResize(
   const resize = useSidebarResize<HTMLDivElement>({
     isOpen,
     width: sidebarWidth,
-    minWidth: MIN_WIDTH,
-    maxWidth: MAX_WIDTH,
+    minWidth: SIDEBAR_MIN_WIDTH,
+    maxWidth: SIDEBAR_MAX_WIDTH,
     deltaSign: 1,
     setWidth: appStoreActions.setSidebarWidth,
     measureStartSize: (shell) => Math.round(shell.getBoundingClientRect().width),
