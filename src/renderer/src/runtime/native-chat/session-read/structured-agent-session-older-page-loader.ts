@@ -24,10 +24,32 @@ export function createStructuredAgentSessionOlderPageLoader({
   setSnapshot: (next: StructuredAgentSessionReadSnapshot) => void
   apply: (action: StructuredAgentSessionAction) => void
   captureHistoryReadGuard: () => () => boolean
-}): StructuredAgentSessionLoadOlder {
+}): {
+  loadOlder: StructuredAgentSessionLoadOlder
+  /** A page already on its way, which others asking for one then share. */
+  share: (promise: Promise<NativeChatOlderPageResult>, shouldStop: () => boolean) => void
+} {
   let olderPage: { shouldStop: () => boolean; promise: Promise<NativeChatOlderPageResult> } | null =
     null
-  return (bound) => {
+  const share = (
+    promise: Promise<NativeChatOlderPageResult>,
+    shouldStop: () => boolean
+  ): { shouldStop: () => boolean; promise: Promise<NativeChatOlderPageResult> } => {
+    const page = { shouldStop, promise }
+    olderPage = page
+    void promise.finally(() => {
+      if (olderPage !== page) {
+        return
+      }
+      olderPage = null
+      // Cleared even when superseded: a replaced window must not keep this page's flag.
+      if (getSnapshot().loadingOlder) {
+        setSnapshot({ ...getSnapshot(), loadingOlder: false })
+      }
+    })
+    return page
+  }
+  const loadOlder: StructuredAgentSessionLoadOlder = (bound) => {
     if (!target || (bound && bound.generation !== getSnapshot().olderHistoryGeneration)) {
       return Promise.resolve('superseded')
     }
@@ -51,18 +73,7 @@ export function createStructuredAgentSessionOlderPageLoader({
       apply,
       shouldStop
     })
-    const page = { shouldStop, promise }
-    olderPage = page
-    void page.promise.finally(() => {
-      if (olderPage !== page) {
-        return
-      }
-      olderPage = null
-      // Cleared even when superseded: a replaced window must not keep this page's flag.
-      if (getSnapshot().loadingOlder) {
-        setSnapshot({ ...getSnapshot(), loadingOlder: false })
-      }
-    })
-    return page.promise
+    return share(promise, shouldStop).promise
   }
+  return { loadOlder, share }
 }

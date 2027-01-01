@@ -11,12 +11,21 @@ import {
 } from '../../../../../shared/agent-session/view/live-read/structured-agent-session-reducer'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
-import { NATIVE_CHAT_INITIAL_LIMIT } from './native-chat-pagination'
+import { NATIVE_CHAT_INITIAL_LIMIT, type NativeChatOlderPageResult } from './native-chat-pagination'
 import { OLDER_PAGE_ANCHOR_ATTEMPTS } from './structured-agent-session-older-page-read'
 import {
   NATIVE_CHAT_USAGE_LIMIT_LOOKBACK_PAGES,
   nativeChatUsageLimitCutNeedsOlderRows
 } from '#shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
+
+/** What a far server sends first: a few screens, which fit in the first round over a long line. */
+const FIRST_LOOK_LIMIT = 10
+/** Below this, an opened chat still gets the rest of its first page. */
+const FIRST_LOOK_MOST_ROWS = 40
+
+export function lacksRestOfFirstPage(state: StructuredAgentSessionState): boolean {
+  return state.epoch !== null && state.hasOlder && state.items.length < FIRST_LOOK_MOST_ROWS
+}
 
 export function countsTowardInitialHistory(item: AgentJournalRenderItem): boolean {
   return item.body.kind !== 'status' || !item.body.providerFrame
@@ -35,14 +44,59 @@ export function createStructuredAgentSessionReadHydrate({
   apply: (action: StructuredAgentSessionAction) => void
   setProviderSession: (providerSession: AgentProviderSessionMetadata | undefined) => void
 }) {
-  return async (shouldStop: () => boolean): Promise<void> => {
+  const readOlderPage = async (limit: number, shouldStop: () => boolean): Promise<boolean> => {
+    const oldest = oldestStructuredAgentSessionCursor(getState())
+    if (!target || !oldest || shouldStop()) {
+      return false
+    }
+    const older = await callStructuredAgentSession(target, 'agentSession.history', {
+      sessionId,
+      direction: 'before',
+      cursor: oldest,
+      limit
+    })
+    if (
+      shouldStop() ||
+      !older.ok ||
+      older.page.window.oldest?.sequence === oldest.sequence ||
+      oldestStructuredAgentSessionCursor(getState())?.sequence !== oldest.sequence
+    ) {
+      return false
+    }
+    apply({ type: 'older-page', requestedCursor: oldest, page: older.page })
+    // An empty page moves nothing, so another read would ask for it again.
+    return oldestStructuredAgentSessionCursor(getState())?.sequence !== oldest.sequence
+  }
+  /** Past a no-work wake turn, to the turn its limit ended. */
+  const readToUsageLimitCut = async (shouldStop: () => boolean): Promise<void> => {
+    for (
+      let pages = 0;
+      pages < NATIVE_CHAT_USAGE_LIMIT_LOOKBACK_PAGES &&
+      getState().hasOlder &&
+      nativeChatUsageLimitCutNeedsOlderRows(
+        getState().items,
+        getState().submissions,
+        getState().latestTurn
+      );
+      pages += 1
+    ) {
+      if (!(await readOlderPage(AGENT_SESSION_HISTORY_MAX_LIMIT, shouldStop))) {
+        return
+      }
+    }
+  }
+  /** `wholePage`: the reader goes back to a place above the end, so a first look would not do. */
+  const hydrate = async (shouldStop: () => boolean, wholePage: boolean): Promise<void> => {
     if (!target) {
       return
     }
     const result = await callStructuredAgentSession(target, 'agentSession.history', {
       sessionId,
       direction: 'tail',
-      limit: AGENT_SESSION_INITIAL_HISTORY_LIMIT
+      limit:
+        target.kind === 'environment' && !wholePage
+          ? FIRST_LOOK_LIMIT
+          : AGENT_SESSION_INITIAL_HISTORY_LIMIT
     })
     if (shouldStop()) {
       return
@@ -76,51 +130,16 @@ export function createStructuredAgentSessionReadHydrate({
     if (hostReportsWholeJournalState) {
       // Older turns page on demand, except to reach a turn the tail cannot show: past a tail of only
       // provider-frame status rows (one page), or past a no-work wake turn to the turn its limit ended.
-      const readOlderPage = async (limit: number): Promise<boolean> => {
-        const oldest = oldestStructuredAgentSessionCursor(getState())
-        if (!oldest || shouldStop()) {
-          return false
-        }
-        const older = await callStructuredAgentSession(target, 'agentSession.history', {
-          sessionId,
-          direction: 'before',
-          cursor: oldest,
-          limit
-        })
-        if (
-          shouldStop() ||
-          !older.ok ||
-          older.page.window.oldest?.sequence === oldest.sequence ||
-          oldestStructuredAgentSessionCursor(getState())?.sequence !== oldest.sequence
-        ) {
-          return false
-        }
-        apply({ type: 'older-page', requestedCursor: oldest, page: older.page })
-        // An empty page moves nothing, so another read would ask for it again.
-        return oldestStructuredAgentSessionCursor(getState())?.sequence !== oldest.sequence
-      }
       const restored = getState().items.filter(countsTowardInitialHistory).length
       if (
         restored === 0 &&
         getState().hasOlder &&
-        !(await readOlderPage(AGENT_SESSION_INITIAL_HISTORY_LIMIT))
+        !(await readOlderPage(AGENT_SESSION_INITIAL_HISTORY_LIMIT, shouldStop))
       ) {
         return
       }
-      for (
-        let pages = 0;
-        pages < NATIVE_CHAT_USAGE_LIMIT_LOOKBACK_PAGES &&
-        getState().hasOlder &&
-        nativeChatUsageLimitCutNeedsOlderRows(
-          getState().items,
-          getState().submissions,
-          getState().latestTurn
-        );
-        pages += 1
-      ) {
-        if (!(await readOlderPage(AGENT_SESSION_HISTORY_MAX_LIMIT))) {
-          return
-        }
+      if (!lacksRestOfFirstPage(getState())) {
+        await readToUsageLimitCut(shouldStop)
       }
       return
     }
@@ -160,4 +179,20 @@ export function createStructuredAgentSessionReadHydrate({
       restored = getState().items.filter(countsTowardInitialHistory).length
     }
   }
+  /** What the first look left out, read behind it. */
+  const readRest = async (shouldStop: () => boolean): Promise<NativeChatOlderPageResult> => {
+    try {
+      const applied = await readOlderPage(
+        AGENT_SESSION_INITIAL_HISTORY_LIMIT - FIRST_LOOK_LIMIT,
+        shouldStop
+      )
+      if (applied) {
+        await readToUsageLimitCut(shouldStop)
+      }
+      return applied ? 'applied' : 'superseded'
+    } catch {
+      return shouldStop() ? 'superseded' : 'failed'
+    }
+  }
+  return { hydrate, readRest }
 }

@@ -17,6 +17,7 @@ import {
   isInRowCard,
   openRowCard
 } from '@/components/bots/answer-card/answer-card'
+import { readThreadChatAhead } from '@/lib/agent-session/open/read-chat-ahead'
 import { ThreadHoverCard } from '../threads/unified/ThreadHoverCard'
 import { useThreadRowFacts } from '../threads/unified/thread-row-facts'
 import { useUnifiedThreads } from '../threads/unified/unified-threads-store'
@@ -164,7 +165,14 @@ export function BloodCards({
         return
       }
       if (id !== undefined) {
-        now.current = { key, trigger: null, at }
+        const pointed: Pointed = { key, trigger: null, at }
+        now.current = pointed
+        setTimeout(() => {
+          const line = now.current === pointed && rows.find((each) => each.key === id)
+          if (line && line.kind === 'thread') {
+            readThreadChatAhead(line.thread)
+          }
+        }, RESTS_MS)
         setShown((old) => [...old.filter((one) => one !== id).slice(-1), id])
         // Back on a row that is still there; a new one reports itself.
         const there = triggers.current.get(id)

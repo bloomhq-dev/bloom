@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a problem with Orca
+description: Report a problem with Bloom
 title: '[Bug]: '
 type: Bug
 labels:
@@ -8,14 +8,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this form for Orca bugs. Include enough detail for someone else to reproduce the issue.
+        Use this form for Bloom bugs. Include enough detail for someone else to reproduce the issue.
 
         Please write your issue in English.
 
   - type: dropdown
     id: where
     attributes:
-      label: Where were you using Orca?
+      label: Where were you using Bloom?
       description: Where you saw the bug.
       options:
         - Desktop only
@@ -60,9 +60,9 @@ body:
   - type: input
     id: orca_version
     attributes:
-      label: Orca version
-      description: 'macOS: Orca > About Orca. Windows/Linux: Help > About Orca. Mobile: Settings > About.'
-      placeholder: v1.4.2
+      label: Bloom version
+      description: 'Bloom > About Bloom. It also shows the version of Orca inside.'
+      placeholder: 2027.1.1
     validations:
       required: false
 
@@ -73,7 +73,7 @@ body:
       description: Describe the bug in your own words. Include a short summary, reproduction steps, and anything else that seems relevant.
       placeholder: |
         Short summary:
-        Orca crashes when ...
+        Bloom crashes when ...
 
         What happened?
 

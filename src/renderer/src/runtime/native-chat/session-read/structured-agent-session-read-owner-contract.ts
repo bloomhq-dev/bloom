@@ -43,6 +43,8 @@ export type StructuredAgentSessionReadOwner = {
   publishCreated: (page: AgentSessionHistoryPage) => void
   retain: () => () => void
   activate: (effects: StructuredAgentSessionReadEffects) => () => void
+  /** Reads the end of a chat nobody has opened yet, and keeps it as one that was. */
+  readAhead?: (wholePage: boolean) => void
   resync?: () => void
   /** Releases resources on LRU eviction without permanently blocking a concurrent render-phase reopen. */
   evict?: () => void
