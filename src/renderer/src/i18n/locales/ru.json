@@ -25177,8 +25177,6 @@
         "openAgent": "Открыть {{value0}}"
       },
       "jumpToLatest": "К последним сообщениям",
-      "newRowsAnnouncement": "Пока вас не было, появились новые сообщения",
-      "newRowsMarker": "Новое",
       "find": {
         "label": "Найти в чате",
         "noResults": "Ничего не найдено",
@@ -26918,7 +26916,6 @@
       },
       "needsYou": {
         "tag": "Ждёт вас",
-        "answered": "Отвечено",
         "count": "Ждёт вас · {{count}}"
       },
       "promptSuggestion": {

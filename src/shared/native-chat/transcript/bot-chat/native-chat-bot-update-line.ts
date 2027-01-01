@@ -9,7 +9,7 @@ import { isBotItemMailSource } from '../../../bots/items/bot-item-owner'
 import { botItemQuestionLine } from '../../../bots/items/bot-item-ask'
 import { BOT_CONTEXT_NOTE_COPY, type BotContextChange } from '../../../bots/turns/bot-context-note'
 import { botItemNoteStatusItems, isAgentOwnItemStatusNote } from '../../../bots/items/bot-item-note'
-import { botItemStatusName } from '../../../bots/items/bot-item-status-name'
+import { botItemNotedStatus } from '../../../bots/items/bot-item-status-name'
 import {
   BOT_REQUEST_CARD_COPY,
   sentRequestHeading
@@ -143,7 +143,7 @@ function deriveLine(message: NativeChatMessage, t: Translate): NativeChatBotUpda
       if (lastItem) {
         return {
           sender: null,
-          line: firstLine(`${lastItem.title} · ${botItemStatusName(lastItem.status, t)}`),
+          line: firstLine(`${lastItem.title} · ${botItemNotedStatus(lastItem, t)}`),
           mark: 'item'
         }
       }

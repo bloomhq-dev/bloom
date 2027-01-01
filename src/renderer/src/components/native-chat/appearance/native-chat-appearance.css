@@ -268,13 +268,14 @@
 }
 
 /* The composer's details end 8px before what stands in the middle of their row: the worker chip, the open
-   questions, or Jump to latest, whose room stays so scrolling never reflows them. */
+   questions, or Jump to latest, whose room stays so scrolling never reflows them; only its count of new things takes more. */
 .native-chat-composer-details {
   width: calc(
     50% -
       max(
         var(--native-chat-worker-chip-width, 0px),
         var(--native-chat-open-questions-width, 0px),
+        var(--native-chat-jump-width, 0px),
         var(--spacing) * 8
       ) /
       2 - var(--spacing) * 2

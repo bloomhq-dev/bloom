@@ -1,3 +1,4 @@
+import { writeInRoom } from '../../../../care-dial/write-in-room'
 import { coordinatorKeepOpenByDefault } from '../../../rpc/methods/orchestration/worker/start/worker-keep-open-default'
 import { botOfSession } from '../../../../bots/chats/bot-session-tabs'
 import { createHash, randomUUID } from 'node:crypto'
@@ -94,6 +95,7 @@ export function serverStartOptions(params: WorkerStartInput) {
     deps: _deps,
     parent: _parent,
     chatLineage: _chatLineage,
+    moreWorkers: _moreWorkers,
     inheritedLaunchPreferences: _inheritedLaunchPreferences,
     inheritedWorktree: _inheritedWorktree,
     ...options
@@ -122,7 +124,7 @@ export async function startRemoteOwnedWorker(
   }
   const db = runtime.parts.orchestration.getOrchestrationDb()
   const attemptHere = attemptHereRetriedOnServer(db, startParams.retryOf)
-  const { params, coordinator, bindRun, helperCreator, taskDeps, existingTask, withRun } =
+  const { params, coordinator, bindRun, helperCreator, taskDeps, existingTask, withRun, holdRoom } =
     await prepareWorkerStart(startParams, ctx)
   const server = await runtime.parts.orchestration.resolveOrchestrationWorkerServer(params.on!)
   const launch = await prepareRemoteOwnedRetryLaunch(params, server.name, () =>
@@ -139,36 +141,40 @@ export async function startRemoteOwnedWorker(
   const lineage = await forwardedChatLineage(runtime, db, params, ctx.orchestrationCaller, server)
   const withCodeWorkTip = await prepareCodeWorkTip(ctx)
   const startCard = await prepareWorkerStartCard(runtime, ctx.orchestrationCaller)
-  const { run } = bindRun()
   // An older CLI sends no request ID; the start still runs, but a retry cannot find it.
   const forward = remoteForwardKey(runtime, ctx, params.from, callerRequestId ?? randomUUID())!
   const taskId = existingTask?.id ?? adoptedTaskId(forward.key)
   const budgets = resolveFederatedWorkerStartBudgets(params.timeoutMs)
-  // Before any link is written: a Task an earlier pairing with this server placed is not reused there.
-  refuseTaskOfClosedPairing(db, taskId, server)
-  const link = openRemoteRunLink(db, run.id, server, (handle, type) =>
-    runtime.parts.mail.notifyMessageArrived(handle, type)
-  )
-  const { task, nothingSent, sendAttempt } = reserveRemotePlacement(db, {
-    link,
-    taskId,
-    requestKey: forward.key,
-    retryOf: params.retryOf,
-    retriesAttemptHere: attemptHere !== undefined,
-    creator: resolveDispatchCreator(runtime, params.from, ctx.orchestrationCaller),
-    create: existingTask
-      ? undefined
-      : {
-          spec: params.spec!,
-          taskTitle: params.taskTitle,
-          displayName: params.taskDisplayName,
-          deps: taskDeps,
-          parentId: params.parent,
-          createdByTerminalHandle: coordinator?.terminalHandle ?? undefined,
-          createdByPaneKey: coordinator?.paneKey ?? undefined,
-          createdByRunGeneration: run.consumer_generation
-        }
+  const { run, link, placement } = await writeInRoom(holdRoom?.(taskId), () => {
+    const { run } = bindRun()
+    // Before any link is written: a Task an earlier pairing with this server placed is not reused there.
+    refuseTaskOfClosedPairing(db, taskId, server)
+    const link = openRemoteRunLink(db, run.id, server, (handle, type) =>
+      runtime.parts.mail.notifyMessageArrived(handle, type)
+    )
+    const placement = reserveRemotePlacement(db, {
+      link,
+      taskId,
+      requestKey: forward.key,
+      retryOf: params.retryOf,
+      retriesAttemptHere: attemptHere !== undefined,
+      creator: resolveDispatchCreator(runtime, params.from, ctx.orchestrationCaller),
+      create: existingTask
+        ? undefined
+        : {
+            spec: params.spec!,
+            taskTitle: params.taskTitle,
+            displayName: params.taskDisplayName,
+            deps: taskDeps,
+            parentId: params.parent,
+            createdByTerminalHandle: coordinator?.terminalHandle ?? undefined,
+            createdByPaneKey: coordinator?.paneKey ?? undefined,
+            createdByRunGeneration: run.consumer_generation
+          }
+    })
+    return { run, link, placement }
   })
+  const { task, nothingSent, sendAttempt } = placement
   // Its queue has a reader from the start, so mail sent before the answer still comes home.
   runtime.parts.orchestration.ensureOrchestrationFederationRelay(run.id)
   const { retryOf: _retryOf, ...options } = serverStartOptions(launch.params)

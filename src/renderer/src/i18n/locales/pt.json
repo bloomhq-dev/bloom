@@ -25838,8 +25838,6 @@
         "workerTaskOpen": "Este chat ainda tem uma tarefa de worker aberta.",
         "waitForWorkerTask": "Tente novamente após a conclusão dessa tarefa."
       },
-      "newRowsAnnouncement": "Novas mensagens chegaram enquanto você estava ausente",
-      "newRowsMarker": "Novas",
       "find": {
         "label": "Localizar no chat",
         "noResults": "Nenhum resultado",
@@ -27319,7 +27317,6 @@
       },
       "needsYou": {
         "tag": "Precisa de você",
-        "answered": "Respondida",
         "count": "Precisa de você · {{count}}"
       },
       "botFold": {

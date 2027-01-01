@@ -9,6 +9,8 @@ import type {
 } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import { collectTabGroupLayoutGroupIds } from '../../../shared/workspace-layout/tab-groups/tab-group-moves'
 import { isPresenceConfirmed } from './agent-auto-ack-presence'
+import { chatHasUnseen, chatIsLeft, roomLeftOffKey } from './chat-left-off'
+import { nativeChatMarksNewMessages } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import { botGroupRoomSessions } from '@/lib/bot-group-room-sessions'
 import { shownStartPage } from '@/store/slices/ui/start-page-state'
 import {
@@ -23,6 +25,8 @@ export type AutoAckTabTarget = {
   surfaceKind: 'terminal' | 'structured'
   /** A structured target's conversation, whose address its pane keys carry. */
   sessionId?: string
+  /** The room that shows it. */
+  roomId?: string
 }
 
 export type AutoAckTargetState = FloatingWorkspacePanelVisibilityState & {
@@ -65,7 +69,8 @@ function resolveWorkspaceAutoAckTargets(
           tabId: session.id,
           worktreeId,
           surfaceKind: 'structured',
-          sessionId: session.sessionId
+          sessionId: session.sessionId,
+          roomId: tab.entityId
         })
       }
     }
@@ -111,6 +116,33 @@ export function onScreenWorkspaceIds(state: AutoAckTargetState): string[] {
   return workspaceIds
 }
 
+type LeftOffSettings = { settings: AppState['settings'] }
+
+const leftOffKey = ({ roomId, sessionId }: AutoAckTabTarget): string | undefined =>
+  roomId === undefined ? sessionId : roomLeftOffKey(roomId)
+
+/** The chats on screen whose new part was not looked at yet: showing them does not read them. */
+export function unseenOnScreen(
+  state: AutoAckTargetState & LeftOffSettings,
+  targets: readonly AutoAckTabTarget[]
+): { tabIds: ReadonlySet<string>; workspaceIds: ReadonlySet<string> } {
+  const tabIds = new Set<string>()
+  const workspaceIds = new Set<string>()
+  if (!nativeChatMarksNewMessages(state.settings)) {
+    return { tabIds, workspaceIds }
+  }
+  for (const target of targets) {
+    const key = leftOffKey(target)
+    if (key !== undefined && chatHasUnseen(key)) {
+      tabIds.add(target.tabId)
+      if (target.worktreeId !== null) {
+        workspaceIds.add(target.worktreeId)
+      }
+    }
+  }
+  return { tabIds, workspaceIds }
+}
+
 /** Selected and not covered by a full page; main checks the window's own focus. */
 export function isActiveWorkspaceInView(
   state: Pick<AppState, 'activeView' | 'activeWorktreeId' | 'startPages'>,
@@ -147,7 +179,7 @@ export function isWorkspaceOnScreen(state: AutoAckTargetState, workspaceId: stri
 
 /** Use the scan’s visibility/focus/presence gate so marking skips exactly the attention the scan would immediately acknowledge. */
 export function isTabOnScreen(
-  state: AutoAckTargetState,
+  state: AutoAckTargetState & LeftOffSettings,
   worktreeId: string,
   tabId: string,
   surfaceKind: AutoAckTabTarget['surfaceKind']
@@ -159,7 +191,8 @@ export function isTabOnScreen(
       (target) =>
         target.surfaceKind === surfaceKind &&
         target.tabId === tabId &&
-        target.worktreeId === worktreeId
+        target.worktreeId === worktreeId &&
+        !(nativeChatMarksNewMessages(state.settings) && chatIsLeft(leftOffKey(target) ?? ''))
     )
   )
 }

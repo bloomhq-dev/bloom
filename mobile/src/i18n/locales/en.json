@@ -7221,7 +7221,8 @@
       "correctMention": "Correct mention",
       "unavailableBot": "Unavailable bot",
       "allBotsCount": "All bots · {{count}}",
-      "mentionedCount": "{{count}} mentioned"
+      "mentionedCount": "{{count}} mentioned",
+      "statusUnavailable": "Status unavailable"
     },
     "templates": {
       "title": "Bot templates",
@@ -7834,6 +7835,8 @@
         "forBot": "For {{name}}",
         "itemUpdate": "Item update",
         "itemUpdateForBot": "Item update, for {{name}}",
+        "movedTo": "Moved to {{status}}",
+        "addedTo": "Added to {{status}}",
         "card": {
           "itemsAdded_one": "{{count}} item added",
           "itemsAdded_other": "{{count}} items added",

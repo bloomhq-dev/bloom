@@ -5,7 +5,7 @@ import { makeTestBotItem } from '#shared/bots/items/bot-item.test-fixture'
 import { botItemQuestionShape } from '#shared/bots/items/bot-item-ask'
 import type { BotItemEvent } from '#shared/bots/items/bot-items'
 import type { BotItemPendingComment } from '#shared/bots/items/bot-item-pending-comments'
-import { nativeChatBotQuestion } from './native-chat-bot-question'
+import { nativeChatBotPlainQuestion, nativeChatBotQuestion } from './native-chat-bot-question'
 
 const asker = { kind: 'bot' as const, botId: 'bot-a', chatId: 'chat-home' }
 const owner = { kind: 'owner' as const }
@@ -91,5 +91,39 @@ describe('nativeChatBotQuestion', () => {
       replaced: false,
       reply: 'A is ready.'
     })
+  })
+})
+
+// An older server's note names no question, and one in prose has no lines to pair an answer with.
+describe('nativeChatBotPlainQuestion', () => {
+  const asked = { uid: 'item-1', question: 'Delete the branch?' }
+  const plain = event('e1', 'commented', asker, { text: asked.question })
+  const moved = event('e4', 'status', asker, { from: 'needs_you', to: 'working' })
+  const late = event('e5', 'commented', owner, { text: 'Use another name.' })
+
+  it('takes as its answer only what the owner said before the item moved on', () => {
+    expect(
+      nativeChatBotPlainQuestion(
+        working,
+        [plain, asks, event('e3', 'commented', owner, { text: 'Yes' }), moved, late],
+        asked,
+        'e1',
+        0
+      )
+    ).toMatchObject({ state: 'closed', answer: 'Yes' })
+    expect(
+      nativeChatBotPlainQuestion(working, [plain, asks, moved, late], asked, 'e1', 0)
+    ).toMatchObject({ state: 'closed', answer: null })
+  })
+
+  it('stays closed when its item asks something else', () => {
+    const other = { eventId: 'e7', text: 'Which name?' }
+    const item = makeTestBotItem(1, { status: 'needs_you', question: other })
+    expect(nativeChatBotPlainQuestion(item, [plain], asked, 'e1', 0).state).toBe('closed')
+    const same = makeTestBotItem(1, {
+      status: 'needs_you',
+      question: { eventId: 'e1', text: asked.question }
+    })
+    expect(nativeChatBotPlainQuestion(same, [plain], asked, 'e1', 0).state).toBe('open')
   })
 })

@@ -36,6 +36,10 @@ export type NativeChatLiveSession = NativeChatSession & {
   transcriptIdentity?: string
   /** Names the conversation a rewind or /clear replaced, so its kept view state never carries over. */
   conversationKey?: string
+  /** The journal the rows are placed in, where the host keeps one; a rewind starts another. */
+  journalEpoch?: string
+  /** False while its server is known to be out of reach, so what shows can be old. */
+  hostReachable?: boolean
   /** Resolve after page publication; concurrent calls share the in-flight read. */
   loadEarlier: () => Promise<NativeChatOlderPageResult>
   /** A parked view keeps shared history until it returns or unmounts. */

@@ -17,6 +17,7 @@ export function useNativeChatTranscriptResize({
   isVisibleRef,
   observeResize,
   followingRef,
+  holdLine,
   followTo,
   landing,
   animateGrowth,
@@ -28,6 +29,7 @@ export function useNativeChatTranscriptResize({
   isVisibleRef: RefObject<boolean>
   observeResize: (geometry: ScrollGeometry) => void
   followingRef: RefObject<boolean>
+  holdLine?: () => number | null
   followTo: (offset?: number) => boolean
   /** A new one starts the observer over, so its first resize pins instead of gliding. */
   landing?: string
@@ -59,6 +61,11 @@ export function useNativeChatTranscriptResize({
       const advance = (now: number) => {
         if (!isVisibleRef.current || !followingRef.current || !element.clientHeight) {
           stop()
+          return
+        }
+        if (holdLine?.() != null) {
+          stop()
+          followTo()
           return
         }
         const geometry = geometryOf(element)
@@ -100,6 +107,7 @@ export function useNativeChatTranscriptResize({
         if (
           animateGrowth &&
           stableViewport &&
+          holdLine?.() == null &&
           distanceFromBottom(geometry) > 1 &&
           !readPrefersReducedMotion()
         ) {
@@ -135,6 +143,7 @@ export function useNativeChatTranscriptResize({
     animateGrowth,
     contentRef,
     scrollRef,
+    holdLine,
     followTo,
     syncScrollState,
     isVisibleRef,

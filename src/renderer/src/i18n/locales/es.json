@@ -23135,8 +23135,6 @@
         "thinkingFor": "Pensando desde hace {{duration}}"
       },
       "jumpToLatest": "Saltar a lo último",
-      "newRowsAnnouncement": "Llegaron mensajes nuevos mientras no estabas",
-      "newRowsMarker": "Nuevo",
       "find": {
         "label": "Buscar en el chat",
         "noResults": "Sin resultados",
@@ -24977,7 +24975,6 @@
       },
       "needsYou": {
         "tag": "Te necesita",
-        "answered": "Respondida",
         "count": "Te necesita · {{count}}"
       },
       "botFold": {

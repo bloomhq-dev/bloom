@@ -24431,8 +24431,6 @@
         "openAgent": "Open {{value0}}"
       },
       "jumpToLatest": "Jump to latest",
-      "newRowsAnnouncement": "New messages arrived while you were away",
-      "newRowsMarker": "New",
       "find": {
         "label": "Find in chat",
         "noResults": "No results",
@@ -26052,7 +26050,6 @@
       },
       "needsYou": {
         "tag": "Needs you",
-        "answered": "Answered",
         "count": "Needs you · {{count}}"
       },
       "botFold": {
@@ -26204,11 +26201,22 @@
         "changeHint": "Tell the agent on the item; it already has your answer",
         "reply": "{{name}}: {{text}}",
         "count_one": "{{count}} question",
-        "count_other": "{{count}} questions"
+        "count_other": "{{count}} questions",
+        "askedYou": "Asked you",
+        "unknownHint": "Can’t check now whether this still needs you",
+        "noLongerNeedsYou": "No longer needs you"
       },
       "loadingLatestMessages": "Loading latest messages…",
       "visualEnlarge": "Enlarge",
-      "visualPictureHint": "Click a picture to enlarge it"
+      "visualPictureHint": "Click a picture to enlarge it",
+      "leftOff": {
+        "line": "You left here, {{time}}",
+        "came": "{{count}} new since then",
+        "questionsBelow_one": "{{count}} question below",
+        "questionsBelow_other": "{{count}} questions below",
+        "newBelow": "{{count}} new below",
+        "toQuestion": "Go to the question"
+      }
     },
     "tab": {
       "bar": {
@@ -26605,8 +26613,8 @@
         "scrollToLatestOnSendTitle": "Scroll to latest when sending",
         "scrollToLatestOnSendCopy": "Follow the reply when you send a message, even if you’ve scrolled up.",
         "scrollToLatestOnSendSearchPosition": "position",
-        "markNewMessagesTitle": "Mark new messages",
-        "markNewMessagesCopy": "Mark where new messages start when you return. If you were at the latest message, scroll to the marker.",
+        "markNewMessagesTitle": "Mark where you left off",
+        "markNewMessagesCopy": "Keep your place when you leave a chat: a line shows where you left, and a button how much is new below.",
         "markNewMessagesSearchUnread": "unread",
         "inlineVisualsTitle": "Inline visuals",
         "inlineVisualsCopy": "Let agents include charts, diagrams and mockups in new chats.",
@@ -35342,7 +35350,9 @@
         "forBotLead": "For",
         "forBot": "For {{name}}",
         "itemUpdate": "Item update",
-        "itemUpdateForBot": "Item update, for {{name}}"
+        "itemUpdateForBot": "Item update, for {{name}}",
+        "movedTo": "Moved to {{status}}",
+        "addedTo": "Added to {{status}}"
       },
       "chatFallback": "Chat",
       "comment": {
@@ -38251,5 +38261,29 @@
     },
     "stopped": "Stopped",
     "done": "Done"
+  },
+  "careDial": {
+    "noSteps": "{{agent}} has no Light, Balanced or Thorough. Choose its model here.",
+    "noEstimate": "no estimate yet",
+    "limitNoEstimate": "{{limit}}: no estimate yet",
+    "missing": "Its model is not available here.",
+    "chooseModel": "Choose the model yourself",
+    "light": {
+      "name": "Light",
+      "words": "A smaller model. At most one worker.",
+      "short": "Smaller model, one worker"
+    },
+    "balanced": {
+      "name": "Balanced",
+      "words": "The strong model, one agent. Ask for a second look when you want one.",
+      "short": "Strong model, one agent"
+    },
+    "thorough": {
+      "name": "Thorough",
+      "words": "Thinks longer. Up to three workers for separate parts.",
+      "short": "Thinks longer"
+    },
+    "title": "Care and cost",
+    "ownChoice": "Own choice"
   }
 }

@@ -72,8 +72,6 @@ export type NativeChatTranscriptSlotsInput = {
   /** The Studio look: each turn's work is one card (`markNativeChatTurnCards`). */
   turnCards?: NativeChatStepsView | null
   foldedRequestMail?: ReadonlySet<string>
-  /** Ask messages whose live items no longer wait on that ask, so they fold with updates. */
-  resolvedAskMessageIds?: ReadonlySet<string>
   timedRows?: readonly { key: string; at: number }[]
   /** Whether an MCP App is on screen, so its call stays out of the turn's fold. */
   showsMcpApp?: (app: NativeChatMcpAppRef) => boolean

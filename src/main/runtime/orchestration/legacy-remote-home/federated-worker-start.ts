@@ -1,3 +1,4 @@
+import { writeInRoom } from '../../../care-dial/write-in-room'
 import type { WorkerStartReceipt } from '#shared/orchestration/workers/orchestration-worker-start-result'
 import {
   workerFederationProtocol,
@@ -122,47 +123,50 @@ export async function startFederatedWorker(
   const federationProtocolVersion = workerFederationProtocol(status.capabilities)
   const setupDecision = createsWorktree ? (params.setup ?? 'inherit') : 'not_applicable'
   const creationSetupSource = params.setup ? 'explicit_request' : 'orchestration_default'
-  const runId = args.bindRunId()
-  const started = db.workerStarts.createStartingWorkerDispatch({
-    creator: startingDispatchCreator(
-      runtime,
-      params.from,
-      args.callerSession,
-      args.callerScope,
-      args.startedFor
-    ),
-    maxDepth: runtime.parts.orchestration.getNestedWorkerMaxDepth(),
-    taskId: task?.id,
-    taskSpec: params.spec,
-    taskTitle: params.taskTitle,
-    taskDisplayName: params.taskDisplayName,
-    taskDeps: args.taskDeps,
-    taskParentId: params.parent,
-    taskRunId: runId,
-    retryOf: params.retryOf,
-    handoffMessageId: args.handoffMessageId,
-    startOptions: {
-      on: server.environmentId,
-      serverName: server.name,
-      worktree,
-      name: params.name ?? null,
-      repo: params.repo ?? null,
-      baseBranch: params.baseBranch ?? null,
-      terminal: params.terminal ?? null,
-      agent: params.agent ?? null,
-      launch: requestedLaunch,
-      timeoutMs: budgets.readinessTimeoutMs,
-      setup: setupDecision,
-      setupSource: createsWorktree ? creationSetupSource : 'existing_worktree'
-    },
-    runtimeEpoch: runtime.parts.host.getRuntimeId(),
-    mutationReceipt: orchestrationMutation,
-    federation: {
-      environmentId: server.environmentId,
-      environmentName: server.name,
-      peerFingerprint: server.peerFingerprint,
-      protocolVersion: federationProtocolVersion
-    }
+  const { runId, started } = await writeInRoom(args.holdRoom?.(), () => {
+    const runId = args.bindRunId()
+    const started = db.workerStarts.createStartingWorkerDispatch({
+      creator: startingDispatchCreator(
+        runtime,
+        params.from,
+        args.callerSession,
+        args.callerScope,
+        args.startedFor
+      ),
+      maxDepth: runtime.parts.orchestration.getNestedWorkerMaxDepth(),
+      taskId: task?.id,
+      taskSpec: params.spec,
+      taskTitle: params.taskTitle,
+      taskDisplayName: params.taskDisplayName,
+      taskDeps: args.taskDeps,
+      taskParentId: params.parent,
+      taskRunId: runId,
+      retryOf: params.retryOf,
+      handoffMessageId: args.handoffMessageId,
+      startOptions: {
+        on: server.environmentId,
+        serverName: server.name,
+        worktree,
+        name: params.name ?? null,
+        repo: params.repo ?? null,
+        baseBranch: params.baseBranch ?? null,
+        terminal: params.terminal ?? null,
+        agent: params.agent ?? null,
+        launch: requestedLaunch,
+        timeoutMs: budgets.readinessTimeoutMs,
+        setup: setupDecision,
+        setupSource: createsWorktree ? creationSetupSource : 'existing_worktree'
+      },
+      runtimeEpoch: runtime.parts.host.getRuntimeId(),
+      mutationReceipt: orchestrationMutation,
+      federation: {
+        environmentId: server.environmentId,
+        environmentName: server.name,
+        peerFingerprint: server.peerFingerprint,
+        protocolVersion: federationProtocolVersion
+      }
+    })
+    return { runId, started }
   })
   // A remote retry can replace a failed local attempt whose terminal is still live here.
   releaseRetriedWorkerTerminal(runtime, db, { retryOf: params.retryOf })

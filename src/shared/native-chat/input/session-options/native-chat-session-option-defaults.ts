@@ -1,4 +1,5 @@
 import { resolveAgentChoiceLayers } from '../../../agent-launch/choices/agent-choice-layers'
+import { CARE_SETUPS, isCareAgent } from '../../../care-dial/care-dial'
 import { isTuiAgent } from '../../../agent-launch/catalog/tui-agent-config'
 import type { AgentType } from '../../../agent-status/contracts/agent-status-types'
 import {
@@ -101,7 +102,10 @@ export function structuredLaunchSeedOptions(
   settings:
     | (Pick<
         GlobalSettings,
-        'nativeChatSessionOptions' | 'nativeChatPermissionMode' | 'agentLaunchChoices'
+        | 'nativeChatSessionOptions'
+        | 'nativeChatPermissionMode'
+        | 'agentLaunchChoices'
+        | 'newChatsStartBalanced'
       > &
         NewChatPermissionSettings &
         ClaudeSelection)
@@ -132,9 +136,13 @@ export function structuredLaunchSeedOptions(
         defaults: settings?.agentLaunchChoices?.[agent]
       })
     : undefined
-  const selection = choices
+  const chosen = choices
     ? parseStructuredLaunchSeedOptions({ ...choices.options, model: choices.model })
     : undefined
+  const selection =
+    settings?.newChatsStartBalanced && isCareAgent(agent) && !chosen?.model && !chosen?.effort
+      ? { ...CARE_SETUPS[agent].balanced, ...chosen }
+      : chosen
   const permissionMode = newChatPermissionModeForSettings(agent, settings)
   return permissionMode
     ? { ...selection, [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: permissionMode }

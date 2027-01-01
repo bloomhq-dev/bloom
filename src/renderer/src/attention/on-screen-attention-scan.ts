@@ -1,6 +1,7 @@
 import {
   onScreenWorkspaceIds,
   resolveAutoAckTabTargets,
+  unseenOnScreen,
   type AutoAckTabTarget
 } from './agent-auto-ack-targets'
 import {
@@ -48,6 +49,8 @@ type ScanStore = {
 export type OnScreenAttentionEnvironment = {
   /** Null where there is no native idle query (browsers): the window gate stands alone. */
   readDesktopAway: (() => Promise<boolean | undefined>) | null
+  /** A chat was left, or what came in it was seen. */
+  subscribeLeftOff?: (changed: () => void) => () => void
   subscribeStructuredViews: (onView: (view: StructuredSubjectRead) => void) => () => void
   /** `onRescan`: visibility/focus changed. `onInput`: trusted input proves presence. */
   subscribePresenceSignals: (onRescan: () => void, onInput: () => void) => () => void
@@ -153,9 +156,12 @@ export function startOnScreenAttentionScan(
     lastUnreadAgentCompletionPanes = s.unreadAgentCompletionPanes
 
     // Why: tab-active only proxies "seen"; gate on window visible+focused so away-time transitions don't silently clear the bold signal.
-    const workspaceIds = isOrcaWindowForegroundFocused() ? onScreenWorkspaceIds(s) : []
+    const onScreen = isOrcaWindowForegroundFocused() ? onScreenWorkspaceIds(s) : []
     // An editor, browser or empty workspace has no targets but still reads its flag on arrival.
-    const targets = workspaceIds.length === 0 ? [] : resolveAutoAckTabTargets(s)
+    const shown = onScreen.length === 0 ? [] : resolveAutoAckTabTargets(s)
+    const unseen = unseenOnScreen(s, shown)
+    const workspaceIds = onScreen.filter((id) => !unseen.workspaceIds.has(id))
+    const targets = shown.filter(({ tabId }) => !unseen.tabIds.has(tabId))
     env.viewReporter?.update(s, workspaceIds, targets)
     if (workspaceIds.length === 0) {
       lastReadScreenKey = null
@@ -249,6 +255,8 @@ export function startOnScreenAttentionScan(
   // Subscribe to all store changes; the ref-equality guard above skips unrelated updates.
   const unsubscribe = store.subscribe(() => maybeAck())
   const stopViews = env.subscribeStructuredViews((view) => maybeAck({ force: true, view }))
+  // A chat whose new part was just seen is read now; one that was just left is not on screen any more.
+  const stopLeftOff = env.subscribeLeftOff?.(() => maybeAck({ force: true }))
   const stopPresenceSignals = env.subscribePresenceSignals(
     () => maybeAck({ force: true }),
     () => {
@@ -265,6 +273,7 @@ export function startOnScreenAttentionScan(
     presence.dispose()
     unsubscribe()
     stopViews()
+    stopLeftOff?.()
     stopPresenceSignals()
     setPresenceGated(true)
   }

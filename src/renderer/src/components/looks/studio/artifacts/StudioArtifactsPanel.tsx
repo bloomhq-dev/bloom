@@ -12,6 +12,9 @@ import {
 } from '@/components/native-chat/media/images/native-chat-markdown-image-owner'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { PanelHeightHandle } from '@/components/panel-heights/PanelHeightHandle'
+import { tooLow } from '@/components/panel-heights/too-low'
+import { usePanelHeight } from '@/components/panel-heights/use-panel-height'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { appStoreActions } from '@/store/actions'
@@ -22,8 +25,15 @@ import { artifactTitle } from './artifact-labels'
 import { useArtifacts, type ArtifactList } from './use-artifacts'
 import { useFrontChat, type FrontChat } from './use-front-chat'
 
-// As long as the slide in studio.css.
+/** Its header, a small picture and its title, or a row of the grid. */
+const LEAST = 184
+// As long as the slide in panels.css.
 const SLIDE_MS = 260
+
+/** Its header, both borders and the space around what is in it. */
+const AROUND = 62
+/** As in studio.css. */
+const LOW_WINDOW = 640
 
 /** The older artifact looked at in each place, so a new one or another tab never takes it away. */
 const lookedAt = new Map<string, string>()
@@ -57,13 +67,37 @@ function Panel({ chat, list }: { chat: FrontChat; list: ArtifactList }): React.J
   }
   const shown =
     artifacts.find((artifact) => nativeChatArtifactKey(artifact) === looked.key) ?? newest
-  const folded = useAppStoreKey('collapsedGroups', (groups) =>
+  const several = artifacts.length > 1
+  const grid = view === 'grid' && several
+  const root = useRef<HTMLElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  const wantsFold = useAppStoreKey('collapsedGroups', (groups) =>
     groups.has(ARTIFACTS_PANEL_GROUP_KEY)
   )
+  const toggleFold = (): void => appStoreActions.toggleCollapsedGroup(ARTIFACTS_PANEL_GROUP_KEY)
+  const natural = useRef(0)
+  const inside = (): HTMLElement | null =>
+    body.current?.querySelector<HTMLElement>('[data-studio-artifact-content]') ?? null
+  const { shut, canOpen, column, open } = usePanelHeight(root, {
+    id: 'artifacts',
+    folded: wantsFold,
+    least: LEAST,
+    shows: grid ? 'grid' : 'one',
+    // As high as what is in it, up to a part of the column that leaves Home and Terminal usable.
+    auto: ({ height }) => {
+      // Without room it is not drawn, and needs as much as before.
+      natural.current = inside()?.getBoundingClientRect().height ?? natural.current
+      const most = !grid ? 0.47 : window.innerHeight <= LOW_WINDOW ? 0.44 : 0.54
+      return Math.floor(Math.min(height * most, Math.ceil(natural.current) + AROUND))
+    },
+    watch: inside,
+    fold: toggleFold
+  })
+  const squeezed = shut === 'squeezed'
+  const folded = wantsFold || shut !== null
   const drawn = useBodyDrawn(folded)
   const time = useFinishedWorkerTime(newest.at)
   const imageOwner = useNativeChatTabMarkdownImageOwner(chat.tabId, drawn, shown.sessionId)
-  const body = useRef<HTMLDivElement>(null)
   const show = (artifact: NativeChatArtifact): void => {
     const key = nativeChatArtifactKey(artifact)
     // At the newest one, the next new one takes its place.
@@ -80,8 +114,6 @@ function Panel({ chat, list }: { chat: FrontChat; list: ArtifactList }): React.J
       requestAnimationFrame(() => body.current?.focus({ preventScroll: true }))
     }
   }
-  const several = artifacts.length > 1
-  const grid = view === 'grid' && several
   const viewLabel = grid
     ? t('studio.artifacts.showOne', 'Show one large')
     : t('studio.artifacts.showAll', 'Show all')
@@ -92,24 +124,35 @@ function Panel({ chat, list }: { chat: FrontChat; list: ArtifactList }): React.J
       : ''
   return (
     <section
+      ref={root}
       data-look-panel=""
       data-studio-artifacts=""
-      data-view={grid ? 'grid' : 'one'}
-      className={cn(
-        'grid w-0 min-w-full shrink-0 overflow-hidden',
-        folded ? 'grid-rows-[auto_0fr]' : 'grid-rows-[auto_minmax(0,1fr)]'
-      )}
+      data-height-panel={folded ? 'folded' : 'open'}
+      className="relative flex w-0 min-w-full shrink-0 flex-col"
     >
-      <h2 className="relative h-(--app-header-height) min-w-0 text-[13px] font-semibold">
+      <PanelHeightHandle
+        id="artifacts"
+        column={column}
+        label={t('studio.artifacts.title', 'Artifacts')}
+      />
+      <h2 className="relative h-(--app-header-height) min-w-0 shrink-0 text-[13px] font-semibold">
         <button
           type="button"
           aria-expanded={!folded}
           aria-controls={contentId}
+          aria-disabled={squeezed && !canOpen}
+          title={squeezed && !canOpen ? tooLow(t) : undefined}
           className={cn(
             'flex size-full items-center gap-2 rounded-t-[inherit] border-b px-3 text-left outline-none transition-[border-color] duration-[260ms] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none',
             folded ? 'border-transparent' : 'border-border'
           )}
-          onClick={() => appStoreActions.toggleCollapsedGroup(ARTIFACTS_PANEL_GROUP_KEY)}
+          onClick={() => {
+            if (!squeezed) {
+              toggleFold()
+            } else if (canOpen) {
+              open()
+            }
+          }}
         >
           <ImageIcon className="size-4 shrink-0" aria-hidden />
           {t('studio.artifacts.title', 'Artifacts')}
@@ -152,20 +195,23 @@ function Panel({ chat, list }: { chat: FrontChat; list: ArtifactList }): React.J
           </Tooltip>
         ) : null}
       </h2>
-      <div
-        ref={body}
-        id={contentId}
-        inert={folded}
-        tabIndex={-1}
-        className="flex min-h-0 flex-col overflow-hidden outline-none"
-      >
-        <NativeChatMarkdownImageOwnerContext.Provider value={imageOwner}>
-          {!drawn ? null : grid ? (
-            <ArtifactGrid chat={chat} artifacts={artifacts} shown={shown} onShow={show} />
-          ) : (
-            <ArtifactOne chat={chat} artifacts={artifacts} shown={shown} onShow={show} />
-          )}
-        </NativeChatMarkdownImageOwnerContext.Provider>
+      <div data-height-clip="">
+        <div
+          ref={body}
+          id={contentId}
+          inert={folded}
+          tabIndex={-1}
+          data-height-body=""
+          className="flex flex-col outline-none"
+        >
+          <NativeChatMarkdownImageOwnerContext.Provider value={imageOwner}>
+            {!drawn ? null : grid ? (
+              <ArtifactGrid chat={chat} artifacts={artifacts} shown={shown} onShow={show} />
+            ) : (
+              <ArtifactOne chat={chat} artifacts={artifacts} shown={shown} onShow={show} />
+            )}
+          </NativeChatMarkdownImageOwnerContext.Provider>
+        </div>
       </div>
     </section>
   )

@@ -63,20 +63,23 @@ export function isAgentOwnItemStatusNote(note: BotItemNoteView): boolean {
   )
 }
 
-/** Each item whose status or creation a note recorded, as of its last entry in the note. */
-export function botItemNoteStatusItems(note: BotItemNoteView): BotItemNoteItem[] {
-  const statusUids = new Set<string>()
+/** Each item whose status or creation a note recorded, as of its last entry in the note. `isNew`: it
+ *  was made there and has not moved since. */
+export function botItemNoteStatusItems(
+  note: BotItemNoteView
+): (BotItemNoteItem & { isNew: boolean })[] {
+  const isNewByUid = new Map<string, boolean>()
   const latest = new Map<string, BotItemNoteItem>()
   for (const entry of note.entries) {
     if (entry.event === 'made' || entry.event === 'status') {
-      statusUids.add(entry.uid)
+      isNewByUid.set(entry.uid, entry.event === 'made')
     }
     const { uid, number, title, status } = entry
     latest.set(uid, { uid, number, title, status })
   }
-  return [...statusUids].flatMap((uid) => {
+  return [...isNewByUid].flatMap(([uid, isNew]) => {
     const item = latest.get(uid)
-    return item ? [item] : []
+    return item ? [{ ...item, isNew }] : []
   })
 }
 

@@ -94,7 +94,13 @@ const IN_PLACE: {
     throw new Error('botItemCommentMail needs an orchestration database file')
   },
   inboxReply: readInboxReply,
-  // Why: importing this query here would load it on main; only the thread runs it.
+  // Why: importing these queries here would load them on main; only the thread runs them.
+  careClimb: () => {
+    throw new Error('careClimb needs an orchestration database file')
+  },
+  openWorkersUnder: () => {
+    throw new Error('openWorkersUnder needs an orchestration database file')
+  },
   mailboxesHoldingMail: () => {
     throw new Error('mailboxesHoldingMail needs an orchestration database file')
   },

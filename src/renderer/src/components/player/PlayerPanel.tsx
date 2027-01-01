@@ -4,8 +4,10 @@ import { PLAYER_PANEL_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys
 import type { PlayerNotice } from '#shared/player/player-types'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { PanelHeightHandle } from '@/components/panel-heights/PanelHeightHandle'
+import { tooLow } from '@/components/panel-heights/too-low'
+import { usePanelHeight } from '@/components/panel-heights/use-panel-height'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { acquireWebviewsDragPassthrough } from '@/lib/browser/guest/webview-drag-passthrough'
 import { cn } from '@/lib/class-names'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -17,22 +19,18 @@ import {
   PlayPauseButton,
   usePlayerTitle
 } from './PlayerControls'
-import { defaultPageHeight, PLAYER_MIN_PAGE, usePlayerRoom } from './player-room'
+import { defaultPageHeight, PLAYER_MIN_PAGE } from './player-room'
 import {
   closePlayerPage,
-  keepPlayerHeight,
   offerPlayerPlace,
   playInPlayer,
-  readPlayerHeight,
   setPlayerLarge,
   usePlayer
 } from './player-store'
 
 // Header 36, controls 38, both borders 2.
 const AROUND_PAGE = 76
-const WITHOUT_PAGE = 76
-const CHOOSING = 150
-const KEY_STEP = 16
+const HEADER = 38
 
 function clock(seconds: number): string {
   const whole = Math.floor(seconds)
@@ -82,63 +80,6 @@ function Notice({ notice }: { notice: PlayerNotice }): React.JSX.Element {
   )
 }
 
-/** Its top edge makes the page higher or lower, by mouse and keyboard. */
-function HeightHandle({
-  height,
-  most,
-  onChange
-}: {
-  height: number
-  most: number
-  onChange: (height: number, done: boolean) => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  const drag = useRef<{ y: number; from: number; last: number; release: () => void } | null>(null)
-  const clamp = (value: number): number => Math.min(most, Math.max(PLAYER_MIN_PAGE, value))
-  return (
-    <div
-      role="separator"
-      tabIndex={0}
-      aria-orientation="horizontal"
-      aria-label={t('player.height', 'Height of the player')}
-      aria-valuenow={Math.round(height)}
-      aria-valuemin={PLAYER_MIN_PAGE}
-      aria-valuemax={Math.round(most)}
-      data-player-height=""
-      onPointerDown={(event) => {
-        if (event.button === 0) {
-          event.preventDefault()
-          event.currentTarget.setPointerCapture(event.pointerId)
-          const release = acquireWebviewsDragPassthrough()
-          drag.current = { y: event.clientY, from: height, last: height, release }
-        }
-      }}
-      onPointerMove={(event) => {
-        const current = drag.current
-        if (current) {
-          current.last = clamp(current.from + current.y - event.clientY)
-          onChange(current.last, false)
-        }
-      }}
-      onLostPointerCapture={() => {
-        const ended = drag.current
-        drag.current = null
-        ended?.release()
-        if (ended && ended.last !== ended.from) {
-          onChange(ended.last, true)
-        }
-      }}
-      onKeyDown={(event) => {
-        const step = event.key === 'ArrowUp' ? KEY_STEP : event.key === 'ArrowDown' ? -KEY_STEP : 0
-        if (step) {
-          event.preventDefault()
-          onChange(clamp(height + step), true)
-        }
-      }}
-    />
-  )
-}
-
 function ChooseButton(): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
@@ -171,9 +112,9 @@ function ChooseButton(): React.JSX.Element {
 }
 
 /** The empty place in the panel over which PlayerPageHost draws the page. */
-function PagePlace({ height }: { height: number }): React.JSX.Element {
+function PagePlace(): React.JSX.Element {
   useLayoutEffect(() => offerPlayerPlace('panel'), [])
-  return <div data-player-place="panel" style={{ height }} className="shrink-0 bg-muted" />
+  return <div data-player-place="panel" className="min-h-0 flex-1 bg-muted" />
 }
 
 export default function PlayerPanel({ side }: { side: 'left' | 'right' }): React.JSX.Element {
@@ -182,23 +123,39 @@ export default function PlayerPanel({ side }: { side: 'left' | 'right' }): React
   const contentId = useId()
   const { video, open, page, large } = usePlayer()
   const title = usePlayerTitle()
-  const room = usePlayerRoom(root, side)
-  const [kept, setKept] = useState(readPlayerHeight)
   const wantsFold = useAppStoreKey('collapsedGroups', (groups) =>
     groups.has(PLAYER_PANEL_GROUP_KEY)
   )
   const showsPage = open && !large
   const chosen = video !== null || open
-  const most = Math.max(PLAYER_MIN_PAGE, (room?.height ?? Infinity) - AROUND_PAGE)
-  const height = Math.min(
-    most,
-    Math.max(PLAYER_MIN_PAGE, kept ?? defaultPageHeight(room?.width ?? 0))
-  )
-  // The lists beside it go first in a low window; the person's own fold stays what it was.
-  const squeezed =
-    room !== null &&
-    room.height < (showsPage ? PLAYER_MIN_PAGE + AROUND_PAGE : chosen ? WITHOUT_PAGE : CHOOSING)
-  const folded = wantsFold || squeezed
+  const body = useRef<HTMLDivElement>(null)
+  const notice = page?.notice ?? null
+  const noticeHeight = (): number =>
+    body.current?.querySelector<HTMLElement>('[role=status]')?.offsetHeight ?? 0
+  const toggleFold = (): void => appStoreActions.toggleCollapsedGroup(PLAYER_PANEL_GROUP_KEY)
+  const {
+    shut,
+    canOpen,
+    column,
+    open: makeRoom
+  } = usePanelHeight(root, {
+    id: 'player',
+    folded: wantsFold,
+    least: showsPage ? PLAYER_MIN_PAGE + AROUND_PAGE : 0,
+    // Without its page it is as high as its controls.
+    fixed: !showsPage,
+    // The lists and the other panels go first in a low window; the person's own fold stays what it was.
+    yields: true,
+    shows: `${notice} ${chosen} ${large}`,
+    auto: ({ width }) =>
+      showsPage
+        ? defaultPageHeight(width - 2) + AROUND_PAGE + noticeHeight()
+        : (body.current?.offsetHeight ?? 0) + HEADER,
+    watch: () => body.current,
+    fold: toggleFold
+  })
+  const squeezed = shut === 'squeezed'
+  const folded = wantsFold || shut !== null
   const largeLabel = large
     ? t('player.makeSmall', 'Back to the panel')
     : t('player.makeLarge', 'Show large')
@@ -207,43 +164,31 @@ export default function PlayerPanel({ side }: { side: 'left' | 'right' }): React
       ref={root}
       data-look-panel=""
       data-player-panel={side}
+      data-height-panel={folded ? 'folded' : 'open'}
       aria-label={t('player.title', 'Player')}
       className="relative flex w-0 min-w-full shrink-0 flex-col"
     >
-      {folded || !showsPage ? null : (
-        <HeightHandle
-          height={height}
-          most={most}
-          onChange={(next, done) => {
-            setKept(next)
-            if (done) {
-              keepPlayerHeight(next)
-            }
-          }}
-        />
-      )}
+      <PanelHeightHandle id="player" column={column} label={t('player.title', 'Player')} />
       <h2 className="relative h-(--app-header-height) shrink-0 text-[13px] font-semibold">
         <button
           type="button"
           data-player-fold=""
           aria-expanded={!folded}
           aria-controls={contentId}
-          aria-disabled={squeezed}
+          aria-disabled={squeezed && !canOpen}
           aria-label={
             chosen ? `${t('player.title', 'Player')}, ${title}` : t('player.title', 'Player')
           }
-          title={
-            squeezed
-              ? t('player.tooLow', 'The window is too low to show the player here')
-              : undefined
-          }
+          title={squeezed && !canOpen ? tooLow(t) : undefined}
           className={cn(
             'absolute inset-0 flex items-center rounded-t-[inherit] border-b px-3 outline-none transition-[border-color] duration-[260ms] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none',
             folded ? 'border-transparent' : 'border-border'
           )}
           onClick={() => {
             if (!squeezed) {
-              appStoreActions.toggleCollapsedGroup(PLAYER_PANEL_GROUP_KEY)
+              toggleFold()
+            } else if (canOpen) {
+              makeRoom()
             }
           }}
         >
@@ -283,16 +228,15 @@ export default function PlayerPanel({ side }: { side: 'left' | 'right' }): React
           </div>
         ) : null}
       </h2>
-      <div
-        id={contentId}
-        inert={folded}
-        className={cn(
-          'grid transition-[grid-template-rows] duration-[260ms] ease-out motion-reduce:transition-none',
-          folded ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
-        )}
-      >
-        <div className="flex min-h-0 flex-col overflow-hidden">
-          {showsPage && !folded ? <PagePlace height={height} /> : null}
+      <div data-height-clip="">
+        <div
+          ref={body}
+          id={contentId}
+          inert={folded}
+          data-height-body={showsPage ? '' : undefined}
+          className="flex flex-col"
+        >
+          {showsPage && !folded ? <PagePlace /> : null}
           {open && large ? (
             <p className="px-3 py-3 text-xs text-muted-foreground">
               {t('player.isLarge', 'Shown large over the chat.')}

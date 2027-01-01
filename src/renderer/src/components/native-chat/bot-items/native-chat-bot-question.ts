@@ -28,21 +28,47 @@ import {
 import { botItemQuestionEvent } from '#shared/bots/items/bot-item-question-view'
 import { botItemSentAnswers } from '#shared/bots/items/bot-item-sent-answers'
 import { firstMarkdownPlainLine } from '#shared/markdown/markdown-plain-line'
+import type { NativeChatBotAskedItem } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 
 const MINUTE_MS = 60_000
+/** How far back a note without an id looks for its question. */
+const UNNAMED_ASK_EVENTS = 300
 
 export type NativeChatBotQuestion =
-  | { state: 'open'; ask: BotItemQuestionAnswers }
+  /** `ask`: its question lines; null for one in prose, which the item's page answers. */
+  | { state: 'open'; ask: BotItemQuestionAnswers | null }
   | { state: 'snoozed'; until: number; now: number }
   /** Takes no answer any more. `answer`: the owner's words, null when the item recorded none. */
   | { state: 'closed'; answer: string | null; replaced: boolean; reply: string | null }
 
-/** The item behind a chat's question, with its events back to that question. */
+/** The question's own event: an older host's note gives no id, so its words find it. */
+function askedEventId(
+  asked: NativeChatBotAskedItem,
+  item: BotItem | null,
+  events: readonly BotItemEvent[]
+): string | null {
+  return (
+    asked.questionId ??
+    events.findLast(
+      ({ kind, actor, data }) =>
+        kind === 'commented' && actor.kind !== 'owner' && data.text === asked.question
+    )?.id ??
+    (item?.question?.text === asked.question ? item.question.eventId : null)
+  )
+}
+
+/** The item behind a chat's question, with its events back to that question. `settled`: nothing more
+ *  will be read for it. */
 export function useNativeChatBotQuestionItem(
   bot: BotRef,
-  uid: string,
-  questionId: string
-): { view: BotItemViewRead; events: readonly BotItemEvent[] } {
+  asked: NativeChatBotAskedItem
+): {
+  view: BotItemViewRead
+  events: readonly BotItemEvent[]
+  questionId: string | null
+  settled: boolean
+} {
+  const { uid } = asked
   const listed =
     botNeedsYouItemsLastRead(bot)?.find((item) => item.uid === uid) ??
     botItemLastRead(bot, uid) ??
@@ -50,8 +76,14 @@ export function useNativeChatBotQuestionItem(
   const view = useBotItemView(bot, uid, listed)
   const { item, eventsRead, hasEarlier, earlierFailed, loadEarlier } = view
   const earliest = view.events[0]?.id
+  const questionId = askedEventId(asked, item, view.events)
   const loaded = view.events.some((event) => event.id === questionId)
-  const older = eventsRead && !loaded && hasEarlier && !earlierFailed
+  const older =
+    eventsRead &&
+    !loaded &&
+    hasEarlier &&
+    !earlierFailed &&
+    (asked.questionId !== undefined || view.events.length < UNNAMED_ASK_EVENTS)
   useEffect(() => {
     if (older) {
       loadEarlier()
@@ -68,7 +100,7 @@ export function useNativeChatBotQuestionItem(
       ? [botItemQuestionEvent(item, question), ...view.events]
       : view.events
   }, [loaded, item, questionId, view.events])
-  return { view, events }
+  return { view, events, questionId, settled: eventsRead && !older }
 }
 
 /** Per question line, the owner's words: a comment's the host has, or a send's on its way. */
@@ -138,17 +170,60 @@ export function nativeChatBotQuestion(
   }
 }
 
-export function useNativeChatBotQuestion(
-  item: BotItem | null,
+/** An ask that has no question lines, or whose event the item no longer shows: the item's status says
+ *  whether it waits, and the owner's comment before that changed is the answer. */
+export function nativeChatBotPlainQuestion(
+  item: BotItem,
   events: readonly BotItemEvent[],
-  questionId: string,
+  asked: NativeChatBotAskedItem,
+  questionId: string | null,
+  now: number
+): NativeChatBotQuestion {
+  const { question } = item
+  const isCurrent = question
+    ? question.eventId === questionId || question.text === asked.question
+    : botItemHostWaitingAsk(item) === null
+  const askedAt = questionId === null ? null : parseBotItemEventId(questionId)
+  const readTo = item.lastEventId ? parseBotItemEventId(item.lastEventId) : null
+  // The note can land before the read that has its question.
+  const unread = askedAt !== null && readTo !== null && readTo < askedAt
+  if (unread || (item.status === 'needs_you' && isCurrent)) {
+    return !unread && isBotItemSnoozed(item, now) && item.snoozedUntil !== null
+      ? { state: 'snoozed', until: item.snoozedUntil, now }
+      : { state: 'open', ask: null }
+  }
+  const from = events.findIndex((event) => event.id === questionId)
+  const since = from === -1 ? [] : events.slice(from + 1)
+  const moved = since.findIndex(
+    ({ kind, data }) => kind === 'status' && typeof data.to === 'string' && data.to !== 'needs_you'
+  )
+  const answer = since
+    .slice(0, moved === -1 ? undefined : moved)
+    .find(({ kind, actor }) => kind === 'commented' && actor.kind === 'owner')
+  const words = typeof answer?.data.text === 'string' ? answer.data.text : ''
+  return {
+    state: 'closed',
+    answer: firstMarkdownPlainLine(words) || null,
+    replaced: false,
+    reply: answer ? replySince(events, answer.id) : null
+  }
+}
+
+export function useNativeChatBotQuestion(
+  { view: { item }, events, questionId, settled }: ReturnType<typeof useNativeChatBotQuestionItem>,
+  asked: NativeChatBotAskedItem,
   pending: readonly BotItemPendingComment[]
 ): NativeChatBotQuestion | null {
   const now = useNow(MINUTE_MS)
-  return useMemo(
-    () => (item ? nativeChatBotQuestion(item, events, questionId, pending, now) : null),
-    [item, events, questionId, pending, now]
-  )
+  return useMemo(() => {
+    if (!item) {
+      return null
+    }
+    const paired = questionId ? nativeChatBotQuestion(item, events, questionId, pending, now) : null
+    return (
+      paired ?? (settled ? nativeChatBotPlainQuestion(item, events, asked, questionId, now) : null)
+    )
+  }, [item, events, questionId, settled, asked, pending, now])
 }
 
 /** An ask's questions on one line, as an answered card names them. */

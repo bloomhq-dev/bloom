@@ -1,105 +1,17 @@
-import { Check } from 'lucide-react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useCallback, useMemo } from 'react'
+import { toast } from 'sonner'
+import { openBotWorkspace, useBots } from '@/lib/bot-catalog'
 import type { BotRef } from '@/lib/bot-hosts'
-import { useBots } from '@/lib/bot-catalog'
-import { cn } from '@/lib/class-names'
 import { useShallow } from '@/store/shallow'
 import type { Bot } from '#shared/bot-types'
 import { useBotForChat, useBotGroupForWorkspace } from '@/lib/bots/workspaces/bot-workspace'
+import { botErrorMessage } from '@/components/bots/core/bot-presentation'
+import { BotItemOwnerCheck } from '@/components/bots/items/bot-item-owner-check'
 import { openBotItem } from '@/components/bots/items/opening/bot-item-open'
-import { botItemQuestionLine } from '#shared/bots/items/bot-item-ask'
 import type { NativeChatBotAskedItem } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import { useNativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
-import {
-  NATIVE_CHAT_TIMELINE_ICON_SLOT_CLASS,
-  NATIVE_CHAT_TIMELINE_ROW_CLASS,
-  NATIVE_CHAT_TIMELINE_ROW_INTERACTIVE_CLASS,
-  NativeChatTimelineRightSlot
-} from '../messages/events/native-chat-timeline-row'
-import { NativeChatBotQuestionCard } from './NativeChatBotQuestionCard'
-import { isBotAskedItemWaiting, useBotItemLiveRead } from './bot-item-live-read'
-
-/** An ask an older host recorded with no question of its own, or one in prose: plain row with orange dot + Needs you + always-visible ↗ while waiting; once
- *  resolved (answered, superseded, closed), muted check + Answered + hover-revealed ↗. Full row opens. */
-function NeedsYouRow({
-  item,
-  home,
-  itemBot,
-  ownerBotId
-}: {
-  item: NativeChatBotAskedItem
-  home: BotRef | null
-  itemBot: BotRef | null
-  ownerBotId?: string
-}): React.JSX.Element {
-  const t = useTranslate()
-  const live = useBotItemLiveRead(itemBot, item.uid)
-  const waiting = isBotAskedItemWaiting(item, live)
-  const questionLine = botItemQuestionLine(item.question) || item.question
-  const statusLabel = waiting
-    ? t('components.native-chat.needsYou.tag', 'Needs you')
-    : t('components.native-chat.needsYou.answered', 'Answered')
-  const openItem = home ? () => openBotItem(home, item.uid, ownerBotId) : null
-  const content = (
-    <>
-      <span aria-hidden className={NATIVE_CHAT_TIMELINE_ICON_SLOT_CLASS}>
-        {waiting ? (
-          <span className="size-2.5 rounded-full bg-agent-question" />
-        ) : (
-          <Check className="size-3.5 text-chat-foreground-faint" />
-        )}
-      </span>
-      <span
-        className={cn(
-          'shrink-0 whitespace-nowrap text-xs',
-          waiting
-            ? 'font-medium text-agent-question-text dark:text-agent-question'
-            : 'text-chat-foreground-faint'
-        )}
-      >
-        {statusLabel}
-      </span>
-      <span
-        title={item.question}
-        className={cn(
-          'min-w-0 grow basis-0 truncate text-sm',
-          waiting ? 'font-medium text-chat-foreground-strong' : 'text-chat-foreground-faint'
-        )}
-      >
-        {questionLine}
-      </span>
-      {openItem ? <NativeChatTimelineRightSlot kind="open" revealOnHover={!waiting} /> : null}
-    </>
-  )
-  const rowClass = cn(
-    NATIVE_CHAT_TIMELINE_ROW_CLASS,
-    openItem &&
-      cn(
-        NATIVE_CHAT_TIMELINE_ROW_INTERACTIVE_CLASS,
-        'cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
-      )
-  )
-  return openItem ? (
-    <button
-      type="button"
-      data-bot-needs-you=""
-      data-bot-needs-you-state={waiting ? 'waiting' : 'resolved'}
-      aria-label={`${statusLabel}: ${questionLine}`}
-      className={rowClass}
-      onClick={openItem}
-    >
-      {content}
-    </button>
-  ) : (
-    <div
-      data-bot-needs-you=""
-      data-bot-needs-you-state={waiting ? 'waiting' : 'resolved'}
-      className={rowClass}
-    >
-      {content}
-    </div>
-  )
-}
+import { NativeChatBotAskedLine, NativeChatBotQuestionCard } from './NativeChatBotQuestionCard'
+import { useNativeChatItemOwner } from './native-chat-item-bot'
 
 function useRosterBot(ref: BotRef | null): Bot | null {
   const { hostId, id } = ref ?? {}
@@ -107,6 +19,53 @@ function useRosterBot(ref: BotRef | null): Bot | null {
     bots.filter((bot) => bot.id === id && bot.hostId === hostId)
   )
   return useBots(id !== undefined, 'roster', select)[0] ?? null
+}
+
+/** The bot's page first: its panel is where the item shows. */
+export function openBotPageItem(bot: Bot, uid: string): void {
+  void openBotWorkspace(bot).then(
+    (opened) => {
+      if (opened) {
+        openBotItem(bot, uid)
+      }
+    },
+    (error: unknown) => toast.error(botErrorMessage(error))
+  )
+}
+
+/** One question a note says the owner was asked, as its item has it now. */
+function AskedQuestion({
+  item,
+  home,
+  notedBotId
+}: {
+  item: NativeChatBotAskedItem
+  home: BotRef | null
+  notedBotId?: string
+}): React.JSX.Element {
+  const { bot: owner, failed, checkOwner } = useNativeChatItemOwner(item.uid, notedBotId)
+  const bot = useRosterBot(owner)
+  const open = useCallback(() => {
+    if (home) {
+      openBotItem(home, item.uid, owner?.id)
+    } else if (bot) {
+      openBotPageItem(bot, item.uid)
+    }
+  }, [home, bot, owner?.id, item.uid])
+  if (!bot) {
+    return (
+      <NativeChatBotAskedLine
+        question={item.question}
+        unknown={failed || owner !== null}
+        onOpenItem={home ? open : undefined}
+      />
+    )
+  }
+  return (
+    <BotItemOwnerCheck value={checkOwner}>
+      <NativeChatBotQuestionCard bot={bot} asked={item} onOpenItem={open} />
+    </BotItemOwnerCheck>
+  )
 }
 
 export function NativeChatBotNeedsYouCards({
@@ -119,31 +78,18 @@ export function NativeChatBotNeedsYouCards({
   const owner = useNativeChatVisualOwner()
   const bot = useBotForChat(owner)
   const group = useBotGroupForWorkspace(bot ? null : (owner?.worktreeId ?? null))
-  const home = bot ?? group
-  // The bot that owns the items: the note's owner, else this bot's own chat's (a group owns none).
-  const itemBot = home && ownerBotId ? { hostId: home.hostId, id: ownerBotId } : bot
-  const ownerBot = useRosterBot(itemBot)
+  const { hostId, id } = bot ?? group ?? {}
+  const home = useMemo(() => (hostId && id ? { hostId, id } : null), [hostId, id])
   return (
     <div className="flex flex-col gap-1.5">
-      {items.map((item) =>
-        item.questionId && ownerBot && home ? (
-          <NativeChatBotQuestionCard
-            key={item.questionId}
-            bot={ownerBot}
-            asked={item}
-            questionId={item.questionId}
-            onOpenItem={() => openBotItem(home, item.uid, ownerBotId)}
-          />
-        ) : (
-          <NeedsYouRow
-            key={item.questionId ?? item.uid}
-            item={item}
-            home={home}
-            itemBot={itemBot}
-            ownerBotId={ownerBotId}
-          />
-        )
-      )}
+      {items.map((item) => (
+        <AskedQuestion
+          key={item.questionId ?? item.uid}
+          item={item}
+          home={home}
+          notedBotId={ownerBotId}
+        />
+      ))}
     </div>
   )
 }

@@ -22877,8 +22877,6 @@
         "thinkingFor": "{{duration}} 思考中"
       },
       "jumpToLatest": "最新にジャンプ",
-      "newRowsAnnouncement": "離れている間に新しいメッセージが届きました",
-      "newRowsMarker": "新着",
       "find": {
         "label": "チャット内を検索",
         "noResults": "結果はありません",
@@ -24696,7 +24694,6 @@
       },
       "needsYou": {
         "tag": "対応が必要",
-        "answered": "回答済み",
         "count": "対応が必要 · {{count}}"
       },
       "botFold": {

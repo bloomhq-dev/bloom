@@ -358,7 +358,7 @@ function PromptWithNewLine() {
   const marker = {
     key: 'new-reply',
     place: 'above-row' as const,
-    onDismiss: () => {}
+    at: Date.parse('2026-12-04T15:20:00Z')
   }
   return (
     <div className="native-chat-appearance flex flex-col gap-4 bg-chat-pane p-4">

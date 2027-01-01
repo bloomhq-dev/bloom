@@ -4,6 +4,7 @@ import type { NativeChatTranscriptWindow } from '../viewport/virtualization/nati
 import { nativeChatTranscriptSlotRow } from '../viewport/navigation/use-native-chat-rail-jump-landing'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { botItemQuestionLine } from '#shared/bots/items/bot-item-ask'
 import type { NativeChatTranscriptSlot } from '../conversation/slots/native-chat-transcript-slots'
 import {
@@ -110,7 +111,7 @@ export function NativeChatNeedsYouIsland({
       onClick={ask.open}
       className={cn(NATIVE_CHAT_FLOATING_BUTTON_CLASS, 'min-w-0 max-w-96 gap-2 px-3 text-xs')}
     >
-      <span aria-hidden className="size-2 shrink-0 rounded-full bg-agent-question" />
+      <AgentQuestionIcon className="size-3.5 shrink-0" />
       <span className="truncate font-medium text-agent-question-text dark:text-agent-question">
         {tag}
       </span>

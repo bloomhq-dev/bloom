@@ -56,6 +56,7 @@ function keepFocus(header: HTMLElement): void {
 export function useTerminalFold(): {
   folded: boolean
   toggle: (event: MouseEvent<HTMLElement>) => void
+  fold: () => void
 } {
   const folded = useAppStoreKey('collapsedGroups', (groups) => groups.has(TERMINAL_PANEL_GROUP_KEY))
   const open = useAppStoreKey('floatingWorkspacePanelOpen')
@@ -78,33 +79,38 @@ export function useTerminalFold(): {
     []
   )
 
+  const fold = useCallback((): void => {
+    shownBeforeFold = open
+    if (open) {
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      closing.current = window.setTimeout(
+        () => {
+          closing.current = null
+          showTerminal(false)
+        },
+        still ? 0 : SLIDE_MS
+      )
+    }
+    appStoreActions.toggleCollapsedGroup(TERMINAL_PANEL_GROUP_KEY)
+  }, [open])
+
   const toggle = useCallback(
     (event: MouseEvent<HTMLElement>): void => {
       if (closing.current !== null) {
         window.clearTimeout(closing.current)
         closing.current = null
       }
-      if (folded) {
-        if (event.detail === 0) {
-          keepFocus(event.currentTarget)
-        }
-        reopenTerminal()
-      } else {
-        shownBeforeFold = open
-        if (open) {
-          const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          closing.current = window.setTimeout(
-            () => {
-              closing.current = null
-              showTerminal(false)
-            },
-            still ? 0 : SLIDE_MS
-          )
-        }
+      if (!folded) {
+        fold()
+        return
       }
+      if (event.detail === 0) {
+        keepFocus(event.currentTarget)
+      }
+      reopenTerminal()
       appStoreActions.toggleCollapsedGroup(TERMINAL_PANEL_GROUP_KEY)
     },
-    [folded, open]
+    [fold, folded]
   )
-  return { folded, toggle }
+  return { folded, toggle, fold }
 }

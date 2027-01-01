@@ -11,6 +11,7 @@ import {
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import { useAgentPickerDraftScope } from '@/components/agent/agent-launch-picker-drafts'
 import { withShownTerminalEffort } from '@/components/agent/agent-picker-shown-effort'
+import { useStartCareDial } from '@/components/care-dial/use-start-care-dial'
 import { useTranslate } from '@/i18n/use-translate'
 import type { StartPageComposerProps } from '@/lib/workspace/creation/start-page-composer-props'
 import type { NewWorkspaceComposerCardProps } from './new-workspace-composer-card-props'
@@ -101,10 +102,16 @@ export function ComposerAgentPicker({
   })
   const settingsLabel = t('auto.components.tab.bar.QuickLaunchButton.348a04c1ad', 'Agent settings…')
   const hasSettings = !!onOpenAgentSettings
+  const care = useStartCareDial({
+    pill: contact ? undefined : modelPill,
+    draft: agentPickerDraft,
+    onPick: (draft) => onQuickAgentChange(draft.agent, draft.surface, draft)
+  })
   const choices = React.useMemo(
     () =>
       hasSettings
         ? [
+            ...care.choices,
             ...contacts,
             {
               id: AGENT_SETTINGS_CHOICE,
@@ -113,10 +120,10 @@ export function ComposerAgentPicker({
               onSelect: openSettings
             }
           ]
-        : contacts.length
-          ? contacts
+        : contacts.length + care.choices.length
+          ? [...care.choices, ...contacts]
           : undefined,
-    [contacts, hasSettings, settingsLabel, openSettings]
+    [care.choices, contacts, hasSettings, settingsLabel, openSettings]
   )
   const close = useLatestHandler((event: Event) => {
     if (!opensSettings.current && onPicked) {
@@ -144,10 +151,10 @@ export function ComposerAgentPicker({
       disabled={disabled}
       chip={chip}
       agentsLoading={pending && agentSurfaceRows !== undefined}
-      triggerLabel={contact?.name ?? modelPill?.model}
-      triggerDetail={contact ? undefined : modelPill?.options}
-      effort={modelPill?.effort}
-      chatModel={modelPill?.chatModel}
+      triggerLabel={contact?.name ?? care.pill?.model}
+      triggerDetail={contact ? undefined : care.pill?.options}
+      effort={care.pill?.effort}
+      chatModel={care.pill?.chatModel}
       stepEffortRef={stepEffortRef}
       model={agentSurfaceRows?.model ?? loading}
       agent={quickAgent}

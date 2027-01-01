@@ -59,7 +59,10 @@ different SSH/WSL host or `--on`, ask the user. `worker-start` does not check
 that the CLI is installed; a missing one fails as an `agent_readiness` timeout.
 
 - Start independent workers at the same time, up to about 4 at once, and
-  start the rest as those return. Separate tool calls often run one after
+  start the rest as those return. A chat whose dial is on Light has one worker
+  at a time, on Balanced or Thorough three: a start past that is refused with
+  `care_worker_limit`. Do that part yourself or start it later; pass
+  `--more-workers` only when the user or your instructions asked for more. Separate tool calls often run one after
   another, so start each group from one shell command: load
   the `parallel-start` reference for the POSIX and PowerShell forms.
   Then **end your turn**. "Report back" and

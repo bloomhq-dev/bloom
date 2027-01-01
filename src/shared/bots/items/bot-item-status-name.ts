@@ -33,3 +33,14 @@ export function botItemGroupName(
   }
   return id === 'closed' ? t('bots.items.group.closed', 'Closed') : botItemStatusName(id, t)
 }
+
+/** What a chat's note says of an item then, which can have gone on since. */
+export function botItemNotedStatus(
+  { status, isNew }: { status: BotItemStatus; isNew: boolean },
+  t: Translate
+): string {
+  const place = { status: botItemStatusName(status, t) }
+  return isNew
+    ? t('bots.items.chat.addedTo', 'Added to {{status}}', place)
+    : t('bots.items.chat.movedTo', 'Moved to {{status}}', place)
+}

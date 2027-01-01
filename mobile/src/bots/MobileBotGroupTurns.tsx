@@ -58,6 +58,8 @@ import {
 import type { MobileBotGroupQuestionJump } from './use-mobile-bot-group-question-jump'
 import type { BotGroupQuestion } from '../../../src/shared/bots/groups/bot-group-room-order'
 import { MobileBotGroupPeerRequestLine } from './MobileBotGroupPeerRequestLine'
+import { useNow } from '../hooks/use-now'
+import { botGroupStartIsOld } from '../../../src/shared/bots/groups/bot-group-turn-end'
 import {
   deriveMobileBotGroupTurnHeader,
   deriveMobileBotGroupTurnNoReply,
@@ -71,6 +73,8 @@ type MobileBotGroupTurnProps = {
   groupId?: string
   threadId?: string
   turn: BotGroupTurn
+  /** When the post that started it was made. */
+  postedAt?: number
   line?: BotGroupMessage
   detached?: true
   question?: BotGroupQuestion
@@ -105,6 +109,7 @@ const MobileBotGroupTurnBody = memo(function MobileBotGroupTurnBody({
   groupId,
   threadId,
   turn,
+  postedAt,
   journalItems,
   openerKeepsTurn,
   workingElsewhere,
@@ -148,7 +153,14 @@ const MobileBotGroupTurnBody = memo(function MobileBotGroupTurnBody({
   )
   const lifecycle = items.find((item) => item.body.kind === 'turn')?.body
   const clock = lifecycle?.kind === 'turn' ? lifecycle : null
-  const header = deriveMobileBotGroupTurnHeader({ turn, clock, queued, t })
+  const now = useNow(60_000, !clock)
+  const header = deriveMobileBotGroupTurnHeader({
+    turn,
+    clock,
+    queued,
+    startIsOld: botGroupStartIsOld(postedAt, now),
+    t
+  })
   const { working, settled } = header
   const limit = botGroupLimitTurn(items)
   const source = useMemo(() => ({ client, sessionId: turn.sessionId }), [client, turn.sessionId])

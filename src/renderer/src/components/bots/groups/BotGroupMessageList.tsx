@@ -2,6 +2,7 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
@@ -35,6 +36,8 @@ import type { Bot } from '#shared/bot-types'
 import { resolveRemoteMemberInCatalog } from '#shared/bots/groups/bot-group-roster'
 import { BotGroupRemoteAsk } from './BotGroupRemoteAsk'
 import { BotGroupUnaskedLine } from './BotGroupUnaskedLine'
+import { NativeChatNewRowsMarker } from '../../native-chat/viewport/new-rows/NativeChatNewRowsMarker'
+import type { BotGroupListPlace } from './use-bot-group-left-off'
 
 const BOT_GROUP_WINDOW_OVERSCAN = 6
 
@@ -45,6 +48,24 @@ type BotGroupFileContext = BotGroupFileContexts extends ReadonlyMap<string, infe
 
 /** A line posted again further down is another row, so the reading position does not follow it. */
 const rowKey = ({ id, sequence }: TimelineMessage) => `${id}@${sequence}`
+
+const anchorOf = (place: ReturnType<BotGroupListPlace['keptPlace']>) =>
+  place && ({ atEnd: false, row: place.messageId, offsetInRow: place.offset } as const)
+
+/** Says where the reader is, for when they leave. */
+function useToldPlace(
+  placeRef: BotGroupListPlace['placeRef'],
+  anchorRef: React.RefObject<BotGroupReadingAnchor>
+): void {
+  useImperativeHandle(
+    placeRef,
+    () => () => {
+      const anchor = anchorRef.current
+      return anchor.atEnd ? undefined : { messageId: anchor.row, offset: anchor.offsetInRow }
+    },
+    [anchorRef]
+  )
+}
 
 export function BotGroupMessageList({
   messages,
@@ -71,7 +92,8 @@ export function BotGroupMessageList({
   onReply,
   revealRef,
   scrollMessageToTop,
-  unaskedOwnerIds
+  unaskedOwnerIds,
+  place: { line: leftOff, onShownRows, keptPlace, placeRef, onPlaced }
 }: {
   messages: readonly TimelineMessage[]
   members: readonly Bot[]
@@ -101,6 +123,8 @@ export function BotGroupMessageList({
   scrollMessageToTop: (row: HTMLElement, edge?: 'start' | 'end', inset?: number) => void
   /** Owner posts whose stored turns and remote asks are both empty. */
   unaskedOwnerIds: ReadonlySet<string>
+  /** Where the reader left the room, and where they are in it. */
+  place: BotGroupListPlace
 }): React.JSX.Element {
   const virtualizerScrollOffset = useRef<(() => number | null | undefined) | null>(null)
   const { scrollMargin, sizerRef } = useNativeChatScrollMargin({
@@ -123,7 +147,13 @@ export function BotGroupMessageList({
     },
     [messages]
   )
-  const rangeExtractor = useBotGroupMessageRange(messages, scrollRef, isVisible, findActive)
+  const rangeExtractor = useBotGroupMessageRange(
+    messages,
+    scrollRef,
+    isVisible,
+    findActive,
+    leftOff?.row
+  )
   const restoredAnchorKeyRef = useRef<string | null>(null)
   const scrollToFn = useMemo(
     () => createLiveScrollToFn(programmaticScrollMarks),
@@ -213,12 +243,19 @@ export function BotGroupMessageList({
     }
   }, [isVisible, readerAtEnd, scrollRef])
 
+  useToldPlace(placeRef, latestAnchorRef)
+  const { startIndex: firstShown, endIndex: lastShown } = virtualizer.range ?? {}
+  useLayoutEffect(() => onShownRows(firstShown, lastShown), [firstShown, lastShown, onShownRows])
+  const placed = useEffectEvent(onPlaced)
+  const placeKept = useEffectEvent(() => anchorOf(keptPlace()))
+
   // Restore only once the virtualizer itself has attached its scrollElement (after commit 2's
   // layout effect); before attachment getOffsetForIndex returns [0, 'start'].
   const attachedScrollElement = virtualizer.scrollElement
   useEffect(() => {
     if (showLatest && isVisible && attachedScrollElement && messages.length > 0) {
       restoredAnchorRef.current = true
+      placed()
       showLatest()
     }
   }, [attachedScrollElement, isVisible, messages.length, showLatest])
@@ -231,7 +268,8 @@ export function BotGroupMessageList({
       return
     }
     restoredAnchorRef.current = true
-    const saved = readingAnchorMemory.saved
+    placed()
+    const saved = readingAnchorMemory.saved ?? placeKept()
     if (!saved || saved.atEnd) {
       return
     }
@@ -314,6 +352,7 @@ export function BotGroupMessageList({
                     : 'space-y-5 empty:hidden'
                 }
               >
+                {leftOff?.key === message.id ? <NativeChatNewRowsMarker marker={leftOff} /> : null}
                 {message.detached ? null : ownerRows.has(message.id) ? (
                   <MessageRow
                     message={ownerRows.get(message.id)!}
@@ -332,6 +371,7 @@ export function BotGroupMessageList({
                     groupId={groupId}
                     threadId={threadId}
                     turn={turn}
+                    postedAt={message.createdAt}
                     line={line}
                     tabId={tabId}
                     isVisible={isVisible}
@@ -342,21 +382,26 @@ export function BotGroupMessageList({
                     onStop={onStop}
                     onReply={onReply}
                     scrollMessageToTop={scrollMessageToTop}
+                    leftOff={leftOff?.key === turn.operationId ? leftOff : undefined}
                   />
                 ))}
                 {message.remoteAsks?.map((ask) => (
-                  <BotGroupRemoteAsk
-                    key={ask.requestId}
-                    ask={ask}
-                    bot={resolveRemoteMemberInCatalog({ hostId }, ask, members)}
-                  >
-                    {message.question && roomLinks.openQuestion ? (
-                      <BotGroupQuotedQuestion
-                        question={message.question}
-                        onOpen={roomLinks.openQuestion}
-                      />
+                  <Fragment key={ask.requestId}>
+                    {leftOff?.key === ask.requestId ? (
+                      <NativeChatNewRowsMarker marker={leftOff} />
                     ) : null}
-                  </BotGroupRemoteAsk>
+                    <BotGroupRemoteAsk
+                      ask={ask}
+                      bot={resolveRemoteMemberInCatalog({ hostId }, ask, members)}
+                    >
+                      {message.question && roomLinks.openQuestion ? (
+                        <BotGroupQuotedQuestion
+                          question={message.question}
+                          onOpen={roomLinks.openQuestion}
+                        />
+                      ) : null}
+                    </BotGroupRemoteAsk>
+                  </Fragment>
                 ))}
                 {unaskedOwnerIds.has(message.id) ? <BotGroupUnaskedLine /> : null}
               </div>

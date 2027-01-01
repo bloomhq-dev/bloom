@@ -22,7 +22,10 @@ import { nativeChatRailJumpStep, useNativeChatHistoryJump } from './use-native-c
 import { useNativeChatRailJumpLanding } from './use-native-chat-rail-jump-landing'
 import { useNativeChatBotLinkJump } from './use-native-chat-bot-link-jump'
 import { useNativeChatMessageReveal } from './use-native-chat-message-reveal'
-import { useNativeChatReadingPosition } from './use-native-chat-reading-position'
+import {
+  useNativeChatReadingPosition,
+  type NativeChatReadingPosition
+} from './use-native-chat-reading-position'
 import type { NativeChatAlignEdge } from '../virtualization/use-native-chat-viewport-align'
 
 import type { NativeChatNavigationRequest } from './use-native-chat-navigation-request'
@@ -68,6 +71,8 @@ export function useNativeChatNavigation({
   readerLeavesEnd,
   readerAtEnd,
   scrollToBottom,
+  keptPlace,
+  onPlaceSettled,
   expandFoldedItem
 }: {
   request: NativeChatNavigationRequest
@@ -98,6 +103,8 @@ export function useNativeChatNavigation({
   readerLeavesEnd: () => void
   readerAtEnd: () => boolean
   scrollToBottom: () => void
+  keptPlace?: () => NativeChatReadingPosition | undefined
+  onPlaceSettled?: () => void
   /** Opens the closed turn that hides this message; false when none does. */
   expandFoldedItem?: (itemId: string) => boolean
 }) {
@@ -243,7 +250,9 @@ export function useNativeChatNavigation({
       journalItems?.find((item) => item.itemId === message.id)?.sequence
     )
   }
-  const isRestoring = useNativeChatReadingPosition({
+  const { isRestoring, read: readPlace } = useNativeChatReadingPosition({
+    keptPlace,
+    onSettled: onPlaceSettled,
     positionKey: transcriptKey,
     isVisible,
     ready: readPhase === 'ready',
@@ -345,6 +354,8 @@ export function useNativeChatNavigation({
     revealQuestion,
     jumpToLatest,
     returnToLive,
+    isRestoring,
+    readPlace,
     pendingRailId: historyJump.pending?.kind === 'rail' ? historyJump.pending.id : null
   }
 }

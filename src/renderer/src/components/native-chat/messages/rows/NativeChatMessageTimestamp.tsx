@@ -49,6 +49,14 @@ function messageTimeWords(
       )
 }
 
+/** The time as a message shows it, for a sentence; another day than today is named. */
+export function useNativeChatMessageTimeWords(timestamp: number): string {
+  const intlLocale = useIntlLocale()
+  const t = useTranslate()
+  const today = useNowSnapshot(30_000, getNativeChatMessageDay)
+  return messageTimeWords(timestamp, today, null, intlLocale, t)
+}
+
 /** Every width a card's times have, one on a line, for a column that fits them all. */
 export function useNativeChatCardTimeShapes(clock: NativeChatCardClock | undefined): string {
   const intlLocale = useIntlLocale()
