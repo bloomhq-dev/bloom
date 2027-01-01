@@ -47,7 +47,8 @@ export function NativeChatVisualFrame({
   onReaderGesture,
   enlargeOn = 'dblclick',
   onEnlarge,
-  onEscape
+  onEscape,
+  onLinkInApp
 }: {
   document: NativeChatVisualDocument
   title: string
@@ -61,6 +62,8 @@ export function NativeChatVisualFrame({
   onEnlarge?: () => void
   /** Escape pressed in the page; what owns the frame hears no keys of it. */
   onEscape?: () => void
+  /** A link in the page opened in the app itself, so what lies over the app has to go. */
+  onLinkInApp?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const frameRef = useRef<HTMLIFrameElement | null>(null)
@@ -70,14 +73,14 @@ export function NativeChatVisualFrame({
   // The latest theme for the next document build and the load-time post, without rebuilding on it.
   const themeRef = useRef(theme)
   const onReaderGestureRef = useRef(onReaderGesture)
-  const askedRef = useRef({ onEnlarge, onEscape })
+  const askedRef = useRef({ onEnlarge, onEscape, onLinkInApp })
   const revisionRef = useRef(visual.revision)
   useLayoutEffect(() => {
     themeRef.current = theme
     onReaderGestureRef.current = onReaderGesture
-    askedRef.current = { onEnlarge, onEscape }
+    askedRef.current = { onEnlarge, onEscape, onLinkInApp }
     revisionRef.current = visual.revision
-  }, [onEnlarge, onEscape, onReaderGesture, theme, visual.revision])
+  }, [onEnlarge, onEscape, onLinkInApp, onReaderGesture, theme, visual.revision])
   const [height, setHeight] = useState(
     () => keptVisualHeights.get(visual.revision) ?? NATIVE_CHAT_VISUAL_RESERVED_HEIGHT
   )
@@ -221,7 +224,10 @@ export function NativeChatVisualFrame({
         return
       }
       lastLinkAt = now
-      openAppHttpLink(message.url)
+      const { onLinkInApp: leave } = askedRef.current
+      if (openAppHttpLink(message.url, { leavesDialog: leave !== undefined }) === 'orca-browser') {
+        leave?.()
+      }
     }
     window.addEventListener('message', onMessage)
     return () => {

@@ -111,6 +111,7 @@ function PageCanvas({ document: page, title, width, onClose }: PageDialogProps):
               themeScope={card}
               onRetired={onClose}
               onEscape={onClose}
+              onLinkInApp={onClose}
             />
           </div>
         </div>
