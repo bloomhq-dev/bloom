@@ -5,7 +5,11 @@ import { nativeChatShowsPromptSuggestions } from '../../../../../shared/native-c
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { StructuredAgentSessionAction } from '../../../../../shared/agent-session/view/live-read/structured-agent-session-reducer'
 import type { createReadOwnerCommandCredit } from './structured-agent-session-read-owner-command-credit'
-import { createStructuredAgentSessionReadHydrate } from './structured-agent-session-read-hydrate'
+import {
+  createStructuredAgentSessionReadHydrate,
+  lacksRestOfFirstPage
+} from './structured-agent-session-read-hydrate'
+import type { NativeChatOlderPageResult } from './native-chat-pagination'
 import type { createStructuredAgentSessionPRLinkObserver } from './structured-agent-session-pr-link-observer'
 import { warmWorkerDockFeed } from '@/runtime/native-chat/orchestration/warm-worker-dock-feed'
 import type { createReadOwnerReplyTextInterest } from './structured-agent-session-reply-text-interest'
@@ -26,7 +30,8 @@ export function createReadOwnerTransport(
     commandListeners,
     observePRLinks,
     commandCredit,
-    invalidateOlderPages
+    invalidateOlderPages,
+    shareOlderPage
   }: {
     getSnapshot: () => StructuredAgentSessionReadSnapshot
     getReplyTextInterest: () => ReturnType<typeof createReadOwnerReplyTextInterest>
@@ -37,6 +42,7 @@ export function createReadOwnerTransport(
     observePRLinks: ReturnType<typeof createStructuredAgentSessionPRLinkObserver>
     commandCredit: ReturnType<typeof createReadOwnerCommandCredit>
     invalidateOlderPages: () => void
+    shareOlderPage: (page: Promise<NativeChatOlderPageResult>, shouldStop: () => boolean) => void
   }
 ) {
   let stopActiveRun: (() => void) | null = null
@@ -71,7 +77,7 @@ export function createReadOwnerTransport(
   }
   const retiredHistoryRead = (): boolean => true
   let captureActiveHistoryReadGuard = (): (() => boolean) => retiredHistoryRead
-  const hydrate = createStructuredAgentSessionReadHydrate({
+  const { hydrate, readRest } = createStructuredAgentSessionReadHydrate({
     target,
     sessionId,
     getState: () => getSnapshot().state,
@@ -79,12 +85,42 @@ export function createReadOwnerTransport(
     setProviderSession
   })
 
+  /** Each start and stop: what an earlier run still waits for then lands nowhere. */
+  let run = 0
+  let aheadGeneration = 0
+  let ahead: Promise<void> | null = null
+  /** Reads the first look before anyone opens the chat; an open meanwhile waits for it. */
+  const readAhead = (wholePage: boolean): Promise<void> => {
+    const generation = aheadGeneration
+    ahead ??= hydrate(() => generation !== aheadGeneration, wholePage)
+      // Nobody asked to see this chat yet; opening it asks again and says what is wrong.
+      .catch(() => undefined)
+      .finally(() => {
+        ahead = null
+      })
+    return ahead
+  }
+
   const start = (effects: StructuredAgentSessionReadEffects): void => {
     if (!target) {
       return
     }
     if (getSnapshot().state.epoch === null) {
       apply({ type: 'loading' })
+    }
+    const thisRun = ++run
+    const stopped = (): boolean => thisRun !== run
+    const fillFirstPage = (): void => {
+      if (!stopped() && lacksRestOfFirstPage(getSnapshot().state)) {
+        shareOlderPage(readRest(stopped), stopped)
+      }
+    }
+    const openFirst = async (shouldStop: () => boolean): Promise<void> => {
+      await ahead
+      if (!shouldStop() && getSnapshot().state.epoch === null) {
+        await hydrate(shouldStop, effects.hasReadingPosition?.() === true)
+      }
+      fillFirstPage()
     }
     const replyTextInterest = getReplyTextInterest()
     transcriptShown = replyTextInterest.shown()
@@ -116,10 +152,13 @@ export function createReadOwnerTransport(
       getCursor: () => getSnapshot().state.cursor,
       ...commandCredit.forRun(),
       onHistoryReadInvalidated: invalidateOlderPages,
-      hydrate: getSnapshot().state.epoch === null ? hydrate : undefined,
+      hydrate: getSnapshot().state.epoch === null ? openFirst : undefined,
       sessionId,
       target
     })
+    if (getSnapshot().state.epoch !== null) {
+      fillFirstPage()
+    }
     const stopReaderWatch = replyTextInterest.replyText.subscribe(() => {
       transcriptShown = replyTextInterest.shown()
       observeWorkerDock()
@@ -127,6 +166,7 @@ export function createReadOwnerTransport(
     captureActiveHistoryReadGuard = transport.captureHistoryReadGuard
     flushActiveRun = transport.flush
     stopActiveRun = () => {
+      run += 1
       captureActiveHistoryReadGuard = () => retiredHistoryRead
       flushActiveRun = null
       transcriptShown = false
@@ -139,6 +179,10 @@ export function createReadOwnerTransport(
   }
 
   return {
+    readAhead,
+    dropAhead: () => {
+      aheadGeneration += 1
+    },
     start,
     stop: () => stopActiveRun?.(),
     flushPending: () => flushActiveRun?.(),

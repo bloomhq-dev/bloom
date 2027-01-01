@@ -1,3 +1,4 @@
+import { readBotChatAhead } from '@/lib/agent-session/open/read-chat-ahead'
 import type { ReviewScope } from '@/components/bots/sharing/use-review-folder'
 import { memo, useContext, useLayoutEffect, useState } from 'react'
 import {
@@ -135,7 +136,12 @@ export const BotFacts = memo(function BotFacts({
           }
         : null)
     },
-    { open: () => openBotFromSidebar(bot, nothing), fold: entry.toggleFold, hasCard: true }
+    {
+      open: () => openBotFromSidebar(bot, nothing),
+      readAhead: () => readBotChatAhead(bot),
+      fold: entry.toggleFold,
+      hasCard: true
+    }
   )
   return entry.listsUnderRow ? (
     <>

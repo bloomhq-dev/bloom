@@ -78,7 +78,8 @@ export function createReadOwner(
       ? createStructuredAgentSessionPRLinkObserver(sessionId, target)
       : () => {},
     commandCredit,
-    invalidateOlderPages: store.invalidateOlderPages
+    invalidateOlderPages: store.invalidateOlderPages,
+    shareOlderPage: (page, shouldStop) => olderPages.share(page, shouldStop)
   })
   // Tool-step and prompt readers share the read but draw no reply text, so they take no live text.
   const replyTextInterest = createReadOwnerReplyTextInterest(sessionId, activations)
@@ -127,6 +128,7 @@ export function createReadOwner(
   }
   const clearResources = (): void => {
     parked = false
+    transport.dropAhead()
     activity.dispose()
     historyReaders.clear()
     activations.clear()
@@ -135,7 +137,7 @@ export function createReadOwner(
     replyTextInterest.clear()
     stopTransport()
   }
-  const loadOlderLocal = createStructuredAgentSessionOlderPageLoader({
+  const olderPages = createStructuredAgentSessionOlderPageLoader({
     target,
     sessionId,
     getSnapshot: getWorkingSnapshot,
@@ -239,6 +241,21 @@ export function createReadOwner(
           }
         }
       ),
+    readAhead: (wholePage) =>
+      fwd.whenActiveVoid(
+        (c) => c.readAhead?.(wholePage),
+        () => {
+          if (getWorkingSnapshot().state.epoch !== null || activations.size > 0) {
+            return
+          }
+          retained++
+          void transport.readAhead(wholePage).then(() => {
+            shownAsTranscript ||= getWorkingSnapshot().state.status === 'ready'
+            retained--
+            deleteIfUnused()
+          })
+        }
+      ),
     resync: () =>
       fwd.whenActiveVoid(
         (c) => c.resync?.(),
@@ -319,7 +336,7 @@ export function createReadOwner(
         () => {
           // Explicit history navigation must publish immediately instead of hiding pages behind catch-up staging.
           releaseStaging(true)
-          return loadOlderLocal(bound)
+          return olderPages.loadOlder(bound)
         }
       ),
     subscribe: (listener) => subscribeTo(listeners, listener, (c) => c.subscribe(listener))

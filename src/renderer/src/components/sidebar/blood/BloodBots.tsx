@@ -340,7 +340,7 @@ function BotRows({
     nameOf: ({ row }) => subjectOf(row)?.id ?? null,
     cardTrigger: ({ row }) => {
       const who = subjectOf(row)
-      if (!who || lifted || !book.actOf(who.id)?.hasCard) {
+      if (!who || lifted || !book.restOn(who.id)?.hasCard) {
         return null
       }
       visited.current = who.id

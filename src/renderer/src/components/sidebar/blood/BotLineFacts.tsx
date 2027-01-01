@@ -1,3 +1,4 @@
+import { readBotChatAhead } from '@/lib/agent-session/open/read-chat-ahead'
 import { memo, useLayoutEffect, type ReactNode } from 'react'
 import { serverSignWords } from '@/components/bots/answer-card/ServerSign'
 import { useWorkerServer } from '@/components/bots/answer-card/worker-server'
@@ -206,6 +207,7 @@ export function ChatLineFacts({
     },
     {
       open: () => pressBotSidebarChat(bot, chat, active, highlight),
+      readAhead: () => readBotChatAhead(bot, chat.chatId),
       fold: () => toggle(open),
       row
     }

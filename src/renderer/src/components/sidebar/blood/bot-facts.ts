@@ -67,6 +67,8 @@ export type ListFacts = { places: LinePlace[]; dimmed: boolean; under: number }
 
 export type BotAct = {
   open: () => void
+  /** The pointer rests on it: fetches what `open` will show. */
+  readAhead?: () => void
   fold?: () => void
   review?: () => void
   /** Orca's own row, for its menu, a new name or its hover card. */
@@ -121,6 +123,12 @@ export function createBotFactsBook() {
     },
     get: <K extends SaidKind>(kind: K, id: string): Said[K] | undefined => said[kind].get(id),
     act: (id: string, act: BotAct): void => void acts.set(id, act),
+    /** The pointer rests on it. */
+    restOn: (id: string): BotAct | undefined => {
+      const act = acts.get(id)
+      act?.readAhead?.()
+      return act
+    },
     actOf: (id: string): BotAct | undefined => acts.get(id),
     endAct: (id: string): void => void acts.delete(id),
     changed,
