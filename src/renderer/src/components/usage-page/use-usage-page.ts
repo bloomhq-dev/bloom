@@ -5,7 +5,7 @@ import type { UsagePageAnswer, UsagePagePeriod } from '#shared/usage-book/usage-
 import { useMachineLabels } from '@/components/status-bar/usage/use-usage-host-options'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { withLiveLimits, type UsageComputer } from './usage-page-model'
+import { NO_ANSWER, withLiveLimits, type UsageComputer } from './usage-page-model'
 
 const READ_AGAIN_MS = 60_000
 const READ_AGAIN_WHILE_FILLING_MS = 1_500
@@ -17,15 +17,15 @@ type Heard = Pick<UsageComputer, 'state' | 'answer'>
 const LOCAL = 'local'
 const NOT_YET: Heard = { state: 'reading', answer: null }
 /** What was last heard, so the page opens with numbers and a period already seen shows at once. */
-const lastHeard = new Map<string, Heard>()
+let lastHeard: ReadonlyMap<string, Heard> = new Map()
 
 const targetOf = (id: string): RuntimeClientTarget =>
   id === LOCAL ? { kind: 'local' } : { kind: 'environment', environmentId: id }
 
 /** Another time was shown before: its limits are true now, its work is not of this time. */
-function earlier(id: string): Heard {
+function earlier(known: ReadonlyMap<string, Heard>, id: string): Heard {
   for (const period of ['now', 'month', 'quarter']) {
-    const answer = lastHeard.get(`${period}:${id}`)?.answer
+    const answer = known.get(`${period}:${id}`)?.answer
     if (answer) {
       return { state: 'reading', answer: { ...answer, rows: [] } }
     }
@@ -54,7 +54,7 @@ export function useUsagePage(period: UsagePagePeriod): {
 } {
   const machines = useMachineLabels()
   const live = useAppStoreKey('rateLimits')
-  const [, setHeardAt] = useState(0)
+  const [known, setKnown] = useState(lastHeard)
   const [asked, setAsked] = useState(0)
   const ids = machines.map((machine) => machine.environmentId ?? LOCAL).join('\n')
 
@@ -69,11 +69,11 @@ export function useUsagePage(period: UsagePagePeriod): {
       const key = `${period}:${id}`
       const before = lastHeard.get(key)
       // Out of reach for a moment: what it said before still stands.
-      lastHeard.set(
+      lastHeard = new Map(lastHeard).set(
         key,
         heard.answer === null && before?.answer ? { ...before, state: heard.state } : heard
       )
-      setHeardAt((count) => count + 1)
+      setKnown(lastHeard)
       const delay = heard.answer?.fill
         ? READ_AGAIN_WHILE_FILLING_MS
         : looks === 0 && heard.answer
@@ -100,12 +100,13 @@ export function useUsagePage(period: UsagePagePeriod): {
 
   const computers = machines.map(({ environmentId, label }): UsageComputer => {
     const id = environmentId ?? LOCAL
-    const heard = lastHeard.get(`${period}:${id}`) ?? earlier(id)
+    const heard = known.get(`${period}:${id}`) ?? earlier(known, id)
     return {
       id,
       name: label,
       state: heard.state,
-      answer: heard.answer && id === LOCAL ? withLiveLimits(heard.answer, live) : heard.answer
+      // The window knows this computer's limits already, so those never wait.
+      answer: id === LOCAL ? withLiveLimits(heard.answer ?? NO_ANSWER, live) : heard.answer
     }
   })
   return { computers, setReading }

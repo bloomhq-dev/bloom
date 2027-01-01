@@ -315,6 +315,7 @@ export function UsagePageView({
         period={period}
         names={names}
         everyComputer={one === null}
+        waiting={waiting}
         words={words}
       />
       {note}

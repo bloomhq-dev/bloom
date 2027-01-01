@@ -285,6 +285,21 @@ export function usageSubjects(
   })
 }
 
+/** Before a computer has answered. */
+export const NO_ANSWER: UsagePageAnswer = {
+  agentsOn: null,
+  rows: [],
+  hours: [],
+  pastLimits: [],
+  fill: null,
+  readAt: null,
+  sinceDay: null,
+  failed: null,
+  botNames: {},
+  names: { bots: {}, items: {} },
+  limits: []
+}
+
 /** This computer's limits as the rest of the window shows them now. */
 export function withLiveLimits(answer: UsagePageAnswer, live: RateLimitState): UsagePageAnswer {
   const readings = Object.values(live).filter(

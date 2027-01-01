@@ -30,6 +30,8 @@ type Measure = 'part' | 'tokens'
 
 const FIRST_ROWS = 8
 const MOST_ROWS = 4
+// Not a settings row: those are higher, and a list of what used a limit is read in one look.
+const LINE_CLASS = 'border-t border-border'
 const ROW_CLASS =
   'grid w-full grid-cols-[minmax(0,1fr)_3.5rem_0.75rem] items-center gap-x-3.5 gap-y-1 px-5 py-2 text-left text-[13px] leading-5 @2xl:grid-cols-[minmax(0,1.25fr)_minmax(70px,1fr)_3.5rem_0.75rem]'
 
@@ -124,6 +126,7 @@ export function UsageBreakdown({
   period,
   names,
   everyComputer,
+  waiting,
   words
 }: {
   subject: UsageSubject
@@ -131,6 +134,8 @@ export function UsageBreakdown({
   names: UsageNames
   /** False while one of several computers is picked: what the others used is not in the list. */
   everyComputer: boolean
+  /** A computer has not answered yet. */
+  waiting: boolean
   words: UsageWording
 }): React.JSX.Element {
   const { t, locale } = words
@@ -212,15 +217,17 @@ export function UsageBreakdown({
                 '{{name}} tells only how far its limit is. What used it is not known.',
                 { name }
               )
-            : rows.length === 0
-              ? t('usagePage.list.nothing', 'Bloom found no work of {{name}} in this time.', {
-                  name
-                })
-              : by === 'bot'
-                ? t('usagePage.list.noBots', 'No bot used {{name}} in this time.', { name })
-                : t('usagePage.list.noItems', 'No work on an item used {{name}} in this time.', {
+            : rows.length === 0 && waiting
+              ? t('usagePage.waiting', 'Looking at what your agents used…')
+              : rows.length === 0
+                ? t('usagePage.list.nothing', 'Bloom found no work of {{name}} in this time.', {
                     name
-                  })}
+                  })
+                : by === 'bot'
+                  ? t('usagePage.list.noBots', 'No bot used {{name}} in this time.', { name })
+                  : t('usagePage.list.noItems', 'No work on an item used {{name}} in this time.', {
+                      name
+                    })}
         </p>
       ) : (
         <>
@@ -231,7 +238,7 @@ export function UsageBreakdown({
             const models = groupUsage(subject, group.rows, 'model', ofLimit)
             const label = groupName(by, group.key, names, t)
             return (
-              <div key={id} data-settings-row="">
+              <div key={id} className={LINE_CLASS}>
                 <button
                   type="button"
                   aria-expanded={isOpen}
@@ -292,9 +299,8 @@ export function UsageBreakdown({
           {shownGroups.length > FIRST_ROWS ? (
             <button
               type="button"
-              data-settings-row=""
               onClick={() => setEveryRow(!everyRow)}
-              className="w-full px-5 py-2 text-left text-[13px] text-muted-foreground outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="w-full border-t border-border px-5 py-2 text-left text-[13px] text-muted-foreground outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               {everyRow
                 ? t('usagePage.list.fewer', 'Show fewer')
@@ -302,7 +308,7 @@ export function UsageBreakdown({
             </button>
           ) : null}
           {unseen >= 1 ? (
-            <div data-settings-row="" className={ROW_CLASS}>
+            <div className={cn(LINE_CLASS, ROW_CLASS)}>
               <RowBody
                 name={t('usagePage.list.unseen', 'Outside Bloom, or not known')}
                 value={percentWords(unseen, locale)}
@@ -311,7 +317,7 @@ export function UsageBreakdown({
               />
             </div>
           ) : null}
-          <p data-settings-row="" className="px-5 py-3 text-xs text-muted-foreground">
+          <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
             {measure === 'tokens'
               ? canBeWeighed(subject)
                 ? t('usagePage.list.tokensNote', 'Tokens of {{name}}, {{period}}.', {

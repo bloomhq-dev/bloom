@@ -37,11 +37,10 @@ function LimitRow({
   return (
     <button
       type="button"
-      data-settings-row=""
       aria-pressed={selected}
       onClick={onSelect}
       className={cn(
-        'grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 px-5 py-2.5 text-left text-[13px] leading-5 outline-none',
+        'grid w-full border-t border-border grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 px-5 py-2.5 text-left text-[13px] leading-5 outline-none',
         'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @2xl:grid-cols-[178px_minmax(90px,1fr)_auto_minmax(0,216px)]',
         selected ? 'bg-accent' : 'hover:bg-accent/50'
       )}
