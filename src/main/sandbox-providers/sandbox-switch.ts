@@ -12,6 +12,8 @@ export function toSandboxRecipe(entry: Pick<SandboxProviderEntry, 'id' | 'name'>
   return {
     id: `sandbox-${entry.id}`,
     name: entry.name,
+    // The project on the machine is the workspace itself: one machine, one piece of work.
+    checkoutMode: 'provisioned-root',
     create: step('create'),
     suspend: step('suspend'),
     resume: step('resume'),

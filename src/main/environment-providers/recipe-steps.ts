@@ -19,15 +19,18 @@ export function recipeStepsFor(
     return new ShellRecipeDriver(recipe, repoPath)
   }
   const load = async (): Promise<RecipeSteps> => {
-    const [{ SandboxRecipeRunner }, { getSandboxServices }] = await Promise.all([
-      import('../sandbox-providers/sandbox-recipe-runner'),
-      import('../sandbox-providers/sandbox-services')
-    ])
+    const [{ SandboxRecipeRunner }, { getSandboxServices }, { sandboxProjectSteps }] =
+      await Promise.all([
+        import('../sandbox-providers/sandbox-recipe-runner'),
+        import('../sandbox-providers/sandbox-services'),
+        import('../sandbox-providers/sandbox-project-ready')
+      ])
     return new SandboxRecipeRunner(
       recipe,
       repoPath,
       () => getSandboxServices(providerId, owner.userDataPath),
-      owner.repoId
+      owner.repoId,
+      owner.repoId ? sandboxProjectSteps(owner.userDataPath, providerId, owner.repoId) : undefined
     )
   }
   return {

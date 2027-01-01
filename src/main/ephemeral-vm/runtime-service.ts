@@ -10,6 +10,7 @@ import type {
   EphemeralVmRecipeStartSuccess
 } from '../../shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipe-runner'
 import { recipeStepsFor } from '../environment-providers/recipe-steps'
+import { sandboxProviderIdOf } from '../sandbox-providers/sandbox-switch'
 import {
   beginEphemeralVmProvisioning,
   endEphemeralVmProvisioning,
@@ -269,9 +270,11 @@ export async function resumeEphemeralVmRuntime(
     return recordLifecycleFailure(args.userDataPath, existing.id, 'resume_failed', failure)
   }
 
-  const resumeIntegrityError = resume.skipped
-    ? null
-    : getProvisionedRootResumeIntegrityError(existing.recipeResult, resume.result)
+  // A built-in provider finds the machine by its own ID; its SSH user name can be new each time.
+  const resumeIntegrityError =
+    resume.skipped || sandboxProviderIdOf(args.recipe)
+      ? null
+      : getProvisionedRootResumeIntegrityError(existing.recipeResult, resume.result)
   if (resumeIntegrityError) {
     return recordLifecycleFailure(args.userDataPath, existing.id, 'resume_failed', {
       error: resumeIntegrityError

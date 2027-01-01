@@ -6,9 +6,11 @@ import type {
   EphemeralVmRecipeContext
 } from '#shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipe-runner'
 import type { EphemeralVmRecipeResult } from '#shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipes'
+import type { OrcaVmRecipe } from '#shared/workspace-setup/orca-yaml-hook-types'
 import { errorMessage } from '#shared/errors/error-message'
 import type { PreparedBase, SandboxBaseStore } from './sandbox-base-store'
 import type { SandboxDoor, SandboxDoors } from './sandbox-doors'
+import type { SandboxProjectSteps } from './sandbox-project-ready'
 import { assertWithinLimits, type SandboxLimits } from './sandbox-limits'
 import { sandboxMachineLabels, sandboxMachineName } from './sandbox-machine-names'
 import {
@@ -40,15 +42,17 @@ type CreateResult = Awaited<ReturnType<RecipeSteps['runCreate']>>
 type StepArgs = Parameters<RecipeSteps['runSuspend']>[0]
 type ResumeResult = Awaited<ReturnType<RecipeSteps['runResume']>>
 
+const CHECKOUT_TIMEOUT_MS = 60_000
 const NO_OUTPUT = { stdout: '', stderr: '', exitCode: null, signal: null }
 
 export class SandboxRecipeRunner implements RecipeSteps {
   constructor(
-    private readonly recipe: { id: string; name: string },
+    private readonly recipe: Pick<OrcaVmRecipe, 'id' | 'name' | 'checkoutMode'>,
     private readonly repoPath: string,
     private readonly services: () => Promise<SandboxRunnerServices>,
     /** Only a create needs it: the prepared machine is per project. */
-    private readonly repoId?: string
+    private readonly repoId?: string,
+    private readonly project?: SandboxProjectSteps
   ) {}
 
   async runCreate(args: CreateArgs): Promise<CreateResult> {
@@ -63,21 +67,26 @@ export class SandboxRecipeRunner implements RecipeSteps {
         throw new Error('A machine needs a record before it is made.')
       }
       const { provider, doors, store, limits, secrets } = await this.services()
-      const base = this.repoId ? await store.find(provider.id, this.repoId) : null
+      const say = (words: string): void => args.onStderr?.(`${words}\n`)
+      const base = this.project
+        ? await this.project.ready(args.signal, say)
+        : this.repoId
+          ? await store.find(provider.id, this.repoId)
+          : null
       if (!base) {
         throw new Error(`${this.recipe.name} has no prepared machine for this project yet.`)
       }
       const installId = await store.installId()
       const name = sandboxMachineName(context.instanceId)
       const [start, publicKey] = await Promise.all([
-        resolveStart(this.repoPath, context.ref),
+        resolveStart(this.repoPath, context.expectedRefHead ?? context.ref),
         doors.publicKeyFor(name),
         assertWithinLimits(provider, installId, limits)
       ])
       args.signal?.throwIfAborted()
       // From here a machine can exist, so the record has to stay whatever happens.
       args.onSpawn?.()
-      args.onStderr?.('Starting the machine\n')
+      say('Starting the machine')
       const machine = await provider.create(
         {
           name,
@@ -91,12 +100,25 @@ export class SandboxRecipeRunner implements RecipeSteps {
         args.signal
       )
       made = { machine, base }
-      args.onStderr?.('Connecting\n')
+      say('Connecting')
       const door = await doors.open(name, await provider.openSsh(machine.id, publicKey))
       if (start.sha !== base.startSha) {
-        args.onStderr?.('Bringing the newest commits\n')
+        say('Bringing the newest commits')
         await sendProject(this.repoPath, door, base.projectRoot, start)
       }
+      if (context.branch) {
+        const made = await provider.run(
+          machine.id,
+          `cd ${quoted(base.projectRoot)} && git checkout -q -B ${quoted(context.branch)} ${start.sha}`,
+          CHECKOUT_TIMEOUT_MS
+        )
+        if (made.exitCode !== 0) {
+          throw new Error(
+            `The branch could not be made on the machine. ${made.stderr.trim().slice(-300)}`
+          )
+        }
+      }
+      await this.project?.settle(this.repoPath, door, base.projectRoot)
       args.signal?.throwIfAborted()
       await provider.setDeleteTimer?.(machine.id, null)
       return {
@@ -232,7 +254,9 @@ export class SandboxRecipeRunner implements RecipeSteps {
     door: SandboxDoor | null
   ): EphemeralVmRecipeResult {
     return {
-      schemaVersion: 1,
+      ...(this.recipe.checkoutMode === 'provisioned-root'
+        ? { schemaVersion: 2 as const, checkoutMode: this.recipe.checkoutMode }
+        : { schemaVersion: 1 as const }),
       connection: {
         type: 'ssh',
         projectRoot,
@@ -254,6 +278,8 @@ export class SandboxRecipeRunner implements RecipeSteps {
     }
   }
 }
+
+const quoted = (text: string): string => `'${text.replaceAll("'", `'\\''`)}'`
 
 function nameFor(context: EphemeralVmRecipeContext): string {
   if (!context.instanceId) {

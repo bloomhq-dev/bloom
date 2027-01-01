@@ -26,17 +26,16 @@ import { startRemoteOwnedWorker } from '../runtime/orchestration/federation/remo
 import { stopRemoteWorker } from '../runtime/orchestration/federation/remote-owned/remote-owned-stop'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { resolveOrchestrationSessionCaller } from '../runtime/rpc/orchestration/callers/orchestration-session-caller'
-import { prepareSandboxBase } from '../sandbox-providers/sandbox-preparation'
+import {
+  ensureSandboxBase,
+  SandboxNotPossibleError
+} from '../sandbox-providers/sandbox-project-ready'
 import {
   buildFindUnsavedWorkCommand,
   fetchUnsavedWork,
   parseUnsavedWork,
   UNSAVED_WORK_TIMEOUT_MS
 } from '../sandbox-providers/sandbox-project-transfer'
-import {
-  installSandboxServer,
-  sandboxServerVersion
-} from '../sandbox-providers/sandbox-server-install'
 import { LABEL_OWNER, sandboxMachineName } from '../sandbox-providers/sandbox-machine-names'
 import { getSandboxProviderEntry } from '../sandbox-providers/sandbox-provider-catalog'
 import type { SandboxProvider } from '../sandbox-providers/sandbox-provider'
@@ -48,7 +47,6 @@ import { inTurn, setBranchHome } from './cloud-branch-home'
 import { CloudJobFinalError, type CloudJobSight, type CloudJobWork } from './cloud-jobs'
 import type { CloudJob, CloudSettings } from './cloud-settings'
 import { tellCoordinator } from './cloud-job-mail'
-import { copyEnvFiles } from './cloud-env-files'
 
 /** boxd does not say how fast it takes new machines. */
 const USUAL_STARTS_PER_MINUTE = 10
@@ -63,7 +61,6 @@ export type CloudWorkHost = {
 
 export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
   const { runtime, userDataPath, settings } = host
-  const preparing = new Map<string, Promise<void>>()
 
   const storeOf = () => {
     if (!persistedStore) {
@@ -112,38 +109,6 @@ export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
       throw new Error('This job has no machine.')
     }
     return { provider: services.provider, services, id: job.machineId }
-  }
-
-  const prepareOnce = async (job: CloudJob, signal: AbortSignal): Promise<void> => {
-    const repo = repoOf(job)
-    const services = await getSandboxServices(job.provider, userDataPath)
-    const version = await sandboxServerVersion()
-    if (!version) {
-      throw new CloudJobFinalError(
-        'This Bloom was built without its server for Linux, so it cannot use a cloud machine.'
-      )
-    }
-    const base = await services.store.find(job.provider, job.repoId)
-    if (base?.serverVersion === version) {
-      return
-    }
-    try {
-      await prepareSandboxBase({
-        ...services,
-        repoId: repo.id,
-        repoPath: repo.path,
-        originUrl: repo.gitRemoteIdentity?.remoteUrl ?? null,
-        accountAccess: false,
-        server: { version, install: (name, door) => installSandboxServer(name, door, signal) },
-        signal
-      })
-    } catch (error) {
-      // One from an older Bloom still works: each copy then gets the new server sent.
-      if (!base || signal.aborted) {
-        throw error
-      }
-      console.warn('[cloud-machines] the prepared machine could not be renewed', error)
-    }
   }
 
   const workerContext = async (job: CloudJob) => {
@@ -222,14 +187,19 @@ export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
       }
     },
 
-    prepare: (job, signal) => {
-      const key = `${job.provider}:${job.repoId}`
-      let mine = preparing.get(key)
-      if (!mine) {
-        mine = prepareOnce(job, signal).finally(() => preparing.delete(key))
-        preparing.set(key, mine)
+    prepare: async (job, signal) => {
+      try {
+        await ensureSandboxBase({
+          userDataPath,
+          provider: job.provider,
+          repoId: job.repoId,
+          signal
+        })
+      } catch (error) {
+        throw error instanceof SandboxNotPossibleError
+          ? new CloudJobFinalError(error.message)
+          : error
       }
-      return mine
     },
 
     start: async (given, note, signal) => {
@@ -247,6 +217,7 @@ export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
           recipe: toSandboxRecipe(getSandboxProviderEntry(job.provider)),
           workspaceName: job.title,
           ref: job.startSha,
+          branch: job.branch,
           signal
         })
         if (!made.ok) {
@@ -278,24 +249,6 @@ export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
       await noted({ environmentId: ssh.environmentId })
 
       await noted({ step: 'project' })
-      const { provider, id, services } = await machineOf(job)
-      // Keeps what an interrupted start already had there.
-      const checkout = await provider.run(
-        id,
-        `cd '${root}' && { git checkout -q '${job.branch}' 2>/dev/null || git checkout -q -b '${job.branch}' '${job.startSha}'; }`,
-        CALL_TIMEOUT_MS
-      )
-      if (checkout.exitCode !== 0) {
-        throw new Error(
-          `The project could not be opened there. ${checkout.stderr.trim().slice(-300)}`
-        )
-      }
-      if (settings.agreed(job.provider, job.repoId)?.envFiles) {
-        const door = services.doors.get(sandboxMachineName(record.id))
-        if (door) {
-          await copyEnvFiles(repo.path, door, root)
-        }
-      }
       await call(job, 'repo.add', { path: root })
 
       await noted({ step: 'agent' })
