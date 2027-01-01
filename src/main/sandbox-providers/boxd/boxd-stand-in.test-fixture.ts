@@ -193,6 +193,13 @@ export async function startBoxdStandIn(world: StandInMachines) {
       snapshots.set(name, { name, labels: machine.labels, from: { ...machine } })
       return { snapshotId: `snap-${name}`, name, version: 1, status: 'saving' }
     },
+    getSnapshot: (request) => {
+      const snapshot = snapshots.get(String(request.name))
+      if (!snapshot) {
+        throw new Refusal(status.NOT_FOUND, 'snapshot not found')
+      }
+      return { snapshot: { snapshotId: `snap-${snapshot.name}`, name: snapshot.name } }
+    },
     listSnapshotVersions: (request) => ({
       name: request.name,
       versions: [{ version: 1, current: true, status: 'ready', storage: 'local' }]

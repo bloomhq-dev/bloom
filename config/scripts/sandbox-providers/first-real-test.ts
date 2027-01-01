@@ -268,28 +268,33 @@ async function oneMachine(instanceId: string): Promise<void> {
 /** Asks the provider, not our own memory: a create that got no answer can have worked. */
 async function cleanUp(): Promise<string[]> {
   const left = new Map<string, string>()
+  const attempt = async (what: string, step: () => Promise<unknown>): Promise<void> => {
+    await step().catch((error: unknown) =>
+      left.set(what, error instanceof Error ? error.message : String(error))
+    )
+  }
   for (let round = 0; round < 3; round += 1) {
     left.clear()
-    try {
+    let found = 0
+    // Machines first: one that is still being saved holds on to its snapshot.
+    await attempt(`perhaps a machine labelled ${LABEL_OWNER}: ${installId}`, async () => {
       const machines = await ours()
       remember(machines)
+      found += machines.length
       for (const machine of machines) {
-        await provider
-          .remove(machine.id)
-          .catch((error) => left.set(`machine ${machine.name}`, String(error)))
+        await attempt(`machine ${machine.name}`, () => provider.remove(machine.id))
       }
+    })
+    await attempt(`perhaps the snapshot ${baseName}`, async () => {
       const base = await provider.findBase(baseName)
       if (base) {
-        await provider
-          .removeBase(base)
-          .catch((error) => left.set(`snapshot ${baseName}`, String(error)))
+        found += 1
+        await attempt(`snapshot ${baseName}`, () => provider.removeBase(base))
       }
-      if (machines.length === 0 && !base) {
-        return []
-      }
-    } catch (error) {
-      left.set(`perhaps a machine with the label ${LABEL_OWNER} ${installId}`, String(error))
-      left.set(`perhaps the snapshot ${baseName}`, String(error))
+    })
+    // Only a round that finds nothing proves it.
+    if (found === 0 && left.size === 0) {
+      return []
     }
     await new Promise((done) => setTimeout(done, 1_000))
   }
