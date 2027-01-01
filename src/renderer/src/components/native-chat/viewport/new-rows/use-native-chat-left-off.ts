@@ -212,8 +212,8 @@ export function useNativeChatLeftOffReader(
     isVisible,
     scrollRef,
     contentRef,
-    ready:
-      isLive && session.readCurrent === true && session.readPhase === 'ready' && !isRestoring(),
+    ready: isLive && session.readCurrent === true && session.readPhase === 'ready',
+    isRestoring,
     atEnd: !showJump,
     readSeen: (stored) => readNativeChatSeen(stored, journal),
     seenAll: () => {

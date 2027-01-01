@@ -69,6 +69,8 @@ export type ChatLeftOffSurface<Seen> = Omit<
 > & {
   chat: string | null
   isVisible: boolean
+  /** Another place is still being gone back to. Asked when needed: in a render its answer would be remembered. */
+  isRestoring?: () => boolean
   scrollRef: React.RefObject<HTMLElement | null>
   contentRef: React.RefObject<HTMLElement | null>
   /** The loaded rows go back to the mark; else `loadEarlier` reads on. */
@@ -115,7 +117,7 @@ export function useChatLeftOffReader<Seen>(
     latest.current = { left, surface }
     keeper?.show({
       ...surface,
-      ready: ready && isVisible,
+      ready: ready && isVisible && surface.isRestoring?.() !== true,
       scroller: () => {
         const element = scrollRef.current
         return element?.clientHeight
