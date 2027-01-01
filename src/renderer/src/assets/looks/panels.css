@@ -329,6 +329,43 @@
   border: 0;
 }
 
+/* The page in the Browser card hangs from the head of its panel, as that slides open or shut. */
+[data-browser-card-phase] {
+  border-radius: 0 0 calc(var(--look-radius) - 1px) calc(var(--look-radius) - 1px);
+}
+
+[data-browser-card-phase='opening'] {
+  animation: browser-card-opens 260ms ease-out;
+}
+
+[data-browser-card-phase='folding'] {
+  animation: browser-card-opens 260ms ease-out reverse forwards;
+}
+
+@keyframes browser-card-opens {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+[data-right-sidebar-open][data-width-slides] {
+  transition: width 260ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-browser-card-phase] {
+    animation: none;
+  }
+
+  [data-right-sidebar-open][data-width-slides] {
+    transition: none;
+  }
+}
+
 /* Another page or no workspace shows: of the workbench only the page in the person's own window is drawn. Visibility,
    because that page can undo it. */
 .own-browser-page-host {

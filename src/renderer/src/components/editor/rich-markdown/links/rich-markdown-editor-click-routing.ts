@@ -132,7 +132,8 @@ export function handleRichMarkdownEditorClick({
       openMarkdownExternalUrl(classified.url, {
         state: useAppStore.getState(),
         worktreeId,
-        sourceOwner
+        sourceOwner,
+        systemBrowserClick: modKey
       })
       return true
     }

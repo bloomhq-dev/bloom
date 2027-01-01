@@ -62,7 +62,9 @@ that the CLI is installed; a missing one fails as an `agent_readiness` timeout.
   start the rest as those return. A chat whose dial is on Light has one worker
   at a time, on Balanced or Thorough three: a start past that is refused with
   `care_worker_limit`. Do that part yourself or start it later; pass
-  `--more-workers` only when the user or your instructions asked for more. Separate tool calls often run one after
+  `--more-workers` only when the user or your instructions asked for more. `--small`
+  marks a small job (texts, looking something up), so it runs the model the user set
+  for those. Separate tool calls often run one after
   another, so start each group from one shell command: load
   the `parallel-start` reference for the POSIX and PowerShell forms.
   Then **end your turn**. "Report back" and

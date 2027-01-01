@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useAppStore } from '../../../store/index'
+import { isTabOutsidePanes } from '@/lib/browser/live-view/own-browser-window'
 import { captureWorkspaceEmptiedReaction } from '../../../lib/workspace/tabs/close/workspace-emptied-reaction'
 import { isEditorTabContentType } from '@/store/slices/editor/tabs/editor-tab-content-type'
 import { useBulkTabCloseConfirmation } from '../../terminal/tab-lifecycle/use-bulk-tab-close-confirmation'
@@ -31,7 +32,7 @@ export function useTabGroupCloseScopeCommands({
         return []
       }
       const tabs = (state.unifiedTabsByWorktree[worktreeId] ?? []).filter(
-        (tab) => tab.groupId === groupId
+        (tab) => tab.groupId === groupId && !isTabOutsidePanes(tab)
       )
       if (scope === 'editors') {
         return tabs
@@ -58,7 +59,7 @@ export function useTabGroupCloseScopeCommands({
   const closeGroup = useCallback(() => {
     const whenEmptied = captureWorkspaceEmptiedReaction(worktreeId)
     const items = [...(useAppStore.getState().unifiedTabsByWorktree[worktreeId] ?? [])].filter(
-      (item) => item.groupId === groupId
+      (item) => item.groupId === groupId && !isTabOutsidePanes(item)
     )
     for (const item of items) {
       closeItem(item.id, { skipEmptyCheck: true })

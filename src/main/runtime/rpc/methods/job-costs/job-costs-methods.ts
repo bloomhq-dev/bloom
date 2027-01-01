@@ -1,6 +1,7 @@
 import {
   JobCostsChatParams,
   JobCostsItemParams,
+  JobCostsSoFarParams,
   JobCostsWorkerParams
 } from '#shared/rpc-contract/job-costs/job-costs-params'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
@@ -25,6 +26,17 @@ export const JOB_COSTS_METHODS = [
     params: JobCostsItemParams,
     handler: async ({ itemUid }, { runtime }): Promise<RpcResultByMethod['jobCosts.item']> => ({
       cost: await jobCostsOf(runtime).ofItem(itemUid)
+    })
+  }),
+  // For the cards that name a bot's busy workers: only what is known already.
+  defineMethod({
+    name: 'jobCosts.soFar',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: JobCostsSoFarParams,
+    handler: async ({ workers }, { runtime }): Promise<RpcResultByMethod['jobCosts.soFar']> => ({
+      tokens: jobCostsOf(runtime).soFar(workers)
     })
   }),
   // A paired computer asks what the worker it started here used, for the total of its own job.

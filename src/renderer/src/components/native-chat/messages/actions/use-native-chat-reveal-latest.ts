@@ -99,7 +99,6 @@ export function useNativeChatMessageListHandle(
     readerAtEnd,
     navigation,
     scrollToBottom,
-    onSent,
     revealFindMatch,
     slots
   }: Pick<NativeChatMessageListHandle, 'readerAtEnd' | 'revealFindMatch'> & {
@@ -110,8 +109,6 @@ export function useNativeChatMessageListHandle(
       returnToLive?: () => void
     }
     scrollToBottom: (reason: 'send') => void
-    /** The reader answered, whether or not the view moves. */
-    onSent: () => void
     slots: readonly NativeChatTranscriptSlot[]
   }
 ): void {
@@ -119,14 +116,13 @@ export function useNativeChatMessageListHandle(
   const revealLatest = useCallback(
     (readerWasAtEnd = readerAtEnd()) => {
       returnToLive?.()
-      onSent()
       if (!nativeChatScrollsToLatestOnSend(useAppStore.getState().settings) && !readerWasAtEnd) {
         return
       }
       beginNavigation()
       scrollToBottom('send')
     },
-    [beginNavigation, onSent, readerAtEnd, returnToLive, scrollToBottom]
+    [beginNavigation, readerAtEnd, returnToLive, scrollToBottom]
   )
   useImperativeHandle(
     ref,

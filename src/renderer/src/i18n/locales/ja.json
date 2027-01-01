@@ -14207,7 +14207,6 @@
         },
         "BrowserLinkPlacementSetting": {
           "title": "リンクを開く形式",
-          "description": "「分割」は現在のペインの横に、「タブ」はペイン内に開きます。",
           "split": "分割",
           "tab": "タブ"
         },
@@ -26400,6 +26399,38 @@
     "paneHeader": {
       "split": "分割",
       "buttons": "ヘッダーのボタン"
+    },
+    "linkPlace": {
+      "window": "ウィンドウで開く",
+      "beside": "チャットの横に開く",
+      "tab": "タブで開く",
+      "windowShort": "ウィンドウ",
+      "chosenWindow": "リンクはウィンドウで開きます",
+      "chosenBeside": "リンクはチャットの横に開きます",
+      "chosenTab": "リンクはタブで開きます",
+      "chosenSystem": "リンクはシステムブラウザで開きます",
+      "chosenHint": "他の場所で開くには、リンクを右クリックします。",
+      "settingDescription": "ウィンドウはアプリ全体の上に浮かびます。分割は現在のペインの横に、タブはその中に開きます。",
+      "askTitle": "Web リンクを開く場所を確認する",
+      "askDescription": "オフ：クリックすると、最後に選んだ場所でリンクが開きます。他の場所は右クリックで選べます。",
+      "sidebar": "サイドバーで",
+      "sidebarShort": "サイドバー",
+      "chosenSidebar": "リンクはサイドバーで開くようになりました",
+      "settingDescriptionSidebar": "ウィンドウはアプリ全体の上に浮かびます。サイドバーは右側のブラウザカードで開きます。タブはほかのタブの横に開きます。"
+    },
+    "ownBrowserWindow": {
+      "backIntoBloom": "Bloom に戻す",
+      "replaced": "ウィンドウにあったページはタブに戻りました",
+      "showReplaced": "もう一度表示",
+      "replacedInCard": "ウィンドウにあったページはサイドバーに移りました"
+    },
+    "browserCard": {
+      "close": "このページを閉じる",
+      "newPage": "新しいページ",
+      "pages": "サイドバーに {{count}} ページ",
+      "openInSplit": "分割して開く",
+      "openInTab": "タブで開く",
+      "show": "サイドバーに表示"
     }
   },
   "dashboardPopout": {

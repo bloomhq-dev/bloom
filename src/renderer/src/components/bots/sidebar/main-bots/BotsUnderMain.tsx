@@ -11,10 +11,15 @@ import {
   selectExecutionHostDisplayLabel
 } from '@/runtime/hosts/display/execution-host-display-label'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
+import type { Bot } from '#shared/bot-types'
+import type { BusyWorker } from '#shared/bots/work/busy-workers'
+import { AgentIcon } from '@/components/agent/icons/AgentIcon'
+import { openBusyWorker } from '../../work/busy/open-busy-worker'
+import { useBehindWorkers, useBusyTime } from '../../work/busy/use-behind-workers'
 import { mainBotEntryHost } from '#shared/bots/sidebar/bot-sidebar-main-bots'
 import { BotAvatar } from '../../avatars/BotAvatar'
 import { BotNeedsYouBadge } from '../../needs-you/BotNeedsYouBadge'
-import { BOT_ROW_END_CLASS_NAME } from '../rows/BotRowText'
+import { BOT_ROW_END_CLASS_NAME, botRowFoldLabel } from '../rows/BotRowText'
 import { openBotFromSidebar, openBotGroupFromSidebar } from '../rows/open-bot-row'
 import {
   useBehindBotLine,
@@ -106,7 +111,7 @@ function Lines({
           <div key={entry.id} className="relative">
             <StarterGuide branch goesOn={at < entries.length - 1} />
             {entry.kind === 'bot' ? (
-              <BotLine {...line} entry={entry} />
+              <BotLine {...line} entry={entry} held={dragged} />
             ) : (
               <GroupLine {...line} entry={entry} />
             )}
@@ -117,14 +122,72 @@ function Lines({
   )
 }
 
-function BotLine(props: BehindLineOf<Extract<BehindEntry, { kind: 'bot' }>>): React.JSX.Element {
+function BotLine({
+  held,
+  ...props
+}: BehindLineOf<Extract<BehindEntry, { kind: 'bot' }>> & { held: boolean }): React.JSX.Element {
+  const t = useTranslate()
+  const line = useBehindBotLine(props)
+  const fold = useBehindWorkers(props, held)
+  const { bot } = props.entry
+  const Arrow = fold?.open ? ChevronDown : ChevronRight
   return (
-    <LineButton
-      line={useBehindBotLine(props)}
-      picture={<BotAvatar bot={props.entry.bot} className="size-4 rounded-sm text-3xs" />}
-      count={props.count}
-      onOpen={() => openBehind(props.entry)}
-    />
+    <>
+      <div className="group/behind relative">
+        <LineButton
+          line={line}
+          picture={
+            <BotAvatar
+              bot={bot}
+              className={cn('size-4 rounded-sm text-3xs', fold && 'group-hover/behind:opacity-0')}
+            />
+          }
+          count={props.count}
+          onOpen={() => openBehind(props.entry)}
+        />
+        {fold ? (
+          <button
+            type="button"
+            aria-expanded={fold.open}
+            aria-label={botRowFoldLabel(t, { open: fold.open, name: line.name })}
+            className="absolute inset-y-0 left-3 flex w-4 cursor-pointer items-center justify-center rounded-sm text-muted-foreground opacity-0 outline-none group-hover/behind:opacity-100 focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            onClick={fold.onToggle}
+          >
+            <Arrow aria-hidden className="size-3" />
+          </button>
+        ) : null}
+      </div>
+      {fold?.open ? (
+        <div className="mt-1 ml-6 flex flex-col gap-1">
+          {fold.workers.map((worker, at) => (
+            <div key={worker.key} className="relative">
+              <StarterGuide branch goesOn={at < fold.workers.length - 1} />
+              <WorkerLine bot={bot} worker={worker} />
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+function WorkerLine({ bot, worker }: { bot: Bot; worker: BusyWorker }): React.JSX.Element {
+  const time = useBusyTime(worker)
+  return (
+    <button
+      type="button"
+      className={cn(
+        'worktree-sidebar-card-hover ml-1 flex h-6 w-[calc(100%-0.25rem)] cursor-pointer items-center gap-1.5 rounded-md pl-2 text-left text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        BOT_ROW_END_CLASS_NAME.line
+      )}
+      onClick={() => openBusyWorker(bot, worker)}
+    >
+      <span aria-hidden className="flex size-3 shrink-0 items-center justify-center">
+        {worker.agent ? <AgentIcon agent={worker.agent} size={12} /> : null}
+      </span>
+      <span className="min-w-0 flex-1 truncate">{worker.title}</span>
+      <span className="text-3xs text-muted-foreground">{time}</span>
+    </button>
   )
 }
 

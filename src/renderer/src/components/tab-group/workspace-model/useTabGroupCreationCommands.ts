@@ -1,3 +1,4 @@
+import { openNewBrowserPage } from '@/lib/browser/card/browser-card-placement'
 import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
 import { openNewTerminalTabInWorkspace } from '../../../store/terminals/tabs/creation/terminal-active-workspace-creation'
@@ -32,12 +33,11 @@ export function useTabGroupCreationCommands({
 }) {
   const t = useTranslate()
   const createBrowserTab = appStoreActions.createBrowserTab
-  const openNewBrowserTabInActiveWorkspace = appStoreActions.openNewBrowserTabInActiveWorkspace
   const openNewMarkdownInActiveWorkspace = appStoreActions.openNewMarkdownInActiveWorkspace
 
   return {
     newBrowserTab: () => {
-      void openNewBrowserTabInActiveWorkspace(groupId).catch((error) => {
+      void openNewBrowserPage(groupId).catch((error) => {
         toast.error(errorMessage(error))
       })
     },

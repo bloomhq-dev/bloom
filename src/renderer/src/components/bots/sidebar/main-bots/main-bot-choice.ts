@@ -16,6 +16,16 @@ export function toggleMainBot(hostId: ExecutionHostId): void {
   })
 }
 
+/** Opens or folds the busy workers of a bot that stands under such a row. */
+export function toggleBehindBot(entryId: string): void {
+  const { openBehindBots } = useAppStore.getState().botSidebarView
+  appStoreActions.setBotSidebarView({
+    openBehindBots: openBehindBots.includes(entryId)
+      ? openBehindBots.filter((each) => each !== entryId)
+      : [...openBehindBots, entryId]
+  })
+}
+
 /** Nothing changes on the server itself. The notice has the way back, for who did not mean it. */
 function choose(hostId: ExecutionHostId, choice: string, said: string): void {
   const before = useAppStore.getState().botSidebarView.mainBots[hostId]

@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { roomLeftOffKey, type ChatLeftOff } from '@/attention/chat-left-off'
+import { keptChatPlace, roomLeftOffKey, type ChatLeftOff } from '@/attention/chat-left-off'
 import { nativeChatMarksNewMessages } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import type { BotGroupRoomRow } from '#shared/bots/groups/bot-group-room-order'
 import {
+  leftOffBlock,
   leftOffBlocksIn,
-  leftOffLineOffset
+  leftOffLineOffset,
+  leftOffLinePlace,
+  placeInView
 } from '../../native-chat/viewport/new-rows/left-off-line-element'
 import {
   useChatLeftOffMark,
   useChatLeftOffReader
 } from '../../native-chat/viewport/new-rows/use-chat-left-off'
+import type { PlaceInView } from '../../native-chat/viewport/new-rows/chat-place-keeper'
 import type { useBotTranscriptFollow } from '../chats/use-bot-transcript-follow'
 import type { BotGroupSession } from './BotGroupSessionReader'
 import {
@@ -20,7 +24,7 @@ import {
   botGroupThings,
   readBotGroupSeen,
   type BotGroupCut,
-  type BotGroupNews,
+  type BotGroupDrawn,
   type BotGroupSeen
 } from './bot-group-news'
 
@@ -30,25 +34,31 @@ export type BotGroupLeftOffLine = {
   row: number
   cut?: BotGroupCut
   at: number
-  leaving: boolean
+  /** All that came was read: the line is only a memory. */
+  done: boolean
 }
 
-/** How much of a member's growing answer stands complete. */
-function cutIn(scroller: HTMLElement | null, operationId: string): BotGroupCut | null {
-  const turn = scroller?.querySelector(`[data-group-turn="${CSS.escape(operationId)}"]`)
-  const answers = turn?.querySelectorAll<HTMLElement>('[data-native-chat-find-entry]') ?? []
-  const last = [...answers].at(-1)
-  const messageId = last?.dataset.nativeChatFindEntry
-  return messageId && scroller ? { messageId, blocks: leftOffBlocksIn(scroller, messageId) } : null
+const turnIn = (scroller: HTMLElement | null, operationId: string): Element | null =>
+  scroller?.querySelector(`[data-group-turn="${CSS.escape(operationId)}"]`) ?? null
+
+/** How much of a member's growing answer is drawn. */
+function drawnIn(scroller: HTMLElement, turn: Element): BotGroupDrawn {
+  const answers = turn.querySelectorAll<HTMLElement>('[data-native-chat-find-entry]')
+  const messageId = [...answers].at(-1)?.dataset.nativeChatFindEntry
+  return {
+    cut: messageId ? { messageId, blocks: leftOffBlocksIn(scroller, messageId) } : null,
+    height: turn.getBoundingClientRect().height
+  }
 }
 
-/** Where the reader left this room, and what came since. */
+/** The place this room is marked at, and what came since. */
 export function useBotGroupLeftOff({
   roomId,
   messages,
   sessions,
   hasEarlier,
   isVisible,
+  isOut,
   stopLoading
 }: {
   roomId: string
@@ -56,6 +66,8 @@ export function useBotGroupLeftOff({
   sessions: ReadonlyMap<string, BotGroupSession>
   hasEarlier: boolean
   isVisible: boolean
+  /** Its server is out of reach. */
+  isOut: boolean
   /** Ends a search through older pages: the reader scrolls. */
   stopLoading: () => void
 }) {
@@ -63,8 +75,8 @@ export function useBotGroupLeftOff({
   const noteScroll = useRef(stopLoading)
   const enabled = useAppStoreKey('settings', (settings) => nativeChatMarksNewMessages(settings))
   const chat = enabled ? roomLeftOffKey(roomId) : null
-  const state = useChatLeftOffMark(chat, isVisible)
-  const stored = state.mark?.seen
+  const state = useChatLeftOffMark(chat, isVisible && !isOut)
+  const stored = state.entry?.mark.seen
   const seen = useMemo(() => readBotGroupSeen(stored), [stored])
   const things = useMemo(
     () => botGroupThings(messages, (sessionId) => sessions.get(sessionId)?.groupTurnItems),
@@ -72,17 +84,20 @@ export function useBotGroupLeftOff({
   )
   const reaches = botGroupReaches(things, seen, hasEarlier)
   const news = useMemo(
-    () => (reaches ? botGroupNews(things, seen, messages.length) : null),
-    [messages.length, reaches, seen, things]
+    () => botGroupNews(things, seen, messages.length),
+    [messages.length, seen, things]
   )
   const { holds } = state
-  const hasLine = news !== null
+  const hasLine = reaches && news !== null
   return {
     state,
     chat,
+    isVisible,
+    hasEarlier,
     things,
+    rowCount: messages.length,
     news,
-    reaches,
+    hasLine,
     /** Hears each scroll of the reader. */
     onScrolled: useCallback((listener: () => void) => {
       noteScroll.current = listener
@@ -95,7 +110,8 @@ export function useBotGroupLeftOff({
       holdLine: useCallback(
         () => (hasLine && holds() ? leftOffLineOffset(scrollRef.current) : null),
         [hasLine, holds]
-      )
+      ),
+      releaseLine: state.unhold
     }
   }
 }
@@ -114,14 +130,17 @@ export type BotGroupListPlace = {
   onPlaced: () => void
 }
 
-/** Keeps the reader's place in the room; called after its scroller. */
+/** Keeps the person's place in the room; called after its scroller. */
 export function useBotGroupLeftOffReader(
   {
     state,
     chat,
+    isVisible,
+    hasEarlier,
     things,
+    rowCount,
     news,
-    reaches,
+    hasLine,
     onScrolled,
     stopLoading,
     scroll: { scrollRef }
@@ -137,7 +156,7 @@ export function useBotGroupLeftOffReader(
     isEmpty: boolean
     follow: Pick<
       ReturnType<typeof useBotTranscriptFollow>,
-      'showJump' | 'standAtLine' | 'leaveEnd' | 'repinIfFollowing' | 'jumpToLatest'
+      'showJump' | 'goToLine' | 'leaveEnd' | 'jumpToLatest' | 'contentRef'
     >
     /** Null without older pages. */
     loadEarlier: (() => Promise<boolean> | undefined) | null
@@ -146,62 +165,81 @@ export function useBotGroupLeftOffReader(
   const [shownRows, setShownRows] = useState<ShownRows | null>(null)
   const [isPlaced, setPlaced] = useState(false)
   const placeRef = useRef<(() => Place) | null>(null)
-  const { mark, unseen, here } = state
-  const atEnd = !follow.showJump
-  const seenAll = (): BotGroupSeen => botGroupSeen(things, (key) => cutIn(scrollRef.current, key))
-  // The last thing that was wholly in view while the end was not; by key, because older pages move the rows.
-  const soFar = useRef<string | null>(null)
-  const lastRow = shownRows ? shownRows.last - 1 : -1
-  const firstNew = news?.key
-  useLayoutEffect(() => {
-    if (!here || atEnd) {
-      soFar.current = null
-      return
+  const { entry, waits } = state
+  const firstNew = (seen: BotGroupSeen): PlaceInView | null => {
+    const found = botGroupNews(things, seen, rowCount)
+    if (!found) {
+      return null
     }
-    const indexOf = (key: string | null | undefined): number =>
-      things.findIndex((thing) => thing.key === key)
-    const before =
-      soFar.current !== null
-        ? indexOf(soFar.current)
-        : unseen
-          ? indexOf(firstNew) - 1
-          : things.length - 1
-    const inView = things.findLastIndex(({ row }) => row <= lastRow)
-    soFar.current = things[Math.max(before, inView, 0)]?.key ?? null
-  }, [atEnd, firstNew, here, lastRow, unseen, things])
+    if (!botGroupReaches(things, seen, hasEarlier)) {
+      return 'above'
+    }
+    const scroller = scrollRef.current
+    const block = found.cut && leftOffBlock(scroller, found.cut.messageId, found.cut.blocks)
+    return (
+      (block
+        ? placeInView(scroller, block)
+        : (placeInView(scroller, turnIn(scroller, found.key), found.height) ??
+          placeInView(
+            scroller,
+            scroller?.querySelector(`[data-bot-group-window] > [data-index="${found.row}"]`)
+          ))) ??
+      // Not drawn: far over the view, or far under it.
+      (found.row < (shownRows?.first ?? 0) ? 'above' : 'below')
+    )
+  }
+  /** `seen`, and what stands in the rows before `row`. */
+  const seenUpTo = (seen: BotGroupSeen, row = 0): BotGroupSeen => {
+    const found = botGroupNews(things, seen, rowCount)
+    const from = found ? things.findIndex(({ key }) => key === found.key) : things.length
+    const last = things.findLastIndex((thing) => thing.row < row)
+    return last >= from ? botGroupSeen(things, undefined, last + 1) : seen
+  }
   const reader = useChatLeftOffReader<BotGroupSeen>(state, {
     chat,
-    hasNews: news !== null,
+    isVisible,
+    scrollRef,
+    contentRef: follow.contentRef,
     ready: isCurrent && (isEmpty || isPlaced),
-    reaches,
+    atEnd: !follow.showJump,
+    readSeen: readBotGroupSeen,
+    seenAll: () => {
+      const drawn = new Map<string, BotGroupDrawn>()
+      for (const { key, running } of things) {
+        const turn = running ? turnIn(scrollRef.current, key) : null
+        if (turn && scrollRef.current) {
+          drawn.set(key, drawnIn(scrollRef.current, turn))
+        }
+      }
+      return () => botGroupSeen(things, drawn)
+    },
+    seenOn: (seen) => seenUpTo(seen, shownRows?.last),
+    seenAbove: (seen) => seenUpTo(seen, shownRows?.first),
+    firstNew,
+    line: () => leftOffLinePlace(scrollRef.current),
+    place: () => placeRef.current?.(),
+    reaches: hasLine,
     loadEarlier: loadEarlier
       ? async () => {
           follow.leaveEnd()
           return (await loadEarlier()) === true
         }
       : null,
-    atEnd,
-    seenAll,
-    seenSoFar: () =>
-      soFar.current === null
-        ? seenAll()
-        : botGroupSeen(things, undefined, things.findIndex(({ key }) => key === soFar.current) + 1),
-    place: () => placeRef.current?.(),
-    stand: follow.standAtLine,
-    letGo: follow.leaveEnd,
-    follow: follow.repinIfFollowing
+    goToLine: follow.goToLine,
+    letGo: follow.leaveEnd
   })
-  const { noteReaderScroll, dismiss } = reader
+  const { noteReaderScroll } = reader
   useEffect(() => {
     onScrolled(() => {
       stopLoading()
       noteReaderScroll()
     })
   }, [noteReaderScroll, onScrolled, stopLoading])
-  const at = mark?.at ?? 0
+  const at = entry?.mark.at ?? 0
   const line = useMemo(
-    () => news && { key: news.key, row: news.row, cut: news.cut, at, leaving: reader.leaving },
-    [news, at, reader.leaving]
+    () =>
+      news && hasLine ? { key: news.key, row: news.row, cut: news.cut, at, done: !waits } : null,
+    [news, hasLine, at, waits]
   )
   const list: BotGroupListPlace = {
     line,
@@ -218,23 +256,27 @@ export function useBotGroupLeftOffReader(
         ),
       []
     ),
-    keptPlace: () => mark?.place,
+    keptPlace: () => (chat === null ? undefined : keptChatPlace(chat)?.place),
     onPlaced: () => setPlaced(true)
   }
   return {
-    dismiss,
     list,
     jump: {
       showJump: follow.showJump,
-      newBelow: unseen ? leftFrom(news, shownRows?.first ?? 0) : 0,
+      newBelow:
+        waits && news ? (news.left[Math.min(shownRows?.first ?? 0, news.left.length - 1)] ?? 0) : 0,
       onJump: () => {
         noteReaderScroll()
         follow.jumpToLatest()
       }
     },
-    overlay: { at: line?.at ?? null, here, came: news?.left[0] ?? 0, scrollRef }
+    pin: {
+      at,
+      shown: reader.pinShown,
+      going: reader.going,
+      came: { count: news?.left[0] ?? 0, more: !hasLine },
+      onGo: reader.goToMark,
+      onClose: reader.closeMark
+    }
   }
 }
-
-const leftFrom = (news: BotGroupNews | null, row: number): number =>
-  news?.left[Math.min(row, news.left.length - 1)] ?? 0

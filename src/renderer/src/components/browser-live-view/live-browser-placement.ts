@@ -10,8 +10,11 @@ import {
 import { keepLiveBrowserPageWidth } from '@/lib/browser/live-view/live-browser-page-width'
 import {
   focusOwnBrowserWindow,
-  getOwnBrowserWindow
+  getOwnBrowserWindow,
+  isTabOutsidePanes
 } from '@/lib/browser/live-view/own-browser-window'
+import { hasBrowserCard } from '@/lib/browser/card/browser-card'
+import { showInBrowserCard } from '@/lib/browser/card/browser-card-placement'
 import { useAppStore } from '@/store'
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 
@@ -54,17 +57,26 @@ export function isShownBeside(
   )
   return (
     tab !== undefined &&
+    !isTabOutsidePanes(tab) &&
     tab.groupId !== chat.groupId &&
     state.groupsByWorktree[page.worktreeId]?.find((group) => group.id === tab.groupId)
       ?.activeTabId === tab.id
   )
 }
 
-/** Opens the page over its chat. Out of a split it goes back behind the chat's tab first. */
+/** Shows the page in the card of the sidebar or, from another workspace, over its chat. Out of a split it goes back
+ *  behind the chat's tab first. */
 export function showOverChat(chat: LiveBrowserChat, page: PagePlace): void {
   // The person has it in their own window already.
   if (getOwnBrowserWindow()?.browserTabId === page.workspaceId) {
     focusOwnBrowserWindow()
+    return
+  }
+  const settings = useAppStore.getState().settings
+  if (chat.worktreeId === page.worktreeId && hasBrowserCard(settings, page.worktreeId)) {
+    setLiveBrowserWindow(chat.sessionId, null)
+    setBrowserPageBeside(page.id, null)
+    showInBrowserCard({ id: page.workspaceId, worktreeId: page.worktreeId })
     return
   }
   const tab = browserTab(page)

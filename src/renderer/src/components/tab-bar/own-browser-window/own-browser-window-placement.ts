@@ -1,17 +1,31 @@
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
 import { moveTabToGroup, moveTabToNewPaneColumn } from '../pane-actions/tab-move-to-pane-column'
 import { onceTabMoved } from '../pane-actions/once-tab-moved'
 import { activateBrowserPagePaletteResult } from '@/lib/browser/palette/browser-page-palette-activation'
 import { requestBrowserFocus } from '@/lib/browser/navigation/browser-focus'
+import {
+  changeBrowserCard,
+  hasBrowserCard,
+  isCardPageBusy,
+  isInBrowserCard
+} from '@/lib/browser/card/browser-card'
+import { keptInCard, leftCard, openedByPerson } from '@/lib/browser/card/browser-card-rules'
 import { forgetLiveBrowserWindowPage } from '@/lib/browser/live-view/live-browser-windows'
 import {
   focusOwnBrowserWindow,
   getOwnBrowserWindow,
+  getTabsOutsidePanes,
+  holdOutsidePanes,
+  isTabOutsidePanes,
   setOwnBrowserWindow,
   type OwnBrowserWindow
 } from '@/lib/browser/live-view/own-browser-window'
 import { leaveOwnBrowserWindow } from './own-browser-window-focus'
 import { markItemChatReveal } from '@/lib/text-input/focus/native-chat-composer-focus-intent'
+import { groupsOutOfView } from '@/components/tab-group/panes-in-view'
 import { useAppStore } from '@/store'
+import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
 import type { BrowserWorkspace } from '#shared/browser/workspaces/browser-workspace-types'
 import { isFloatingWorkspaceId } from '#shared/workspace/identity/floating-workspace-worktree'
@@ -30,56 +44,156 @@ export function canPopOutBrowser(worktreeId: string): boolean {
   return !isFloatingWorkspaceId(worktreeId)
 }
 
-function lastUsedOther(group: TabGroup, tabId: string): string | undefined {
-  const others = group.tabOrder.filter((id) => id !== tabId)
+/** Never another page that stands outside the panes: the two would hand the pane to each other forever. */
+function lastUsedOther(state: LayoutState, group: TabGroup, tab: Tab): string | undefined {
+  const away = new Set(
+    state.unifiedTabsByWorktree[tab.worktreeId]?.filter(isTabOutsidePanes).map(({ id }) => id)
+  )
+  const others = group.tabOrder.filter((id) => id !== tab.id && !away.has(id))
   return group.recentTabIds?.findLast((id) => others.includes(id)) ?? others.at(-1)
 }
 
 const REVEAL_MS = 1000
+const MOVE_MS = 3000
 
 /** A chat that comes forward takes the keyboard, and here the page keeps it. */
-function bringForward(tabId: string): void {
+function bringForward(tabId: string, worktreeId: string): void {
   const release = markItemChatReveal(tabId)
   setTimeout(release, REVEAL_MS)
-  useAppStore.getState().activateTab(tabId)
+  useAppStore.getState().activateTab(tabId, { worktreeId })
 }
 
-/** What stood behind the page shows again. A split with only this page gives its room to its neighbour. */
+/** The pane that takes the room of this one: one with a chat, or else the first that is drawn. */
+function paneInView(state: LayoutState, tab: Tab): TabGroup | undefined {
+  const groups = state.groupsByWorktree[tab.worktreeId] ?? []
+  const tabs = state.unifiedTabsByWorktree[tab.worktreeId] ?? []
+  const hidden = groupsOutOfView(groups, tabs, getTabsOutsidePanes())
+  const others = groups.filter(({ id }) => id !== tab.groupId && !hidden.has(id))
+  const showsChat = (group: TabGroup): boolean =>
+    tabs.some(({ id, contentType }) => id === group.activeTabId && contentType === 'agent-session')
+  return others.find(showsChat) ?? others[0]
+}
+
+/** What stood behind the page shows again, and a pane with only this page hands the keyboard to its neighbour. */
 function stepAside(tab: Tab): void {
   const state = useAppStore.getState()
-  const groups = state.groupsByWorktree[tab.worktreeId] ?? []
-  const group = groups.find((each) => each.id === tab.groupId)
+  const group = state.groupsByWorktree[tab.worktreeId]?.find(({ id }) => id === tab.groupId)
   if (!group || group.activeTabId !== tab.id) {
     return
   }
-  const behind = lastUsedOther(group, tab.id)
+  const behind = lastUsedOther(state, group, tab)
   if (behind) {
-    bringForward(behind)
+    bringForward(behind, tab.worktreeId)
     return
   }
-  const neighbour =
-    groups.find(
-      (each) =>
-        each.id !== group.id &&
-        state.unifiedTabsByWorktree[tab.worktreeId]?.some(
-          (other) => other.id === each.activeTabId && other.contentType === 'agent-session'
-        )
-    ) ?? groups.find((each) => each.id !== group.id)
-  const front = neighbour?.activeTabId
-  if (neighbour && front) {
-    moveTabToGroup({
-      worktreeId: tab.worktreeId,
-      unifiedTabId: tab.id,
-      groupId: neighbour.id
-    })
-    onceTabMoved(tab, () => bringForward(front))
+  const isUsed = state.activeGroupIdByWorktree[tab.worktreeId] === group.id
+  const neighbour = isUsed ? paneInView(state, tab) : undefined
+  if (neighbour?.activeTabId) {
+    bringForward(neighbour.activeTabId, tab.worktreeId)
+  } else if (neighbour) {
+    state.focusGroup(tab.worktreeId, neighbour.id)
+  }
+}
+
+/** Whatever picks the page's tab while the page is in the window or the card, its pane never comes back by itself. */
+export function keepPageOutOfPanes(place: OwnBrowserWindow): () => void {
+  let queued = false
+  const check = (): void => {
+    queued = false
+    const tab = findBrowserTab(useAppStore.getState(), place)
+    const inWindow = getOwnBrowserWindow()?.browserTabId === place.browserTabId
+    if (tab && (inWindow || isTabOutsidePanes(tab))) {
+      stepAside(tab)
+    }
+  }
+  const later = (): void => {
+    // After the publish: a selection made during it would be overwritten.
+    if (!queued) {
+      queued = true
+      queueMicrotask(check)
+    }
+  }
+  later()
+  return subscribeAppStoreKeys(['groupsByWorktree', 'activeGroupIdByWorktree'], later)
+}
+
+const cardTakes = (place: OwnBrowserWindow): boolean =>
+  !place.fromPane && hasBrowserCard(useAppStore.getState().settings, place.worktreeId)
+
+/** Out of the window the page waits in the card of the sidebar or, when it had a pane, as a quiet tab: the pane
+ *  it had alone does not open again. */
+function tuckAway(place: OwnBrowserWindow): void {
+  if (cardTakes(place)) {
+    changeBrowserCard(place.worktreeId, (card) => keptInCard(card, place.browserTabId))
+    return
+  }
+  joinNeighbour(place, 'behind')
+}
+
+/** Moves a page that has a pane of its own to the pane beside it; false when nothing has to move. */
+function joinNeighbour(place: OwnBrowserWindow, as: 'behind' | 'front'): boolean {
+  const state = useAppStore.getState()
+  const tab = findBrowserTab(state, place)
+  const group = state.groupsByWorktree[place.worktreeId]?.find(({ id }) => id === tab?.groupId)
+  const neighbour = tab && paneInView(state, tab)
+  if (!tab || !group || lastUsedOther(state, group, tab) || !neighbour) {
+    return false
+  }
+  const front = neighbour.activeTabId
+  const used = state.activeGroupIdByWorktree[place.worktreeId]
+  const release = holdOutsidePanes(place.browserTabId)
+  const moved = moveTabToGroup({
+    worktreeId: place.worktreeId,
+    unifiedTabId: tab.id,
+    groupId: neighbour.id
+  })
+  if (!moved) {
+    release()
+    return false
+  }
+  const timer = setTimeout(release, MOVE_MS)
+  onceTabMoved(tab, () => {
+    clearTimeout(timer)
+    const now = useAppStore.getState()
+    if (as === 'front') {
+      release()
+      bringForward(tab.id, place.worktreeId)
+      return
+    }
+    if (front) {
+      now.activateTab(front, { worktreeId: place.worktreeId, recordFocus: false })
+    }
+    if (used && used !== tab.groupId) {
+      now.focusGroup(place.worktreeId, used)
+    }
+    release()
+  })
+  return true
+}
+
+/** Closes only the window; the page stays open, in the card of the sidebar or as a tab. */
+export function closeOwnBrowserWindow(): void {
+  const place = getOwnBrowserWindow()
+  if (place) {
+    tuckAway(place)
+    setOwnBrowserWindow(null)
   }
 }
 
 /** Takes the page out of its tab or split into the window over the app. The page itself stays where it is
- *  in the DOM, so it never loads again. */
-export function popOutBrowser(browser: Pick<BrowserWorkspace, 'id' | 'worktreeId'>): void {
-  const place = { browserTabId: browser.id, worktreeId: browser.worktreeId }
+ *  in the DOM, so it never loads again. Its tab keeps its place in the saved layout, undrawn, so it can go back there. */
+export function popOutBrowser(
+  browser: Pick<BrowserWorkspace, 'id' | 'worktreeId'>,
+  {
+    focus = true,
+    fromPane = !isInBrowserCard(browser.id)
+  }: { focus?: boolean; fromPane?: boolean } = {}
+): void {
+  const place: OwnBrowserWindow = {
+    browserTabId: browser.id,
+    worktreeId: browser.worktreeId,
+    ...(fromPane ? { fromPane } : {})
+  }
   const state = useAppStore.getState()
   const tab = findBrowserTab(state, place)
   if (!tab || !canPopOutBrowser(browser.worktreeId)) {
@@ -88,12 +202,60 @@ export function popOutBrowser(browser: Pick<BrowserWorkspace, 'id' | 'worktreeId
   for (const page of state.browserPagesByWorkspace[browser.id] ?? []) {
     forgetLiveBrowserWindowPage(page.id)
   }
-  setOwnBrowserWindow(place)
+  const before = getOwnBrowserWindow()
+  const replaced = before && before.browserTabId !== place.browserTabId ? before : null
+  if (replaced) {
+    tuckAway(replaced)
+  }
+  setOwnBrowserWindow(place, { hasPane: !isInBrowserCard(browser.id) })
+  leaveCard(place)
   stepAside(tab)
-  focusOwnBrowserWindow()
+  if (focus) {
+    focusOwnBrowserWindow()
+  }
+  if (replaced) {
+    sayWhereThePageWent(replaced)
+  }
 }
 
-/** Shows the page in its own tab again, in its own workspace. */
+/** The page has another place now. */
+function leaveCard({ browserTabId, worktreeId }: OwnBrowserWindow): void {
+  changeBrowserCard(worktreeId, (card) => card && leftCard(card, browserTabId, isCardPageBusy))
+}
+
+const REPLACED_TOAST_ID = 'own-browser-window-replaced'
+
+/** The page that made room waits in the card or its tab, with everything that was typed in it. */
+function sayWhereThePageWent(before: OwnBrowserWindow): void {
+  const state = useAppStore.getState()
+  if (!findBrowserTab(state, before)) {
+    return
+  }
+  toast(
+    cardTakes(before)
+      ? translate(
+          'components.ownBrowserWindow.replacedInCard',
+          'The page that was in the window is in the sidebar now'
+        )
+      : translate(
+          'components.ownBrowserWindow.replaced',
+          'The page that was in the window is in its tab now'
+        ),
+    {
+      id: REPLACED_TOAST_ID,
+      action: {
+        label: translate('components.ownBrowserWindow.showReplaced', 'Show it again'),
+        onClick: () =>
+          popOutBrowser(
+            { id: before.browserTabId, worktreeId: before.worktreeId },
+            { fromPane: before.fromPane === true }
+          )
+      }
+    }
+  )
+}
+
+/** Shows the page where it came from: the card in the sidebar, its split with the size it had, or its tab. */
 export function returnBrowserToTab(place: OwnBrowserWindow): void {
   const state = useAppStore.getState()
   const pages = state.browserPagesByWorkspace[place.browserTabId] ?? []
@@ -104,14 +266,32 @@ export function returnBrowserToTab(place: OwnBrowserWindow): void {
   if (!page) {
     return
   }
+  if (cardTakes(place)) {
+    changeBrowserCard(place.worktreeId, (card) => openedByPerson(card, place.browserTabId))
+    state.setRightSidebarOpen(true)
+  }
+  // First, or the tab would only bring the window forward.
+  setOwnBrowserWindow(null)
   const shown = activateBrowserPagePaletteResult({
     pageId: page.id,
     workspaceId: place.browserTabId,
     worktreeId: place.worktreeId
   })
   if (shown.status === 'activated') {
-    setOwnBrowserWindow(null)
     requestBrowserFocus({ pageId: page.id, target: shown.focusTarget })
+  } else {
+    setOwnBrowserWindow(place, { hasPane: !isInBrowserCard(place.browserTabId) })
+    leaveCard(place)
+  }
+}
+
+/** Out of the card into a tab beside the other tabs, never into a pane of its own. */
+export function openCardPageInTab(place: OwnBrowserWindow): void {
+  const moves = joinNeighbour(place, 'front')
+  leaveCard(place)
+  const tab = findBrowserTab(useAppStore.getState(), place)
+  if (!moves && tab) {
+    bringForward(tab.id, place.worktreeId)
   }
 }
 
@@ -127,8 +307,7 @@ function paneToStandBeside(state: BesideState, place: OwnBrowserWindow): TabGrou
   const groups = state.groupsByWorktree[place.worktreeId] ?? []
   const used = groups.find((each) => each.id === state.activeGroupIdByWorktree[place.worktreeId])
   const group = used ?? groups[0]
-  const others = group?.tabOrder.some((id) => id !== tab?.id)
-  return tab && group && others ? group : null
+  return tab && group && lastUsedOther(state, group, tab) ? group : null
 }
 
 export function canPutBrowserBeside(state: BesideState, place: OwnBrowserWindow): boolean {
@@ -145,7 +324,10 @@ export function putBrowserBeside(place: OwnBrowserWindow): void {
   }
   // The window goes last: without a place of its own the page would be hidden, and a silent video stop.
   const keepChat = (): void => {
-    setOwnBrowserWindow(null)
+    if (getOwnBrowserWindow()?.browserTabId === place.browserTabId) {
+      setOwnBrowserWindow(null)
+    }
+    leaveCard(place)
     useAppStore.getState().focusGroup(place.worktreeId, pane.id)
     leaveOwnBrowserWindow(null)
   }
@@ -153,7 +335,7 @@ export function putBrowserBeside(place: OwnBrowserWindow): void {
     state.activateTab(tab.id)
     keepChat()
   } else {
-    const front = pane.activeTabId === tab.id ? lastUsedOther(pane, tab.id) : undefined
+    const front = pane.activeTabId === tab.id ? lastUsedOther(state, pane, tab) : undefined
     const moved = moveTabToNewPaneColumn({
       worktreeId: place.worktreeId,
       unifiedTabId: tab.id,
@@ -195,7 +377,7 @@ export async function openBrowserInWindow(groupId?: string): Promise<void> {
     .getState()
     .browserTabsByWorktree[activeWorktreeId]?.find(({ id }) => !known.has(id))
   if (created) {
-    popOutBrowser(created)
+    popOutBrowser(created, { fromPane: false })
   }
 }
 
@@ -208,7 +390,7 @@ export function closeOwnBrowserWindowOf(pageId: string): boolean {
       .getState()
       .browserPagesByWorkspace[place.browserTabId]?.some(({ id }) => id === pageId) === true
   if (isIt) {
-    setOwnBrowserWindow(null)
+    closeOwnBrowserWindow()
     leaveOwnBrowserWindow(null)
   }
   return isIt

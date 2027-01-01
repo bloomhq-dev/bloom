@@ -10,6 +10,7 @@ import {
   claudeEffortLevel,
   restoredClaudeStructuredSessionOptions
 } from './claude-structured-options'
+import { claudeContextSettings } from '#shared/team/context-sizes'
 import type { ClaudeCliFlagFact } from '../../cli-capabilities/claude-cli-flag-support'
 
 /** Saved choices replace configured flags so the CLI receives each flag once. */
@@ -23,6 +24,12 @@ function withoutConfiguredFlag(
   const { [flag]: _configured, ...extraArgs } = options.extraArgs
   return { ...options, extraArgs }
 }
+
+/** A configured `--model` in the agent's arguments counts when the chat saved none. */
+const launchedClaudeModel = ({
+  model,
+  extraArgs
+}: ClaudeStructuredSdkOptions): string | undefined => model ?? extraArgs?.model ?? undefined
 
 export type ClaudeStructuredSpawnOptions = {
   sdkOptions: ClaudeStructuredSdkOptions
@@ -41,7 +48,7 @@ export type ClaudeStructuredSpawnOptions = {
 export function claudeStructuredSpawnOptions(input: {
   launch: Pick<
     ClaudeStructuredLaunch,
-    'options' | 'resumesTranscript' | 'readOnly' | 'backgroundCompaction'
+    'options' | 'resumesTranscript' | 'readOnly' | 'backgroundCompaction' | 'teamSettings'
   >
   saved: Readonly<Record<string, string>> | undefined
   effortFlag: ClaudeCliFlagFact
@@ -97,6 +104,17 @@ export function claudeStructuredSpawnOptions(input: {
     sdkOptions.settings = { ...overlay, precomputeCompactionEnabled: false }
     backgroundCompactionApplied = false
   }
+  if (input.launch.teamSettings && !Object.hasOwn(sdkOptions.extraArgs ?? {}, 'settings')) {
+    const overlay = typeof sdkOptions.settings === 'object' ? sdkOptions.settings : {}
+    const { modelSettings } = claudeContextSettings(
+      input.launch.teamSettings,
+      launchedClaudeModel(sdkOptions)
+    )
+    sdkOptions.settings = {
+      ...overlay,
+      modelSettings: { ...overlay.modelSettings, ...modelSettings }
+    }
+  }
   return {
     sdkOptions,
     options,
@@ -129,11 +147,9 @@ export function adoptClaudeStructuredSpawnOptions(
   > & { connection?: ClaudeSession['connection'] },
   spawn: ClaudeStructuredSpawnOptions
 ): void {
-  const { extraArgs, permissionMode } = spawn.sdkOptions
-  // A configured `--model` in the agent's arguments survives when the chat saved none.
-  const configuredModel = typeof extraArgs?.model === 'string' ? extraArgs.model : undefined
+  const { permissionMode } = spawn.sdkOptions
   session.launchIntent = {
-    model: spawn.sdkOptions.model ?? configuredModel,
+    model: launchedClaudeModel(spawn.sdkOptions),
     permissionMode: claudeLaunchSkipsPermissions(spawn.sdkOptions)
       ? 'bypassPermissions'
       : permissionMode

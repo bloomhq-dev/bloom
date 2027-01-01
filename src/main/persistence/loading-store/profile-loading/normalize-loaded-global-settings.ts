@@ -48,6 +48,7 @@ import { normalizeAllowedUncHosts } from '../../../../shared/file-access/unc-hos
 import { normalizePausedAccounts } from '../../../../shared/settings/paused-accounts'
 import { normalizeCustomAcpAgents } from '#shared/acp/custom-acp-agents'
 import { normalizeCustomCliAgents } from '#shared/agent-launch/custom-cli-agents'
+import { TeamRolesSchema } from '#shared/team/team-roles-schema'
 import { normalizeWorkspaceDirHistory } from '../../../../shared/worktree/paths/orca-workspace-layout'
 import {
   isActualPlainObject,
@@ -238,6 +239,7 @@ export function normalizeLoadedGlobalSettings(
     disabledTuiAgents: migratedDisabledTuiAgents,
     customAcpAgents: normalizeCustomAcpAgents(parsed.settings?.customAcpAgents),
     customCliAgents: normalizeCustomCliAgents(parsed.settings?.customCliAgents),
+    teamRoles: TeamRolesSchema.optional().safeParse(parsed.settings?.teamRoles).data,
     ...migratedAgentYoloDefaults,
     ...migratedAgentPermission,
     claudeAgentTeamsDefaultDisabledMigrated: true,

@@ -100,6 +100,7 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
             : {}),
           ...(deps.resolveCodexCommand ? { resolveCommand: deps.resolveCodexCommand } : {}),
           ...(deps.sharedCodexServers ? { sharedServers: deps.sharedCodexServers } : {}),
+          ...(deps.teamSettings ? { teamSettings: deps.teamSettings } : {}),
           ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction)
         })
       ),
@@ -171,6 +172,7 @@ function createClaudeAdapter(
           ...(deps.nativeChatPromptSuggestions
             ? { promptSuggestions: deps.nativeChatPromptSuggestions }
             : {}),
+          ...(deps.teamSettings ? { teamSettings: deps.teamSettings } : {}),
           ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction)
         }),
         deps.workspaceTrust

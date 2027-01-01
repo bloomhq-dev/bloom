@@ -1,14 +1,4 @@
-import {
-  Copy,
-  ExternalLink,
-  FileText,
-  Globe,
-  History,
-  Quote,
-  Reply,
-  Search,
-  Trash2
-} from 'lucide-react'
+import { Copy, FileText, History, Quote, Reply, Search, Trash2 } from 'lucide-react'
 import {
   useNativeChatRewindConfirm,
   useNativeChatSlackMirrorContext
@@ -17,7 +7,7 @@ import { startNativeChatReply } from '../../composer/reply/native-chat-reply-con
 import { DropdownMenuItem, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import type { LinkAction } from '@/components/link-actions/link-action-request'
+import { LinkActionIcon } from '@/components/link-actions/LinkActionIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatKeybindingList } from '#shared/keybindings/formatting'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
@@ -74,7 +64,7 @@ export function NativeChatContextMenuTargetItems({
       {linkRows.map((action) =>
         action ? (
           <DropdownMenuItem key={action.label} onSelect={() => void action.run()}>
-            <LinkActionIcon action={action} />
+            <LinkActionIcon action={action} fallback={<FileText />} />
             {action.label}
           </DropdownMenuItem>
         ) : null
@@ -161,11 +151,4 @@ function NativeChatRewindMenuItem({
       </span>
     </DropdownMenuItem>
   )
-}
-
-function LinkActionIcon({ action }: { action: LinkAction }): React.JSX.Element {
-  if (action.external === true) {
-    return <ExternalLink />
-  }
-  return action.external === false ? <Globe /> : <FileText />
 }

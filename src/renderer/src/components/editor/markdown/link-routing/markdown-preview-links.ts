@@ -5,6 +5,7 @@ import {
 } from '#shared/file-links/file-uri-path'
 import { isWindowsAbsolutePathLike } from '#shared/file-access/cross-platform-path'
 import { encodeLocalPathHashes } from '#shared/file-links/file-link-location'
+import { isSystemBrowserClick } from '@/lib/browser/navigation/http-link-modifier-routing'
 import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-routing'
 import type { OpenHttpLinkOptions } from '@/lib/browser/navigation/http-link-destinations'
 
@@ -72,7 +73,11 @@ export function resolveMarkdownPreviewHttpOpenOptions(
   if (isMarkdownPreviewSystemBrowserModifier(event, isMac)) {
     return { worktreeId, modifierHeld: true, sourceOwner }
   }
-  return { worktreeId, sourceOwner }
+  return {
+    worktreeId,
+    sourceOwner,
+    ...(isSystemBrowserClick(event, isMac) ? { systemBrowserClick: true } : {})
+  }
 }
 
 /** Resolve filesystem image paths relative to the document; external URLs need no local loading. */

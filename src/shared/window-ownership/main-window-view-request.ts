@@ -10,6 +10,7 @@ const MAIN_WINDOW_APP_VIEWS = [
   'artifacts',
   'mobile',
   'plugins',
+  'team',
   'activity',
   'app-update'
 ] as const

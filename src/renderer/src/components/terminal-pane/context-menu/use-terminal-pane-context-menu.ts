@@ -12,6 +12,8 @@ import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import type { TerminalQuickCommand } from '#shared/terminal/quick-commands/terminal-quick-command-types'
 import { useTerminalPaneSplitActions } from '../layout/split/use-terminal-pane-split-actions'
 import { useTerminalContextMenuTrigger } from './use-terminal-context-menu-trigger'
+import { terminalMenuLinkActions } from '../links/http/terminal-menu-link-actions'
+import type { HttpLinkAction } from '@/lib/browser/navigation/http-link-destinations'
 import { resetTerminalInputModes } from '../input/terminal-input-mode-reset'
 import { focusPaneIfFocusUnclaimed } from '@/lib/pane-manager/pane-focus/pane-overlay-focus'
 
@@ -19,6 +21,7 @@ type TerminalMenuState = {
   open: boolean
   setOpen: React.Dispatch<React.SetStateAction<boolean>>
   point: { x: number; y: number }
+  linkActions: HttpLinkAction[]
   menuOpenedAtRef: React.RefObject<number>
   paneCount: number
   menuPaneId: number | null
@@ -96,6 +99,7 @@ export function useTerminalPaneContextMenu({
     open,
     setOpen,
     point,
+    linkUrl,
     menuOpenedAtRef,
     onContextMenuCapture,
     onMouseDownCapture,
@@ -190,11 +194,20 @@ export function useTerminalPaneContextMenu({
   const paneCount = open ? (managerRef.current?.getPanes().length ?? 1) : 1
   const menuPane = open ? resolveMenuPane() : null
   const menuPaneId = menuPane?.id ?? null
+  const linkActions =
+    menuPane && linkUrl
+      ? terminalMenuLinkActions(linkUrl, {
+          worktreeId,
+          sourceTabId: tabId,
+          transport: paneTransportsRef.current.get(menuPane.id)
+        })
+      : []
 
   return {
     open,
     setOpen,
     point,
+    linkActions,
     menuOpenedAtRef,
     paneCount,
     menuPaneId,

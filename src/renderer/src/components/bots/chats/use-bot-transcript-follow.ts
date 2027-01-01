@@ -44,6 +44,7 @@ export function useBotTranscriptFollow({
   scrollRef?: RefObject<HTMLDivElement | null>
   /** See `NativeChatTranscriptScrollOptions`. */
   holdLine?: () => number | null
+  releaseLine?: () => void
   rows?: BotGroupTranscriptRows
   /** Goes to a loaded message whose row is not drawn. */
   revealRow?: RefObject<((messageId: string) => boolean) | null>
@@ -192,7 +193,7 @@ export function useBotTranscriptFollow({
     isFollowingEnd: scroll.isFollowingEnd,
     readerAtEnd: scroll.readerAtEnd,
     leaveEnd: scroll.readerLeavesEnd,
-    standAtLine: scroll.standAtLine,
+    goToLine: scroll.goToLine,
     forwardedGesture: reader.forwardedGesture,
     transcriptRef,
     scrollMessageToTop,

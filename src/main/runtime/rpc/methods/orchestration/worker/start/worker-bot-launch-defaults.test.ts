@@ -7,6 +7,7 @@ import {
   agentSessionRecordFixture
 } from '#shared/agent-session/lifecycle/records/agent-session-record.test-fixture'
 import type { Bot } from '#shared/bot-types'
+import type { TeamRoles } from '#shared/team/team-roles'
 import {
   ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY,
   ORCHESTRATION_FEDERATION_RUNTIME_CAPABILITY,
@@ -37,7 +38,10 @@ type Start = {
     repo?: string
     name?: string
     on?: string
+    small?: boolean
   }
+  /** Who does what, as the person set it on Team. */
+  team?: TeamRoles
   callerWorkspace?: string
   chatSupported?: boolean
   /** Whether the workspace the start creates takes chats, once it exists. */
@@ -83,6 +87,10 @@ async function startFromChat(start: Start) {
       nativeChatPermissionMode: 'ask',
       agentCmdOverrides: start.claudeCommand ? { claude: start.claudeCommand } : {}
     })
+  } as never)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: as above, for the choices made on Team.
+  vi.spyOn(runtime.parts.host, 'peekStore').mockReturnValue({
+    getSettings: () => ({ teamRoles: start.team })
   } as never)
   vi.spyOn(runtime.parts.chatHost, 'getStructuredAgentSessionCreateSupport').mockImplementation(
     async (place) =>
@@ -246,6 +254,38 @@ it.each<{ name: string; start: Start; expected: Partial<Launch> & { agent: strin
     name: "a named effort on the chat's model",
     start: { chat: OPUS_HIGH, flags: { effort: 'low' } },
     expected: { agent: 'claude', model: 'opus', effort: 'low' }
+  },
+  {
+    name: "the chat's model for a small job nobody set a model for",
+    start: { chat: OPUS_HIGH, flags: { small: true } },
+    expected: OPUS_HIGH
+  },
+  {
+    name: "the step set for workers over the chat's model, as the named agent has it",
+    start: {
+      chat: OPUS_HIGH,
+      flags: { agent: 'codex' },
+      team: { workers: { agent: 'claude', step: 'balanced' } }
+    },
+    expected: { agent: 'codex', model: 'gpt-6.2-sol', effort: 'medium' }
+  },
+  {
+    name: 'the model of your own set for small jobs',
+    start: {
+      chat: OPUS_HIGH,
+      flags: { small: true },
+      team: { workers: { step: 'thorough' }, small: { agent: 'claude', model: 'haiku' } }
+    },
+    expected: { agent: 'claude', model: 'haiku' }
+  },
+  {
+    name: 'the model it names, whatever is set for small jobs',
+    start: {
+      chat: OPUS_HIGH,
+      flags: { small: true, model: 'sonnet' },
+      team: { small: { step: 'light' } }
+    },
+    expected: { agent: 'claude', model: 'sonnet' }
   }
 ])("starts a bot's worker on $name", async ({ start, expected }) => {
   const { chat } = await startFromChat(start)

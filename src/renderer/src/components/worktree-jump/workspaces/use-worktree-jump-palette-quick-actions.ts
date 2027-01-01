@@ -1,3 +1,4 @@
+import { openNewBrowserPage } from '@/lib/browser/card/browser-card-placement'
 import {
   useGitGraphScope,
   gitGraphSupport,
@@ -68,7 +69,6 @@ export function useWorktreeJumpPaletteQuickActions({
   openSettingsPage,
   openSettingsTarget,
   activeGroupSnapshotRef,
-  openNewBrowserTabInActiveWorkspace,
   openNewMarkdownInActiveWorkspace,
   openNewTerminalTabInActiveWorkspace,
   actionResults,
@@ -176,7 +176,7 @@ export function useWorktreeJumpPaletteQuickActions({
       buildCmdJQuickActionContext({
         state: useAppStore.getState(),
         activeGroupSnapshot: activeGroupSnapshotRef.current,
-        openNewBrowserTab: openNewBrowserTabInActiveWorkspace,
+        openNewBrowserTab: openNewBrowserPage,
         openBrowserUrl: openBrowserUrlAction,
         openNewMarkdownFile: async (groupId) => {
           await openNewMarkdownInActiveWorkspace(groupId)
@@ -192,7 +192,6 @@ export function useWorktreeJumpPaletteQuickActions({
       openAddQuickCommandAction,
       openBrowserUrlAction,
       openCreateWorkspaceAction,
-      openNewBrowserTabInActiveWorkspace,
       openNewMarkdownInActiveWorkspace,
       openNewTerminalTabInActiveWorkspace
     ]

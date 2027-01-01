@@ -1,7 +1,7 @@
 import {
   CopyX,
   Files,
-  PanelTop,
+  PanelRight,
   PictureInPicture2,
   Pin,
   PinOff,
@@ -16,12 +16,12 @@ import {
 } from '@/components/ui/context-menu'
 import type { BrowserWorkspace } from '#shared/browser/workspaces/browser-workspace-types'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStoreFields } from '@/store/use-app-store-keys'
-import { useIsInOwnBrowserWindow } from '@/lib/browser/live-view/own-browser-window'
+import { hasBrowserCard } from '@/lib/browser/card/browser-card'
+import { showInBrowserCard } from '@/lib/browser/card/browser-card-placement'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   canPopOutBrowser,
-  popOutBrowser,
-  returnBrowserToTab
+  popOutBrowser
 } from '@/components/tab-bar/own-browser-window/own-browser-window-placement'
 import { CopyTabIdMenuItem } from '../pane-actions/CopyTabIdMenuItem'
 import { resolveBrowserTabReferencePageId } from '../pane-actions/tab-reference'
@@ -85,7 +85,7 @@ export function BrowserTabContextMenu({
   onOpenExternally: (url: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const inWindow = useIsInOwnBrowserWindow(tab.id)
+  const forCard = useAppStoreKey('settings', (settings) => hasBrowserCard(settings, tab.worktreeId))
   return (
     <ContextMenuContent
       animation="none"
@@ -96,14 +96,13 @@ export function BrowserTabContextMenu({
         groupId={groupId}
         moveToSplitLabel={t('components.tab.bar.BrowserTab.moveToSplit', 'Move to split')}
       />
-      {inWindow ? (
-        <ContextMenuItem
-          onSelect={() => returnBrowserToTab({ browserTabId: tab.id, worktreeId: tab.worktreeId })}
-        >
-          <PanelTop className="size-3.5" />
-          {t('components.ownBrowserWindow.backToTab', 'Back to its tab')}
+      {forCard ? (
+        <ContextMenuItem onSelect={() => showInBrowserCard(tab)}>
+          <PanelRight className="size-3.5" />
+          {t('components.browserCard.show', 'Show in the sidebar')}
         </ContextMenuItem>
-      ) : canPopOutBrowser(tab.worktreeId) ? (
+      ) : null}
+      {canPopOutBrowser(tab.worktreeId) ? (
         <ContextMenuItem onSelect={() => popOutBrowser(tab)}>
           <PictureInPicture2 className="size-3.5" />
           {t('components.ownBrowserWindow.popOut', 'Pop out')}

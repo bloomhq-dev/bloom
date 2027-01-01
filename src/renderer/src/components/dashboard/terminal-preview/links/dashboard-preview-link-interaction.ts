@@ -5,7 +5,10 @@ import { installTerminalLinkifierClickPriming } from '@/components/terminal-pane
 import { installTerminalLinkPointerGesture } from '@/components/terminal-pane/links/gestures/terminal-link-pointer-gesture'
 import { installTerminalLinkPtyMouseSuppression } from '@/components/terminal-pane/links/gestures/terminal-link-pty-mouse-suppression'
 import { requestTerminalLinkAction } from '@/components/terminal-pane/links/terminal-link-action-request'
-import { terminalLinkClickBehaviorFor } from '@/components/terminal-pane/links/gestures/terminal-link-click-behavior'
+import {
+  terminalLinkClickBehaviorFor,
+  webLinkClickBehaviorFor
+} from '@/components/terminal-pane/links/gestures/terminal-link-click-behavior'
 import {
   isTerminalLinkActionActivation,
   isTerminalLinkDirectActivation
@@ -122,6 +125,10 @@ export function installDashboardPreviewLinkInteraction(
           request: deps.request,
           focusTerminal: () => terminal.focus(),
           plainClickBehavior: terminalLinkClickBehaviorFor(deps.getSettings()),
+          plainWebClickBehavior: webLinkClickBehaviorFor(
+            terminalLinkClickBehaviorFor(deps.getSettings()),
+            deps.getSettings()
+          ),
           middleClickBehavior: 'none',
           sourceOwner: actions.owner
         },

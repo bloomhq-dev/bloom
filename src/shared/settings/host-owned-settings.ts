@@ -29,6 +29,7 @@ import {
 } from '../terminal-themes/terminal-theme-defaults'
 import { customAcpAgentsSchema } from '../acp/custom-acp-agents'
 import { customCliAgentsSchema } from '../agent-launch/custom-cli-agents'
+import { TeamRolesSchema } from '../team/team-roles-schema'
 
 /** Where a setting is saved: on the host the Settings picker names, or on the computer showing Settings. */
 export type SettingScope = 'host' | 'this-computer'
@@ -221,7 +222,8 @@ const HOST_OWNED_SETTINGS = {
   experimentalShallowCloneRepack: hostSwitch(false),
   giteaApiBaseUrl: hostSetting(() => z.string().nullable(), null),
   customAcpAgents: hostSetting(() => customAcpAgentsSchema, []),
-  customCliAgents: hostSetting(() => customCliAgentsSchema, [])
+  customCliAgents: hostSetting(() => customCliAgentsSchema, []),
+  teamRoles: hostSetting(() => TeamRolesSchema, {})
 } satisfies {
   [K in keyof GlobalSettings]?: HostSetting<z.ZodType<Exclude<GlobalSettings[K], undefined>>>
 }
@@ -250,8 +252,12 @@ export const HOST_OWNED_SETTING_KEYS = HostOwnedSettingsSchema.keyof().options
 /** A host without the service behind one of these leaves it out of its reply. */
 export type WithholdableHostOwnedSettingKey = 'artifactSharingEnabled' | 'agentSkillSharingEnabled'
 
+/** Part of a setting that came later: an older host keeps the rest and drops this without a word. */
+type HostOwnedSettingPart = 'teamRoles.context'
+
 type HostWriteKey =
   | HostOwnedSettingKey
+  | HostOwnedSettingPart
   | HostOwnedIntegration
   | 'experimentalAccountSwitching'
   // COMPAT: hosts from before Slack question cards were on for everyone still list it.
@@ -278,7 +284,9 @@ export const PAIRED_DESKTOP_ONLY_HOST_SETTING_KEYS: readonly HostOwnedSettingKey
   'orchestrationCoordinatorApprovalsEnabled',
   // Selects host executables and env vars, so only a person at a paired desktop app may change them.
   'customAcpAgents',
-  'customCliAgents'
+  'customCliAgents',
+  // The person's choice of models: a bot follows it and never changes it.
+  'teamRoles'
 ]
 
 /** `host` for every setting declared above. Host settings still on their own transports (agent launch,
@@ -290,7 +298,7 @@ export function settingScope(key: keyof GlobalSettings): SettingScope {
 /** Whether the host that sent `settings` accepts a write to `key` (settings.update is strict). */
 export function hostAcceptsSettingWrite(
   settings: Readonly<Record<string, unknown>>,
-  key: HostOwnedSettingKey
+  key: HostOwnedSettingKey | HostOwnedSettingPart
 ): boolean {
   const accepted = settings.hostSettingWrites
   return Array.isArray(accepted)
@@ -356,6 +364,7 @@ export function projectHostOwnedSettings(
     experimentalAccountSwitching: automaticAccountSwitching,
     hostSettingWrites: [
       ...reported,
+      'teamRoles.context',
       ...HOST_OWNED_INTEGRATIONS,
       ...(automaticAccountSwitching ? (['experimentalAccountSwitching'] as const) : [])
     ]

@@ -6,6 +6,7 @@ import {
   parseRemoteRuntimePtyId,
   isRemoteRuntimePtyId
 } from '#shared/remote-runtime/remote-runtime-pty-id'
+import { getOwnBrowserWindow } from '@/lib/browser/live-view/own-browser-window'
 import { useAppStore } from '@/store/index'
 import { resolveOwner } from '@/lib/workspace/ownership/resolve-owner'
 import { resolveWorktreeOperationRoute } from '@/lib/workspace/ownership/worktree-operation-route'
@@ -88,7 +89,7 @@ export function dashboardPreviewHttpActions(
   const destinations = canOpen
     ? httpLinkActionDestinationsFor(state.settings, owner, true, url, source.worktreeId)
     : { primary: 'system' as const }
-  const open = (destination: HttpLinkDestination | undefined, inSourceGroup = false): void => {
+  const open = (destination: HttpLinkDestination | undefined): void => {
     const current = dashboardPreviewHttpActions(source, url, onForegroundOpen)
     if (!current || (destination === 'orca' && !current.canOpen)) {
       toast.error(intentPresentation({ kind: 'url' }, url).error)
@@ -99,12 +100,19 @@ export function dashboardPreviewHttpActions(
       sourceTabId: source.tabId,
       sourceOwner: owner,
       forceDestination: destination ?? current.destinations.primary,
-      ...(inSourceGroup ? { openInSourceGroup: true } : {}),
       onBrowserOpenComplete: ({ pageId, background }) => {
         if (!pageId || background || !onForegroundOpen) {
           return
         }
         const latest = useAppStore.getState()
+        const inWindow = getOwnBrowserWindow()
+        if (
+          inWindow &&
+          latest.browserPagesByWorkspace[inWindow.browserTabId]?.some(({ id }) => id === pageId)
+        ) {
+          onForegroundOpen()
+          return
+        }
         const group = latest.groupsByWorktree[source.worktreeId]?.find(
           (g) => g.id === latest.activeGroupIdByWorktree[source.worktreeId]
         )
@@ -138,8 +146,7 @@ export function dashboardPreviewHttpActions(
             worktreeId: source.worktreeId,
             sourceTabId: source.tabId,
             sourceOwner: owner,
-            url,
-            openInSourceGroup: () => open('orca', true)
+            url
           }
         : undefined
     )

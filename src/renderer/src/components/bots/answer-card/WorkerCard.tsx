@@ -24,7 +24,7 @@ import { leadWorkerAgent, workerCardState, type WorkerCardState } from './worker
 import { WorkerCardStateLine } from './WorkerCardStateLine'
 import { lastStatusMessage } from './worker-last-message'
 import { WorkerResources } from './WorkerResources'
-import { ServerLine } from './ServerSign'
+import { PlaceLine } from './ServerSign'
 import { useWorkerServer, type WorkerPlace, type WorkerServer } from './worker-server'
 
 export type WorkerCardProps = {
@@ -89,13 +89,13 @@ export function WorkerCardContent({
   const id = useId()
   const server = useWorkerServer(place)
   const state = useReachedState(known, server, !entry)
-  const where = server ? (
-    <ServerLine
+  const where = (
+    <PlaceLine
       server={server}
-      isWorking={state.kind === 'working'}
+      isWorking={state.kind === 'working' || state.kind === 'needs-you'}
       workerHeardAt={entry?.updatedAt}
     />
-  ) : null
+  )
   return (
     <div
       data-worker-card=""

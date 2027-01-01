@@ -4,6 +4,7 @@ import {
   type Tab
 } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import { useAppStore } from '@/store/index'
+import { isTabOutsidePanes } from '@/lib/browser/live-view/own-browser-window'
 import {
   guardPinnedTabClose,
   resolvePinnedTabLabel
@@ -112,6 +113,10 @@ function resolveCloseTarget(
     return null
   }
   const tab = resolveActiveTab(state, worktreeId)
+  // An empty pane is in front then; the page in the window is closed there.
+  if (tab && isTabOutsidePanes(tab)) {
+    return null
+  }
   if (tab) {
     return { worktreeId, tab }
   }

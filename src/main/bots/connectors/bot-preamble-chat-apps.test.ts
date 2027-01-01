@@ -1,6 +1,7 @@
 import { BOT_WORK_CHOICE_DEFAULTS } from '#shared/bots/settings/bot-work-choices'
 import { describe, expect, it } from 'vitest'
 import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { teamRules } from '#shared/team/team-roles'
 import { botRulesBlock, botRulesSections, botSessionPreamble } from '../turns/bot-preamble'
 
 const SLACK_IDENTITY_LINE =
@@ -66,5 +67,20 @@ describe('per-bot chat app rules outside the shared preamble cache', () => {
       ...slack
     })
     expect([only.includes(inSlack), only.includes(inChat)]).toEqual([true, false])
+  })
+
+  it('says nothing new to an assistant until its owner chooses something on Team', () => {
+    const bot = { name: 'Scout', choices: BOT_WORK_CHOICE_DEFAULTS, slack: null }
+    const withTeam = (teamRoles: Parameters<typeof teamRules>[0]) =>
+      botRulesBlock('claude', { ...bot, team: teamRules(teamRoles) })
+    const before = botRulesBlock('claude', bot)
+    expect(withTeam({})).toBe(before)
+    expect(withTeam({ teamRoles: { secondLook: 'ask', workers: { step: 'light' } } })).toBe(before)
+    const chosen = withTeam({
+      teamRoles: { workers: { agent: 'codex', step: 'light' }, small: { step: 'light' } }
+    })
+    expect(chosen).toContain('--agent codex --spec')
+    expect(chosen).toContain('add `--small`:')
+    expect(withTeam({ teamRoles: { secondLook: 'never' } })).toContain('start no reviewer')
   })
 })

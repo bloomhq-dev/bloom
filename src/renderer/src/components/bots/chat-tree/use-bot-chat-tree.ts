@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { BOT_WORK_KINDS } from '../../../../../shared/bots/core/bot-change-scope'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store'
@@ -235,3 +235,12 @@ export function useBotOwnChatTree(bot: Bot | null): BotChatTree {
 }
 
 export const readBotChats = (bot: Bot) => chatTreeRead.snapshot(botRefKey(bot))?.chats ?? []
+
+/** What was read of its chats when they were last shown; starts no read. */
+export function useKeptBotChatTree(bot: Bot | null): BotChatTreeRead | null {
+  const key = bot ? botRefKey(bot) : null
+  return useSyncExternalStore(
+    useCallback((listener) => (bot ? chatTreeRead.subscribe(bot, listener) : () => {}), [bot]),
+    () => (key ? chatTreeRead.snapshot(key) : null)
+  )
+}

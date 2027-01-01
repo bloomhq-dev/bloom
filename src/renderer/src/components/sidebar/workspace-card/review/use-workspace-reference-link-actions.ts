@@ -2,7 +2,7 @@ import { useState, type MouseEvent } from 'react'
 import type { LinkAction, LinkActionRequest } from '@/components/link-actions/link-action-request'
 import { handleNativeChatWebLink } from '@/components/native-chat/links/actions/native-chat-web-link-actions'
 import { resolveNativeChatHttpLinkRouting } from '@/components/native-chat/links/actions/native-chat-link-target-actions'
-import { nativeChatPlainLinkClickBehavior } from '@/components/native-chat/links/actions/native-chat-link-click-behavior'
+import { nativeChatPlainWebLinkClickBehavior } from '@/components/native-chat/links/actions/native-chat-link-click-behavior'
 import { isTerminalLinkDirectActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { httpLinkDirectClickDestination } from '@/lib/browser/navigation/http-link-destinations'
 import { useAppStore } from '@/store'
@@ -37,7 +37,7 @@ export function useWorkspaceReferenceLinkActions(
     }
     const state = useAppStore.getState()
     const anchor = event.currentTarget
-    const plainClickBehavior = nativeChatPlainLinkClickBehavior(state.settings)
+    const plainClickBehavior = nativeChatPlainWebLinkClickBehavior(state.settings)
     const routing = resolveNativeChatHttpLinkRouting(state, workspaceId, url)
     let requested = false
     const consumed = handleNativeChatWebLink(event, url, {

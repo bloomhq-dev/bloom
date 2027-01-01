@@ -31,6 +31,7 @@ export const ORCHESTRATION_COMMAND_SCOPED_FLAG_HELP: Record<string, Record<strin
   'orchestration worker-start': {
     'more-workers':
       "--more-workers         Start past the limit of the chat's dial, when the user asked for more workers",
+    small: '--small                A small job: runs the model the user set for small jobs on Team',
     for: '--for <message_id>     Link the worker to a question you are starting it to answer',
     'retry-of':
       '--retry-of <dispatch_id> Retry a failed Dispatch in its workspace unless --worktree or --terminal is set'

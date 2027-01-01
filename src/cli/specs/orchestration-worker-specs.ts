@@ -33,6 +33,7 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
       'effort',
       'terminal',
       'more-workers',
+      'small',
       'retry-of',
       'timeout-ms',
       'run',
@@ -45,6 +46,7 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       "--item <n> (from a bot's own chat) links the worker to that item and moves your own item to In progress, unless it still asks your owner a question (it stays Needs you); another bot's item keeps its status. It can't be combined with --on. Link every worker you start for an item, reviewers included.",
       "When the chat's dial is on Light, Balanced or Thorough, a Claude or Codex worker started without --model runs that step's model and effort, and the chat and its helpers have at most 1 (Light) or 3 workers at work at once. --more-workers passes that limit; use it only when the user, or the instructions you work under, asked for more.",
+      'A worker started without --model runs what the user set for workers on Team, if anything. --small says it is a small job (texts, looking something up) and runs what the user set for those; without such a choice it is like any other worker.',
       '--for <message id> links the worker to a question you took and are starting it to answer. The start never fails on it: the receipt says when the question could not be linked, and why.',
       'With --spec and no bound Run, a coordinator gets a new Run bound to it, named after the Task title; the receipt names the Run it created or joined.',
       'Current and existing worktrees never rerun setup; a fresh agent terminal is created unless --terminal is explicit.',
@@ -141,7 +143,7 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'dispatch', 'prompt', 'reason', 'from', 'retry-request'],
     identityFlagRoles: { from: 'caller' },
     notes: [
-      "Refused unless the user turned on Let coordinators approve worker permission prompts in Orca's settings on the machine running the worker; the escalation shows this command only then.",
+      'Refused unless the user turned on "A chat may say yes for its workers" (the page Team, More for workers) for the machine running the worker; the escalation shows this command only then.',
       "The user still sees Allow and Deny; the first answer wins. A prompt the worker's agent lets only a person approve is refused and stays with the user.",
       "Orca picks the prompt's own allow-once option, never a standing rule."
     ]

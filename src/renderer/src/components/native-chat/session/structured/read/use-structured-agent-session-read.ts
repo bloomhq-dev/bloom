@@ -7,7 +7,7 @@ import {
 } from '../../../pane/ownership/native-chat-view-memory'
 import { subscribeRuntimeHostContactRegained } from '@/runtime/hosts/connections/runtime-host-contact-regained'
 import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import { readChatLeftOff } from '@/attention/chat-left-off'
+import { keptChatPlace } from '@/attention/chat-left-off'
 import { notifyStructuredAttentionView } from '@/attention/agent-subject-read-actions'
 import { structuredAttentionReadObservation } from '#shared/agent-session/view/structured-attention-read-observation'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
@@ -61,7 +61,7 @@ export function useStructuredAgentSessionRead(args: {
         hasReadingPosition: tab
           ? () =>
               hasNativeChatViewMemoryPrefix(tab, 'reading-position:') ||
-              readChatLeftOff(sessionId)?.place !== undefined
+              keptChatPlace(sessionId)?.place !== undefined
           : undefined,
         subscribeRetryNow: (retry) =>
           environmentId ? subscribeRuntimeHostContactRegained(environmentId, retry) : () => {}

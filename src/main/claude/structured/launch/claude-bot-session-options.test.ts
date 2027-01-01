@@ -8,6 +8,7 @@ import { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
 import { NO_LINKED_SKILLS } from '../../../native-chat/native-chat-skill-roots'
 import { claudeBotSessionOptions } from './claude-bot-session-options'
 import { resolveClaudeLaunchPartFixture } from './claude-structured-launch-part.test-fixture'
+import { claudeStructuredSpawnOptions } from './claude-structured-spawn-options'
 
 const roots: string[] = []
 
@@ -72,4 +73,24 @@ it('denies every MCP tool when a managed-mcp.json rules out strict MCP for a tid
   expect(options.disallowedTools).toEqual(
     expect.arrayContaining(['mcp__*', 'ListMcpResourcesTool', 'ReadMcpResourceTool'])
   )
+})
+
+it("gives each start the context size of Team beside the other settings, never over the person's own --settings", () => {
+  const start = (extraArgs: Record<string, string | null>, model?: string) =>
+    claudeStructuredSpawnOptions({
+      launch: {
+        options: { extraArgs },
+        resumesTranscript: false,
+        backgroundCompaction: false,
+        teamSettings: {}
+      },
+      saved: model ? { model } : undefined,
+      effortFlag: 'supported',
+      flagSettingsControl: 'supported'
+    }).sdkOptions.settings
+  const opus = { modelSettings: { 'claude-opus-5-6': { autoCompactWindow: 400_000 } } }
+  expect(start({})).toMatchObject({ precomputeCompactionEnabled: false, ...opus })
+  expect(start({}, 'claude-opus-5-6[1m]')).not.toMatchObject(opus)
+  expect(start({ model: 'claude-opus-5-6[1m]' })).not.toMatchObject(opus)
+  expect(start({ settings: '{}' })).toBeUndefined()
 })

@@ -1,3 +1,5 @@
+import { hasBrowserCard } from '@/lib/browser/card/browser-card'
+import { showAgentPageInBrowserCard } from '@/lib/browser/card/browser-card-placement'
 import { translate } from '@/i18n/i18n'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { planNewBrowserTabProfile } from '@/store/slices/browser/profiles/browser-new-tab-profile'
@@ -161,7 +163,10 @@ export function createRequestedBrowserTab(
         )
       : undefined
 
-    const browserPaneGroupId = data.split
+    // A split asked for by an agent is the card too: there the page never takes room from the chat.
+    const inCard = data.byAgent === true && hasBrowserCard(store.settings, worktreeId)
+    const split = inCard ? undefined : data.split
+    const browserPaneGroupId = split
       ? existingBrowserPaneGroupId(
           store,
           worktreeId,
@@ -191,8 +196,8 @@ export function createRequestedBrowserTab(
       title: data.url,
       browserPageId: naming.browserPageId,
       ...(naming.namedByPage ? { namedByPage: true } : {}),
-      ...(data.split && !browserPaneGroupId
-        ? { split: browserTabSplitTarget(store, worktreeId, data.split, data.splitFromTabId) }
+      ...(split && !browserPaneGroupId
+        ? { split: browserTabSplitTarget(store, worktreeId, split, data.splitFromTabId) }
         : {
             targetGroupId:
               browserPaneGroupId ??
@@ -207,8 +212,11 @@ export function createRequestedBrowserTab(
       sessionPartition,
       // This runtime asks for desktop-rendered pages, including managed-SSH workspaces; explicit null prevents streaming another host’s page.
       browserRuntimeEnvironmentId: null,
-      activate: data.activate === true
+      activate: data.activate === true && !inCard
     })
+    if (inCard) {
+      showAgentPageInBrowserCard(workspace)
+    }
     // Why: registerGuest fires with the page ID, not the workspace ID; return it so waitForTabRegistration can correlate.
     const pages = useAppStore.getState().browserPagesByWorkspace[workspace.id] ?? []
     // The page is drawn once main's frame lands: answer the id it was opened under.

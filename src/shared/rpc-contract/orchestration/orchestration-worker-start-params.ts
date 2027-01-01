@@ -42,6 +42,8 @@ export const WorkerStartParams = lazyZodSchema(() =>
       retryOf: OptionalString,
       /** The person or the caller's instructions asked for more workers than the chat's dial allows. */
       moreWorkers: z.boolean().optional(),
+      /** The caller calls it a small job, so it runs what the person set for those. */
+      small: z.boolean().optional(),
       timeoutMs: OptionalFiniteNumber,
       devMode: z.boolean().optional(),
       /** What the creator started this worker for (`bot-item:<uid>`), checked by its owner before the

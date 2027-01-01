@@ -1,4 +1,5 @@
 import { isMemberRefusalSentence } from '@/runtime/rpc/calls/bot-member-refusal'
+import { linkPlaceOutsidePanes, showLinkOutsidePanes } from '../navigation/link-own-window'
 import { returnToLinkSourceOnClose } from '../navigation/browser-link-source-return'
 import { createBrowserLinkHostMatcher } from '../navigation/browser-link-owner'
 import {
@@ -303,10 +304,24 @@ export async function openWorkspaceBrowserTab(
 export async function openWorkspaceBrowserTabForLink(
   request: OpenWorkspaceBrowserTabRequest & { linkContext: BrowserLinkOpenContext }
 ): Promise<BrowserOpenOutcome> {
+  const { linkContext } = request
+  const place = linkPlaceOutsidePanes(
+    useAppStore.getState().settings,
+    request.workspaceId,
+    linkContext
+  )
   let outcome: BrowserOpenOutcome = { status: 'failed' }
   try {
     await openWorkspaceBrowserTab({
       ...request,
+      // The window or card leaves the tabs and the page on screen as they are.
+      ...(place
+        ? {
+            focusOnCreate: false,
+            selectWorktree: false,
+            linkContext: { ...linkContext, reuseWebsite: true }
+          }
+        : {}),
       onLinkOutcome: (result) => {
         outcome = result
         const sourceTabId = request.linkContext.linkIntent?.sourceTabId
@@ -324,6 +339,15 @@ export async function openWorkspaceBrowserTabForLink(
       throw error
     }
     return { status: 'failed' }
+  }
+  // Typed again: the callback above assigns it, which narrowing does not see.
+  const settled = outcome as BrowserOpenOutcome
+  if (place && settled.status === 'opened') {
+    await showLinkOutsidePanes(
+      place,
+      settled.result,
+      request.focusOnCreate !== false && linkContext.canReveal?.() !== false
+    )
   }
   return outcome
 }

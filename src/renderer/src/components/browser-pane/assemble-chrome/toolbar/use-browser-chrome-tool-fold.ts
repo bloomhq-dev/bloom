@@ -3,6 +3,7 @@ import { BROWSER_CHROME_ADDRESS_SLOT_ATTRIBUTE } from '../address-bar/browser-ch
 
 /** Compaction stages run in priority order (lowest priority folds first) so the address bar keeps room. */
 export type BrowserChromeFoldStage =
+  | 'popOutLabel'
   | 'extensions'
   | 'annotate'
   | 'popOut'
@@ -17,7 +18,7 @@ const SHORTFALL_EPSILON_PX = 0.5
 // Require a tiny extra slack before unfolding so subpixel measurement jitter never oscillates.
 const UNFOLD_HYSTERESIS_PX = 1
 
-type BrowserChromeRowMeasure = { address: number; overflow: number }
+type BrowserChromeRowMeasure = { address: number; overflow: number; row: number }
 
 function shortfallOf(measure: BrowserChromeRowMeasure): number {
   return Math.max(0, BROWSER_CHROME_ADDRESS_MIN_WIDTH_PX - measure.address) + measure.overflow
@@ -69,10 +70,13 @@ export function advanceBrowserChromeFold({
 }): number {
   const pending = memory.pending
   if (pending && pending.level === level) {
-    // Why: count the shortfall that forced the fold, not just the width delta; a row can overflow
-    // (e.g. a rounding pixel at fractional DPI) while the address is wide, and unfolding then ping-pongs into React #185.
-    memory.unfoldSlack[level - 1] =
-      measure.address - BROWSER_CHROME_ADDRESS_MIN_WIDTH_PX + shortfallOf(pending)
+    // A row that changed size in between says nothing about what the fold won.
+    if (pending.row === measure.row) {
+      // Why: count the shortfall that forced the fold, not just the width delta; a row can overflow
+      // (e.g. a rounding pixel at fractional DPI) while the address is wide, and unfolding then ping-pongs into React #185.
+      memory.unfoldSlack[level - 1] =
+        measure.address - BROWSER_CHROME_ADDRESS_MIN_WIDTH_PX + shortfallOf(pending)
+    }
     memory.pending = null
   }
   const nextLevel = resolveNextBrowserChromeFoldLevel({
@@ -95,7 +99,8 @@ function measureRow(row: HTMLElement | null): BrowserChromeRowMeasure | null {
   }
   return {
     address: slot.getBoundingClientRect().width,
-    overflow: Math.max(0, row.scrollWidth - row.clientWidth)
+    overflow: Math.max(0, row.scrollWidth - row.clientWidth),
+    row: row.clientWidth
   }
 }
 

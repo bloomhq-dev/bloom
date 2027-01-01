@@ -1,10 +1,8 @@
-import { showLinkOpenInGroupRefusedToast } from '@/lib/files/open/terminal-file-open-in-group-toast'
 import { beginLinkOpenRequest } from '../../links/link-open-request'
 import { translate } from '@/i18n/i18n'
 import {
   openHttpLink,
   captureHttpLinkIntent,
-  canHttpLinkOpenInSourceGroup,
   httpLinkModifierInverts
 } from '@/lib/browser/navigation/http-link-routing'
 import { resolveModifierRouting } from './http-link-modifier-routing'
@@ -13,6 +11,18 @@ import type { HttpLinkSourceOwner } from '@/lib/browser/navigation/http-link-rou
 import type { BrowserLinkOpenContext } from './browser-link-destination'
 import type { HttpLinkBrowserRequestFields } from './http-link-browser-placement'
 import type { Translate } from '@/i18n/use-translate'
+import type { BrowserLinkOpenAs } from '#shared/browser/navigation/browser-link-opening-settings'
+import { isBrowserCardOn } from '../card/browser-card'
+import { isFloatingWorkspaceId } from '#shared/workspace/identity/floating-workspace-worktree'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import { terminalLinkClickBehaviorFor } from '@/components/terminal-pane/links/gestures/terminal-link-click-behavior'
+
+type LinkPlaceSettings = Partial<
+  Pick<
+    GlobalSettings,
+    'openLinksInApp' | 'terminalLinkClickBehavior' | 'terminalLinkActionPopoverEnabled'
+  >
+>
 
 export type OpenHttpLinkOptions = {
   worktreeId?: string | null
@@ -26,6 +36,8 @@ export type OpenHttpLinkOptions = {
   forceInApp?: boolean
   /** The Shift escape-hatch modifier was held; resolveModifierRouting decides what it means. */
   modifierHeld?: boolean
+  /** Cmd/Ctrl+click: the system browser, unless only the link's own host can reach the page. */
+  systemBrowserClick?: boolean
   sourceOwner?: HttpLinkSourceOwner
   linkContext?: BrowserLinkOpenContext
   onBrowserOpenComplete?: (result: HttpLinkBrowserCompletion) => void
@@ -56,10 +68,18 @@ export type HttpLinkDestination = 'orca' | 'system'
 export type HttpLinkActionDestinations = {
   primary: HttpLinkDestination
   alternate?: HttpLinkDestination
+  /** Where Cmd/Ctrl+click goes when that is not the primary. */
+  direct?: HttpLinkDestination
 }
+
+/** Where a web link can open, in the order the menu shows. */
+export type LinkPlace = BrowserLinkOpenAs | 'system'
 
 export type HttpLinkAction = {
   external?: boolean
+  place?: LinkPlace
+  /** Cmd/Ctrl+click does the same as this row. */
+  directClick?: boolean
   label: string
   run: () => void | Promise<void>
 }
@@ -77,7 +97,7 @@ export function canSourceOwnerOpenInOrca(
 /** Which destinations a clicked link offers, primary first; a remote source that
  *  cannot reach Orca's managed browser offers only the system browser. */
 export function httpLinkActionDestinationsFor(
-  settings: { openLinksInApp?: boolean } | null | undefined,
+  settings: LinkPlaceSettings | null | undefined,
   sourceOwner: HttpLinkSourceOwner,
   canOpenOwnedBrowser: boolean,
   url?: string,
@@ -86,16 +106,28 @@ export function httpLinkActionDestinationsFor(
   if (!canSourceOwnerOpenInOrca(sourceOwner, canOpenOwnedBrowser)) {
     return { primary: 'system' }
   }
-  return settings?.openLinksInApp === true || isRemoteLoopbackHttpLink(url, sourceOwner, worktreeId)
-    ? { primary: 'orca', alternate: 'system' }
-    : { primary: 'system', alternate: 'orca' }
+  if (isRemoteLoopbackHttpLink(url, sourceOwner, worktreeId)) {
+    return { primary: 'orca', alternate: 'system' }
+  }
+  if (settings?.openLinksInApp !== true) {
+    return { primary: 'system', alternate: 'orca' }
+  }
+  return {
+    primary: 'orca',
+    alternate: 'system',
+    // Without a plain click, Cmd/Ctrl+click is the only way to the chosen place.
+    ...(terminalLinkClickBehaviorFor(settings) === 'none' ? {} : { direct: 'system' as const })
+  }
 }
 
 /** Where a modifier click goes; Shift reaches the alternate only as the inversion setting allows. */
 export function httpLinkDirectClickDestination(
-  { primary, alternate }: HttpLinkActionDestinations,
+  { primary, alternate, direct }: HttpLinkActionDestinations,
   shiftKey: boolean
 ): HttpLinkDestination {
+  if (!shiftKey && direct) {
+    return direct
+  }
   const { wantsOrca, wantsSystemBrowser } = resolveModifierRouting(
     shiftKey,
     primary === 'orca',
@@ -114,6 +146,64 @@ export function httpLinkDestinationLabel(
     : t('auto.components.terminal.pane.TerminalLinkActionPopover.systemBrowser', 'System Browser')
 }
 
+export type HttpLinkActions = {
+  primary: HttpLinkAction
+  alternate?: HttpLinkAction
+  secondaryActions?: HttpLinkAction[]
+  /** What a click that shows no menu does, when that is not the first row. */
+  openDirectly?: () => void | Promise<void>
+}
+
+export function linkPlaceLabel(
+  place: LinkPlace,
+  t: Translate = translate,
+  hasCard = false
+): string {
+  switch (place) {
+    case 'window':
+      return t('components.linkPlace.window', 'In a window')
+    case 'split':
+      return hasCard
+        ? t('components.linkPlace.sidebar', 'In the sidebar')
+        : t('components.linkPlace.beside', 'Beside the chat')
+    case 'tab':
+      return t('components.linkPlace.tab', 'In a tab')
+    case 'system':
+      return httpLinkDestinationLabel('system', t)
+  }
+}
+
+/** One row per place, always in the same order; the chosen one answers the next plain click. */
+function linkPlaceActions(
+  destinations: HttpLinkActionDestinations,
+  open: (destination: HttpLinkDestination) => void | Promise<void>,
+  worktreeId: string,
+  t: Translate
+): HttpLinkActions {
+  const directClick = httpLinkDirectClickDestination(destinations, false)
+  const rowFor = (place: LinkPlace): HttpLinkAction => ({
+    place,
+    external: place === 'system',
+    directClick: place === 'system' && directClick === 'system',
+    label: linkPlaceLabel(place, t, isBrowserCardOn() && !isFloatingWorkspaceId(worktreeId)),
+    run: async () => {
+      // Loaded on demand: it reads the store, which imports link routing.
+      const { rememberLinkPlace } = await import('./remember-link-place')
+      await rememberLinkPlace(place)
+      await open(place === 'system' ? 'system' : 'orca')
+    }
+  })
+  return {
+    // The panel of a floating workspace is a window already.
+    primary: rowFor(isFloatingWorkspaceId(worktreeId) ? 'split' : 'window'),
+    secondaryActions: (isFloatingWorkspaceId(worktreeId)
+      ? (['tab', 'system'] as const)
+      : (['split', 'tab', 'system'] as const)
+    ).map(rowFor),
+    openDirectly: () => open(destinations.primary)
+  }
+}
+
 export function buildHttpLinkActions(
   destinations: HttpLinkActionDestinations | undefined,
   open: (destination: HttpLinkDestination | undefined) => void | Promise<void>,
@@ -122,10 +212,12 @@ export function buildHttpLinkActions(
     url: string
     sourceOwner?: HttpLinkSourceOwner
     sourceTabId?: string | null
-    openInSourceGroup: () => void | Promise<void>
   },
   t: Translate = translate
-): { primary: HttpLinkAction; alternate?: HttpLinkAction; secondaryActions?: HttpLinkAction[] } {
+): HttpLinkActions {
+  if (source && (destinations?.primary === 'orca' || destinations?.alternate === 'orca')) {
+    return linkPlaceActions(destinations, open, source.worktreeId, t)
+  }
   const primaryDestination = destinations?.primary
   const primary: HttpLinkAction = {
     external: primaryDestination === 'system',
@@ -134,39 +226,18 @@ export function buildHttpLinkActions(
       : t('auto.components.terminal.pane.TerminalLinkActionPopover.openLink', 'Open link'),
     run: () => open(primaryDestination)
   }
-  const secondaryActions =
-    source &&
-    (destinations?.primary === 'orca' || destinations?.alternate === 'orca') &&
-    canHttpLinkOpenInSourceGroup(
-      source.worktreeId,
-      source.sourceTabId,
-      source.url,
-      source.sourceOwner
-    )
-      ? [
-          {
-            label: t(
-              'auto.components.terminal.pane.TerminalLinkActionPopover.openInNewTab',
-              'Open in new tab'
-            ),
-            run: source.openInSourceGroup
-          }
-        ]
-      : undefined
   if (!destinations?.alternate) {
-    return { primary, ...(secondaryActions ? { secondaryActions } : {}) }
+    return { primary }
   }
   const alternateDestination = destinations.alternate
-  const alternate = {
-    external: alternateDestination === 'system',
-    label: httpLinkDestinationLabel(alternateDestination, t),
-    run: () => open(alternateDestination)
+  return {
+    primary,
+    alternate: {
+      external: alternateDestination === 'system',
+      label: httpLinkDestinationLabel(alternateDestination, t),
+      run: () => open(alternateDestination)
+    }
   }
-  // Local HTML files have no source URL here and always use Shift for the other browser.
-  if (source && httpLinkDirectClickDestination(destinations, true) !== alternateDestination) {
-    return { primary, secondaryActions: [alternate, ...(secondaryActions ?? [])] }
-  }
-  return { primary, alternate, ...(secondaryActions ? { secondaryActions } : {}) }
 }
 
 export type HttpLinkRoutingPreferenceRequester = (
@@ -177,7 +248,6 @@ export type RoutedHttpLinkOptions = {
   onBrowserOpenComplete?: (result: HttpLinkBrowserCompletion) => void
   worktreeId: string
   sourceTabId?: string | null
-  openInSourceGroup?: boolean
   sourceOwner?: HttpLinkSourceOwner
   modifierHeld?: boolean
   forceDestination?: HttpLinkDestination
@@ -186,15 +256,7 @@ export type RoutedHttpLinkOptions = {
 
 export function openRoutedHttpLink(url: string, deps: RoutedHttpLinkOptions): void {
   const isCurrentRequest = beginLinkOpenRequest()
-  const linkIntent = captureHttpLinkIntent(
-    deps.worktreeId,
-    deps.sourceTabId,
-    deps.openInSourceGroup
-  )
-  if (deps.openInSourceGroup && !linkIntent) {
-    showLinkOpenInGroupRefusedToast()
-    return
-  }
+  const linkIntent = captureHttpLinkIntent(deps.worktreeId, deps.sourceTabId)
   const linkContext = deps.sourceTabId ? { linkIntent, isCurrentRequest } : undefined
   // Why: the clicked link's owner beats the global active runtime for both local and remote routes.
   const sourceOwner = deps.sourceOwner ?? { kind: 'local' }

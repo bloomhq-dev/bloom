@@ -3,6 +3,7 @@ import { requireAcceptedSpawn } from '../spawn/spawn-outcome'
 import type { PtyRuntimeControllerDeps } from './controller-deps'
 import { prepareRuntimePtySpawn } from './spawn-preflight'
 import { applyAgentLaunchPluginHook } from '../spawn/spawn-agent-launch-plugin-hook'
+import { withAgentContextSize } from '../spawn/spawn-agent-context-size'
 import { buildRuntimePtySpawnOptions } from './spawn-options'
 import { commitRuntimePtySpawn } from './spawn-commit'
 import {
@@ -49,6 +50,7 @@ export async function spawnPtyFromRuntimeController(
         if (ctx.args.command !== planned) {
           launchSessionOptions = undefined
         }
+        ctx.args = withAgentContextSize(ctx.args, deps.getSettings?.())
       }
       await prepareRuntimePtySpawn(ctx, codexAccountRestart)
       await buildRuntimePtySpawnOptions(ctx)

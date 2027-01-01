@@ -142,7 +142,7 @@ function WorkerDockRowMeta({
         row.workflow && 'justify-end @min-[24rem]/dock-row:min-w-24'
       )}
     >
-      {server ? <ServerSign server={server} /> : null}
+      {server ? <ServerSign server={server} isWorking={row.state === 'running'} /> : null}
       {/* Out of reach, nobody knows how long it has run. */}
       {server?.contact === 'off' && row.state === 'running' ? null : (
         <WorkerDockRowTime row={row} visible={visible} />

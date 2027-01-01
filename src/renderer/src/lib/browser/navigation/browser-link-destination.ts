@@ -8,7 +8,7 @@ import type { LinkOpenIntent } from '../../links/placement/link-open-intent'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '../../workspace/ownership/worktree-runtime-owner'
 import { isFrameDrawnServerWorkspace } from '@/runtime/web-session-tabs-sync/frame-drawn/frame-drawn-server-workspace-set'
 import { resolveLinkOpenSidePlacement } from '../../links/placement/adjacent-link-open-group'
-import { opensLinksAsTab } from '#shared/browser/navigation/browser-link-opening-settings'
+import { keepsLinkInSourceGroup } from './link-own-window'
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 import type { AppState } from '@/store/types'
 import type {
@@ -271,13 +271,26 @@ export function selectBrowserLinkDestination(
   }
   let groupId = intent?.targetGroupId
   const focusedGroupId = state.activeGroupIdByWorktree[worktreeId]
-  const inSourceGroup = !groupId && opensLinksAsTab(state.settings)
+  const source =
+    intent?.workspaceId === worktreeId && matchesHost(intent.hostId)
+      ? tabsById.get(intent.sourceTabId)
+      : undefined
+  const sourceGroupId =
+    source && (source.executionHostId ?? null) === intent?.hostId && liveGroups.has(source.groupId)
+      ? source.groupId
+      : focusedGroupId && liveGroups.has(focusedGroupId)
+        ? focusedGroupId
+        : [...liveGroups][0]
+  const inSourceGroup = !groupId && keepsLinkInSourceGroup(state.settings, worktreeId)
   if (!groupId && matchesByTab.size > 0 && (reusePage || !inSourceGroup)) {
     groupId =
       findVisibleBrowserLinkTarget(state, worktreeId, (tab) => matchesByTab.has(tab.id))
         ?.targetGroupId ??
-      (focusedGroupId && matchingGroups.has(focusedGroupId) ? focusedGroupId : undefined) ??
-      [...liveGroups].find((id) => matchingGroups.has(id))
+      (reusePage && focusedGroupId && matchingGroups.has(focusedGroupId)
+        ? focusedGroupId
+        : undefined) ??
+      // A new page beside its source must not cover it, also when the site has a tab there.
+      [...liveGroups].find((id) => matchingGroups.has(id) && (reusePage || id !== sourceGroupId))
   }
   if (!groupId && !inSourceGroup) {
     groupId = findVisibleBrowserLinkTarget(
@@ -288,18 +301,6 @@ export function selectBrowserLinkDestination(
     )?.targetGroupId
   }
   if (!groupId) {
-    const source =
-      intent?.workspaceId === worktreeId && matchesHost(intent.hostId)
-        ? tabsById.get(intent.sourceTabId)
-        : undefined
-    const sourceGroupId =
-      source &&
-      (source.executionHostId ?? null) === intent?.hostId &&
-      liveGroups.has(source.groupId)
-        ? source.groupId
-        : focusedGroupId && liveGroups.has(focusedGroupId)
-          ? focusedGroupId
-          : [...liveGroups][0]
     const placement = resolveLinkOpenSidePlacement({
       layout: state.layoutByWorktree[worktreeId],
       groups,

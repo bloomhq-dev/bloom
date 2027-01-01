@@ -1,3 +1,4 @@
+import { isInBrowserCard } from '@/lib/browser/card/browser-card'
 import { watchBrowserHostPixelRatio } from './browser-host-pixel-ratio'
 import {
   acceptBrowserGuestMetadata,
@@ -273,7 +274,9 @@ export function registerBrowserStateIpcBridge(unsubs: (() => void)[]): void {
         })
         return
       }
-      const placement = findVisibleBrowserLinkTarget(store, sourcePage.worktreeId)
+      const placement = isInBrowserCard(sourcePage.workspaceId)
+        ? undefined
+        : findVisibleBrowserLinkTarget(store, sourcePage.worktreeId)
       const openedPageId = openUrlInTabBesideBrowserPage({
         sourcePageId: browserPageId,
         worktreeId: sourcePage.worktreeId,

@@ -34,14 +34,21 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 12. **Buttons of a panel** stand in its header or tab row, never loose over the content. A button never changes its meaning by itself: Split Right and Split Down each have their own place, and in a narrow row they go into the ... menu together.
 13. **A split is separate cards.** Each part has its own border and rounded corners, with the same space between the parts as around them, and no line. That space resizes the parts: a resize pointer and a short grip show it under the pointer. Splits inside a terminal tab, and in the Terminal panel, keep their line: no card in a card. Every part, also an empty one, has Split Right and Split Down right before its ... menu, and closing a part gives its room to its neighbour. No part gets smaller than 240px by 200px by splitting or resizing; a button that would do that is dimmed and says why.
 14. **Watching an agent work.** What an agent does outside its chat, now in the built-in browser and later in Mac apps, shows the same way:
-    - Nothing opens by itself. A label ("Browser, live") comes in the row above the message box, right of the running button, and leaves by itself.
-    - A click opens a window over the chat, never over the whole app. It first leaves the message box free, keeps its place and size, and stays inside the chat. Escape makes it small.
+    - **A page opens as a card of the right sidebar,** "Browser", with the head, fold and spacing of Terminal and Artifacts, never as an item in the row on top. In a bot's Home Chat and in a workspace. No page, no card (`lib/browser/card/browser-card-rules.ts`).
+    - It opens by itself with a page, also of an agent, and never takes the keyboard from the message box. It folds by itself when the agent is done: its turn ended and it left the page alone for a short while. A folded page is as it was, and the agent's commands still reach it.
+    - It never folds by itself once the person opened the page, clicked, scrolled or typed in it, took over, or opened the card. What they look at is not replaced by a page of an agent. Folded by hand it stays folded for that page.
+    - Only a click of the person opens a closed sidebar. An agent never does: a label ("Browser, live") in the row above the message box, right of the running button, brings the person to the page and leaves by itself.
+    - With an open page the sidebar has its own, wider width, remembered apart. A page an agent opened is laid out for a screen and scaled. More pages stand in a small list by the address.
+    - Outside the sidebar a click on the label opens a window over the chat, never over the whole app. It first leaves the message box free, keeps its place and size, and stays inside the chat. Escape makes it small.
     - The window shows the real page, only watched until the person presses Take over. It is scaled, so opening or resizing never changes the page under the agent.
     - One line says what the agent does, in words. It names the field, never what is typed.
     - A page an agent uses has one sign everywhere, in the window, a split or its own tab: a soft coral glow along its edge and on its tab (`--agent-page-accent`, the accent). Its line stays faint and it breathes slowly, so it never looks like an error, which is raspberry with an exclamation mark. It goes when the person takes over.
     - Taking over holds the agent back for real, and says so in the window and the label until the person gives it back.
     - Small keeps the label, close lets it go; neither closes the page or stops the agent. The same controls stand under the page when it is put beside the chat.
     - A browser the person pops out themselves ("Pop out", "Browser in a window") gets the same window, but over the whole app: one at a time, used at once, with its own address row; it stays while they go to other chats and pages until they close it or put it back, and the page never loads again. When an agent uses that page, the rules above hold there too.
+    - **Popping out leaves nothing behind:** no tab, no empty pane, no note where the page was. A pane that held only the page goes and its neighbour takes the room. "Back into Bloom" puts the page where it came from, in the same size, also in the Browser card. Closing the window keeps the page in the list of the card, or as a quiet tab where there is no card, and opens no split. After a restart the window is back with its workspace.
+    - **A web link has four places,** with the same signs and words wherever a link is clicked: In a window, In the sidebar, In a tab, System Browser, in that order. Where there is no Browser card, Beside the chat stands in place of In the sidebar. A split stays possible through the ... menu of the page. The first click asks; after that a click uses the place chosen last, and a right click shows all four. Every new choice gets a notice with Undo. Cmd+Click (Ctrl+Click) is the system browser. A new page never takes the place of one that is open: that one goes to its tab as it is, with what was typed in it (`http-link-destinations.ts`). A page never opens behind something: an enlarged visual closes for it, and a link in a dialog goes to the system browser.
+    - The Pop out button carries its name until it was pressed once, and is a sign like its neighbours after that.
 15. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
 16. **One row per server.** Of another server the list of bots shows only the main one: its group, or a bot the person chose. The bots on this computer are all listed.
     - The row of the main one has the arrow of every other bot, at the same place. Folded is the default; it is remembered per server. Open, the bots stand under it on the tree lines, one line each: picture, name, and at the right the count, the sign or the time, who waits first. A click opens the bot, and it stays where it stands. Its card and menu are those of a full row. When the main one is a bot, its own arrow is for its chats, and a line under those ("7 more on Server two") opens the others.
@@ -60,17 +67,22 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - An agent without steps keeps its model button, and its list says so.
     - Estimates come at the right of each step once there are enough jobs; until then the caption says there is none yet, and names the limit ("weekly limit" where that is the only one).
 
-21. **The space between panels resizes them**, everywhere the same: a resize pointer and the short grip of a split under the pointer, a full line on keyboard focus. Beside the left and the right column it is as long as the whole column. Above Artifacts, Player and Terminal it moves room between the nearest open panel on each side; where nothing can move, it is not there.
+21. **The space between panels resizes them**, everywhere the same: a resize pointer and the short grip of a split under the pointer, a full line on keyboard focus. Beside the left and the right column it is as long as the whole column. Above Browser, Artifacts, Player and Terminal it moves room between the nearest open panel on each side; where nothing can move, it is not there.
     - A panel keeps the height the person gave it, also over a fold and a restart. A double click gives both panels their automatic height back.
-    - In a drag a panel stops at its least height and folds when the pointer goes on. In a low window panels shrink by what they can spare, then fold one by one (Player, Artifacts, Terminal), and all come back with the room. Never half a line.
+    - In a drag a panel stops at its least height and folds when the pointer goes on. In a low window panels shrink by what they can spare, then fold one by one (Player, Artifacts, Terminal, Browser), and all come back with the room. Never half a line.
     - What is inside uses the room: a larger picture and more small ones, more lines in the terminal. A shell hears its new size once, at the end.
     - Arrows move 16px, with Shift 64px; Home and End go to the least and the most.
 
-22. **Where you left off.** A chat follows its end only while the person is there. Away is another app in front, another chat, tab or page, a hidden window or dark screen, a server out of reach, or 2 minutes without pointer, key or scroll. A chat beside the one they work in counts as seen.
-    - What comes then first fills the free room. After that the chat stands still under the line "You left here, 9:12", also when rows above it change height. In an answer that was being written the line stands between its paragraphs.
-    - One button goes to the end: "8 new below" counts messages and cards, not the steps of a card; "1 question below" when one waits there.
-    - The chat is read, and its bot no longer bold, when the end was looked at, not when the chat shows. The line goes 4 seconds later. The person's own message ends it at once.
-    - It is kept per chat on each device, in Bloom's own storage (`attention/chat-left-off.ts`), and never sent to a server: another Mac has its own place. Terminal tabs have none.
+22. **Where you were.** A chat always goes on at its end, and a pin keeps the person's place. Their place is where they last did something in that chat: scrolled, typed, clicked, sent, or moved the pointer over it. No clock decides that somebody is away.
+    - While the first new thing since then is still in view, each touch moves the place on. Once it left the top of the view, which is when more than a screen came, the place stands still and the pin comes. So who reads along and touches the chat now and then sees none.
+    - The pin stands at the top right of the chat: a bookmark in coral, "You were here, 9:12" and "8 new", which counts messages and cards, not the steps of a card. In a narrow chat only the sign and the count. It does not blink, says itself once to a screen reader, and takes no focus.
+    - A click goes to the line "You left here, 9:12" above the first new thing, and the view stands there until they scroll. In an answer that was being written the line stands between its paragraphs.
+    - The pin goes when they read from the line to the end, or close it with its cross. Not after a time, not because the end was on screen, not by moving the mouse or sending a message. Who jumps to the end half way finds it again, at what was on top when they jumped.
+    - The line stays in the text, in grey once all was read, until the next pin. It is only put in or taken away out of view, so nothing jumps.
+    - One button goes to the end: "8 new below" while something new stands below, "1 question below" when one waits there.
+    - The chat is read, and its bot no longer bold, when the end was looked at by somebody present, not when the chat shows. Present is: Bloom in front on a lit screen, and used in the last 2 minutes. That is apart from the pin.
+    - It is kept per chat on each device, in Bloom's own storage (`attention/chat-left-off.ts`), over a restart, and never sent to a server: another Mac has its own place. Terminal tabs have none.
+
 23. **Run on a command.** A finished shell block in a bot's answer has Run, first in the row of Copy: it comes when the answer ends, and may not take the place of Copy under the pointer. It puts the command in the Terminal panel, on the chat's own computer and in its folder, and only a press of the person does that.
     - On a server the button names it, "Run on north-1". When it cannot run it stays there, dimmed, with the reason in the tooltip.
     - One plain line runs at once. Several lines, a long line, a command that is cut off, scrolled out of sight or lost in a high block, `~` where that is Bloom's own home folder, or something that can do harm first shows a small popover by the button: where, the folder, the whole text, why it asks, Cancel (which has the keyboard) and Run. What was read is what runs: when the answer or the computer changes meanwhile, the popover goes.
@@ -84,10 +96,25 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - A computer with two servers is one line, once it is certain; until then both show. The name the person gave wins.
     - What is not known is a dash with a reason, never a guess. A server that is off keeps its line, grey, with "Off since 14:10".
 
-25. **Usage says it in words first.** Every limit says when it is used up at this pace, or that it lasts, in the pop-up and on the page with the same words (`status-bar/usage/limits/forecast-words.ts`). Coral carries what is used and grey what belongs to nobody; amber starts at 85%. The pop-up and the page show the same agents: every one that is connected on that computer, also without a reading, and none that is not.
+25. **Usage says it in words first.** Every limit says when it is used up at this pace, or that it lasts, in the pop-up and on the page with the same words (`status-bar/usage/limits/forecast-words.ts`). Coral carries what is used and grey what belongs to nobody. In the pop-up amber starts at 85%; on the page it is only for a limit that is used up, or will be before its reset. The pop-up and the page show the same agents: every one that is connected on that computer, also without a reading, and none that is not.
+    - On the page every agent is one row, and its limits stand in columns that line up: Week, 5 hours, Month, and one for the rest. A missing limit leaves its place empty; a column nobody has is not there.
     - No dollars for a subscription. Only money that is really left is shown, such as RouterPlus or a Token Pass.
     - Tokens are shown in full: input, output, cache read, cache written, reasoning and the total. What an agent does not tell is "not known", never 0, and tokens of different agents are never added up.
     - An estimate says so, with "about" or in the line under it. Nothing is read from the agents' logs without the one switch on the page.
+
+26. **Who works, with which agent and model.** A bot with busy workers never says "Idle": its card says "north-2 · 4 workers busy" and names them (`components/bots/work/busy/`): sign of the agent, task, "OpenCode · DeepSeek V4.1 · RouterPlus", how long, tokens so far. The bot itself first, then the newest job; six, then "3 more". A click opens that session.
+    - In the sidebar, also one level under a server's one row, only sign, task and time. Folded is the start there, and it is remembered.
+    - The card of an item says each agent and model once, "2 × Claude · Opus 5.6", with their tokens, and lists no workers.
+    - Model, company and tokens stand only where that computer tells them: else nothing, or "model not known" once in a card. No sum over different agents, nor one that misses a worker.
+    - Time counts from the start of the job. After 20 minutes without a word, "quiet for 40 min" stands under it in the muted colour: it may still be at work.
+    - Pointing starts no count: each computer counts its running work by itself once a minute, and answers from memory.
+
+27. **Who works on which model has one page.** Team, in the sidebar, shows it from top to bottom: who does what, the bots on each computer, the room left, and More for workers, folded (`components/team/`).
+    - Opening it writes nothing. It shows what is used now, also when that was chosen somewhere else; only a pick of the person changes something, and never a key or an account.
+    - Every model is picked with the same picker, with Light, Balanced and Thorough on top. What follows something else says so in words, "Same as above" or "Same as their chat", with the model softly after it. A model of its own is shown in full, with the company it runs through when that is known: "DeepSeek V4.1 · RouterPlus".
+    - Each computer stands there once. A choice at the top also goes to the servers that did the same until then, and the title names them; a server with a choice of its own keeps it, says "Has choices of its own" and offers "Use the same as above".
+    - Context has one row per model, with the steps and bots that use it under the name, because the size belongs to the model and not to the step. It offers only sizes the model and its agent can take; a model without that choice has no row. "Standard" means Bloom gives no size along and the agent decides. The ring in a chat counts against the chosen size.
+    - What a server's version cannot do stands there once, grey with a lock: "needs a newer version on north-2". Nothing is changed in a way around it. Nothing is shown of what somebody does not have: no bots, no room left, no servers.
 
 ### Signs for states
 
@@ -114,13 +141,14 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Panels               | `--look-gap` 8px between them, `--look-radius` 10px, 1px `--look-line`, on `--studio-ground`                                                            |
 | Split                | cards as Panels, `--look-gap` 8px apart; grab area 12px (10px beside a tab row); grip 3px by 32px in the muted colour, a full line on keyboard focus    |
-| Panel heights        | in `components/panel-heights/`; least: lists 160px (320px left), Artifacts 184px, Player a page of 200px, Terminal 150px                                |
+| Panel heights        | in `components/panel-heights/`; least: lists 160px (320px left), Artifacts 184px, Player a page of 200px, Terminal 150px, Browser 220px                 |
 | Panel header         | `--app-header-height` 36px, `px-3`, 13px semibold title, 1px line under it                                                                              |
 | Section title        | 12px semibold in the muted colour at 80%, in a header of 32px (`section_title` in `sidebar.blood`)                                                      |
 | Text                 | 13px names and rows, 12px (`text-xs`) second lines and rows under a chat, 11px (`text-2xs`) captions, 10px (`text-3xs`) counts and the times of workers |
 | Sidebar edges        | icons start 16px from the edge, texts 40px, lines between sections 8px                                                                                  |
 | Bot panel edges      | what shows starts and ends 16px from both edges, texts start at 40px, hover backgrounds stand 8px wider; the scrollbar has its own lane                 |
 | Artifacts panel      | the shown one up to 19% of the window's height (88px to 300px), the panel up to 47% of its column, its grid 54%; no strip under 640px                   |
+| Browser panel        | up to 62% of its column; with an open page the sidebar is 42% of the room wide (400px to 640px); a page of an agent is laid out 800px wide              |
 | Terminal panel       | 28% of its column; with nothing open only a list of 32px rows, no plus, as high as that list up to 35%, and then it scrolls                             |
 | Player panel         | page 200px or higher, first the whole width of the video; folds when the lists keep under 320px (left) or 160px (right)                                 |
 | Row heights          | bot 48px, project or thread 30px, page or session (`StudioRow`) 28px, "finished" row 24px                                                               |
@@ -132,8 +160,8 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
 | Worker card          | one card wherever a worker is listed (`bots/answer-card/WorkerCard.tsx`); 3 live ports and “4 more”; last its CPU and RAM, which stand in no list       |
 | Server sign          | `Server` 12px, muted, before the time or ring of a worker on another computer; none on this one, crossed out while that one cannot be reached           |
-| Server in a card     | “On north-1”; “goes on when this Mac is off” only where a paired server runs it; out of reach, the time of its last word                                |
-| Item card            | title, state and one piece of news: a question, else the busy worker that spoke last, else the last comment; at most 6 lines, no list of workers        |
+| Place in a card      | “Runs on this Mac” or “Runs on north-1”; tooltip: pauses while this Mac sleeps, or keeps running when it is off; out of reach, when it last answered    |
+| Item card            | title, state, agent and model with tokens, one piece of news (a question, the busy worker that spoke last, the last comment); no list of workers        |
 | Name of a worker     | the first task it got for the work, never that of a later message such as “Go on”                                                                       |
 | Live window          | first 60% of the chat's width up to 640px, 44px from its top, 8px from its edges, at least 280px by 200px; its header and its line are 36px high        |
 | Question in a chat   | as its item is now, in rooms too: open with its answers; answered or “No longer needs you” one muted line; “Asked you” if it can't be read              |

@@ -32,6 +32,20 @@ const LOCAL_RUNTIME_SEARCH_ENTRY_IDS: ReadonlySet<string | undefined> = new Set(
 
 const getAllOrchestrationPaneSearchEntries = createLocalizedCatalog(() => [
   {
+    title: translate('team.search.title', 'Team: who does what, and on which model'),
+    description: translate(
+      'team.search.text',
+      'The model of chats and bots, of workers and of small jobs, and when somebody looks a second time.'
+    ),
+    keywords: searchKeywords([
+      ['team.title', 'Team'],
+      ['team.search.model', 'default model'],
+      ['team.small.name', 'Small jobs'],
+      ['team.secondLook.name', 'A second look'],
+      ['team.context.title', 'Context']
+    ])
+  },
+  {
     title: translate(
       'auto.components.settings.orchestration.search.abafc3f10f',
       'Agent orchestration'
