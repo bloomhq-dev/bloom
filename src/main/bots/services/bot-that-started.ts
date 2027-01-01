@@ -35,15 +35,23 @@ export type CommandPlace = { agentSessionId?: string; terminalHandle?: string; p
 
 /** Stands in the file where the starter is not known. */
 const UNKNOWN = '?'
-/** Stands at a conversation of the owner in a project where a bot opened an agent too. */
+/** Stands at what is the owner's where that is not clear by itself. */
 const OWNERS = '='
-const automationKey = (id: string): string => `automation:${id}`
+const AUTOMATION = 'automation:'
+const automationKey = (id: string): string => `${AUTOMATION}${id}`
+const isAutomation = (key: string): boolean => key.startsWith(AUTOMATION)
 /** An agent's own number for a conversation, which it keeps in another pane, or as a chat. */
 const CONVERSATION = 'conversation:'
 const openedInKey = (workspaceId: string): string => `opened-in:${workspaceId}`
 
 let source: Started | null = null
-type Notes = { folder: string; bots: Map<string, string>; lost: boolean; unread: boolean }
+type Notes = {
+  folder: string
+  bots: Map<string, string>
+  lost: boolean
+  unread: boolean
+  cut: string[]
+}
 let notes: Notes | null = null
 /** The conversation last seen in each pane, so its many events ask only once. */
 const seenInPane = new Map<string, string>()
@@ -56,6 +64,11 @@ export function configureStarters(from: Started): void {
   seenInPane.clear()
 }
 
+/** As much of its key as a line that was cut off still has. */
+const keyIn = (line: string): string => /^\{"session":"([^"]*)/.exec(line)?.[1] ?? ''
+/** Whether a line that was cut off can have been about this one. */
+const isCutOff = ({ cut }: Notes, key: string): boolean => cut.some((part) => key.startsWith(part))
+
 function read(folder: string): Notes {
   if (notes?.folder === folder) {
     return notes
@@ -63,6 +76,7 @@ function read(folder: string): Notes {
   const bots = new Map<string, string>()
   let lost = false
   let unread = false
+  const cut: string[] = []
   try {
     for (const line of readFileSync(join(folder, 'started-by-bots.jsonl'), 'utf8').split('\n')) {
       if (!line) {
@@ -74,13 +88,21 @@ function read(folder: string): Notes {
       } catch {
         // A line half written as the computer went down.
         lost = true
+        const key = keyIn(line)
+        cut.push(key)
+        // The owner's own word on an automation from before that line counts no more.
+        for (const [known, bot] of bots) {
+          if (bot === OWNERS && isAutomation(known) && known.startsWith(key)) {
+            bots.delete(known)
+          }
+        }
       }
     }
   } catch (error) {
     unread = !isFileMissing(error)
     lost = unread
   }
-  notes = { folder, bots, lost, unread }
+  notes = { folder, bots, lost, unread, cut }
   return notes
 }
 
@@ -369,13 +391,20 @@ export function noteChatGoesOnWith(sessionId: string, conversation: string): voi
 /** Who last said what an automation of a project does; null: the owner, or it is from before this. */
 export const starterOfAutomation = (id: string): Starter =>
   asked((from) => {
-    const { bots, unread } = read(from.folder())
-    const note = bots.get(automationKey(id))
-    return note ? asStarter(note) : unread ? 'unknown' : null
+    const known = read(from.folder())
+    const key = automationKey(id)
+    const note = known.bots.get(key)
+    if (note) {
+      return note === OWNERS ? null : asStarter(note)
+    }
+    return known.unread || isCutOff(known, key) ? 'unknown' : null
   })
 
-export const noteAutomation = (id: string, by: Starter): void =>
-  write(automationKey(id), asNote(by))
+export function noteAutomation(id: string, by: Starter): void {
+  const key = automationKey(id)
+  const isUnclear = source !== null && isCutOff(read(source.folder()), key)
+  write(key, by === null && isUnclear ? OWNERS : asNote(by))
+}
 
 /** Who is written down as the starter of a chat in a bot's home: it can be another bot. */
 export const starterInHome = (sessionId: string): Starter =>

@@ -1,5 +1,5 @@
 // What an agent gets that a bot started in any way: a command, an automation, a copy, a terminal.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -464,4 +464,40 @@ it('stops a bot’s worker when a service goes from as before to something else,
   expect(stopped).toEqual([])
   await change({ levels: { [key]: 'read' } })
   expect(stopped).toEqual([WORKER])
+})
+
+it('runs an automation whose maker was cut off half way without services, until the owner writes it anew', async () => {
+  const file = join(root, 'kept', 'started-by-bots.jsonl')
+  const run = async (name: string) =>
+    given(
+      await startingFor(starterOfAutomation(name), () => start({ caller: AUTOMATION_AGENT_CALLER }))
+    )
+  const again = (text: string) => {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, text)
+    configureStarters({
+      db: () => null,
+      homeBot: () => null,
+      workspaceBot: () => null,
+      bots: () => bots,
+      folder: () => join(root, 'kept')
+    })
+  }
+  const rewrite = (name: string) =>
+    automationRewrittenByOwner(
+      contextOf(WINDOW),
+      { id: name, prompt: 'Say hello' },
+      { prompt: 'What I want' }
+    )
+  again('{"session":"automation:of-bot","bo')
+  expect([await run('of-bot'), await run('mine')]).toEqual([[], ['shop']])
+  again('{"session":"automation:of-')
+  expect([await run('of-bot'), await run('mine')]).toEqual([[], ['shop']])
+  rewrite('of-bot')
+  const text = readFileSync(file, 'utf8')
+  again(text)
+  expect(await run('of-bot')).toEqual(['shop'])
+  // A later note of a bot that is cut off counts over the owner's.
+  again(`${text}{"session":"automation:of-bot"`)
+  expect(await run('of-bot')).toEqual([])
 })
