@@ -24579,6 +24579,7 @@
         "reasonSentAsMessage": "Reason, sent as a message",
         "needsAccess": "Needs access to",
         "needsNewerOrca": "This request needs a newer version of Orca.",
+        "wholeFile": "Whole file",
         "denyAndSend": "Deny and send",
         "sendAndKeepPlanning": "Send and keep planning",
         "declineWords": "Or tell {{agent}} what to do instead…",

@@ -15,6 +15,8 @@ export type NativeChatApprovalChange = {
   /** The change's green and red lines. */
   added: number
   removed: number
+  /** The file is made, or replaced from its first line to its last. */
+  wholeFile?: true
 }
 
 /** The description says no more than the file row above the change. */

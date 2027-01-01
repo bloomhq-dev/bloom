@@ -1,5 +1,5 @@
 import { QueuedMessagesBlockedReason } from './queue/NativeChatQueuedMessageRowTools'
-import { useContext } from 'react'
+import { useContext, useMemo } from 'react'
 import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
 import { useBotLinkPrompt } from '@/lib/agent-session/open/bot-link-item-target'
 import { NativeChatPairedServerAskStack } from './paired-server-asks/NativeChatPairedServerAskStack'
@@ -18,6 +18,7 @@ import { NativeChatSubagentSheetLayer } from './subagents/NativeChatSubagentShee
 import { useStructuredNativeChatSubagents } from './subagents/use-structured-native-chat-subagents'
 import { NativeChatContextClearFade } from './conversation/projection/NativeChatContextClearFade'
 import { useStructuredNativeChatSubmitReveal as useSubmitReveal } from './pane/actions/use-structured-native-chat-submit-reveal'
+import { readApprovalToolInput } from '#shared/native-chat/input/approval-tool-input'
 import { useStructuredPromptResponseHold } from './prompts/use-structured-prompt-response-hold'
 import { nativeChatStructuredAsyncQuestion } from './prompts/NativeChatStructuredAsyncQuestion'
 import {
@@ -178,8 +179,14 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   // Unknown prompts leave the composer usable; a send starts a turn whose cancel can resolve them.
   const promptsUnanswerable = pendingPromptsAllUnanswerableHere(controller.prompts)
   const subagents = useStructuredNativeChatSubagents({ ...activeProps, paneKey, controller })
-  const approvalCardText =
-    prompt?.body.kind === 'approval' ? `${prompt.body.title}\n${prompt.body.detail ?? ''}` : null
+  const approvalCardText = useMemo(() => {
+    if (prompt?.body.kind !== 'approval') {
+      return null
+    }
+    const { title } = prompt.body
+    const detail = prompt.body.detail ?? ''
+    return `${title}\n${readApprovalToolInput(detail)?.text ?? detail}`
+  }, [prompt])
   const answerable = prompt !== null && !promptsUnanswerable
   const draftScopeKey = structuredAgentSessionDraftScopeKey(props.sessionId)
   const imeHoldsComposer = useNativeChatComposerImeHold(draftScopeKey, answerable)

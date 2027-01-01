@@ -8,6 +8,7 @@ import {
   readNativeChatApprovalChange,
   type NativeChatApprovalChange
 } from '#shared/native-chat/input/native-chat-approval-change'
+import { readApprovalToolInput } from '#shared/native-chat/input/approval-tool-input'
 import { readShellApprovalDetail } from '#shared/agent-session/requests/prompts/agent-session-approval-shell-detail'
 
 /** A quiet approval's clamped detail: a shell call's command, its other arguments, and whether Details shows. */
@@ -42,7 +43,11 @@ export function useNativeChatApprovalQuietDetail(
     () => (detail === null ? null : readShellApprovalDetail(detail, toolName, description)),
     [detail, toolName, description]
   )
-  const text = shellDetail?.command ?? detail
+  const toolInput = useMemo(
+    () => (detail === null || shellDetail ? null : readApprovalToolInput(detail)),
+    [detail, shellDetail]
+  )
+  const text = shellDetail?.command ?? toolInput?.text ?? detail
   const otherArguments = shellDetail?.otherArguments ?? null
   useLayoutEffect(() => {
     const nodes = [textRef.current, otherArgumentsRef.current].filter((node) => node !== null)
@@ -63,8 +68,11 @@ export function useNativeChatApprovalQuietDetail(
     return () => observer.disconnect()
   }, [text, otherArguments, open])
   const change = useMemo(
-    () => (detail === null || shellDetail ? null : readNativeChatApprovalChange(detail)),
-    [detail, shellDetail]
+    () =>
+      detail === null || shellDetail
+        ? null
+        : (toolInput?.change ?? readNativeChatApprovalChange(detail)),
+    [detail, shellDetail, toolInput]
   )
   const showsToggle = text !== null && (open || clamped || change !== null)
   return { change, text, otherArguments, textRef, otherArgumentsRef, open, setOpen, showsToggle }

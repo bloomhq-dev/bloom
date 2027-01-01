@@ -1,12 +1,14 @@
 // @protected-copy: drawn inside the approval card's SecuritySurface.
 import { FileCode } from 'lucide-react'
 import { cn } from '@/lib/class-names'
+import { useTranslate } from '@/i18n/use-translate'
 import { nativeChatEditFileBaseName } from '#shared/native-chat/tools/native-chat-edit-model'
 import type { NativeChatApprovalChange as Change } from '#shared/native-chat/input/native-chat-approval-change'
 import { DiffLineCounts } from '../../right-sidebar/source-control/listing/diff-line-counts'
 
 /** The first changed lines an approval asks for; the card's Details shows all of it. */
 export function NativeChatApprovalChange({ change }: { change: Change }): React.JSX.Element {
+  const t = useTranslate()
   const { path } = change
   const name = path === null ? null : nativeChatEditFileBaseName(path)
   return (
@@ -16,7 +18,10 @@ export function NativeChatApprovalChange({ change }: { change: Change }): React.
           <FileCode aria-hidden className="size-3.5 shrink-0" />
           <span className="shrink-0 text-chat-foreground">{name}</span>
           <span className="min-w-0 truncate">{path.slice(0, -name.length)}</span>
-          <span className="ml-auto shrink-0">
+          <span className="ml-auto flex shrink-0 items-center gap-1.5">
+            {change.wholeFile ? (
+              <span>{t('components.native-chat.approval.wholeFile', 'Whole file')}</span>
+            ) : null}
             <DiffLineCounts added={change.added} removed={change.removed} size="sm" />
           </span>
         </div>
