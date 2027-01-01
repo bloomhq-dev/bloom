@@ -1,0 +1,7 @@
+[
+  {
+    "id": "GHSA-wp8c-jm64-5g84",
+    "why": "parse5 7 can hang on a crafted page. The repair is in version 8, a big step that Orca has to take; look again with the next Orca.",
+    "until": "2027-02-15"
+  }
+]

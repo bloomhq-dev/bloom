@@ -1,0 +1,71 @@
+# Leaked keys in a change, and unsafe packages. It only reads, and it has no secrets.
+name: Safety
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '20 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safety-${{ github.event.pull_request.number || github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  keys:
+    name: No keys in the change
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Enough to see the commits of the change; the files come when they are needed.
+          fetch-depth: 200
+          filter: blob:none
+      - name: Look for keys
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # Only to fetch the files of the change; it may read and nothing else.
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: bash blood/checks/keys.sh
+
+  packages:
+    name: No unsafe packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          filter: blob:none
+      # A hole that someone found today must not stop a pull request that has nothing to do with it; the weekly run finds it.
+      - name: Did the packages change?
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = schedule ] || ! git diff --quiet HEAD^1 HEAD -- package.json pnpm-lock.yaml pnpm-workspace.yaml blood/checks; then
+            echo 'packages=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'The packages did not change.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        if: steps.changed.outputs.packages == 'true'
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - name: Look for unsafe packages
+        if: steps.changed.outputs.packages == 'true'
+        run: |
+          corepack enable pnpm
+          node blood/checks/packages.mjs

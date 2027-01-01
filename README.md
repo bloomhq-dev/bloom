@@ -32,7 +32,7 @@ The pictures on this page show a made-up shop: a small stand-in program plays th
 
 **You need** a Mac with an Apple chip (M1 or newer) and macOS 13.5 or newer. For the agents: Claude Code, Codex or another one, with your own account.
 
-**[Download Bloom 2027.1.1][download]**: on that page, take `Bloom-2027.1.1-arm64.dmg`.
+**[Download Bloom 2027.1.2][download]**: on that page, take `Bloom-2027.1.2-arm64.dmg`.
 
 1. Open the DMG and drag Bloom to Applications. Then eject the disk image.
 2. Open Bloom. The first time, macOS says that _"Bloom" was not opened_, because Apple could not check it. Click **Done**, not Move to Trash.
@@ -235,7 +235,7 @@ The script works in seven steps. If one fails, it stops and says why, and you ca
 | The cards in a chat            | [`src/renderer/src/components/native-chat/turn-cards`](src/renderer/src/components/native-chat/turn-cards)                                    |
 | The scripts for the Mac        | [`blood/mac`](blood/mac)                                                                                                                      |
 
-You do not need Blood to build Bloom, because the compiled sidebar is in the repository. [`docs/STYLEGUIDE.md`](docs/STYLEGUIDE.md) has the design rules, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the rest of the app. Bloom started from Orca commit [`ca29e57d`](https://github.com/stablyai/orca/commit/ca29e57d62ad4ac470577784a5315ece5840b32c) of 27 December 2026, and now contains Orca 1.4.328.
+You do not need Blood to build Bloom, because the compiled sidebar is in the repository. [`docs/STYLEGUIDE.md`](docs/STYLEGUIDE.md) has the design rules, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the rest of the app. Bloom started from Orca commit [`ca29e57d`](https://github.com/stablyai/orca/commit/ca29e57d62ad4ac470577784a5315ece5840b32c) of 27 December 2026, and now contains Orca 1.4.329.
 
 ## Good to know
 
@@ -256,4 +256,4 @@ Orca is under the [MIT License](LICENSE), copyright (c) 2026 Lovecast Inc. That 
 
 <!-- DOWNLOAD ADDRESS: change the version here and under Install with every new DMG. The clone command under Build it yourself has the address of the project too. -->
 
-[download]: https://github.com/bloomhq-dev/bloom/releases/tag/bloom-v2027.1.1
+[download]: https://github.com/bloomhq-dev/bloom/releases/tag/bloom-v2027.1.2

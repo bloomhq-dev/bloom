@@ -116,6 +116,20 @@ blood/mac/dmg.sh --sign
 
 Keep the file and passwords out of this checkout. This path has not been tried, because there is no certificate yet.
 
+## Checks at GitHub
+
+Three workflows of Bloom's own run on the machines of GitHub, never on one of ours. Those of Orca are not in the public version.
+
+| File in `.github/workflows` | When                                      | What                                                                                                |
+| --------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `bloom-check.yml`           | every pull request, every push to `main`  | types, lint, format, the name Bloom, and all tests in 12 parts side by side                         |
+| `bloom-safety.yml`          | the same, and Monday morning              | keys in the new commits; on Monday, and when the packages changed, serious holes that have a repair |
+| `bloom-release.yml`         | only by hand, from `main`, with a version | `dmg.sh` on a Mac of GitHub, and a release as a draft with its checksum; a person publishes it      |
+
+- **Tests that fail through no fault of ours** stand in `blood/checks/known-failures.json`, each with its reason. The check is red for a new one, and also for one in the list that passes again or is gone. `"sometimes": true` is for a test that does both.
+- **A package with a serious hole** that cannot be updated yet goes into `blood/checks/accepted-packages.json`, with a reason and a last day.
+- **The DMG from GitHub** is made with another Xcode than here, so it is not the same file. It is not searched for the names of the owner, because those never go online: search it here before it is published.
+
 ## Install Bloom
 
 The part for a README of a repository.
@@ -124,12 +138,12 @@ The part for a README of a repository.
 >
 > **Install**
 >
-> 1. Open `Bloom-2027.1.1-arm64.dmg` and drag Bloom to Applications. Then eject the disk image.
+> 1. Open `Bloom-2027.1.2-arm64.dmg` and drag Bloom to Applications. Then eject the disk image.
 > 2. Open Bloom. The first time macOS says: _"Bloom" Not Opened. Apple could not verify "Bloom" is free of malware that may harm your Mac or compromise your privacy._ Click **Done**, not Move to Trash. It says this because Bloom has no paid Apple certificate yet.
 > 3. Open System Settings, Privacy & Security, and scroll down to Security. Next to _"Bloom" was blocked to protect your Mac_, click **Open Anyway**. The button is there for about an hour after step 2.
 > 4. Confirm with **Open Anyway** and your password. From then on Bloom opens normally.
 >
-> Do this only with a DMG from a place you trust. Compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-2027.1.1-arm64.dmg`. A company Mac can forbid Open Anyway.
+> Do this only with a DMG from a place you trust. Compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-2027.1.2-arm64.dmg`. A company Mac can forbid Open Anyway.
 >
 > **Your own accounts.** Bloom comes empty: no accounts, chats or projects of anyone else. You sign in with your own accounts, and pay for them as you do now. Bloom uses the command line tools that are already on your Mac, such as `claude`, `codex`, `git` and `gh`. If you are signed in to one of those in Terminal, you are in Bloom too; if not, Bloom asks you to sign in. What you do in Bloom is kept in your own home folder, so another user of the same Mac does not see it.
 >

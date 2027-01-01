@@ -1,0 +1,31 @@
+name: Set up Bloom
+description: Node, pnpm and the packages, for Bloom's own checks. Nothing is kept between runs, so no run can spoil another.
+
+inputs:
+  native:
+    description: Also build the parts that the tests need.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      with:
+        node-version-file: package.json
+        package-manager-cache: false
+    - name: Install the packages
+      shell: bash
+      env:
+        HUSKY: '0'
+      run: |
+        # corepack takes the version and its checksum from package.json.
+        corepack enable pnpm
+        pnpm install --frozen-lockfile --ignore-scripts
+        pnpm rebuild bun
+        pnpm run build:packages
+    - name: Build what the tests need
+      if: inputs.native == 'true'
+      shell: bash
+      run: |
+        node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node
+        node config/scripts/electron-installation/platform-layout/install-electron-package-binary.mjs

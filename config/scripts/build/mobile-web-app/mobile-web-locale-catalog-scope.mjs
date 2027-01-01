@@ -138,7 +138,9 @@ export function englishRuntimeScopePlugin(mobileDir) {
         }
         const catalog = JSON.parse(await readFile(path, 'utf8'))
         const scoped = scopeLocaleCatalog(catalog, (key, value) => said.get(key) !== value)
-        return { contents: JSON.stringify(scoped), loader: 'json' }
+        // This answers before bloomNamePagePlugin can, so the name is written here.
+        const named = await withBloomNameInPageCatalog('en.json', scoped)
+        return { contents: JSON.stringify(named), loader: 'json' }
       })
     }
   }
