@@ -1,87 +1,50 @@
 name: Bug report
-description: Report a problem with Bloom
+description: Something in Bloom does not work
 title: '[Bug]: '
-type: Bug
 labels:
   - bug
 body:
   - type: markdown
     attributes:
       value: |
-        Use this form for Bloom bugs. Include enough detail for someone else to reproduce the issue.
-
-        Please write your issue in English.
-
-  - type: dropdown
-    id: where
-    attributes:
-      label: Where were you using Bloom?
-      description: Where you saw the bug.
-      options:
-        - Desktop only
-        - Desktop + SSH host
-        - Desktop + Orca server
-        - Desktop + WSL
-        - Mobile app
-        - Web browser
-        - Other
-    validations:
-      required: true
-
-  - type: dropdown
-    id: os
-    attributes:
-      label: Operating system
-      description: 'The device you were using. WSL: pick Windows. Phone: pick iOS or Android.'
-      options:
-        - macOS
-        - Windows
-        - Linux
-        - iOS
-        - Android
-        - Other
-    validations:
-      required: true
-
-  - type: dropdown
-    id: remote_os
-    attributes:
-      label: Remote host operating system
-      description: Only for SSH, Orca server or web.
-      options:
-        - Linux
-        - macOS
-        - Windows
-        - Other
-        - Not sure
-    validations:
-      required: false
-
-  - type: input
-    id: orca_version
-    attributes:
-      label: Bloom version
-      description: 'Bloom > About Bloom. It also shows the version of Orca inside.'
-      placeholder: 2027.1.1
-    validations:
-      required: false
-
+        Please write in English. Everyone can read this: leave out keys, names and private projects.
+        A security hole goes [another way](https://github.com/bloomhq-dev/bloom/security/advisories/new).
   - type: textarea
-    id: details
+    id: what
     attributes:
-      label: Details
-      description: Describe the bug in your own words. Include a short summary, reproduction steps, and anything else that seems relevant.
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: again
+    attributes:
+      label: How can we see it too?
       placeholder: |
-        Short summary:
-        Bloom crashes when ...
-
-        What happened?
-
-        How can we reproduce it?
         1. ...
         2. ...
-        3. ...
-
-        Anything else that might help:
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Bloom
+      description: In the menu Bloom, About Bloom.
+      placeholder: 2027.1.1
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Your Mac and macOS
+      placeholder: MacBook Air M2, macOS 26.1
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where does this Bloom come from?
+      options:
+        - The DMG
+        - I built it myself
     validations:
       required: true
