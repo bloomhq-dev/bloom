@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import type { EnvironmentSetupFailureContext } from '#shared/workspace-setup/environment-doctor/environment-setup-agent-prompt'
 import { formatEnvironmentDoctorChecks } from '#shared/workspace-setup/environment-doctor/environment-doctor-types'
 import { errorMessage } from '#shared/errors/error-message'
+import { cloudProviderOfRecipe } from '#shared/cloud-machines/cloud-machines'
 import { StepIcon } from './WorktreeSetupSteps'
 import type { WorktreeSetupStepState } from './worktree-setup-steps'
 import { VmBuildLog } from './VmBuildLog'
@@ -89,6 +90,7 @@ export function VmBuildSheet({
   const checkStatus = entry.environmentCheck?.status
   const checksFailed = checkStatus === 'failed'
   const recipe = entry.request.ephemeralVmRecipe
+  const inCloud = cloudProviderOfRecipe(recipe?.recipeId) !== null
   const problems = (entry.environmentCheck?.checks ?? []).filter((check) => check.status !== 'pass')
 
   const fixWithAgent = (): void => {
@@ -135,7 +137,9 @@ export function VmBuildSheet({
               )}
             </span>
             <span>
-              {t('auto.components.worktree.creation.VmBuildSheet.title', 'Building your VM')}
+              {inCloud
+                ? t('cloudMachines.buildTitle', 'Starting a machine for this workspace')
+                : t('auto.components.worktree.creation.VmBuildSheet.title', 'Building your VM')}
             </span>
             <span className="text-xs font-normal tabular-nums text-muted-foreground">
               {elapsedLabel}
@@ -180,11 +184,11 @@ export function VmBuildSheet({
           <VmBuildFailureCard
             failure={failure}
             canFixWithAgent={Boolean(recipe)}
-            onFixWithAgent={fixWithAgent}
+            onFixWithAgent={inCloud ? undefined : fixWithAgent}
             onRetry={
               checksFailed ? () => resolveVmEnvironmentCheckDecision(creationId, 'retry') : onRetry
             }
-            onEditRecipe={onEditRecipe}
+            onEditRecipe={inCloud ? undefined : onEditRecipe}
             onOpenAnyway={() => resolveVmEnvironmentCheckDecision(creationId, 'open-anyway')}
             onDismiss={onDismiss}
           />
@@ -192,10 +196,14 @@ export function VmBuildSheet({
 
         <VmBuildLog
           log={entry.provisioningLog ?? ''}
-          emptyLabel={t(
-            'auto.components.worktree.creation.WorktreeCreationPanel.vmProvisioningLogEmpty',
-            'Waiting for recipe output…'
-          )}
+          emptyLabel={
+            inCloud
+              ? t('cloudMachines.buildWaits', 'Asking the provider for a machine')
+              : t(
+                  'auto.components.worktree.creation.WorktreeCreationPanel.vmProvisioningLogEmpty',
+                  'Waiting for recipe output…'
+                )
+          }
         />
       </div>
     </div>

@@ -12,6 +12,11 @@ export const SLEEP_AFTER_QUIET_MINUTES = 15
 /** Where the workers of a chat or a bot run: `here`, `server:<id>`, or a provider. */
 export type WorkersOn = 'here' | `server:${string}` | CloudProviderId
 
+/** A new workspace there is a recipe of this name; see sandbox-switch.ts. */
+export const cloudProviderOfRecipe = (
+  recipeId: string | null | undefined
+): CloudProviderId | null => CLOUD_PROVIDERS.find((id) => recipeId === `sandbox-${id}`) ?? null
+
 export const isCloudProvider = (value: unknown): value is CloudProviderId =>
   CLOUD_PROVIDERS.some((id) => id === value)
 

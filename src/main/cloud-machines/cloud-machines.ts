@@ -13,16 +13,13 @@ import {
   type WorkersOn
 } from '#shared/cloud-machines/cloud-machines'
 import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
-import { botHomeOfSession } from '#shared/bots/chats/bot-home-of'
 import { errorMessage } from '#shared/errors/error-message'
 import { listEphemeralVmRuntimes } from '#shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtime-store'
+import { onEphemeralVmRuntimesChanged } from '#shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtime-store-events'
 import type { WorkerStartReceipt } from '#shared/orchestration/workers/orchestration-worker-start-result'
-import { botOfSession } from '../bots/chats/bot-session-tabs'
-import { botHomeRootOf } from '../bots/workspaces/bot-home-chat-name'
 import { isEnvironmentProviderError } from '../environment-providers/environment-provider-driver'
 import { resumeEphemeralVmWorkspace } from '../ephemeral-vm/workspace-resume'
 import { acceptEphemeralVmWorkspaceWake } from '../ephemeral-vm/workspace-resume-wake'
-import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { OrchestrationError } from '../runtime/orchestration/orchestration-error'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { RpcContext } from '../runtime/rpc/core'
@@ -38,11 +35,12 @@ import { resolveCloudStart } from './cloud-branch-home'
 import { createCloudJobWork } from './cloud-job-work'
 import { CloudJobs } from './cloud-jobs'
 import { readCloudSettings, type CloudJob } from './cloud-settings'
+import { CloudWorkerPlaces, type WorkerPlaceOwner } from './cloud-worker-places'
+import { CloudWorkspaces } from './cloud-workspace-sleep'
 
 const LOOK_EVERY_MS = 10_000
 /** The list asks the provider itself at most this often, however many windows look. */
 const ANSWER_KEPT_MS = 8_000
-const ONE_JOB_MS = 15 * 60_000
 
 type Ask = Pick<
   RpcContext,
@@ -58,42 +56,68 @@ export class CloudMachines {
     CloudProviderId,
     { at: number; answer: Promise<ProviderAnswer> }
   >()
-  /** When the choice for one job was first used. */
-  private readonly nextUsedAt = new Map<string, number>()
   private timer: NodeJS.Timeout | null = null
+
+  private readonly stopWatching: () => void
 
   private constructor(
     private readonly runtime: OrcaRuntimeService,
     private readonly userDataPath: string,
     private readonly settings: Awaited<ReturnType<typeof readCloudSettings>>,
-    private readonly jobs: CloudJobs
-  ) {}
+    private readonly jobs: CloudJobs,
+    /** Workspaces on a machine that no job looks after. */
+    private readonly workspaces: CloudWorkspaces,
+    private readonly places: CloudWorkerPlaces
+  ) {
+    this.stopWatching = onEphemeralVmRuntimesChanged(() => this.look())
+  }
+
+  private async lookOnce(): Promise<void> {
+    for (const id of this.workspaces.wokenJobs()) {
+      await this.jobs.woke(id)
+    }
+    await Promise.all([this.jobs.kick(), this.workspaces.look()])
+  }
+
+  private needsLook(): boolean {
+    return this.settings.jobs.some(needsCare) || this.workspaces.any()
+  }
 
   static async open(runtime: OrcaRuntimeService): Promise<CloudMachines> {
     const userDataPath = getAppEnvironment().getPath('userData')
     const settings = await readCloudSettings(userDataPath)
     const jobs = new CloudJobs(settings, createCloudJobWork({ runtime, userDataPath, settings }))
     await jobs.recover()
-    const cloud = new CloudMachines(runtime, userDataPath, settings, jobs)
+    const cloud = new CloudMachines(
+      runtime,
+      userDataPath,
+      settings,
+      jobs,
+      new CloudWorkspaces(runtime, userDataPath, settings),
+      new CloudWorkerPlaces(runtime, settings)
+    )
     cloud.look()
     return cloud
   }
 
   /** Runs only while there is something to look after. */
   private look(): void {
-    if (this.timer || !this.settings.jobs.some(needsCare)) {
+    if (this.timer) {
+      return
+    }
+    void this.lookOnce().catch(warn)
+    if (!this.needsLook()) {
       return
     }
     this.timer = setInterval(() => {
-      if (this.settings.jobs.some(needsCare)) {
-        void this.jobs.kick()
+      if (this.needsLook()) {
+        void this.lookOnce().catch(warn)
       } else if (this.timer) {
         clearInterval(this.timer)
         this.timer = null
       }
     }, LOOK_EVERY_MS)
     this.timer.unref()
-    void this.jobs.kick()
   }
 
   async view(): Promise<CloudView> {
@@ -264,73 +288,16 @@ export class CloudMachines {
     return job.state === 'waiting' && this.settings.agreed(job.provider, job.repoId) === null
   }
 
-  private keysOf(sessionId: string): { chat: string; next: string; bot: string | null } {
-    const host = getStructuredAgentSessionHost()
-    const rootOf = host ? botHomeRootOf(host) : (id: string) => id
-    const root = rootOf(sessionId)
-    const bot = botOfSession(this.runtime.parts.bots.records, sessionId)
-    return {
-      chat: `chat:${root}`,
-      next: `next:${root}`,
-      bot: bot && botHomeOfSession(bot, sessionId, rootOf) ? `bot:${bot.id}` : null
-    }
+  workersOn(of: WorkerPlaceOwner) {
+    return this.places.workersOn(of)
   }
 
-  /** What was chosen for the next job wins, then the chat's own choice, then its bot's. */
-  workersOn(of: { botId: string } | { sessionId: string }): { on: WorkersOn; nextOnly: boolean } {
-    if ('botId' in of) {
-      return { on: this.settings.workersOn(`bot:${of.botId}`) ?? 'here', nextOnly: false }
-    }
-    const keys = this.keysOf(of.sessionId)
-    const usedAt = this.nextUsedAt.get(keys.next)
-    const next =
-      usedAt !== undefined && Date.now() - usedAt > ONE_JOB_MS
-        ? null
-        : this.settings.workersOn(keys.next)
-    return {
-      on:
-        next ??
-        this.settings.workersOn(keys.chat) ??
-        (keys.bot === null ? null : this.settings.workersOn(keys.bot)) ??
-        'here',
-      nextOnly: next !== null
-    }
+  setWorkersOn(of: WorkerPlaceOwner, on: WorkersOn, nextOnly: boolean): Promise<void> {
+    return this.places.setWorkersOn(of, on, nextOnly)
   }
 
-  async setWorkersOn(
-    of: { botId: string } | { sessionId: string },
-    on: WorkersOn,
-    nextOnly: boolean
-  ): Promise<void> {
-    if ('botId' in of) {
-      await this.settings.setWorkersOn(`bot:${of.botId}`, on === 'here' ? null : on)
-      return
-    }
-    const keys = this.keysOf(of.sessionId)
-    this.nextUsedAt.delete(keys.next)
-    await this.settings.setWorkersOn(keys.next, nextOnly ? on : null)
-    if (!nextOnly) {
-      await this.settings.setWorkersOn(keys.chat, on)
-    }
-  }
-
-  /** Where a start that names no place goes; `null` for here. The choice for one job ends some
-   *  minutes after its first worker, so the ten of one job go to the same place. */
   placeOf(sessionId: string | undefined): string | null {
-    if (!sessionId) {
-      return null
-    }
-    const { on, nextOnly } = this.workersOn({ sessionId })
-    const { next } = this.keysOf(sessionId)
-    if (nextOnly && !this.nextUsedAt.has(next)) {
-      this.nextUsedAt.set(next, Date.now())
-      setTimeout(() => {
-        if (this.nextUsedAt.delete(next)) {
-          void this.settings.setWorkersOn(next, null)
-        }
-      }, ONE_JOB_MS).unref()
-    }
-    return on === 'here' ? null : on.startsWith('server:') ? on.slice('server:'.length) : on
+    return this.places.placeOf(sessionId)
   }
 
   /** Writes the Task and the job, and answers before there is a machine: ten in one go. */
@@ -499,6 +466,7 @@ export class CloudMachines {
   }
 
   close(): Promise<void> {
+    this.stopWatching()
     if (this.timer) {
       clearInterval(this.timer)
       this.timer = null
@@ -506,6 +474,8 @@ export class CloudMachines {
     return this.jobs.close()
   }
 }
+
+const warn = (error: unknown): void => console.warn('[cloud-machines]', error)
 
 const NOT_ASKED: ProviderAnswer = {
   account: null,

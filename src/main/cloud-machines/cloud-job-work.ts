@@ -43,6 +43,7 @@ import type { SandboxRunnerServices } from '../sandbox-providers/sandbox-recipe-
 import { connectSandboxProvider, getSandboxServices } from '../sandbox-providers/sandbox-services'
 import { persistedStore } from '../ssh/application/ssh-application-context'
 import { toSandboxRecipe } from '../sandbox-providers/sandbox-switch'
+import { machineStates } from './cloud-workspace-sleep'
 import { inTurn, setBranchHome } from './cloud-branch-home'
 import { CloudJobFinalError, type CloudJobSight, type CloudJobWork } from './cloud-jobs'
 import type { CloudJob, CloudSettings } from './cloud-settings'
@@ -285,8 +286,10 @@ export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
     },
 
     look: async (job) => {
-      const answer: unknown = await call(job, 'worktree.ps', {})
-      const states = worktreeStates(answer)
+      if (!job.environmentId) {
+        return 'unknown'
+      }
+      const states = await machineStates(runtime, job.environmentId)
       if (states === null) {
         return 'unknown'
       }
@@ -390,17 +393,6 @@ function readReceipt(receipt: unknown): {
     return typeof value === 'string' ? value : undefined
   }
   return { dispatchId: text('dispatchId'), state: text('state'), lastError: text('lastError') }
-}
-
-/** Null when the answer is not a list: then nobody knows what runs there. */
-function worktreeStates(answer: unknown): unknown[] | null {
-  const rows: unknown =
-    answer && typeof answer === 'object' && 'worktrees' in answer ? answer.worktrees : null
-  return Array.isArray(rows)
-    ? rows.map((row: unknown) =>
-        row && typeof row === 'object' && 'status' in row ? row.status : 'inactive'
-      )
-    : null
 }
 
 /** What its worker said last; a later follow-up of the same Task there counts too. */

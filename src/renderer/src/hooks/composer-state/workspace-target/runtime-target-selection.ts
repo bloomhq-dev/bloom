@@ -23,6 +23,11 @@ import { repoIsRemote } from '#shared/agent-launch/startup/agent-launch-remote'
 import { getRuntimeEnvironmentIdForRepo } from '@/lib/workspace/ownership/repo-runtime-owner'
 import { useEphemeralVmRecipeOptions } from '@/hooks/composer-state/workspace-target/useEphemeralVmRecipeOptions'
 import { selectProjectFirstReason } from './runtime-target-selection-copy'
+import {
+  connectedProviders,
+  useCloudMachines
+} from '@/components/cloud-machines/use-cloud-machines'
+import { cloudProviderOfRecipe } from '#shared/cloud-machines/cloud-machines'
 import type { ComposerGroups } from '../composer-groups'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import type { ExecutionHostPlatformFact } from '@/runtime/hosts/platform/execution-host-platform-fact'
@@ -250,15 +255,18 @@ export function useComposerRuntimeTargetSelection(
   const selectedRecipeRepoConnectionId = selectedRepo?.connectionId ?? null
 
   // Only probe enabled experiments or hidden features can raise setup errors.
-  const ephemeralVmsEnabled = settings?.experimentalEphemeralVms === true
+  const ownRecipesEnabled = settings?.experimentalEphemeralVms === true
 
+  // A connected cloud provider needs no experiment; the project's own recipes still do.
+  const cloudConnected = connectedProviders(useCloudMachines()).length > 0
+  const ephemeralVmsEnabled = ownRecipesEnabled || cloudConnected
   const {
-    recipes: ephemeralVmRecipes,
+    recipes: listedRecipes,
     selectedRecipeId: selectedEphemeralVmRecipeId,
     setSelectedRecipeId: setSelectedEphemeralVmRecipeId,
     unlistedRecipeId: unlistedEphemeralVmRecipeId,
     restoringRecipe: restoringEphemeralVmRecipe,
-    error: ephemeralVmRecipeError
+    error: listedRecipeError
   } = useEphemeralVmRecipeOptions({
     // Placement must not gate this: turning it off drops the user's pick.
     enabled: ephemeralVmsEnabled,
@@ -273,6 +281,15 @@ export function useComposerRuntimeTargetSelection(
       groups.composerTargetStore.keepsSetupChoice ||
       groups.composerTargetStore.initialChoices !== undefined
   })
+
+  const ephemeralVmRecipes = useMemo(
+    () =>
+      ownRecipesEnabled
+        ? listedRecipes
+        : listedRecipes.filter(({ id }) => cloudProviderOfRecipe(id) !== null),
+    [listedRecipes, ownRecipesEnabled]
+  )
+  const ephemeralVmRecipeError = ownRecipesEnabled ? listedRecipeError : null
 
   // Why the shared gate: a paired server's own SSH target is read from that server (#25887).
   const selectedRepoSshGateInput = selectedRepo

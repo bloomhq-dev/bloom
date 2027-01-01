@@ -109,7 +109,13 @@ export function CloudMachinesList({
           </p>
         )}
         {jobs.map((job) => (
-          <JobRow key={job.id} job={job} provider={providers.get(job.provider)} acts={acts} />
+          <JobRow
+            key={job.id}
+            job={job}
+            provider={providers.get(job.provider)}
+            manyProviders={connectedProviders(cloud).length > 1}
+            acts={acts}
+          />
         ))}
         {workspaces.map((machine) => (
           <MachineRow
@@ -224,10 +230,12 @@ async function stopAll(): Promise<void> {
 function JobRow({
   job,
   provider,
+  manyProviders,
   acts
 }: {
   job: CloudJobView
   provider: CloudProviderView | undefined
+  manyProviders: boolean
   acts: Act
 }): React.JSX.Element {
   const t = useTranslate()
@@ -239,13 +247,19 @@ function JobRow({
       id={job.id}
       sign={<Sign job={job} />}
       title={job.title}
-      place={[job.project, provider?.name].filter(Boolean).join(', ')}
+      place={[job.project, manyProviders ? provider?.name : null].filter(Boolean).join(', ')}
       words={jobWords(job, since, t)}
       warns={job.state === 'failed'}
       spent={job.spent}
       currency={provider?.currency ?? null}
       acts={acts}
-      sleeps={job.machine === 'awake' ? true : job.machine === 'asleep' ? false : null}
+      sleeps={
+        job.machine === 'awake' && job.state !== 'starting'
+          ? true
+          : job.machine === 'asleep'
+            ? false
+            : null
+      }
       onSleep={() => askCloud('cloudMachines.sleep', params)}
       onWake={() => askCloud('cloudMachines.wake', params)}
       working={working}
