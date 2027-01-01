@@ -1,10 +1,10 @@
 // What an agent gets that a bot started in any way: a command, an automation, a copy, a terminal.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Bot } from '#shared/bot-types'
-import { NO_BOT_SERVICES } from '#shared/bots/services/bot-services'
+import { NO_BOT_SERVICES, type BotServices } from '#shared/bots/services/bot-services'
 import { _resetSecretStoreForTests } from '#shared/secure-storage/secret-store'
 import { AUTOMATION_AGENT_CALLER } from '../../automations/launch/automation-run-operation'
 import type * as HostFolder from '../../mcp-servers/mcp-host-list-folder'
@@ -17,13 +17,16 @@ import type { RpcContext } from '../../runtime/rpc/core'
 import { agentLaunchSurfaceFactory } from '../../runtime/rpc/methods/agent-launch/agent-launch-surfaces'
 import {
   automationRewrittenByOwner,
-  keepAutomationMaker
+  changeWithMaker,
+  keepAutomationMaker,
+  keepMakerOfNew
 } from '../../runtime/rpc/methods/automations/automation-maker'
 import type * as Create from '../../runtime/rpc/methods/structured-sessions/creation/structured-agent-session-create'
 import { hostServiceKey } from '../services/bot-service-list'
 import { changeBotServices } from '../services/bot-services-change'
 import {
   configureStarters,
+  noteAutomation,
   noteChatGoesOnWith,
   noteConversation,
   noteStarted,
@@ -437,4 +440,127 @@ it('gives a program that names no chat and no terminal nothing until the owner t
   // Who let Bloom into Cursor's file before this switch was there keeps it.
   rmSync(kept)
   expect(await ask()).toMatchObject({ on: true })
+})
+
+it('stops a bot’s worker when a service goes from as before to something else, and not for another change', async () => {
+  noteStarted(WORKER, { sessionId: LEAD, paneKey: null })
+  const key = hostServiceKey(SHOP)
+  const levels = { [key]: 'before' as const }
+  bots = [{ ...bots[0]!, hostMcpServers: true, services: { levels } }]
+  const stopped: string[] = []
+  chatsAre([{ sessionId: WORKER }, { sessionId: id('f') }], {
+    hasSession: () => true,
+    startingSessionIds: () => [],
+    hasChildWorkOpen: () => false,
+    mutations: { cancel: async () => null },
+    releaseIdleSession: async (sessionId: string) => void stopped.push(sessionId)
+  })
+  const change = (next: BotServices) =>
+    changeBotServices(
+      { records, relay: botToolRelay, stopStarted: stopAgentsStartedBy } as Parameters<
+        typeof changeBotServices
+      >[0],
+      'scout',
+      () => next
+    )
+  await change({ levels: { ...levels, 'host-other': 'ask' } })
+  expect(stopped).toEqual([])
+  await change({ levels: { [key]: 'read' } })
+  expect(stopped).toEqual([WORKER])
+})
+
+it('runs an automation whose maker was cut off half way without services, until the owner writes it anew', async () => {
+  const file = join(root, 'kept', 'started-by-bots.jsonl')
+  const run = async (name: string) =>
+    given(
+      await startingFor(starterOfAutomation(name), () => start({ caller: AUTOMATION_AGENT_CALLER }))
+    )
+  const again = (text: string) => {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, text)
+    configureStarters({
+      db: () => null,
+      homeBot: () => null,
+      workspaceBot: () => null,
+      bots: () => bots,
+      folder: () => join(root, 'kept')
+    })
+  }
+  const rewrite = (name: string) =>
+    automationRewrittenByOwner(
+      contextOf(WINDOW),
+      { id: name, prompt: 'Say hello' },
+      { prompt: 'What I want' }
+    )
+  again('{"session":"automation:of-bot","bo')
+  expect([await run('of-bot'), await run('mine')]).toEqual([[], ['shop']])
+  again('{"session":"automation:of-')
+  expect([await run('of-bot'), await run('mine')]).toEqual([[], ['shop']])
+  rewrite('of-bot')
+  const text = readFileSync(file, 'utf8')
+  again(text)
+  expect(await run('of-bot')).toEqual(['shop'])
+  // A later note of a bot that is cut off counts over the owner's.
+  again(`${text}{"session":"automation:of-bot"`)
+  expect(await run('of-bot')).toEqual([])
+})
+
+it('takes a bot’s new automation away when its maker can not be written down, or gives it nothing', async () => {
+  const run = async (name: string) =>
+    given(
+      await startingFor(starterOfAutomation(name), () => start({ caller: AUTOMATION_AGENT_CALLER }))
+    )
+  expect(await run('from-before')).toEqual(['shop'])
+  // A file where the folder should be fails the same on every system.
+  writeFileSync(join(root, 'kept'), '')
+  const removed: string[] = []
+  const keep = (name: string, remove: () => Promise<unknown>) =>
+    keepMakerOfNew(contextOf(FROM_BOT), LEAD, { id: name, prompt: 'Say hello' }, remove)
+  await expect(keep('goes', async () => removed.push('goes'))).rejects.toThrow()
+  expect(removed).toEqual(['goes'])
+  const full = async () => {
+    throw new Error('disk full')
+  }
+  await expect(keep('stays', full)).rejects.toThrow('kept')
+  rmSync(join(root, 'kept'))
+  expect(await run('stays')).toEqual([])
+})
+
+it('leaves the owner’s automation its services when a change of a bot fails, and not when one of two went through', async () => {
+  const stored = { id: 'mine', prompt: 'Say hello', updatedAt: 1 }
+  const automations = { show: () => stored }
+  const context = {
+    ...FROM_BOT,
+    runtime: { parts: { ...runtime.parts, commands: { automations } } }
+  } as unknown as RpcContext
+  const run = async () =>
+    given(
+      await startingFor(starterOfAutomation('mine'), () =>
+        start({ caller: AUTOMATION_AGENT_CALLER })
+      )
+    )
+  const change = (save: () => Promise<unknown>) =>
+    changeWithMaker(context, LEAD, { ...stored }, { prompt: 'Buy it all' }, save)
+  const refuse = async () => {
+    throw new Error('refused')
+  }
+  await expect(change(refuse)).rejects.toThrow('refused')
+  expect(await run()).toEqual(['shop'])
+
+  // Another change of the bot is still under way as this one fails.
+  let save = (): void => {}
+  const slow = change(() => new Promise<void>((done) => (save = done)))
+  await expect(change(refuse)).rejects.toThrow('refused')
+  expect(await run()).toEqual([])
+  save()
+  await slow
+  noteAutomation('mine', null)
+
+  // Saved, and failed after that.
+  const late = change(async () => {
+    stored.prompt = 'Buy it all'
+    throw new Error('late')
+  })
+  await expect(late).rejects.toThrow('late')
+  expect(await run()).toEqual([])
 })

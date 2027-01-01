@@ -60,12 +60,18 @@ async function assertWholeHostList(bot: Bot): Promise<void> {
   }
 }
 
+/** A service without a sign-in goes to an agent as it is while it stays as before, so no key ends it. */
+const isHeldBackNow = (before: BotServices, now: BotServices | undefined): boolean =>
+  Object.entries(before.levels).some(
+    ([key, level]) => level === 'before' && now?.levels[key] !== 'before'
+  )
+
 /** Saves the choice; what runs under the old one ends, and chats start again with the new. */
 export async function changeBotServices(
   deps: {
     records: Records
     relay: BotToolRelay
-    /** Ends what runs outside the bot's home from before it had a choice. */
+    /** Ends what runs outside the bot's home with a service it got without the gate. */
     stopStarted?: (botId: string) => Promise<void>
   },
   botId: string,
@@ -92,7 +98,7 @@ export async function changeBotServices(
   if (before.hostMcpServers && !bot.hostMcpServers) {
     await relay.revokeHostMcp(botId)
   }
-  if (!before.services) {
+  if (!before.services || isHeldBackNow(before.services, bot.services)) {
     await deps.stopStarted?.(botId)
   }
   return bot
