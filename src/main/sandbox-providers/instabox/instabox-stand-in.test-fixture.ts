@@ -3,12 +3,16 @@
 // or header they would refuse fails here too. A "machine" is a folder that acts as its home.
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { StandInMachines } from '../boxd/boxd-stand-in.test-fixture'
 import {
   CREATE_FIELDS,
+  knownFields,
   Refusal,
+  refused,
+  needsKey,
   SIZES,
   type Body,
   type InstaboxStandInMachine,
@@ -36,12 +40,13 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
     saveMs: 20,
     startsPerMinute: 1000,
     failNextStart: false,
-    fingerprint: null as string | null
+    fingerprint: null as string | null,
+    secretNames: [] as string[],
+    keyWorks: true
   }
   const lose = new Set<string>()
   let nextId = 0
 
-  const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
   const need = (id: string): InstaboxStandInMachine => {
     const machine = machines.get(id)
     if (!machine) {
@@ -89,13 +94,6 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
       })
     }
     starts.push(now)
-  }
-  const knownFields = (body: Body, fields: readonly string[]): void => {
-    for (const field of Object.keys(body)) {
-      if (!fields.includes(field)) {
-        throw new Refusal(400, 'unknown_field', `unknown field ${field}`)
-      }
-    }
   }
   const confirmed = (request: IncomingMessage, id: string, name: string): void => {
     const value = request.headers['x-confirm-delete']
@@ -154,6 +152,11 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
     ) {
       throw new Refusal(400, 'spec_not_allowed', 'this size is not offered')
     }
+    for (const secret of (body.secrets as string[] | undefined) ?? []) {
+      if (!settings.secretNames.includes(secret)) {
+        throw new Refusal(400, 'bad_request', `no secret named ${secret}`)
+      }
+    }
     countStart()
     nextId += 1
     const machine: InstaboxStandInMachine = {
@@ -165,7 +168,9 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
       deleteAfterSeconds: deadline,
       size: { vcpus, memMiB },
       tokens: new Map(),
-      closed: body.vault === false && Array.isArray(body.secrets) && body.secrets.length === 0
+      closed: body.vault === false && Array.isArray(body.secrets) && body.secrets.length === 0,
+      secrets: (body.secrets as string[] | undefined) ?? [],
+      leaseSeconds: null
     }
     machines.set(machine.id, machine)
     return operate(machine.id, async () => {
@@ -242,6 +247,7 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
           status: 200,
           body: {
             machines: machines.size,
+            org: { id: 'org_1' },
             snapshots: snapshots.size,
             limits: {
               maxMachines: settings.plan === 'free' ? 1 : 500,
@@ -356,6 +362,17 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
       case 'DELETE machines/id/ssh-tokens':
         need(id).tokens.delete(extra)
         return { status: 204 }
+      case 'GET orgs/id':
+        return { status: 200, body: { items: settings.secretNames.map((name) => ({ name })) } }
+      case 'PUT machines/id/activity-leases': {
+        const machine = need(id)
+        knownFields(body, ['ttlSeconds'])
+        machine.leaseSeconds = Number(body.ttlSeconds)
+        return { status: 200, body: { id: extra, machineId: id } }
+      }
+      case 'DELETE machines/id/activity-leases':
+        need(id).leaseSeconds = null
+        return { status: 204 }
       case 'POST machines/id/snapshots': {
         knownFields(body, ['name'])
         const machine = need(id)
@@ -409,9 +426,6 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
     }
   }
 
-  const needsKey = (method: string, path: string): boolean =>
-    method !== 'GET' && !/\/(exec|ssh-tokens)(\/|$)/.test(path)
-
   const answer = async (request: IncomingMessage): Promise<Reply> => {
     const url = new URL(request.url ?? '/', 'http://stand-in')
     const chunks: Buffer[] = []
@@ -422,7 +436,10 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
     const key = request.headers['idempotency-key']
     const what = `${request.method} ${url.pathname} ${text}`
     try {
-      if (request.headers.authorization !== `Bearer ${INSTABOX_STAND_IN_KEY}`) {
+      if (
+        !settings.keyWorks ||
+        request.headers.authorization !== `Bearer ${INSTABOX_STAND_IN_KEY}`
+      ) {
         throw new Refusal(401, 'invalid_key', 'this API key does not exist')
       }
       if (needsKey(request.method ?? 'GET', url.pathname)) {
@@ -444,21 +461,7 @@ export async function startInstaboxStandIn(world: StandInMachines, plan: Plan = 
       return reply
     } catch (error) {
       const refusal = error instanceof Refusal ? error : new Refusal(500, 'internal', String(error))
-      const { retryAfterSeconds } = refusal.more
-      const reply: Reply = {
-        status: refusal.status,
-        body: {
-          error: {
-            code: refusal.code,
-            message: refusal.message,
-            requestId: 'req_1',
-            retryable: refusal.more.retryable ?? false,
-            operationId: refusal.more.operationId ?? null,
-            ...(retryAfterSeconds ? { retryAfterSeconds } : {})
-          }
-        },
-        ...(retryAfterSeconds ? { headers: { 'retry-after': String(retryAfterSeconds) } } : {})
-      }
+      const reply = refused(refusal)
       if (typeof key === 'string' && refusal.code !== 'idempotency_conflict') {
         answered.set(key, { request: what, reply })
       }

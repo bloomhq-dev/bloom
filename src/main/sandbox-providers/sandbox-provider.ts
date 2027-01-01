@@ -37,6 +37,8 @@ export type SandboxCreateSpec = {
   labels: Record<string, string>
   /** False: the machine gets no sign-ins of the account and cannot act on the account. */
   accountAccess: boolean
+  /** Secrets kept at the provider that this machine may use, by name; Bloom never has their value. */
+  secrets?: readonly string[]
   /** Deletes a half-made machine when Bloom stops before the create is finished. */
   deleteAfterSeconds: number
   sleepAfterIdleSeconds: number
@@ -67,6 +69,7 @@ export type SandboxSpend = {
 
 /** What the plan of this key has room for, asked before anything is made. */
 export type SandboxRoom = {
+  plan: 'free' | 'paid'
   /** Every machine there, also the person's own. */
   machines: number
   /** Null when the plan has no limit. */
@@ -104,6 +107,11 @@ export type SandboxProvider = {
   findBase(name: string): Promise<SandboxBase | null>
 
   room?(): Promise<SandboxRoom>
+
+  /** The names of the secrets the person keeps there, never a value. */
+  secretNames?(): Promise<string[]>
+  /** Holds off the provider's own sleep for this long; 0 lets go. Without it, Bloom's open line has to do. */
+  keepAwake?(id: string, seconds: number): Promise<void>
 
   /** Present when `capabilities.deleteTimer`; null clears the timer. */
   setDeleteTimer?(id: string, seconds: number | null): Promise<void>

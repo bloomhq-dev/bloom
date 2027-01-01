@@ -1,13 +1,20 @@
 // Once per project: make one machine, put the project and its tools on it, save it, remove it.
 import { randomUUID } from 'node:crypto'
 import type { SandboxBaseStore, PreparedBase } from './sandbox-base-store'
-import type { SandboxDoors } from './sandbox-doors'
+import type { SandboxDoor, SandboxDoors } from './sandbox-doors'
 import { assertWithinLimits, type SandboxLimits } from './sandbox-limits'
 import { sandboxMachineLabels, sandboxMachineName } from './sandbox-machine-names'
 import { buildEmptyProjectCommand, resolveStart, sendProject } from './sandbox-project-transfer'
 import type { SandboxProvider } from './sandbox-provider'
 
-export type PreparationStep = 'machine' | 'tools' | 'project' | 'setup' | 'check' | 'save'
+export type PreparationStep =
+  | 'machine'
+  | 'tools'
+  | 'project'
+  | 'server'
+  | 'setup'
+  | 'check'
+  | 'save'
 
 const COMMAND_TIMEOUT_MS = 60_000
 const SETUP_TIMEOUT_MS = 30 * 60_000
@@ -66,6 +73,8 @@ export async function prepareSandboxBase(args: {
   baseName?: string
   /** The project's own setup script, already approved by the person. */
   setupScript?: string
+  /** Bloom's server on the prepared machine, so its copies need no upload. */
+  server?: { version: string; install: (name: string, door: SandboxDoor) => Promise<void> }
   signal?: AbortSignal
   onStep?: (step: PreparationStep) => void
   now?: () => number
@@ -126,6 +135,11 @@ export async function prepareSandboxBase(args: {
       await run(machine.id, `cd '${projectRoot}' && ${args.setupScript}`, SETUP_TIMEOUT_MS)
     }
 
+    if (args.server) {
+      args.onStep?.('server')
+      await args.server.install(name, door)
+    }
+
     args.onStep?.('check')
     await doors.closeSocket(name)
     const check = await run(machine.id, REMOVE_SIGN_INS_COMMAND)
@@ -149,7 +163,8 @@ export async function prepareSandboxBase(args: {
       projectRoot,
       startSha: start.sha,
       accountAccess: args.accountAccess,
-      preparedAt: args.now?.() ?? Date.now()
+      preparedAt: args.now?.() ?? Date.now(),
+      ...(args.server ? { serverVersion: args.server.version } : {})
     }
     await store.save(base)
     if (saved.ref.includes(machine.id)) {

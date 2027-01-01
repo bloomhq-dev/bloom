@@ -5,11 +5,6 @@ import type { SandboxProviderId } from './sandbox-provider'
 const COMMAND_PREFIX = 'bloom-sandbox:'
 const IDS: readonly SandboxProviderId[] = ['boxd', 'boat', 'instabox']
 
-/** Off unless asked for: the prototype has no UI and has not met a real provider yet. */
-export function sandboxProvidersEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.BLOOM_SANDBOX_PROVIDERS === '1'
-}
-
 /** A built-in provider in the shape of a recipe, so "Run on", records and clean-up stay one path.
  *  An older Bloom that meets such a record fails to run the command and keeps the row listed. */
 export function toSandboxRecipe(entry: Pick<SandboxProviderEntry, 'id' | 'name'>): OrcaVmRecipe {

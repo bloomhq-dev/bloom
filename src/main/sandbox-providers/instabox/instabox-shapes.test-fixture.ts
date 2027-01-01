@@ -10,6 +10,9 @@ export type InstaboxStandInMachine = {
   size: { vcpus: number; memMiB: number }
   tokens: Map<string, string>
   closed: boolean
+  /** Names of the secrets it was given at its create. */
+  secrets: readonly string[]
+  leaseSeconds: number | null
 }
 export type Snapshot = {
   id: string
@@ -44,6 +47,24 @@ export class Refusal extends Error {
   }
 }
 
+export function refused({ status, code, message, more }: Refusal): Reply {
+  const { retryAfterSeconds } = more
+  return {
+    status,
+    body: {
+      error: {
+        code,
+        message,
+        requestId: 'req_1',
+        retryable: more.retryable ?? false,
+        operationId: more.operationId ?? null,
+        ...(retryAfterSeconds ? { retryAfterSeconds } : {})
+      }
+    },
+    ...(retryAfterSeconds ? { headers: { 'retry-after': String(retryAfterSeconds) } } : {})
+  }
+}
+
 export const CREATE_FIELDS =
   'name metadata snapshotId templateId vcpus memMiB autoSuspendAfterSeconds deleteAfterSeconds vault secrets'.split(
     ' '
@@ -55,4 +76,16 @@ export const SIZES: Record<Plan, [number, number][]> = {
     [2, 4096],
     [8, 16384]
   ]
+}
+
+/** Every change but these wants an Idempotency-Key. */
+export const needsKey = (method: string, path: string): boolean =>
+  method !== 'GET' && !/\/(exec|ssh-tokens|activity-leases)(\/|$)/.test(path)
+
+export function knownFields(body: Body, fields: readonly string[]): void {
+  for (const field of Object.keys(body)) {
+    if (!fields.includes(field)) {
+      throw new Refusal(400, 'unknown_field', `unknown field ${field}`)
+    }
+  }
 }

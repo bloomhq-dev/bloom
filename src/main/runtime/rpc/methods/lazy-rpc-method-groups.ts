@@ -26,6 +26,10 @@ const SERVICE_GROUPS = [
     ['careDial.'],
     async () => (await import('./care-dial/care-dial-methods')).CARE_DIAL_METHODS
   ),
+  group(
+    ['cloudMachines.'],
+    async () => (await import('./cloud-machines/cloud-machines-methods')).CLOUD_MACHINES_METHODS
+  ),
   group(['ssh.'], async () => (await import('./ssh/ssh')).SSH_METHODS),
   group([], async () => (await import('./plugins/plugin-list-rpc')).PLUGIN_LIST_METHODS, {
     exactNames: ['plugins.list']

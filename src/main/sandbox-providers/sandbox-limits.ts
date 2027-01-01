@@ -8,7 +8,7 @@ export type SandboxLimits = {
   maxPerMonth: number | null
 }
 
-export const DEFAULT_SANDBOX_LIMITS: SandboxLimits = { maxMachines: 5, maxPerMonth: 20 }
+export const DEFAULT_SANDBOX_LIMITS: SandboxLimits = { maxMachines: 10, maxPerMonth: 20 }
 
 const startOfMonth = (now: Date): Date =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()))

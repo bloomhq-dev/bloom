@@ -20,6 +20,11 @@ type InstaboxAccount = {
   allowedSpecs?: InstaboxSize[]
   idleChoicesSeconds?: number[]
 }
+type InstaboxUsage = {
+  machines: number
+  org?: { id: string }
+  limits: { maxMachines: number; unlimited?: string[] | null; orgSecrets?: boolean }
+}
 type InstaboxSnapshot = { id: string; name: string; status: string; error?: string }
 
 const DEFAULT_SIZE: InstaboxSize = { vcpus: 4, memMiB: 8192 }
@@ -30,6 +35,9 @@ const FREE_STARTS_PER_MINUTE = 3
 const SNAPSHOT_TIMEOUT_MS = 15 * 60_000
 const DELETE_TIMER_MIN_SECONDS = 60
 const COMMAND_MAX_SECONDS = 600
+const PAID_STARTS_PER_MINUTE = 30
+const LEASE = 'bloom'
+const LEASE_SECONDS = { min: 30, max: 3600 }
 
 export function createInstaboxProvider(
   key: string,
@@ -49,6 +57,7 @@ export function createInstaboxProvider(
     account.catch(() => (account = null))
     return account
   }
+  const readUsage = (): Promise<InstaboxUsage> => get<InstaboxUsage>('/usage')
   const sshTokens = new Map<string, string>()
 
   const operate = async (
@@ -145,12 +154,7 @@ export function createInstaboxProvider(
       return { label: me.login || String(me.userId) }
     },
     room: async () => {
-      const [me, usage] = await Promise.all([
-        readAccount(),
-        get<{ machines: number; limits: { maxMachines: number; unlimited?: string[] | null } }>(
-          '/usage'
-        )
-      ])
+      const [me, usage] = await Promise.all([readAccount(), readUsage()])
       const maxMachines = usage.limits.unlimited?.includes('maxMachines')
         ? null
         : usage.limits.maxMachines
@@ -159,9 +163,10 @@ export function createInstaboxProvider(
       const size = smallestSize(me)
       const memoryGiB = size.memMiB / 1024
       return {
+        plan: free ? 'free' : 'paid',
         machines: usage.machines,
         maxMachines,
-        startsPerMinute: free ? FREE_STARTS_PER_MINUTE : null,
+        startsPerMinute: free ? FREE_STARTS_PER_MINUTE : PAID_STARTS_PER_MINUTE,
         smallest: {
           vcpus: size.vcpus,
           memoryGiB,
@@ -178,7 +183,7 @@ export function createInstaboxProvider(
         ...(spec.from ? { snapshotId: spec.from.ref } : {}),
         deleteAfterSeconds: Math.max(DELETE_TIMER_MIN_SECONDS, spec.deleteAfterSeconds),
         // Neither of the account's two stores of sign-ins reaches a closed machine.
-        ...(spec.accountAccess ? {} : { vault: false, secrets: [] })
+        ...(spec.accountAccess ? {} : { vault: false, secrets: spec.secrets ?? [] })
       }
       const idle = idleSeconds(me, spec.sleepAfterIdleSeconds)
       const wishes = {
@@ -308,6 +313,29 @@ export function createInstaboxProvider(
     findBase: async (name) => {
       const snapshot = await findSnapshot(name)
       return snapshot ? { ref: snapshot.id } : null
+    },
+    secretNames: async () => {
+      const { org } = await readUsage()
+      const secrets = org
+        ? await ask<{ items: { name: string }[] }>({
+            method: 'GET',
+            path: `/orgs/${org.id}/secrets`,
+            missingIsNull: true
+          })
+        : null
+      return (secrets?.items ?? []).map(({ name }) => name)
+    },
+    keepAwake: async (id, seconds) => {
+      const path = `/machines/${id}/activity-leases/${LEASE}`
+      await (seconds === 0
+        ? ask({ method: 'DELETE', path, missingIsNull: true })
+        : ask({
+            method: 'PUT',
+            path,
+            body: {
+              ttlSeconds: Math.min(LEASE_SECONDS.max, Math.max(LEASE_SECONDS.min, seconds))
+            }
+          }))
     },
     setDeleteTimer: async (id, seconds) => {
       await change({

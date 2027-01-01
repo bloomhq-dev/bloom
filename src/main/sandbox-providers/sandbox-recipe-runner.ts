@@ -26,6 +26,8 @@ export type SandboxRunnerServices = {
   doors: SandboxDoors
   store: SandboxBaseStore
   limits: SandboxLimits
+  /** Names of secrets at the provider that new machines may use. */
+  secrets?: readonly string[]
 }
 
 /** Deletes the machine by itself if Bloom stops before the workspace is on record as finished. */
@@ -60,7 +62,7 @@ export class SandboxRecipeRunner implements RecipeSteps {
       if (!context.instanceId) {
         throw new Error('A machine needs a record before it is made.')
       }
-      const { provider, doors, store, limits } = await this.services()
+      const { provider, doors, store, limits, secrets } = await this.services()
       const base = this.repoId ? await store.find(provider.id, this.repoId) : null
       if (!base) {
         throw new Error(`${this.recipe.name} has no prepared machine for this project yet.`)
@@ -82,6 +84,7 @@ export class SandboxRecipeRunner implements RecipeSteps {
           from: { ref: base.ref },
           labels: sandboxMachineLabels(installId, name, 'workspace'),
           accountAccess: base.accountAccess,
+          ...(secrets?.length ? { secrets } : {}),
           deleteAfterSeconds: UNFINISHED_DELETE_AFTER_SECONDS,
           sleepAfterIdleSeconds: SLEEP_AFTER_IDLE_SECONDS
         },

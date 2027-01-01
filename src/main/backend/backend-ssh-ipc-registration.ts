@@ -37,6 +37,7 @@ import { registerSavedServerCalls } from '../ipc/runtime-environments/connectivi
 import { resolveBackendSenderWindow } from './backend-core-ipc-host'
 import { RUNTIME_ENVIRONMENT_CATALOG_CHANGED_CHANNEL } from '#shared/remote-runtime/host-catalog/runtime-environment-catalog-channel'
 import { onSystemResume } from '../power/system-power-lifecycle'
+import { startCloudMachinesIfUsed } from '../cloud-machines/cloud-startup'
 import { startSshApplication } from '../ssh/application/ssh-application'
 import { connectionManager } from '../ssh/application/ssh-application-context'
 import { setSshDesktopHost } from '../ssh/application/ssh-desktop-host'
@@ -146,6 +147,7 @@ async function initializeBackendSsh(options: BackendSshOptions): Promise<void> {
       registrar.handle(channel, (_event, args: unknown) => operation(args)),
     beforeReady: () => installSshBridgeBeforeReady(store, runtime)
   })
+  void started.then(() => startCloudMachinesIfUsed(runtime, abortSignal)).catch(() => undefined)
   registerSshBrowseHandler(registrar, () => connectionManager)
   registerSshTerminalHandlers(
     registrar,

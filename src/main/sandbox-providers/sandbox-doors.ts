@@ -2,6 +2,7 @@
 // provider with only a command channel a local socket that carries SSH through it. The provider key
 // stays in this process; ssh itself never sees it.
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server, type Socket } from 'node:net'
 import { join } from 'node:path'
@@ -22,6 +23,7 @@ export type SandboxDoor = {
 export const DOOR_HOST_ALIAS = 'machine'
 const STREAM_PORT = 22
 const MAX_SOCKET_PATH_BYTES = 103
+const LINE_KEPT_SECONDS = 120
 
 type OpenDoor = { door: SandboxDoor; close: () => Promise<void> }
 
@@ -86,6 +88,14 @@ export class SandboxDoors {
         '  ConnectTimeout 20',
         '  LogLevel ERROR',
         ...(proxyCommand ? [`  ProxyCommand ${proxyCommand}`] : []),
+        // A new connection costs seconds at a far provider; git and ssh share one while it is in use.
+        ...(process.platform === 'win32'
+          ? []
+          : [
+              '  ControlMaster auto',
+              `  ControlPath "${this.path(machineName, 'line')}"`,
+              `  ControlPersist ${LINE_KEPT_SECONDS}`
+            ]),
         ''
       ].join('\n'),
       { mode: 0o600 }
@@ -133,13 +143,25 @@ export class SandboxDoors {
   async closeSocket(machineName: string): Promise<void> {
     const open = this.doors.get(machineName)
     this.doors.delete(machineName)
+    await this.closeLine(machineName)
     await open?.close()
+  }
+
+  private async closeLine(machineName: string): Promise<void> {
+    if (existsSync(this.path(machineName, 'line'))) {
+      await runProcess({
+        program: 'ssh',
+        args: ['-F', this.path(machineName, 'ssh'), '-O', 'exit', DOOR_HOST_ALIAS],
+        env: process.env,
+        timeoutMs: 5_000
+      }).catch(() => undefined)
+    }
   }
 
   async forget(machineName: string): Promise<void> {
     await this.closeSocket(machineName)
     await Promise.all(
-      ['key', 'key.pub', 'ssh', 'hosts', 'sock'].map((kind) =>
+      ['key', 'key.pub', 'ssh', 'hosts', 'sock', 'line'].map((kind) =>
         rm(this.path(machineName, kind), { force: true })
       )
     )

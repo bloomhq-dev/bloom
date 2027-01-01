@@ -11,7 +11,9 @@ const BaseSchema = z.object({
   projectRoot: z.string(),
   startSha: z.string(),
   accountAccess: z.boolean(),
-  preparedAt: z.number()
+  preparedAt: z.number(),
+  /** The Bloom whose server it holds; absent when it holds none. */
+  serverVersion: z.string().optional()
 })
 const FileSchema = z.object({ installId: z.string(), bases: z.array(BaseSchema) })
 

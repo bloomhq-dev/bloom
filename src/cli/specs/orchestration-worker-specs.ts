@@ -63,6 +63,7 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
       'To reuse a running terminal agent, pass --terminal <handle>. There is no worker-start flag to force a new terminal. The start receipt records the mode and explains a fallback to a terminal.',
       'Drive every worker the same way whichever way it was started: the same orchestration verbs, the same handle. Mail, dispatch, worker-show, worker-read and the whole lifecycle behave identically. The start receipt records which one ran, for operators and telemetry.',
       'Start with worker-read --source auto. It prefers a transcript or chat history and can fall back to labeled terminal output. Use --source transcript only if the provider or session supports a transcript or chat history. Some workers have no terminal, and orca terminal commands do not accept every worker handle.',
+      "--on instabox (or boxd) gives the worker a cloud machine of its own, when the person connected that provider. Use it when they ask for a sandbox, or for many jobs at the same time: start all of them one after another, each answers at once with state waiting_for_machine, and Orca starts the machines side by side. --worktree, --name and the dial's limit do not apply there; --base-branch does. You get mail when a worker reports and again when its work is home as a branch of this project. When a start is refused because nobody agreed to send this project there, ask the person; never work around it.",
       '--on selects only the worker server; the Run and this command remain on the current Orca server.',
       'With --on, use an exact remote selector, new-child or new-top-level (new-child and new-top-level need a remote --repo); new-child nests the server worktree under your workspace, or starts it top-level with a warning when that server is too old to nest across machines. Remote current is invalid.',
       "--retry-of needs --task naming the failed Task (--spec creates a new one). Without --worktree or --terminal, it reuses the retried Dispatch's workspace on the same machine (failing if that workspace is gone or unrecorded); repeat the same --on to retry on that computer, or pass --worktree to retry on a different machine (without --terminal, --agent defaults from the retried Dispatch, and --model/--effort carry over as a unit when neither is passed and supported on the retry target).",
@@ -97,6 +98,16 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
       'A Dispatch created by orchestration dispatch reads from its adopted terminal with worker status unsupervised.',
       'After release, worker-read needs the original transcript or chat history unless an older release saved a copy. Read terminal output before release.',
       'A cursor is tied to its source. Omit --cursor to switch sources or start over after source_changed.'
+    ]
+  },
+  {
+    path: ['orchestration', 'cloud-fetch'],
+    summary: 'Bring the work of a job on a cloud machine home now, as a branch of this project',
+    usage: 'orca orchestration cloud-fetch --task <task_id> [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'task'],
+    notes: [
+      'Orca does this by itself once the worker is done, and mails you. Use it to look at work that is still going on.',
+      "The branch is this project's own; join branches of several jobs one after another."
     ]
   },
   {
