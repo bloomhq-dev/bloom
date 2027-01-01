@@ -1,6 +1,7 @@
 // Who does what on a host: the model of workers, small jobs and a second look. Chats and bots keep
 // theirs where it always was (default agent, its launch choice, the dial).
 import { CARE_SETUPS, isCareAgent, type CareStep } from '../care-dial/care-dial'
+import type { ContextChoices } from './context-sizes'
 
 /** A step counts for any agent that has one; a model of your own only for its agent, and without a
  *  model that agent starts as it always does. */
@@ -17,6 +18,8 @@ export type TeamRoles = {
   /** Absent follows the workers; a new install begins with Light here. */
   small?: TeamSetup
   secondLook?: SecondLook
+  /** How much context a model works with, by its id. */
+  context?: ContextChoices
 }
 
 export type TeamSettings = { teamRoles?: TeamRoles }

@@ -41,7 +41,8 @@ const getAllOrchestrationPaneSearchEntries = createLocalizedCatalog(() => [
       ['team.title', 'Team'],
       ['team.search.model', 'default model'],
       ['team.small.name', 'Small jobs'],
-      ['team.secondLook.name', 'A second look']
+      ['team.secondLook.name', 'A second look'],
+      ['team.context.title', 'Context']
     ])
   },
   {

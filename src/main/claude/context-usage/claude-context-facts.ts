@@ -224,9 +224,11 @@ export class ClaudeContextFacts {
     end: ClaudeTurnEnd,
     stopped?: ClaudeStoppedTurnEnd
   ): void {
-    const tokens = this.windowReported
+    const native = this.windowReported
       ? null
       : claudeContextWindowFromResult(message, this.mainModel)
+    // A result names the model's whole window, also in a chat that summarizes at a smaller one.
+    const tokens = native === null ? null : Math.min(native, this.windowHint ?? native)
     const facts = tokens === null ? undefined : { window: { tokens, capturedAt: end.completedAt } }
     if (facts) {
       this.servedModel = null

@@ -16,6 +16,7 @@ export const TeamRolesSchema = lazyZodSchema(() =>
   z.object({
     workers: TeamSetupSchema.optional(),
     small: TeamSetupSchema.optional(),
-    secondLook: z.enum(SECOND_LOOKS).optional()
+    secondLook: z.enum(SECOND_LOOKS).optional(),
+    context: z.record(word(), z.number().int().positive()).optional()
   })
 )

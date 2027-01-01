@@ -5,6 +5,7 @@ import { checkPtyIpcLaunchPane, resolveEarlyPaneKey } from './spawn-begin'
 import { stopReplacedPaneOwner } from '../pane/pane-owner-replacement'
 import { keepsAbsentBindingForSwap } from '../spawn/spawn-absent-binding-swap'
 import { planPaneAgentLaunch } from './spawn-agent-launch'
+import { withAgentContextSize } from '../spawn/spawn-agent-context-size'
 import { applyAgentLaunchPluginHook } from '../spawn/spawn-agent-launch-plugin-hook'
 import { endPaneAgentLaunch } from './spawn-agent-launch-end'
 import { preparePtyIpcSpawnPreflight } from './spawn-preflight'
@@ -113,6 +114,7 @@ export async function runPtyIpcSpawn(
           if (ctx.args.command !== planned) {
             ctx.launchSessionOptions = undefined
           }
+          ctx.args = withAgentContextSize(ctx.args, deps.getSettings?.())
         }
       }
       if (ctx.deferredStartupPromise) {

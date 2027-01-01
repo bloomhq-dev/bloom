@@ -1,3 +1,5 @@
+import { codexContextWindow } from '#shared/team/context-sizes'
+import type { TeamSettings } from '#shared/team/team-roles'
 import { allowedAgentPermission } from '../../../../shared/agent-launch/permissions/agent-full-access-policy'
 import { withoutBlockedFullAccessWords } from '../../../../shared/agent-launch/permissions/agent-full-access-args'
 import { checkNamedEnvironment } from '../../../codex-accounts/runtime-home/routing/named-codex-launch-home'
@@ -80,6 +82,8 @@ export type CodexStructuredLaunchPartDeps = {
   sharedServers?: () => boolean
   /** This host's opt-in to Codex async compaction, read at each thread start/resume. */
   backgroundCompaction?: () => boolean
+  /** How much context each model works with, read at each thread start/resume. */
+  teamSettings?: () => TeamSettings
 }
 
 export type CodexStructuredInvocationDeps = Pick<
@@ -246,7 +250,8 @@ export function codexStructuredLaunchPart(
     if (offered.front !== null && !tools.usesRelay) {
       pinProviderRelayFront(record.sessionId, null)
     }
-    const threadConfig = basis.readOnly
+    const contextWindow = codexContextWindow(deps.teamSettings?.(), model)
+    const toolsConfig = basis.readOnly
       ? codexReadOnlyThreadConfig(basis.readOnly)
       : tools.servers.length > 0
         ? await import('../../../bots/tools/bot-tools-codex').then(
@@ -258,6 +263,8 @@ export function codexStructuredLaunchPart(
               )
           )
         : null
+    const threadConfig =
+      contextWindow === null ? toolsConfig : { ...toolsConfig, model_context_window: contextWindow }
     // Codex saves a thread at its first turn; one that exchanged a turn lost its history, not nothing.
     // Turns written since this thread's creation fence ran on it, even before Codex echoed the send.
     // Ephemeral read-only threads are never saved to disk, so a cold retry always replaces them.

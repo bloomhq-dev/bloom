@@ -365,7 +365,7 @@ export function NeedsNewer({ names }: { names: readonly string[] }): React.JSX.E
       <span>
         {t(
           'team.needsNewer',
-          'Workers, small jobs and a second look: needs a newer version on {{names}}',
+          'Workers, small jobs, a second look and context: needs a newer version on {{names}}',
           {
             names: new Intl.ListFormat(locale).format(names)
           }
