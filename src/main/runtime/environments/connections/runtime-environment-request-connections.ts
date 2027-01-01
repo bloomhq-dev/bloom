@@ -22,7 +22,14 @@ import type {
 } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-types'
 import { isRuntimeEnvironmentManuallyDisconnected } from '../connectivity/runtime-environment-manual-disconnect'
 import { publishRuntimeEnvironmentDiagnostics } from '../status/runtime-environment-diagnostics-broadcast'
-import { sharedControlEnvironmentPolicy } from './runtime-environment-shared-control-policy'
+import {
+  desktopRuntimeClientCapabilities,
+  sharedControlEnvironmentPolicy
+} from './runtime-environment-shared-control-policy'
+import { checkSilentLine, overSilentLine } from './runtime-environment-silent-line'
+import { remoteRuntimeOneLinkFor } from '../../../../shared/remote-runtime/control/remote-runtime-one-link'
+import { sendRemoteRuntimeRequestOnSocket } from '../../../../shared/remote-runtime/requests/remote-runtime-request-socket'
+import { isWslOrcadEnvironmentId } from '#shared/remote-runtime/wsl-hosts/wsl-host-environment-id'
 import {
   clearSharedControlAnswerSource,
   setSharedControlAnswerSource
@@ -145,9 +152,51 @@ export function sendRemoteRuntimeSharedControlRequest<TResult>(
     idlePassive,
     onDispatched
   })
-  return observeStatus
-    ? observeSharedControlStatusResponse(connection, () => statusSocket, pending)
+  if (observeStatus) {
+    return observeSharedControlStatusResponse(connection, () => statusSocket, pending)
+  }
+  const watched =
+    !idlePassive && !envelope && !prepareGuard && !prepareRequest && !signal
+      ? silentLineQuestions(environmentId, pairedConnection, connection)
+      : null
+  return watched
+    ? overSilentLine(connection, { method, params, timeoutMs }, pending, watched.ping, watched.ask)
     : pending
+}
+
+/** How to find out whether a line is gone. Null where a new connection is not ours to make. */
+function silentLineQuestions(
+  environmentId: string,
+  pairedConnection: PairedRuntimeConnection,
+  connection: RemoteRuntimeSharedControlConnection
+): {
+  ping: () => Promise<unknown>
+  ask: (method: string, params: unknown, timeoutMs: number) => Promise<RuntimeRpcResponse<unknown>>
+} | null {
+  if (
+    isWslOrcadEnvironmentId(environmentId) ||
+    remoteRuntimeOneLinkFor(pairedConnection) ||
+    isRuntimeEnvironmentManuallyDisconnected(environmentId)
+  ) {
+    return null
+  }
+  return {
+    ping: () =>
+      connection.request('status.get', { probe: true }, 8_000, undefined, undefined, {
+        idlePassive: true
+      }),
+    ask: (method, params, timeoutMs) =>
+      sendRemoteRuntimeRequestOnSocket<unknown>(
+        pairedConnection,
+        method,
+        params,
+        timeoutMs,
+        undefined,
+        undefined,
+        undefined,
+        desktopRuntimeClientCapabilities(environmentId)
+      )
+  }
 }
 
 /** Send only on the shared socket that proved expectedRuntimeId; return null if it changed or is unproven. */
@@ -257,9 +306,13 @@ export function ensureRemoteRuntimeSharedControlConnection(
 onWslHostIdleStopCleared(reconnectRemoteRuntimeSharedControlConnection)
 
 export function retryRemoteRuntimeSharedControlConnectionsNow(): void {
-  for (const { connection } of sharedControlConnections.values()) {
+  for (const [environmentId, { connection, pairedConnection }] of sharedControlConnections) {
     connection.retryNow()
     connection.probeNow()
+    const questions = silentLineQuestions(environmentId, pairedConnection, connection)
+    if (questions) {
+      checkSilentLine(connection, questions.ping, questions.ask)
+    }
   }
   // OPEN sockets can be dead after suspend with no reconnect timer; probe every socket (#9092).
   probeAllRemoteRuntimeSocketsNow()
@@ -329,7 +382,7 @@ function getSharedControlConnection(
           )
         }
       })
-    cached = { pairingKey, answeredAt: () => answeredAt, connection }
+    cached = { pairingKey, pairedConnection, answeredAt: () => answeredAt, connection }
     sharedControlConnections.set(environmentId, cached)
     noteRuntimeEnvironmentTransportPublished(environmentId)
     relayLink.claimRelayOneLink(environmentId, pairedConnection, connection)

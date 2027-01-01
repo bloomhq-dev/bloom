@@ -14,6 +14,8 @@ export type AuthenticatedRuntimeChannel = {
   /** Bytes taken but not yet on the wire, where the channel can tell. */
   backlogBytes?: () => number
   close: () => void
+  /** Raw bytes in so far; absent where the channel cannot tell. */
+  bytesReceived?: () => number | undefined
 }
 
 export type AuthenticatedRuntimeChannelEvents = {

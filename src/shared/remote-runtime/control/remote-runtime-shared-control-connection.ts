@@ -10,6 +10,7 @@ import { readSharedControlChannelFrame } from './remote-runtime-shared-control-f
 import { controlBinaryChannels, releaseControlOneLink } from './remote-runtime-one-link'
 import { closeSharedControlAfterError } from './remote-runtime-shared-control-refusal'
 import * as sharedControlReady from './remote-runtime-shared-control-ready'
+import { remoteRuntimeUnavailableError } from '../requests/remote-runtime-request-frames'
 import * as sharedControlProtocol from './remote-runtime-shared-control-protocol'
 import { SharedControlReconnectScheduler } from './remote-runtime-shared-control-reconnect'
 import { SharedControlRetiredRequestIds } from '../requests/remote-runtime-shared-control-retired-request-ids'
@@ -126,6 +127,15 @@ export class RemoteRuntimeSharedControlConnection {
   }
   readonly retryNow = (): boolean => this.reconnect.retryNow()
   readonly probeNow = (): void => this.readiness.probeNow()
+  bytesReceived = (): number | undefined => this.channel?.bytesReceived?.()
+  /** The host answers on another connection while this one stays silent: open a new one. */
+  replaceSilentSocket(generation: number): void {
+    this.handleSocketClosed(
+      remoteRuntimeUnavailableError('The connection to the remote Orca runtime went silent.'),
+      generation,
+      'wake_probe_timeout'
+    )
+  }
   pauseStandingRetry(): void {
     if (this.subscriptions.size === 0) {
       this.retryEpoch += 1

@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { readClickedBotChat } from '@/lib/agent-session/open/read-chat-ahead'
 import { openBotWorkspace } from '@/lib/bot-catalog'
 import { openBotGroup, selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { endSharedBotPendingOpen, rememberSharedBotOpen } from '@/lib/shared-bot-pending-open'
@@ -49,6 +50,7 @@ export function openBotFromSidebar(bot: Bot, onOpened: () => void): boolean {
     return true
   }
   dialSharedBotHostNow(bot.hostId)
+  readClickedBotChat(bot)
   // A shared agent its host hasn't listed has no home to open yet: it opens once listed.
   if (rememberSharedBotOpen(bot, (listed, current) => openBotWorkspace(listed, { current }))) {
     onOpened()

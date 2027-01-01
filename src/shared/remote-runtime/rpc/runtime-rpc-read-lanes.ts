@@ -17,7 +17,10 @@ export function isTerminalAttachRuntimeMethod(method: string): boolean {
     method === 'session.tabs.activate' ||
     method === 'session.tabs.list' ||
     method === 'terminal.resolvePane' ||
-    method === 'agentSession.history'
+    method === 'agentSession.history' ||
+    // Just after a start, a bot's page waits for these while every bot of the list reads its own things.
+    method === 'folderWorkspace.list' ||
+    method === 'bots.chat.open'
   )
 }
 

@@ -1,3 +1,4 @@
+import type { Socket } from 'node:net'
 import WebSocket from 'ws'
 import type { PairedRuntimeConnection } from '../pairing/paired-runtime-connection'
 import type { PairedE2EEClientHandshake } from '../e2ee/paired-e2ee-client-handshake'
@@ -17,6 +18,8 @@ export type RemoteRuntimeWebSocket = {
   ws: WebSocket
   handshake: PairedE2EEClientHandshake
   cleanup: () => void
+  /** Raw bytes in, also those of a frame still arriving; undefined until the connection is made. */
+  bytesReceived: () => number | undefined
 }
 
 export type RemoteRuntimeWebSocketCallbacks = {
@@ -43,6 +46,10 @@ export function openRemoteRuntimeWebSocket(
   }
   const { ws, handshake } = opened
 
+  let network: Socket | undefined
+  ws.once('upgrade', (response) => {
+    network = response.socket
+  })
   let cleanedUp = false
   const onOpen = (): void => {
     ws.send(handshake.helloText())
@@ -83,7 +90,7 @@ export function openRemoteRuntimeWebSocket(
   ws.on('message', onMessage)
   ws.on('pong', onPong)
   ws.on('ping', onPing)
-  return { ok: true, socket: { ws, handshake, cleanup } }
+  return { ok: true, socket: { ws, handshake, cleanup, bytesReceived: () => network?.bytesRead } }
 }
 
 function ignoreLateSocketError(): void {}

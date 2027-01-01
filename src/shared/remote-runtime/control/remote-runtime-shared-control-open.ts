@@ -108,7 +108,7 @@ export function openSharedControlSocket(
     return opened
   }
 
-  const { ws, handshake, cleanup } = opened.socket
+  const { ws, handshake, cleanup, bytesReceived } = opened.socket
   const liveness = callbacks.liveness
   const monitor = startRemoteRuntimeSocketLiveness({
     ping: () => {
@@ -146,6 +146,7 @@ export function openSharedControlSocket(
     socket: {
       ws,
       handshake,
+      bytesReceived,
       cleanup: () => {
         monitor.stop()
         cleanup()

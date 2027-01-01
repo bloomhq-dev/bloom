@@ -141,17 +141,18 @@ export async function openBotWorkspace(
   const handedOff =
     opened && hadPending && readSharedBotPendingOpen() === null && options?.current?.() === false
   const handoffRevision = readSharedBotPendingOpenRevision()
-  return openBotHomeTab(
-    bot,
-    handedOff
+  // The tab its host last had in front there is the one a click on the bot wants.
+  return openBotHomeTab(bot, {
+    ...options,
+    pageFirst: true,
+    ...(handedOff
       ? {
-          ...options,
           current: () =>
             readSharedBotPendingOpen() === null &&
             readSharedBotPendingOpenRevision() === handoffRevision
         }
-      : options
-  )
+      : {})
+  })
 }
 
 /**
@@ -240,16 +241,34 @@ export async function openBotHomeTab(bot: Bot, options?: BotHomeOpenOptions): Pr
   // Home exists before the page opens, so the page lands on it rather than on a new terminal. The
   // host decides whose: a shared agent's opens this account's own Home there.
   try {
-    const chatSessionId = await readChatSessionId()
+    const fetchHome = (): Promise<unknown> =>
+      useAppStore.getState().fetchFolderWorkspaces({
+        runtimeEnvironmentId: runtimeTargetEnvironmentId(botHostTarget(bot.hostId))
+      })
+    const asked = readChatSessionId()
+    if (!homeOpened && !shared && options?.pageFirst) {
+      // Just after a start the home is not listed here yet: its page need not wait for its chat.
+      void asked.catch(() => undefined)
+      await fetchHome().catch(() => undefined)
+      if (!stillWanted()) {
+        return stopQuietly()
+      }
+      if (useAppStore.getState().getKnownWorktreeById(worktreeId, bot.hostId)) {
+        homeOpened = openHomeNow()
+        if (pathBlocked) {
+          return stopQuietly()
+        }
+        pickFence.resetBaseline()
+      }
+    }
+    const chatSessionId = await asked
     pickFence.setSessionId(chatSessionId)
     if (!stillWanted(chatSessionId)) {
       return stopQuietly()
     }
     if (!homeOpened) {
       // The home must be in the catalog before it can open.
-      await useAppStore.getState().fetchFolderWorkspaces({
-        runtimeEnvironmentId: runtimeTargetEnvironmentId(botHostTarget(bot.hostId))
-      })
+      await fetchHome()
       if (!stillWanted(chatSessionId)) {
         return stopQuietly()
       }

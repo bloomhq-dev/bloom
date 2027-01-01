@@ -23,7 +23,7 @@ export type RemoteRuntimeSocketLivenessMonitor = {
   /** A pong arrived; also measures round-trip time against the oldest unanswered ping. */
   notePong: () => void
   /** Ping now; declare the socket dead unless anything arrives within the liveness window. */
-  probeNow: (deadlineMs?: number) => void
+  probeNow: (deadlineMs?: number, deathDelayMs?: number) => void
   stop: () => void
 }
 
@@ -31,11 +31,13 @@ const activeMonitors = new Set<RemoteRuntimeSocketLivenessMonitor>()
 
 /** Probe every live remote-runtime socket in this process, e.g. on OS resume or network change. */
 export function probeAllRemoteRuntimeSocketsNow(
-  deadlineMs = REMOTE_RUNTIME_SOCKET_RESUME_PROBE_DEADLINE_MS
+  deadlineMs = REMOTE_RUNTIME_SOCKET_RESUME_PROBE_DEADLINE_MS,
+  /** From the first missed answer to dead; by default the rest of the keepalive window. */
+  deathDelayMs?: number
 ): number {
   const monitors = Array.from(activeMonitors)
   for (const monitor of monitors) {
-    monitor.probeNow(deadlineMs)
+    monitor.probeNow(deadlineMs, deathDelayMs)
   }
   return monitors.length
 }
@@ -104,7 +106,10 @@ export function startRemoteRuntimeSocketLiveness(args: {
     activeMonitors.delete(monitor)
   }
 
-  function probeNow(deadlineMs = REMOTE_RUNTIME_SOCKET_RESUME_PROBE_DEADLINE_MS): void {
+  function probeNow(
+    deadlineMs = REMOTE_RUNTIME_SOCKET_RESUME_PROBE_DEADLINE_MS,
+    deathDelayMs = Math.max(livenessTimeoutMs - deadlineMs, deadlineMs)
+  ): void {
     if (stopped || resumeProbeTimer !== null) {
       return
     }
@@ -126,7 +131,6 @@ export function startRemoteRuntimeSocketLiveness(args: {
     }
     // Why: the probe restarts the keepalive window, so an older unanswered ping cannot cut it short.
     probeSentAt = probedAt
-    const deathDelayMs = Math.max(livenessTimeoutMs - deadlineMs, deadlineMs)
     armResumeProbeTimer(probedAt, deadlineMs, deadlineMs, () => {
       // Why: a missed resume probe is suspect, not dead; a second ping covers a first one lost mid-reroute.
       tryPing()

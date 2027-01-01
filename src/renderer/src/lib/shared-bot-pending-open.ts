@@ -27,6 +27,8 @@ export type BotHomeOpenOptions = {
   /** Runs before a false result that needs no message: one was shown, or the user has moved on. */
   onQuietStop?: () => void
   rpc?: Parameters<typeof callRuntimeRpc>[3]
+  /** Opens the page as soon as its host lists it, on whatever tab it has in front there. */
+  pageFirst?: true
 }
 
 export type SharedBotPendingOpen = { hostId: ExecutionHostId; botId: string }

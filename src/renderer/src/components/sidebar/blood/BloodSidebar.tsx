@@ -232,6 +232,7 @@ function Blood({
           handle.current?.send(BLOOD_EVENT.move, event.clientX, event.clientY)
           const row = handle.current?.bare(event.clientX, event.clientY)
           cards.current?.over(row ?? null, event)
+          sessions.over(row?.row ?? null)
           const tip = tipAt(event)
           if (event.currentTarget.title !== tip) {
             event.currentTarget.title = tip
@@ -239,6 +240,7 @@ function Blood({
         }}
         onPointerLeave={(event) => {
           handle.current?.leave()
+          sessions.over(null)
           cards.current?.over(null, event)
         }}
         onPointerDown={(event) => {

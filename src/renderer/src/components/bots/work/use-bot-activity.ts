@@ -19,11 +19,16 @@ export const NO_ACTIVITY: BotActivity = {
 export type BotActivityWithAuthority = { activity: BotActivityRead; authority: BotReadAuthority }
 
 // One read per bot for every surface that shows it (panel, header, toggle, wait cards).
+/** Shown at once when its bot is opened again, while it is read anew. */
+const KEPT_ACTIVITIES = 16
+
 const activityRead = createBotHostRead(
   'bots.activity',
   (result: { activity: BotActivityRead }, authority) => ({ activity: result.activity, authority }),
   'Failed to read bot activity:',
-  BOT_WORK_KINDS
+  BOT_WORK_KINDS,
+  0,
+  KEPT_ACTIVITIES
 )
 
 // Stable, so a new incarnation answering the same Activity renders none of its plain readers.

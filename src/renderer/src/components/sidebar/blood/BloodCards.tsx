@@ -17,7 +17,7 @@ import {
   isInRowCard,
   openRowCard
 } from '@/components/bots/answer-card/answer-card'
-import { readThreadChatAhead } from '@/lib/agent-session/open/read-chat-ahead'
+import { readThreadChatAhead, ROW_RESTS_MS } from '@/lib/agent-session/open/read-chat-ahead'
 import { ThreadHoverCard } from '../threads/unified/ThreadHoverCard'
 import { useThreadRowFacts } from '../threads/unified/thread-row-facts'
 import { useUnifiedThreads } from '../threads/unified/unified-threads-store'
@@ -53,9 +53,6 @@ export type BloodCardsHandle = {
 function point(trigger: Element, type: string, at?: PointerEventInit): void {
   trigger.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', ...at }))
 }
-
-/** Passing over a bot makes no row; Orca's card waits longer than this. */
-const RESTS_MS = 80
 
 /** Orca's own hover cards for the rows Blood draws. */
 export function BloodCards({
@@ -172,7 +169,7 @@ export function BloodCards({
           if (line && line.kind === 'thread') {
             readThreadChatAhead(line.thread)
           }
-        }, RESTS_MS)
+        }, ROW_RESTS_MS)
         setShown((old) => [...old.filter((one) => one !== id).slice(-1), id])
         // Back on a row that is still there; a new one reports itself.
         const there = triggers.current.get(id)
@@ -194,7 +191,7 @@ export function BloodCards({
           point(trigger, 'pointermove', mine.at)
         }
       }
-      setTimeout(show, RESTS_MS)
+      setTimeout(show, ROW_RESTS_MS)
     }
     return {
       over,

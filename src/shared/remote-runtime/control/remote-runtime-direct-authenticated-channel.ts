@@ -133,7 +133,7 @@ function openDirectRuntimeChannel(
     return opened
   }
   socket = opened.socket
-  const { ws, handshake, cleanup } = opened.socket
+  const { ws, handshake, cleanup, bytesReceived } = opened.socket
   const send = (frame: () => string | Uint8Array): boolean => {
     if (ended || ws.readyState !== 1) {
       return false
@@ -150,6 +150,7 @@ function openDirectRuntimeChannel(
       ended || ws.readyState > 1 ? 'closed' : ws.readyState === 1 ? 'open' : 'connecting',
     sendText: (plaintext) => send(() => handshake.channel.sealText(plaintext)),
     sendBinary: (plaintext) => send(() => handshake.channel.sealBinary(plaintext)),
+    bytesReceived,
     close: () => {
       ended = true
       try {
