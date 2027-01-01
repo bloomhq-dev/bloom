@@ -29108,6 +29108,7 @@
       "askDescription": "Desativado: um clique abre o link no último lugar escolhido. Clique com o botão direito para ver os outros lugares."
     },
     "ownBrowserWindow": {
+      "backIntoBloom": "Voltar para o Bloom",
       "replaced": "A página que estava na janela agora está na aba dela",
       "showReplaced": "Mostrar de novo"
     }

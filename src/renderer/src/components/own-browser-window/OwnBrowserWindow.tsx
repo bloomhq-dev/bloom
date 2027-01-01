@@ -14,6 +14,7 @@ import {
   type LiveBrowserFloat
 } from '@/lib/browser/live-view/live-browser-windows'
 import {
+  noteOwnBrowserWindowDrawn,
   offerOwnBrowserWindowFocus,
   setOwnBrowserWindow,
   useOwnBrowserWindow,
@@ -31,6 +32,7 @@ import { LiveBrowserDot } from '../browser-live-view/LiveBrowserDot'
 import { useBrowserWindowGeometry } from '../browser-live-view/use-browser-window-geometry'
 import { useLiveBrowserAgent } from '../browser-live-view/use-live-browser-agent'
 import { useOwnWindowFocusReturn } from './use-own-window-focus-return'
+import { useRestoredBrowserWindow } from './use-restored-browser-window'
 import { OwnWindowStepStop } from './OwnWindowStepStop'
 import {
   isInOwnBrowserWindow,
@@ -38,6 +40,8 @@ import {
 } from '../tab-bar/own-browser-window/own-browser-window-focus'
 import {
   canPutBrowserBeside,
+  closeOwnBrowserWindow,
+  keepPageOutOfPanes,
   putBrowserBeside,
   returnBrowserToTab
 } from '../tab-bar/own-browser-window/own-browser-window-placement'
@@ -55,6 +59,7 @@ const AGENT_BAR = 28
 /** The person's own browser over the whole app. It stays while they go to other chats and pages. */
 export function OwnBrowserWindow(): React.JSX.Element | null {
   const place = useOwnBrowserWindow()
+  useRestoredBrowserWindow(place !== null)
   return place ? <Placed key={place.browserTabId} place={place} /> : null
 }
 
@@ -76,6 +81,7 @@ function Placed({ place }: { place: OwnWindow }): React.JSX.Element | null {
       setOwnBrowserWindow(null)
     }
   }, [exists])
+  useEffect(() => keepPageOutOfPanes({ browserTabId, worktreeId }), [browserTabId, worktreeId])
   return page ? <Window place={place} page={page} /> : null
 }
 
@@ -105,6 +111,11 @@ function Window({ place, page }: { place: OwnWindow; page: BrowserPage }): React
     [browserTabId, float, ready, worktreeId]
   )
   const drawnHere = useFloatedBrowserTab(browserTabId) === float
+  useLayoutEffect(() => {
+    if (drawnHere) {
+      noteOwnBrowserWindowDrawn(browserTabId)
+    }
+  }, [browserTabId, drawnHere])
 
   // The page keeps its layout under the agent; a smaller window then scales it.
   const keepsWidth = drawnHere && live !== null && (live.live || live.held)
@@ -155,7 +166,7 @@ function Window({ place, page }: { place: OwnWindow; page: BrowserPage }): React
       : null
   const close = (): void => {
     const hadFocus = isInOwnBrowserWindow(document.activeElement)
-    setOwnBrowserWindow(null)
+    closeOwnBrowserWindow()
     if (hadFocus) {
       leave()
     }
@@ -210,7 +221,7 @@ function Window({ place, page }: { place: OwnWindow; page: BrowserPage }): React
             <Columns2 className="size-3.5" />
           </BrowserWindowButton>
           <BrowserWindowButton
-            label={t('components.ownBrowserWindow.backToTab', 'Back to its tab')}
+            label={t('components.ownBrowserWindow.backIntoBloom', 'Back into Bloom')}
             onClick={() => returnBrowserToTab(place)}
           >
             <PanelTop className="size-3.5" />

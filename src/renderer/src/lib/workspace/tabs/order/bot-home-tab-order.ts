@@ -1,5 +1,6 @@
 // Outside React: the order a group's tab bar shows, with the bot's pinned Home first.
 import { readBots, readBotsEnabled } from '@/lib/bot-catalog'
+import { getTabsOutsidePanes } from '@/lib/browser/live-view/own-browser-window'
 import { useAppStore } from '@/store'
 import { hostlessChatsAreLocal } from '@/lib/workspace/ownership/recorded-workspace-owner'
 import type { Bot } from '#shared/bot-types'
@@ -74,7 +75,11 @@ export function displayedTabNavOrder(
   worktreeId: string,
   homeBotFor: HomeBotLookup | null = readHomeBotLookup(worktreeId)
 ): { refs: VisibleTabRef[]; pinnedHomeTabId: string | null } {
-  const refs = pinnedFirst(getActiveTabNavOrder(state, worktreeId), (ref) => ref.isPinned === true)
+  const outside = getTabsOutsidePanes()
+  const drawn = getActiveTabNavOrder(state, worktreeId).filter(
+    (ref) => ref.type !== 'browser' || !outside.has(ref.id)
+  )
+  const refs = pinnedFirst(drawn, (ref) => ref.isPinned === true)
   if (homeBotFor === null) {
     return { refs, pinnedHomeTabId: null }
   }

@@ -26417,6 +26417,7 @@
       "askDescription": "끄면 클릭할 때 마지막으로 선택한 위치에서 링크가 열립니다. 다른 위치는 마우스 오른쪽 버튼으로 클릭하세요."
     },
     "ownBrowserWindow": {
+      "backIntoBloom": "Bloom으로 되돌리기",
       "replaced": "창에 있던 페이지는 이제 해당 탭에 있습니다",
       "showReplaced": "다시 표시"
     }

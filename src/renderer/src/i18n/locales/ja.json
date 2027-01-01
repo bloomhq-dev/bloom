@@ -26415,6 +26415,7 @@
       "askDescription": "オフ：クリックすると、最後に選んだ場所でリンクが開きます。他の場所は右クリックで選べます。"
     },
     "ownBrowserWindow": {
+      "backIntoBloom": "Bloom に戻す",
       "replaced": "ウィンドウにあったページはタブに戻りました",
       "showReplaced": "もう一度表示"
     }

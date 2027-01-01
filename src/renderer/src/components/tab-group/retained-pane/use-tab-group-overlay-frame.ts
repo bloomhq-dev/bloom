@@ -1,4 +1,6 @@
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useTabsOutsidePanes } from '@/lib/browser/live-view/own-browser-window'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { workspaceLayoutInView } from '../panes-in-view'
 import {
   ALL_OUTER_EDGES,
   resolveTabGroupEdgesById,
@@ -8,6 +10,7 @@ import {
   type TabGroupPaneFrameAttributes
 } from '../panel/tab-group-frame'
 
+const LAYOUT_FIELDS = ['layoutByWorktree', 'groupsByWorktree', 'unifiedTabsByWorktree'] as const
 const EDGE_TOP = 1
 const EDGE_RIGHT = 2
 const EDGE_BOTTOM = 4
@@ -20,8 +23,9 @@ export function useTabGroupOverlayFrame(
   groupId?: string
 ): TabGroupPaneFrameAttributes & TabGroupOuterEdgeAttributes {
   // Pack into a single bitmask so Zustand compares by primitive equality and skips unrelated re-renders.
-  const mask = useAppStoreKey('layoutByWorktree', (layoutByWorktree) => {
-    const layout = layoutByWorktree?.[worktreeId]
+  const outside = useTabsOutsidePanes()
+  const mask = useAppStoreFields(LAYOUT_FIELDS, (state) => {
+    const layout = workspaceLayoutInView(state, worktreeId, outside)
     const edges =
       groupId !== undefined
         ? (resolveTabGroupEdgesById(layout).get(groupId) ?? ALL_OUTER_EDGES)
