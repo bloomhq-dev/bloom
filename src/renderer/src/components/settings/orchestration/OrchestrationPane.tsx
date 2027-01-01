@@ -42,12 +42,15 @@ function resolveOrchestrationExampleIcon(example: SkillUsageExample): LucideIcon
 }
 
 type OrchestrationPaneProps = {
+  /** Shown outside Settings, where its search hides nothing. */
+  shownElsewhere?: boolean
   hostScope: SettingsHostScope
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => void | Promise<void>
 }
 
 export function OrchestrationPane({
+  shownElsewhere = false,
   hostScope,
   settings,
   updateSettings
@@ -59,7 +62,7 @@ export function OrchestrationPane({
   const searchEntries = getOrchestrationPaneSearchEntries({
     includeLocalRuntimeSettings: showLocalRuntimeSettings
   })
-  const showOrchestration = matchesSettingsSearch(searchQuery, searchEntries)
+  const showOrchestration = shownElsewhere || matchesSettingsSearch(searchQuery, searchEntries)
   const activeSkillRuntime = useActiveProjectSkillRuntime()
   const { bundledSkillTarget, discoveryRuntimeTarget } = activeSkillRuntime
   const registration = useBundledSkillRegistration(bundledSkillTarget)

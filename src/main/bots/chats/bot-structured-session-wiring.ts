@@ -60,6 +60,7 @@ import {
   resolveBotSessionEnv,
   type BotProjectRuntimeEnvStore
 } from '../workspaces/bot-project-runtime-env'
+import { teamRules, type TeamSettings } from '#shared/team/team-roles'
 import { getBotMcpWorkspaceKey } from '../workspaces/bot-project-session-context'
 import type { SessionPartyReader } from '../../runtime/orchestration/addressing/session-party-reader'
 
@@ -77,7 +78,8 @@ export function botStructuredSessionWiring(
       getRepos: () => readonly Repo[]
       getSettings?: () => Parameters<typeof botEffectiveLaunchOptions>[0] &
         NewChatPermissionSettings &
-        BotWorkChoiceDefaults
+        BotWorkChoiceDefaults &
+        TeamSettings
     } & BotProjectRuntimeEnvStore
     /** First-run setup's end, each bot's MEMORY.md, and what a Home Chat's switch or clear saves. */
     bots: Pick<BotController, 'endFirstRun' | 'memory' | 'setHome' | 'homeCleared'>
@@ -138,11 +140,15 @@ export function botStructuredSessionWiring(
 > {
   const lookup = createBotLookupIndex(() => deps.store().getBots())
   const botById = (botId: string) => lookup.byId(botId)
-  const withChoices = (bot: Bot) => ({
-    ...bot,
-    choices: botWorkChoices(bot, deps.store().getSettings?.()),
-    teamsBotsHear: deps.teamsBotsHear?.()
-  })
+  const withChoices = (bot: Bot) => {
+    const settings = deps.store().getSettings?.()
+    return {
+      ...bot,
+      choices: botWorkChoices(bot, settings),
+      team: teamRules(settings),
+      teamsBotsHear: deps.teamsBotsHear?.()
+    }
+  }
   const rulesOwner = (botId: string) => {
     const bot = botById(botId)
     return bot ? withChoices(bot) : null
