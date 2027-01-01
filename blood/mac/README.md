@@ -156,7 +156,7 @@ The part for a README of a repository.
 >
 > **Questions.** Docs, Changelog, GitHub, Discord and X in the menu Resources belong to Orca. The people there do not know Bloom, so ask about Bloom where you got it.
 >
-> Bloom is a changed copy of [Orca](https://github.com/stablyai/orca) by Lovecast Inc., under the MIT license. The licenses are in the app, in `Contents/Resources/licenses`.
+> Bloom is built on [Orca](https://github.com/stablyai/orca) by Lovecast Inc., under the MIT License. It is not made or supported by the makers of Orca. The licenses are in the app, in `Contents/Resources/licenses`.
 
 ## Take in a newer Orca
 

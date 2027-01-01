@@ -10,7 +10,7 @@
 
 <p align="center">
 <b>A calm home for your coding agents, on your Mac.</b><br>
-Bloom is a personal, independent copy of <a href="https://github.com/stablyai/orca">Orca</a>, with its own design.
+Bloom is built on <a href="https://github.com/stablyai/orca">Orca</a>, under the MIT License. It is not made or supported by the makers of Orca.
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@ Bloom is a personal, independent copy of <a href="https://github.com/stablyai/or
 
 You talk to agents such as Claude Code and Codex in Bloom. Each one works in your own projects, and you see what it does, what it changed and what it needs from you.
 
-Bloom is not made or supported by the makers of Orca. The pictures on this page show a made-up shop: a small stand-in program plays the agents, and no AI model wrote their answers.
+The pictures on this page show a made-up shop: a small stand-in program plays the agents, and no AI model wrote their answers.
 
 ## Install
 
@@ -64,7 +64,7 @@ Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applica
 
 ### Remove
 
-1. In Bloom, open **Settings > Advanced > Uninstall**. It takes Bloom's scripts out of the settings of your agents. Skip this if you also use Orca, which needs them.
+1. In Bloom, open **Settings > General > Advanced > Uninstall**. It takes Bloom's scripts out of the settings of your agents. Skip this if you also use Orca, which needs them.
 2. Choose **Quit Completely** in the menu Bloom, because a plain Quit leaves your terminals running. Then move Bloom from Applications to the Trash.
 3. Delete its folders. **Your chats are in the first one.**
 
@@ -72,7 +72,7 @@ Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applica
 rm -rf ~/Library/"Application Support"/blood.bloom.app ~/.bloom ~/Library/Logs/blood.bloom.app ~/Library/Caches/blood.bloom.app ~/Library/Preferences/blood.bloom.app.plist
 ```
 
-Your projects stay where they are. The ones you made in Bloom are in `~/orca`.
+Your projects stay where they are. The ones you made in Bloom are in `~/orca`. An installed Orca keeps its projects there too, so look before you delete anything in it.
 
 ## What you get
 
