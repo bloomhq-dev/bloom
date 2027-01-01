@@ -74,7 +74,7 @@ export function NativeChatLiveCall({
             <span
               dir="auto"
               title={label.title ?? label.target}
-              className="min-w-0 truncate text-xs text-chat-foreground-faint"
+              className="min-w-0 flex-1 truncate text-xs text-chat-foreground-faint"
             >
               {label.target}
             </span>
