@@ -3,16 +3,13 @@ import type { Translate } from '@/i18n/use-translate'
 import { searchKeywords } from '../search/settings-search-keywords'
 
 export function getWorkerAutoReleaseTitle(t: Translate = translate): string {
-  return t(
-    'auto.components.settings.OrchestrationPane.workerAutoReleaseTitle',
-    'Auto-close finished workers'
-  )
+  return t('team.more.close.title', 'Close workers when they are done')
 }
 
 export function getWorkerAutoReleaseDescription(t: Translate = translate): string {
   return t(
-    'auto.components.settings.OrchestrationPane.workerAutoReleaseDescription',
-    'Close the worker’s terminal or chat 2 minutes after it finishes unless you choose Keep open. More work resets the timer.'
+    'team.more.close.text',
+    'Two minutes after the work is done, unless you chose Keep open. New work starts the two minutes again.'
   )
 }
 

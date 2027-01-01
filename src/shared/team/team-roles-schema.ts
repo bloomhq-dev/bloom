@@ -8,7 +8,7 @@ const word = () => z.string().trim().min(1).max(512)
 const TeamSetupSchema = lazyZodSchema(() =>
   z.union([
     z.object({ agent: word().optional(), step: z.enum(CARE_STEPS) }).strict(),
-    z.object({ agent: word(), model: word(), effort: word().optional() }).strict()
+    z.object({ agent: word(), model: word().optional(), effort: word().optional() }).strict()
   ])
 )
 

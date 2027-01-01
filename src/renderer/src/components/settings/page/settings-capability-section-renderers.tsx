@@ -5,7 +5,7 @@ import { AgentsPane } from '../agents/AgentsPane'
 import { AgentDefaultSurfaceSection } from '../agents/surfaces/AgentDefaultSurfaceSection'
 import { ComputerUsePane } from '../computer-use/ComputerUsePane'
 import { LinearAgentSkillPane } from '../skills/linear/LinearAgentSkillPane'
-import { OrchestrationPane } from '../orchestration/OrchestrationPane'
+import { OrchestrationMoved } from '@/components/settings/orchestration/OrchestrationMoved'
 import { VoicePane } from '../voice/VoicePane'
 import { SettingsSection } from '../section-layout/SettingsSection'
 import { McpServersSettings } from '../mcp-servers/McpServersSettings'
@@ -165,7 +165,7 @@ export function renderOrchestrationSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element {
-  const { model, navigation, view } = context
+  const { navigation, view } = context
   return (
     <SettingsSection
       id="orchestration"
@@ -176,13 +176,7 @@ export function renderOrchestrationSettingsSection(
       )}
       searchEntries={navigation.getSectionSearchEntries('orchestration')}
     >
-      {view.isSectionMounted('orchestration') ? (
-        <OrchestrationPane
-          hostScope={model.settingsHostScope}
-          settings={model.settings}
-          updateSettings={model.updateSettings}
-        />
-      ) : null}
+      {view.isSectionMounted('orchestration') ? <OrchestrationMoved /> : null}
     </SettingsSection>
   )
 }

@@ -3,16 +3,13 @@ import type { Translate } from '@/i18n/use-translate'
 import { searchKeywords } from '../search/settings-search-keywords'
 
 export function getNestedWorkerDepthTitle(t: Translate = translate): string {
-  return t(
-    'auto.components.settings.OrchestrationPane.nestedWorkerDepthTitle',
-    'Worker nesting limit'
-  )
+  return t('team.more.depth.title', 'Workers that start workers')
 }
 
 export function getNestedWorkerDepthDescription(t: Translate = translate): string {
   return t(
-    'auto.components.settings.OrchestrationPane.nestedWorkerDepthDescription',
-    'Set how many levels of workers can run. At 1, only the coordinator can start workers.'
+    'team.more.depth.text',
+    'How many levels deep. At 1, only the chat itself can start workers.'
   )
 }
 

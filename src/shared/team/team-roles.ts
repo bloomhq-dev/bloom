@@ -2,10 +2,11 @@
 // theirs where it always was (default agent, its launch choice, the dial).
 import { CARE_SETUPS, isCareAgent, type CareStep } from '../care-dial/care-dial'
 
-/** A step counts for any agent that has one; a model of your own only for its agent. */
+/** A step counts for any agent that has one; a model of your own only for its agent, and without a
+ *  model that agent starts as it always does. */
 export type TeamSetup =
   | { agent?: string; step: CareStep }
-  | { agent: string; model: string; effort?: string }
+  | { agent: string; model?: string; effort?: string }
 
 export const SECOND_LOOKS = ['ask', 'always', 'never'] as const
 export type SecondLook = (typeof SECOND_LOOKS)[number]
@@ -40,7 +41,11 @@ export function teamLaunch(setup: TeamSetup, agent: string | undefined): TeamLau
     return isCareAgent(runs) ? { agent: runs, ...CARE_SETUPS[runs][setup.step] } : null
   }
   return runs === setup.agent
-    ? { agent: runs, model: setup.model, ...(setup.effort ? { effort: setup.effort } : {}) }
+    ? {
+        agent: runs,
+        ...(setup.model ? { model: setup.model } : {}),
+        ...(setup.model && setup.effort ? { effort: setup.effort } : {})
+      }
     : null
 }
 

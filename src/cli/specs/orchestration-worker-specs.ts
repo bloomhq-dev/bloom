@@ -132,7 +132,7 @@ export const ORCHESTRATION_WORKER_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'dispatch', 'prompt', 'reason', 'from', 'retry-request'],
     identityFlagRoles: { from: 'caller' },
     notes: [
-      "Refused unless the user turned on Let coordinators approve worker permission prompts in Orca's settings on the machine running the worker; the escalation shows this command only then.",
+      'Refused unless the user turned on "A chat may say yes for its workers" (the page Team, More for workers) for the machine running the worker; the escalation shows this command only then.',
       "The user still sees Allow and Deny; the first answer wins. A prompt the worker's agent lets only a person approve is refused and stays with the user.",
       "Orca picks the prompt's own allow-once option, never a standing rule."
     ]

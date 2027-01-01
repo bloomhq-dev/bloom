@@ -38467,5 +38467,76 @@
     "writePermissionDenied": "You don't have permission to change this {{review}}.",
     "writeUnreachable": "Can't reach {{host}}.",
     "writeFailureDetails": "Details"
+  },
+  "team": {
+    "title": "Team",
+    "moved": {
+      "title": "This is on Team now",
+      "text": "Who does what and on which model, how many levels of workers there can be, when they close, and the skill agents use for it.",
+      "open": "Open Team"
+    },
+    "more": {
+      "approve": {
+        "title": "A chat may say yes for its workers",
+        "text": "When a worker asks for permission, the chat that started it can give it, with a reason. You still can too, and the first answer counts.",
+        "textOn": "When a worker on {{host}} asks for permission, the chat that started it can give it, with a reason. You still can too, and the first answer counts."
+      },
+      "depth": {
+        "title": "Workers that start workers",
+        "text": "How many levels deep. At 1, only the chat itself can start workers."
+      },
+      "close": {
+        "title": "Close workers when they are done",
+        "text": "Two minutes after the work is done, unless you chose Keep open. New work starts the two minutes again."
+      },
+      "title": "More for workers"
+    },
+    "computer": {
+      "differs": "New chats start differently here",
+      "useSame": "Use the same as above",
+      "fewer": "Show fewer",
+      "more": "{{count}} more"
+    },
+    "bot": {
+      "same": "Same as above",
+      "default": "As new chats on {{computer}}"
+    },
+    "group": {
+      "own": "Each bot on its own model",
+      "bots_one": "Group of {{count}} bot",
+      "bots_other": "Group of {{count}} bots"
+    },
+    "needsNewer": "Workers, small jobs and a second look: needs a newer version on {{names}}",
+    "serverMissed": "Not changed on {{names}}. Try again there.",
+    "count_one": "{{count}} bot",
+    "count_other": "{{count}} bots",
+    "countOn": "{{bots}} bots on {{computers}} computers",
+    "alsoOn": "Here and on {{names}}",
+    "secondLook": {
+      "ask": "Ask me each time",
+      "always": "Always for risky work",
+      "never": "Never",
+      "name": "A second look",
+      "about": "Before something risky goes out. For your bots"
+    },
+    "workers": {
+      "noLimit": "As many at once as the chat asks for",
+      "limit_one": "One at a time for each chat",
+      "limit_other": "At most {{count}} at once for each chat",
+      "name": "Workers that build",
+      "same": "Same as their chat"
+    },
+    "whoDoesWhat": "Who does what",
+    "chats": {
+      "name": "Chats and bots",
+      "about": "What you talk to. Counts for new chats"
+    },
+    "small": {
+      "name": "Small jobs",
+      "about": "Texts, looking something up",
+      "same": "Same as workers"
+    },
+    "roomLeft": "Room left",
+    "saveFailed": "This could not be saved. Try again."
   }
 }

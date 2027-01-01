@@ -38,7 +38,7 @@ function ambiguousPiKeys(models: readonly NamedModel[]): ReadonlySet<string> {
 }
 
 export function piModelProviderDetail(
-  entry: AgentPickerEntry,
+  entry: Pick<AgentPickerEntry, 'agent' | 'catalog'>,
   model: NamedModel
 ): string | undefined {
   if (
@@ -63,7 +63,7 @@ export function piModelProviderDetail(
 
 /** A listed name split from the provider some agents put before it ("Amazon Bedrock / Pixtral"). */
 export function pickerModelName(
-  entry: AgentPickerEntry,
+  entry: Pick<AgentPickerEntry, 'agent' | 'catalog'>,
   model: NamedModel
 ): { name: string; provider?: string } {
   const at = model.id.includes('/') ? model.label.indexOf(' / ') : -1
