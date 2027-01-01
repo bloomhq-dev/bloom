@@ -143,6 +143,7 @@ function RunButton({
   const [asking, setAsking] = useState(false)
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const shown = useRef(true)
+  const pressed = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     shown.current = true
     return () => {
@@ -198,6 +199,7 @@ function RunButton({
 
   const button = (
     <button
+      ref={pressed}
       type="button"
       onClick={press}
       aria-label={label}
@@ -205,13 +207,17 @@ function RunButton({
       title={label}
       data-native-chat-find-skip
       className={cn(
-        'flex h-6 min-w-6 shrink-0 items-center justify-center gap-1 rounded-md font-sans text-xs text-chat-foreground-faint transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'flex h-6 min-w-6 items-center justify-center gap-1 rounded-md font-sans text-xs text-chat-foreground-faint transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         computer && 'px-1.5',
         held === null ? 'hover:bg-accent hover:text-accent-foreground' : 'opacity-50',
         asking && 'bg-accent text-accent-foreground'
       )}
     >
-      {state === 'sent' ? <Check className="size-3.5" /> : <Play className="size-3.5" />}
+      {state === 'sent' ? (
+        <Check className="size-3.5 shrink-0" />
+      ) : (
+        <Play className="size-3.5 shrink-0" />
+      )}
       {computer ? <span className="max-w-40 truncate">{run}</span> : null}
     </button>
   )
@@ -222,6 +228,7 @@ function RunButton({
         <RunQuestion
           scope={scope}
           command={command}
+          button={pressed}
           onCancel={() => setAsking(false)}
           onRun={() => void send()}
         />
@@ -240,11 +247,13 @@ function ownHomeNamed(scope: NativeChatRunScope, command: ShellBlockCommand): st
 function RunQuestion({
   scope,
   command,
+  button,
   onCancel,
   onRun
 }: {
   scope: NativeChatRunScope
   command: Extract<ShellBlockCommand, { kind: 'run' }>
+  button: RefObject<HTMLButtonElement | null>
   onCancel: () => void
   onRun: () => void
 }): React.JSX.Element {
@@ -252,6 +261,7 @@ function RunQuestion({
   const titleId = useId()
   const textId = useId()
   const cancel = useRef<HTMLButtonElement>(null)
+  const ran = useRef(false)
   const { computer, folder } = scope
   const ownHome = ownHomeNamed(scope, command)
   return (
@@ -263,6 +273,16 @@ function RunQuestion({
       aria-labelledby={titleId}
       aria-describedby={textId}
       className="flex max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-1rem)] flex-col gap-3 p-3"
+      onCloseAutoFocus={(event) => {
+        // After Run the keyboard is for the terminal.
+        event.preventDefault()
+        if (
+          !ran.current &&
+          !document.activeElement?.matches('input, textarea, [contenteditable]')
+        ) {
+          button.current?.focus({ preventScroll: true })
+        }
+      }}
       onOpenAutoFocus={(event) => {
         event.preventDefault()
         cancel.current?.focus()
@@ -311,7 +331,10 @@ function RunQuestion({
             command.dangers.some((danger) => DESTROYS.has(danger)) ? 'destructive' : 'default'
           }
           size="sm"
-          onClick={onRun}
+          onClick={() => {
+            ran.current = true
+            onRun()
+          }}
         >
           {t('components.native-chat.run.run', 'Run')}
         </Button>

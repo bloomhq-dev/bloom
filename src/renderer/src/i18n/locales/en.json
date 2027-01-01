@@ -29115,7 +29115,8 @@
       "body": "The terminal service on this computer can’t keep them running. Restart it to fix this. Restarting also ends your open terminals and agents.",
       "restart": "Restart service",
       "dismiss": "Dismiss"
-    }
+    },
+    "serverPanelSplit": "A server’s terminal can’t be split in this panel."
   },
   "fileExplorer": {
     "root": {

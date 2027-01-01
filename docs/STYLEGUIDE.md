@@ -72,7 +72,7 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - It is kept per chat on each device, in Bloom's own storage (`attention/chat-left-off.ts`), and never sent to a server: another Mac has its own place. Terminal tabs have none.
 23. **Run on a command.** A finished shell block in a bot's answer has Run beside Copy. It puts the command in the Terminal panel, on the chat's own computer and in its folder, and only a press of the person does that.
     - On a server the button names it, "Run on north-1". When it cannot run it stays there, dimmed, with the reason in the tooltip.
-    - One plain line runs at once. Several lines, a line that is cut off on screen, `~`, or something that can do harm first shows a small popover by the button: where, the folder, the whole text, why it asks, Cancel (which has the keyboard) and Run.
+    - One plain line runs at once. Several lines, a line that is cut off on screen, `~` where that is Bloom's own home folder, or something that can do harm first shows a small popover by the button: where, the folder, the whole text, why it asks, Cancel (which has the keyboard) and Run.
     - The button then says "Sent to the terminal" for a moment, never that it worked; the terminal shows that.
     - Not in the person's own text, files, diffs, other languages, an answer still being written, or a chat that came from outside. The list of harmful commands (`run/shell-command-dangers.ts`) is a help, not a guard.
 

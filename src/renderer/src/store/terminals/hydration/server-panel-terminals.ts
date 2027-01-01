@@ -54,7 +54,6 @@ export function withServerTerminals(
       activeLeafId: leafId,
       expandedLeafId: null
     }
-    // A pane split off later is this computer's own.
     layouts[id] = { ...layout, ptyIdsByLeafId: { ...layout.ptyIdsByLeafId, [leafId]: ptyId } }
   }
   const openOnShutdown = session.activeWorktreeIdsOnShutdown

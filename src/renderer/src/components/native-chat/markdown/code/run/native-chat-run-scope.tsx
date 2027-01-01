@@ -7,8 +7,12 @@ import { parseWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import { workspaceMemberReason } from '@/lib/workspace/ownership/bot-member-limit'
-import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
-import { useAppStore } from '@/store'
+import {
+  EXECUTION_HOST_LABEL_FIELDS,
+  selectExecutionHostDisplayLabel
+} from '@/runtime/hosts/display/execution-host-display-label'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import { selectFolderWorkspaceOnHost } from '@/store/workspaces/catalog/folder-workspace-record-index'
 import {
   getRemoteConnectionIdForWorktree,
@@ -49,7 +53,7 @@ export function NativeChatRunScopeProvider({
   const environmentId = target.kind === 'environment' ? target.environmentId : null
   const worktreeId = files?.worktreeId ?? null
   const hostId = environmentId ? toRuntimeExecutionHostId(environmentId) : 'local'
-  const links = useAppStore((state) => {
+  const links = useAppStoreFields(['folderWorkspaces', 'repos', 'projectGroups'], (state) => {
     const scope = worktreeId ? parseWorkspaceKey(worktreeId) : null
     return scope?.type === 'folder'
       ? selectFolderWorkspaceOnHost(state, scope.folderWorkspaceId, hostId)?.externalConversations
@@ -65,7 +69,8 @@ export function NativeChatRunScopeProvider({
     setOutsideChat(sessionId)
   }
   const outside = outsideNow || outsideChat === sessionId
-  const reachable = useAppStore(
+  const reachable = useAppStoreFields(
+    workspaceOwnerKeys,
     (state) =>
       worktreeId !== null &&
       !workspaceMemberReason(state, worktreeId) &&
@@ -73,7 +78,7 @@ export function NativeChatRunScopeProvider({
         (!getRemoteConnectionIdForWorktree(state, worktreeId) &&
           !worktreeUsesWslPath(state, worktreeId)))
   )
-  const computer = useAppStore((state) =>
+  const computer = useAppStoreFields(EXECUTION_HOST_LABEL_FIELDS, (state) =>
     environmentId ? selectExecutionHostDisplayLabel(state, hostId) : null
   )
   const folder = files?.pathBase ?? files?.worktreePath ?? null
