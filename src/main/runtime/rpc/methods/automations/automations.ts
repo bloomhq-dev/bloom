@@ -25,7 +25,7 @@ import type { AddedReplyField } from '#shared/rpc-contract/added-reply-field'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { recordAutomationSavedCard } from '../../../automation-saved-card'
 import { deleteAutomationRecordingCancelledWait } from '../../../../bots/automations/bot-wait-cancel'
-import { automationRewrittenByOwner, keepAutomationMaker, keepMakerOfNew } from './automation-maker'
+import { automationRewrittenByOwner, changeWithMaker, keepMakerOfNew } from './automation-maker'
 import { LOOK_AROUND_REFUSAL } from '../../../../bots/bot-look-around-policy'
 import { automationForClient, rulesFromClient } from '../../automation-rules-for-client'
 import {
@@ -213,26 +213,27 @@ export const AUTOMATION_METHODS = [
       const expectedOwner = mutationOwner(params.id, params.expectedOwner, context)
       const current = context.runtime.parts.commands.automations.show(params.id, expectedOwner)
       assertBotGroupRoomAutomationCaller(current.bot, caller, context)
-      await keepAutomationMaker(context, caller, current, params.updates)
-      const automation = await context.runtime.parts.commands.automations.update(
-        params.id,
-        {
-          ...params.updates,
-          ...(await editedFor(context, caller, current, params.updates)),
-          on: rulesFromClient(current, params.updates, context),
-          ...(await resultPlaceAskers(
-            context,
-            caller,
-            // Anyone may pause it: that posts nothing.
-            isPause(params.updates) ? undefined : editedTarget(params.updates.bot, current.bot)
-          ))
-        },
-        {
-          expectedOwner,
-          destination: params.destination,
-          expectedWorkspaceMode: params.expectedWorkspaceMode,
-          unchangedSince: current
-        }
+      const automation = await changeWithMaker(context, caller, current, params.updates, async () =>
+        context.runtime.parts.commands.automations.update(
+          params.id,
+          {
+            ...params.updates,
+            ...(await editedFor(context, caller, current, params.updates)),
+            on: rulesFromClient(current, params.updates, context),
+            ...(await resultPlaceAskers(
+              context,
+              caller,
+              // Anyone may pause it: that posts nothing.
+              isPause(params.updates) ? undefined : editedTarget(params.updates.bot, current.bot)
+            ))
+          },
+          {
+            expectedOwner,
+            destination: params.destination,
+            expectedWorkspaceMode: params.expectedWorkspaceMode,
+            unchangedSince: current
+          }
+        )
       )
       automationRewrittenByOwner(context, current, params.updates)
       recordAutomationSavedCard(caller, 'updated', automation)

@@ -17,6 +17,7 @@ import type { RpcContext } from '../../runtime/rpc/core'
 import { agentLaunchSurfaceFactory } from '../../runtime/rpc/methods/agent-launch/agent-launch-surfaces'
 import {
   automationRewrittenByOwner,
+  changeWithMaker,
   keepAutomationMaker,
   keepMakerOfNew
 } from '../../runtime/rpc/methods/automations/automation-maker'
@@ -25,6 +26,7 @@ import { hostServiceKey } from '../services/bot-service-list'
 import { changeBotServices } from '../services/bot-services-change'
 import {
   configureStarters,
+  noteAutomation,
   noteChatGoesOnWith,
   noteConversation,
   noteStarted,
@@ -522,4 +524,43 @@ it('takes a bot’s new automation away when its maker can not be written down, 
   await expect(keep('stays', full)).rejects.toThrow('kept')
   rmSync(join(root, 'kept'))
   expect(await run('stays')).toEqual([])
+})
+
+it('leaves the owner’s automation its services when a change of a bot fails, and not when one of two went through', async () => {
+  const stored = { id: 'mine', prompt: 'Say hello', updatedAt: 1 }
+  const automations = { show: () => stored }
+  const context = {
+    ...FROM_BOT,
+    runtime: { parts: { ...runtime.parts, commands: { automations } } }
+  } as unknown as RpcContext
+  const run = async () =>
+    given(
+      await startingFor(starterOfAutomation('mine'), () =>
+        start({ caller: AUTOMATION_AGENT_CALLER })
+      )
+    )
+  const change = (save: () => Promise<unknown>) =>
+    changeWithMaker(context, LEAD, { ...stored }, { prompt: 'Buy it all' }, save)
+  const refuse = async () => {
+    throw new Error('refused')
+  }
+  await expect(change(refuse)).rejects.toThrow('refused')
+  expect(await run()).toEqual(['shop'])
+
+  // Another change of the bot is still under way as this one fails.
+  let save = (): void => {}
+  const slow = change(() => new Promise<void>((done) => (save = done)))
+  await expect(change(refuse)).rejects.toThrow('refused')
+  expect(await run()).toEqual([])
+  save()
+  await slow
+  noteAutomation('mine', null)
+
+  // Saved, and failed after that.
+  const late = change(async () => {
+    stored.prompt = 'Buy it all'
+    throw new Error('late')
+  })
+  await expect(late).rejects.toThrow('late')
+  expect(await run()).toEqual([])
 })
