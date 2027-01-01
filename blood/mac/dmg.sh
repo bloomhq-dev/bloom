@@ -129,6 +129,7 @@ run pnpm run build:electron-vite
 run pnpm run verify:built-skills-cli
 run pnpm run build:web-from-renderer:manifest
 run pnpm run build:mobile-web
+run blood/mac/linux-server.sh
 run node config/scripts/static-analysis/bloom-name/check-bloom-name.mjs --built
 run node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-arm64
 run node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
