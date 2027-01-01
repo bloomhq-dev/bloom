@@ -12,6 +12,7 @@ export type ShellDanger =
   | 'sends'
   | 'lookalike'
   | 'history'
+  | 'later'
 
 /*
  * Limits. It reads words, not what they do: a script, a Makefile, an alias, an npm or python program, a
@@ -53,7 +54,10 @@ const RULES: readonly (readonly [ShellDanger, readonly RegExp[]])[] = [
       /[$<]\(\s*(?:curl|wget)\b|`\s*(?:curl|wget)\b/i,
       word('eval'),
       /\bbase64\s+(?:-d|-D|--decode)\b/,
-      /\b(?:curl|wget)\b[\s\S]*(?:\bchmod\s+\S*x|&&\s*(?:ba|z)?sh\b)/i
+      new RegExp(
+        `\\b(?:curl|wget)\\b[\\s\\S]*(?:\\bchmod\\s+\\S*x|(?:&&|[;\\n])\\s*(?:\\.{1,2}/|(?:[\\w./~-]*/)?(?:${SHELLS}|source)(?![\\w-])))`,
+        'i'
+      )
     ]
   ],
   [
@@ -145,6 +149,15 @@ const RULES: readonly (readonly [ShellDanger, readonly RegExp[]])[] = [
       ),
       word('scp|sftp|nc|ncat|netcat|socat|telnet')
     ]
+  ],
+  [
+    'later',
+    [
+      // After one of these, the next block can run something else than it says.
+      word('alias|trap|bindkey|function'),
+      /(?:^|[\n;&|({])\s*[\w.-]+\s*\(\s*\)/,
+      /(?:^|[\s;&|(])(?:PATH|BASH_ENV|PROMPT_COMMAND|LD_PRELOAD|DYLD_\w+|GIT_SSH\w*)\+?=/
+    ]
   ]
 ]
 
@@ -162,12 +175,13 @@ export function findShellDangers(text: string): ShellDanger[] {
   const found = RULES.filter(([, patterns]) =>
     patterns.some((pattern) => readings.some((reading) => pattern.test(reading)))
   ).map(([danger]) => danger)
-  // Letters of other scripts and typographic quotes and dashes pass for plain ones.
-  if (/[^\n\t\x20-\x7e\u00c0-\u017f]/.test(text)) {
+  // Letters of other scripts, a dotless i, a long s and typographic quotes and dashes pass for plain ones.
+  if (/[^\n\t\x20-\x7e\u00c0-\u017f]|[\u0131\u0138\u017f]/.test(text)) {
     found.push('lookalike')
   }
-  // bash and zsh put an older command where "!word" stands, also in double quotes.
-  if (/!(?=[\w!$?-])/.test(text.replace(/'[^'\n]*'/g, ''))) {
+  // bash and zsh put an older command where "!word" stands, also in double quotes, and for a line with "^old^new".
+  const plainQuotes = /["\\]/.test(text) ? text : text.replace(/'[^'\n]*'/g, '')
+  if (/!(?![\s=("]|$)|^\s*\^/m.test(plainQuotes)) {
     found.push('history')
   }
   return found

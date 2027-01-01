@@ -16,6 +16,8 @@ import { useNativeChatRunScope, type NativeChatRunScope } from './native-chat-ru
 import type { ShellDanger } from './shell-command-dangers'
 
 const SENT_MS = 1_500
+/** Some eight lines: in a higher block the one command is easily passed over between notes. */
+const HIGH_BLOCK = 180
 const DESTROYS: ReadonlySet<ShellDanger> = new Set(['deletes', 'disk', 'git', 'data'])
 
 function refusalText(reason: ShellBlockRefusal, t: Translate): string {
@@ -72,6 +74,11 @@ function dangerText(danger: ShellDanger, t: Translate): string {
         'components.native-chat.run.danger.history',
         'The shell can put an older command where “!” stands.'
       )
+    case 'later':
+      return t(
+        'components.native-chat.run.danger.later',
+        'Changes what later commands in this terminal do.'
+      )
   }
 }
 
@@ -116,6 +123,24 @@ function tellResult(
   }
 }
 
+/** Whether a part of the drawn code is cut off at the side, scrolled out of the chat, or lost in a high block. */
+function notReadAtAGlance(code: HTMLElement): boolean {
+  const { top, bottom, height } = code.getBoundingClientRect()
+  if (code.scrollWidth > code.clientWidth + 1 || height > HIGH_BLOCK) {
+    return true
+  }
+  const padding = Number.parseFloat(getComputedStyle(code).paddingBottom) || 0
+  for (let around = code.parentElement; around; around = around.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(around).overflowY)) {
+      const view = around.getBoundingClientRect()
+      return top < view.top - 1 || bottom - padding > view.bottom + 1
+    }
+  }
+  return false
+}
+
+type Asked = { command: Extract<ShellBlockCommand, { kind: 'run' }>; scope: NativeChatRunScope }
+
 /** Runs a shell block of an answer in the Terminal panel. Only a press on it, or on Run in its popover, starts something. */
 export function NativeChatRunButton({
   code,
@@ -140,7 +165,14 @@ function RunButton({
   block: RefObject<HTMLElement | null>
 }): React.JSX.Element {
   const t = useTranslate()
-  const [asking, setAsking] = useState(false)
+  const [asked, setAsked] = useState<Asked | null>(null)
+  // What was read is what runs: when the answer, the computer or the folder changes, the question goes.
+  const asking =
+    asked !== null &&
+    command.kind === 'run' &&
+    asked.command.text === command.text &&
+    asked.scope.environmentId === scope.environmentId &&
+    asked.scope.folder === scope.folder
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const shown = useRef(true)
   const pressed = useRef<HTMLButtonElement>(null)
@@ -175,7 +207,7 @@ function RunButton({
     if (command.kind === 'refused' || state === 'sending') {
       return
     }
-    setAsking(false)
+    setAsked(null)
     setState('sending')
     const result = await runInTerminalPanel(scope, command.text, { enter: command.kind === 'run' })
     if (shown.current) {
@@ -188,10 +220,10 @@ function RunButton({
       return
     }
     const code = block.current
-    const cutOff = code !== null && code.scrollWidth > code.clientWidth + 1
+    const unread = code !== null && notReadAtAGlance(code)
     const ownHome = ownHomeNamed(scope, command)
-    if (command.kind === 'run' && (command.asks || cutOff || ownHome !== null)) {
-      setAsking(true)
+    if (command.kind === 'run' && (command.asks || unread || ownHome !== null)) {
+      setAsked({ command, scope })
       return
     }
     void send()
@@ -222,14 +254,14 @@ function RunButton({
     </button>
   )
   return (
-    <Popover open={asking} onOpenChange={setAsking}>
+    <Popover open={asking} onOpenChange={(open) => !open && setAsked(null)}>
       <PopoverAnchor asChild>{button}</PopoverAnchor>
-      {asking && command.kind === 'run' ? (
+      {asking ? (
         <RunQuestion
-          scope={scope}
-          command={command}
+          scope={asked.scope}
+          command={asked.command}
           button={pressed}
-          onCancel={() => setAsking(false)}
+          onCancel={() => setAsked(null)}
           onRun={() => void send()}
         />
       ) : null}
@@ -262,6 +294,17 @@ function RunQuestion({
   const textId = useId()
   const cancel = useRef<HTMLButtonElement>(null)
   const ran = useRef(false)
+  const shownText = useRef<HTMLPreElement>(null)
+  const [scrolls, setScrolls] = useState(false)
+  useEffect(() => {
+    const pre = shownText.current
+    if (!pre) {
+      return
+    }
+    const observer = new ResizeObserver(() => setScrolls(pre.scrollHeight > pre.clientHeight + 1))
+    observer.observe(pre)
+    return () => observer.disconnect()
+  }, [])
   const { computer, folder } = scope
   const ownHome = ownHomeNamed(scope, command)
   return (
@@ -299,12 +342,21 @@ function RunQuestion({
         </p>
       </div>
       <pre
+        ref={shownText}
         id={textId}
         tabIndex={0}
         className="scrollbar-sleek m-0 max-h-60 min-h-9 overflow-y-auto rounded-md border border-chat-code-border bg-chat-code-surface p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap text-chat-code-foreground wrap-anywhere focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         {command.text}
       </pre>
+      {scrolls ? (
+        <p className="text-xs text-muted-foreground">
+          {t('components.native-chat.run.scrolls', '{{count}} lines. Scroll to read them all.', {
+            count: command.text.split('\n').length,
+            defaultValue_one: 'Scroll to read it all.'
+          })}
+        </p>
+      ) : null}
       {command.dangers.length > 0 || ownHome ? (
         <ul className="flex flex-col gap-1 text-xs wrap-anywhere">
           {command.dangers.map((danger) => (

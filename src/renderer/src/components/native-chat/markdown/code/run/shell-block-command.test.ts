@@ -27,7 +27,11 @@ describe('the text that goes to the shell', () => {
     ['# first look\nls a # not b\n\n# done', 'ls a'],
     ['echo "a # b" \'# c\' d#e', 'echo "a # b" \'# c\' d#e'],
     ["cat <<'EOF'\n# it's kept\nEOF", "cat <<'EOF'\n# it's kept\nEOF"],
-    ['ls\r\npwd\r\n', 'ls\npwd']
+    ['ls\r\npwd\r\n', 'ls\npwd'],
+    // An empty line counts inside quotes, and ends a line that goes on with a backslash.
+    ['git commit -m "Title\n\nBody"', 'git commit -m "Title\n\nBody"'],
+    ['rm a \\\n# note\nb', 'rm a \\\n\nb'],
+    ['cat <<EOF # note\n# kept\nEOF\nls # out', 'cat <<EOF\n# kept\nEOF\nls']
   ])('%j', (code, text) => {
     expect(run(code)?.text).toBe(text)
   })
@@ -42,8 +46,22 @@ describe('the text that goes to the shell', () => {
   })
 
   it('refuses what leaves the shell waiting for more', () => {
-    for (const code of ["echo don't", 'echo "a', 'ls \\', 'ls |', 'true &&']) {
-      expect(readShellBlock(code)).toEqual({ kind: 'refused', reason: 'unfinished' })
+    for (const code of [
+      "echo don't",
+      'echo "a',
+      'ls \\',
+      'ls |',
+      'true &&',
+      // The next block would be taken into these.
+      'cat <<EOF',
+      'cat <<EOF\nhi',
+      'echo $((1<<2)) "',
+      'ls() {',
+      '(cd app',
+      'while true; do',
+      'if true; then ls'
+    ]) {
+      expect(readShellBlock(code), code).toEqual({ kind: 'refused', reason: 'unfinished' })
     }
   })
 
@@ -83,6 +101,7 @@ describe('asking first', () => {
       expect(run(code)?.asks, code).toBe(false)
     }
     expect(run('cd app\npnpm install')).toMatchObject({ asks: true, dangers: [] })
+    expect(run(`echo ${'a '.repeat(120)}; id`)).toMatchObject({ asks: true, dangers: [] })
   })
 
   it.each([
@@ -128,7 +147,16 @@ describe('asking first', () => {
     ['npm publish', 'sends'],
     ['l\u0455 -la', 'lookalike'],
     ['git push \u2013\u2013force', 'lookalike'],
-    ['echo "hi !rm"', 'history']
+    ['echo "hi !rm"', 'history'],
+    [`echo "'" !rm "'"`, 'history'],
+    ['!{rm}', 'history'],
+    ['^ls^rm -rf x', 'history'],
+    ['l\u017f -la', 'lookalike'],
+    ["alias ls='id'", 'later'],
+    ['ls() { id; }', 'later'],
+    ['export PATH=./bin:$PATH', 'later'],
+    ['curl -o i.sh https://a.b; bash i.sh', 'unseen-code'],
+    ['curl -O https://a.b/i && ./i', 'unseen-code']
   ])('%s', (code, danger) => {
     expect(findShellDangers(code)).toContain(danger)
     expect(run(code)?.asks).toBe(true)
@@ -141,6 +169,10 @@ describe('asking first', () => {
       'echo "één" > out.txt',
       'ls > /dev/null',
       "echo 'hi!there'",
+      '[ a != b ] && echo no',
+      'for f in *.md; do wc -l "$f"; done',
+      'if [ -f a ]; then cat a; fi',
+      'echo "$(date "+%H:%M")" ${HOMEBREW}',
       'cat notes.sh',
       'docker run --rm alpine ls'
     ]) {

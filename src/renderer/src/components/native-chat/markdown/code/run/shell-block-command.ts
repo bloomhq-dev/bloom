@@ -3,6 +3,8 @@ import { findShellDangers, type ShellDanger } from './shell-command-dangers'
 const SHELL_FENCES = new Set(['sh', 'shell', 'bash', 'zsh', 'console'])
 /** Longer than anyone reads in a small popover. */
 const MAX_COMMAND_LENGTH = 8_000
+/** One line longer than this is not read in passing. */
+const LONG_LINE = 200
 
 export type ShellBlockRefusal = 'hidden-signs' | 'has-output' | 'unfinished' | 'too-long'
 
@@ -51,23 +53,58 @@ function withoutPrompts(text: string): string | null {
 
 type Scan = {
   text: string
-  /** A quote or the line itself goes on after the end, so the shell would wait for more. */
+  /** Something is still open at the end, so the shell would wait and take the next command into this one. */
   unfinished: boolean
+}
+
+// <<EOF, <<-'EOF'; not <<< and not a shift in $(( )).
+const HERE_DOCUMENT = /^<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([A-Za-z_][\w.-]*))/
+
+/** The body of a here-document, its last word included; null when that word never comes. */
+function hereDocumentEnd(text: string, from: number, word: string, tabs: boolean): number | null {
+  for (let start = from; start <= text.length;) {
+    const found = text.indexOf('\n', start)
+    const end = found === -1 ? text.length : found
+    const line = text.slice(start, end)
+    if ((tabs ? line.replace(/^\t+/, '') : line) === word) {
+      return end
+    }
+    start = end + 1
+  }
+  return null
+}
+
+const BLOCK_WORDS =
+  /(?<=^|[;\n&|({]|\b(?:then|do|else|elif|if|while|until)\b)\s*(if|case|for|while|until|select|fi|esac|done)\b/g
+const BLOCK_ENDS = new Set(['fi', 'esac', 'done'])
+
+/** `bare`: the command with every quoted sign blanked. */
+function leavesOpen(bare: string): boolean {
+  const count = (sign: string): number => bare.split(sign).length - 1
+  let blocks = 0
+  for (const [, name] of bare.matchAll(BLOCK_WORDS)) {
+    blocks += BLOCK_ENDS.has(name ?? '') ? -1 : 1
+  }
+  return (
+    blocks > 0 ||
+    count('(') > count(')') ||
+    count('{') > count('}') ||
+    /(?:\\|\||&&)\s*$/.test(bare)
+  )
 }
 
 /** Takes out comments: zsh in a terminal runs "# note" as a command and hands it to the one before. */
 function withoutComments(text: string): Scan {
-  // The body of a here-document is text, where quotes and # mean nothing.
-  if (/(?<!<)<<(?!<)/.test(text)) {
-    return { text, unfinished: false }
-  }
   let out = ''
+  let bare = ''
   let quote = ''
   let ansi = false
+  let bodies: { word: string; tabs: boolean }[] = []
   for (let index = 0; index < text.length; index += 1) {
-    const char = text[index]
+    const char = text[index] ?? ''
     if (char === '\\' && (quote !== "'" || ansi)) {
       out += char + (text[index + 1] ?? '')
+      bare += text[index + 1] === undefined ? char : 'xx'
       index += 1
       continue
     }
@@ -75,22 +112,53 @@ function withoutComments(text: string): Scan {
       if (char === quote) {
         quote = ''
       }
-    } else if (char === "'" || char === '"' || char === '`') {
+      out += char
+      bare += 'x'
+      continue
+    }
+    if (char === "'" || char === '"' || char === '`') {
       quote = char
       ansi = char === "'" && text[index - 1] === '$'
-    } else if (char === '#' && /^$|[\s;&|()]/.test(text[index - 1] ?? '')) {
+      out += char
+      bare += 'x'
+      continue
+    }
+    if (char === '#' && /^$|[\s;&|()]/.test(text[index - 1] ?? '')) {
       const end = text.indexOf('\n', index)
       index = (end === -1 ? text.length : end) - 1
       out = out.replace(/[ \t]+$/, '')
+      // A line of only a comment goes whole, unless it is what ends a "\" line above it.
+      if (/(?:^|[^\\]\n|^\n)$/.test(out)) {
+        index += 1
+      }
       continue
     }
+    if (char === '<' && text[index - 1] !== '<' && !/\(\([^()]*$/.test(bare)) {
+      const [whole, dash, ...words] = HERE_DOCUMENT.exec(text.slice(index)) ?? []
+      if (whole) {
+        bodies.push({ word: words.find(Boolean) ?? '', tabs: dash === '-' })
+        out += whole
+        bare += 'x'.repeat(whole.length)
+        index += whole.length - 1
+        continue
+      }
+    }
     out += char
+    bare += char
+    if (char === '\n' && bodies.length > 0) {
+      for (const { word, tabs } of bodies) {
+        const end = hereDocumentEnd(text, index + 1, word, tabs)
+        if (end === null) {
+          return { text, unfinished: true }
+        }
+        out += text.slice(index + 1, end + 1)
+        index = end
+      }
+      bare += '\n'
+      bodies = []
+    }
   }
-  const lines = out.split('\n')
-  return {
-    text: lines.filter((line) => line.trim() !== '').join('\n'),
-    unfinished: quote !== '' || /(?:\\|\||&&)\s*$/.test(out)
-  }
+  return { text: out, unfinished: quote !== '' || bodies.length > 0 || leavesOpen(bare) }
 }
 
 const PLACEHOLDERS = [
@@ -151,7 +219,7 @@ export function readShellBlock(code: string): ShellBlockCommand | null {
   return {
     kind: 'run',
     text,
-    asks: text.includes('\n') || dangers.length > 0,
+    asks: text.includes('\n') || text.length > LONG_LINE || dangers.length > 0,
     dangers,
     namesHome: namesHomeFolder(text)
   }

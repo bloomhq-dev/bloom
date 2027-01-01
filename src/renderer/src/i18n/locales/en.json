@@ -26288,8 +26288,11 @@
           "data": "Can delete data or services.",
           "sends": "Sends or publishes something.",
           "lookalike": "Holds signs that can pass for other letters.",
-          "history": "The shell can put an older command where “!” stands."
+          "history": "The shell can put an older command where “!” stands.",
+          "later": "Changes what later commands in this terminal do."
         },
+        "scrolls": "{{count}} lines. Scroll to read them all.",
+        "scrolls_one": "Scroll to read it all.",
         "fillIn": "Not run yet. Fill in {{placeholder}} in the terminal, then press Enter.",
         "noFolder": "Not run: the folder of this chat is not there.",
         "notReady": "Not run: the terminal is still busy starting.",

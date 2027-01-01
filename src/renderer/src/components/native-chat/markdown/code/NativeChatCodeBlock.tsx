@@ -63,16 +63,17 @@ export function NativeChatCodeBlock({
   const colored = useSeenOnScreen(content, highlights && deferHighlight && !sourceHidden)
   const actions = code ? (
     <>
+      {/* An answer that was cut off can end in half a command, so its fence must be closed. First in the
+          row: it comes when the answer ends, and would push Copy from under the pointer. */}
+      {runnable && !growing && fenceClosedOnceDone && isShellFence(language) ? (
+        <NativeChatRunButton code={code} block={content} />
+      ) : null}
       <NativeChatCodeWrapButton wrapped={wrapped} onToggle={() => setWrapped(!wrapped)} />
       <NativeChatCopyButton
         platformLineEndings
         text={withoutRenderedCodeNewline(code)}
         label={t('components.native-chat.copyCode', 'Copy code')}
       />
-      {/* An answer that was cut off can end in half a command, so its fence must be closed. */}
-      {runnable && !growing && fenceClosedOnceDone && isShellFence(language) ? (
-        <NativeChatRunButton code={code} block={content} />
-      ) : null}
     </>
   ) : null
 
