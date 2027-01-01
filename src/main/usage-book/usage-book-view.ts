@@ -79,6 +79,19 @@ function readRows(db: SyncDatabase, period: UsageBookPeriod, now: number): Usage
   return rows.map(bookRow).filter((row) => row !== null)
 }
 
+/** Agent by agent, as only then the index leads to these two weeks instead of through every year. */
+function readHours(db: SyncDatabase, since: number): UsageBookView['hours'] {
+  const hours = db.prepare(
+    `SELECT at / ${HOUR_MS} AS hour, SUM(weight) AS weight FROM requests
+     WHERE agent = ? AND at >= ? AND weight IS NOT NULL GROUP BY at / ${HOUR_MS}`
+  )
+  return USAGE_BOOK_AGENTS.flatMap((agent, index) =>
+    hours
+      .all(index, since)
+      .map((row) => ({ agent, hour: Number(row.hour), weight: Number(row.weight) }))
+  )
+}
+
 /** Answers from what is in the book now; filling goes on beside it. */
 export function readUsageBook(
   path: string,
@@ -104,16 +117,7 @@ export function readUsageBook(
     return {
       agentsOn: USAGE_BOOK_AGENTS.filter((agent) => facts.get('agentsOn')?.includes(`"${agent}"`)),
       rows: readRows(db, period, now),
-      hours: db
-        .prepare(
-          `SELECT agent, at / ${HOUR_MS} AS hour, SUM(weight) AS weight FROM requests
-           WHERE at >= ? AND weight IS NOT NULL GROUP BY agent, at / ${HOUR_MS}`
-        )
-        .all(now - LEARN_DAYS * 24 * HOUR_MS)
-        .flatMap((row) => {
-          const agent = USAGE_BOOK_AGENTS[Number(row.agent)]
-          return agent ? [{ agent, hour: Number(row.hour), weight: Number(row.weight) }] : []
-        }),
+      hours: readHours(db, now - LEARN_DAYS * 24 * HOUR_MS),
       pastLimits: db
         .prepare('SELECT * FROM limit_periods WHERE resets_at >= ? ORDER BY resets_at')
         .all(now - LIMIT_DAYS * 24 * HOUR_MS)
