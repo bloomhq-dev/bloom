@@ -1,7 +1,5 @@
-import { getIntlLocale, translate } from '@/i18n/i18n'
+import { getIntlLocale } from '@/i18n/i18n'
 import { formatOneDecimal } from '@/i18n/ui-intl-formatters'
-import type { Translate } from '@/i18n/use-translate'
-import { formatUsd } from '@/lib/usd-format'
 
 const TOKEN_UNITS_BELOW_BILLION = [
   { divisor: 1_000, suffix: 'k' },
@@ -21,48 +19,4 @@ export function formatTokens(value: number, intlLocale: string = getIntlLocale()
   }
   const billionTenths = Math.round(value / 100_000_000)
   return `${formatOneDecimal(billionTenths / 10, intlLocale)}B`
-}
-
-export function formatCost(value: number | null, intlLocale: string): string {
-  if (value === null) {
-    return 'n/a'
-  }
-  return formatUsd(value, value < 0.01 ? 4 : 2, intlLocale)
-}
-
-export function formatUpdatedAt(
-  timestamp: number | null,
-  t: Translate = translate,
-  intlLocale: string = getIntlLocale()
-): string {
-  if (!timestamp) {
-    return t('auto.components.stats.usageFormatters.notScannedYet', 'Not scanned yet')
-  }
-  return t('auto.components.stats.usageFormatters.updatedAt', 'Updated {{time}}', {
-    time: new Date(timestamp).toLocaleString(intlLocale)
-  })
-}
-
-function formatUnknownLocationLabel(label: string): string {
-  if (label === 'Unknown location') {
-    return translate('auto.components.stats.usageFormatters.unknownLocation', 'Unknown location')
-  }
-  return label
-}
-
-export function formatUsageProjectLabel(label: string): string {
-  return formatUnknownLocationLabel(label)
-}
-
-export function formatSessionTime(timestamp: string, intlLocale: string = getIntlLocale()): string {
-  const parsed = new Date(timestamp)
-  if (Number.isNaN(parsed.getTime())) {
-    return timestamp
-  }
-  return parsed.toLocaleString(intlLocale, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit'
-  })
 }

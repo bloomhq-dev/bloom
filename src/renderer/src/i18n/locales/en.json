@@ -38504,7 +38504,8 @@
       "title": "See what used your limits",
       "label": "Keep track of tokens",
       "descriptionFirst": "Bloom then reads the logs Claude, Codex, OpenCode and Muse keep on a computer: when, which model, which folder and how many tokens. It keeps those numbers, never what was said, and they stay on that computer. What they did before counts too.",
-      "description": "From the logs Claude, Codex, OpenCode and Muse keep on a computer: when, which model, which folder and how many tokens. Never what was said. The numbers stay on that computer."
+      "description": "From the logs Claude, Codex, OpenCode and Muse keep on a computer: when, which model, which folder and how many tokens. Never what was said. The numbers stay on that computer.",
+      "offOn": "Now off on {{names}}."
     },
     "progress": {
       "title": "Reading what your agents did before",

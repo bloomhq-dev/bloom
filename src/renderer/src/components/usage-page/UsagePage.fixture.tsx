@@ -2,7 +2,7 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import type { UsagePagePeriod } from '#shared/usage-book/usage-page'
 import type { UsageComputer } from './usage-page-model'
-import { madeUpComputers, madeUpEmpty, madeUpFirstTime } from './usage-page-made-up'
+import { madeUpComputers, madeUpEmpty, madeUpFirstTime } from './usage-page-made-up.test-fixture'
 import { UsagePageView } from './UsagePage'
 
 const page = (
