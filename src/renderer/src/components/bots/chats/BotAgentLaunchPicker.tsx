@@ -51,6 +51,7 @@ import {
 } from '../settings-view/use-bot-new-chat-permission'
 import { botAgentPermissionSupport } from '../bot-agent-permission-support'
 import type { BotPermissionIntent } from '../settings-view/use-bot-agent-setup'
+import { chatDefaultDot, chatDefaultFieldDot } from './bot-chat-default-dots'
 
 export type BotAgentSetup = {
   agent: BotAgent
@@ -97,17 +98,6 @@ function botAgentSetupOnDefaults(
 
 /** New bot's "Chat default": the menu's first choice, checked while nothing else is chosen. */
 export type BotAgentChatDefault = { chosen: boolean; onChoose: () => void }
-
-/** Chat default's mark, muted beside the agents' icons; unboxed in the field, where 340px leaves its
- *  label little room. */
-const chatDefaultDot = (
-  <span aria-hidden className="flex size-3.5 shrink-0 items-center justify-center">
-    <span className="size-2 rounded-full bg-muted-foreground/60" />
-  </span>
-)
-const chatDefaultFieldDot = (
-  <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-muted-foreground/60" />
-)
 
 type BotAgentPickerInput = {
   observed: AgentPickerEntry[]

@@ -135,7 +135,9 @@ export function useBotRowFacts({
     line: own === 0 ? behindLine(behind, ownLine) : ownLine,
     workersStatus: offline
       ? null
-      : botFoldLiveStatus(isMarker ? windowMarkerCounts : (fold?.counts ?? elsewhere ?? NO_LIVE_WORKSPACES))
+      : botFoldLiveStatus(
+          isMarker ? windowMarkerCounts : (fold?.counts ?? elsewhere ?? NO_LIVE_WORKSPACES)
+        )
   }
 }
 

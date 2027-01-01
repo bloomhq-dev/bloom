@@ -364,11 +364,8 @@ export function NativeChatMessageList({
       if (turnKey === undefined) {
         return false
       }
-      if (foldedCards.has(turnKey)) {
-        onToggleFoldedCard(turnKey)
-      } else {
-        expandTurn(turnKey)
-      }
+      const open = foldedCards.has(turnKey) ? onToggleFoldedCard : expandTurn
+      open(turnKey)
       return true
     }
   })
