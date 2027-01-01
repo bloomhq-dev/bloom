@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Bot } from '#shared/bot-types'
-import { NO_BOT_SERVICES } from '#shared/bots/services/bot-services'
+import { NO_BOT_SERVICES, type BotServices } from '#shared/bots/services/bot-services'
 import { _resetSecretStoreForTests } from '#shared/secure-storage/secret-store'
 import { AUTOMATION_AGENT_CALLER } from '../../automations/launch/automation-run-operation'
 import type * as HostFolder from '../../mcp-servers/mcp-host-list-folder'
@@ -437,4 +437,31 @@ it('gives a program that names no chat and no terminal nothing until the owner t
   // Who let Bloom into Cursor's file before this switch was there keeps it.
   rmSync(kept)
   expect(await ask()).toMatchObject({ on: true })
+})
+
+it('stops a bot’s worker when a service goes from as before to something else, and not for another change', async () => {
+  noteStarted(WORKER, { sessionId: LEAD, paneKey: null })
+  const key = hostServiceKey(SHOP)
+  const levels = { [key]: 'before' as const }
+  bots = [{ ...bots[0]!, hostMcpServers: true, services: { levels } }]
+  const stopped: string[] = []
+  chatsAre([{ sessionId: WORKER }, { sessionId: id('f') }], {
+    hasSession: () => true,
+    startingSessionIds: () => [],
+    hasChildWorkOpen: () => false,
+    mutations: { cancel: async () => null },
+    releaseIdleSession: async (sessionId: string) => void stopped.push(sessionId)
+  })
+  const change = (next: BotServices) =>
+    changeBotServices(
+      { records, relay: botToolRelay, stopStarted: stopAgentsStartedBy } as Parameters<
+        typeof changeBotServices
+      >[0],
+      'scout',
+      () => next
+    )
+  await change({ levels: { ...levels, 'host-other': 'ask' } })
+  expect(stopped).toEqual([])
+  await change({ levels: { [key]: 'read' } })
+  expect(stopped).toEqual([WORKER])
 })
