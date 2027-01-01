@@ -16,7 +16,7 @@ import { createWorktreeRefs } from '../usage/worktree-attribution/usage-worktree
 import type { BookOwner } from './usage-book-file'
 import { readUsageBook } from './usage-book-view'
 
-export const USAGE_BOOK_FILE = 'usage-book.sqlite'
+const USAGE_BOOK_FILE = 'usage-book.sqlite'
 
 /** The switch per agent is Orca's own: what was on or off before the day-book stays so. */
 type AgentSwitch = {
@@ -78,8 +78,8 @@ export function createUsageBookService(
           repoIds.map((id) => ({ id })),
           new Map(worktreesByRepo)
         ),
-        projectNames: worktreesByRepo.flatMap(([repoId, [main]]) =>
-          main ? [[repoId, main.displayName] as [string, string]] : []
+        projectNames: worktreesByRepo.flatMap(([repoId, [main]]): [string, string][] =>
+          main ? [[repoId, main.displayName]] : []
         ),
         owners: [...taken.owners.values()],
         limits: taken.limits,

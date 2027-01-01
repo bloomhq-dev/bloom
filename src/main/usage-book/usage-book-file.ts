@@ -110,7 +110,7 @@ export type BookRequest = UsageBookTokens & {
   weight: number | null
 }
 
-export type BookLog = { path: string; stamp: string; resume: unknown }
+type BookLog = { path: string; stamp: string; resume: unknown }
 
 /** A chat's owner, and the stretches in which it worked on an item. */
 export type BookOwner = {
@@ -127,6 +127,7 @@ const EARLIEST_AT = Date.UTC(2023, 0, 1)
 const SAME_RESET_MS = 60_000
 const ALWAYS = Number.MAX_SAFE_INTEGER
 
+const numberOrNull = (value: unknown): number | null => (typeof value === 'number' ? value : null)
 const agentNumber = (agent: UsageBookAgent): number => USAGE_BOOK_AGENTS.indexOf(agent)
 /** Two agents can give a chat the same id. */
 const sessionName = (agent: UsageBookAgent, session: string): string => `${agent}:${session}`
@@ -464,8 +465,8 @@ export class UsageBook {
             'UPDATE requests SET bot = ?, item = ? WHERE session = ? AND at >= ? AND at <= ?'
           )
           .run(
-            row.bot as number | null,
-            row.item as number | null,
+            numberOrNull(row.bot),
+            numberOrNull(row.item),
             session,
             Number(row.from_at),
             Number(row.to_at)
@@ -492,8 +493,8 @@ export class UsageBook {
     const move = this.db.prepare('UPDATE requests SET day = ? WHERE key = ?')
     for (const row of this.db.prepare('SELECT key, at, day FROM requests').all()) {
       const day = formatLocalDay(new Date(Number(row.at)))
-      if (day !== row.day) {
-        move.run(day, row.key as Uint8Array)
+      if (day !== row.day && row.key instanceof Uint8Array) {
+        move.run(day, row.key)
       }
     }
     this.db.exec(`DELETE FROM days; ${INSERT_DAYS} ${GROUP_DAYS};`)

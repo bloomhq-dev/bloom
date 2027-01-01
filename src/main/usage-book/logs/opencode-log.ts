@@ -10,7 +10,7 @@ import type { AgentLog } from './agent-log'
 /** What a database held of each chat when it was read, so only changed chats are written again. */
 type OpenCodeResume = { chats: Record<string, string> }
 
-export type OpenCodeReading = {
+type OpenCodeReading = {
   chats: { session: string; requests: BookRequest[] }[]
   resume: OpenCodeResume
 }

@@ -28,18 +28,16 @@ export function UsageReadingSwitch({
   }
   const off = ready.filter(({ answer }) => answer?.agentsOn?.length === 0)
   const on = wanted ?? ready.every(({ answer }) => (answer?.agentsOn?.length ?? 0) > 0)
-  const change = async (next: boolean): Promise<void> => {
+  const change = (next: boolean): void => {
     setWanted(next)
-    try {
-      await setReading(
-        ready.map(({ id }) => id),
-        next
+    setReading(
+      ready.map(({ id }) => id),
+      next
+    )
+      .catch(() =>
+        toast.error(t('usagePage.reading.failed', 'This could not be changed. Try again.'))
       )
-    } catch {
-      toast.error(t('usagePage.reading.failed', 'This could not be changed. Try again.'))
-    } finally {
-      setWanted(null)
-    }
+      .finally(() => setWanted(null))
   }
   return (
     <SettingsGroup
@@ -66,7 +64,7 @@ export function UsageReadingSwitch({
             : undefined
         }
         checked={on}
-        onChange={(next) => void change(next)}
+        onChange={change}
         disabled={wanted !== null}
       />
     </SettingsGroup>

@@ -1,5 +1,6 @@
 // Whose work a chat is: the bot it belongs to or works for, and the items its turns were about.
 import { USAGE_BOOK_AGENTS, type UsageBookAgent } from '#shared/usage-book/usage-book'
+import type { WorkedTurn } from '../job-costs/job-cost-ledger'
 import type { BookOwner } from './usage-book-file'
 
 /** An agent can write the last words of a turn, or of a helper, a little after it ended. */
@@ -12,16 +13,6 @@ export type OwnedChat = {
   natives: readonly { agent: string; nativeId: string }[]
   /** The bot in whose home it lives. */
   botId: string | null
-}
-
-export type WorkedTurn = {
-  sessionId: string
-  /** The chat whose message began the job this turn is part of. */
-  rootSessionId: string | null
-  startedAt: number
-  endedAt: number | null
-  /** What it was started for, else what it changed, else what its job was about. */
-  itemUids: readonly string[]
 }
 
 const isCounted = (agent: string): agent is UsageBookAgent =>

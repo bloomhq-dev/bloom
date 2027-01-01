@@ -84,6 +84,16 @@ export type LedgerTurn = JobOwnership & {
   tokens: number | null
 }
 
+export type WorkedTurn = {
+  sessionId: string
+  /** The chat whose message began the job this turn is part of. */
+  rootSessionId: string | null
+  startedAt: number
+  endedAt: number | null
+  /** What it was started for, else what it changed, else what its job was about. */
+  itemUids: readonly string[]
+}
+
 export type LedgerDispatch = {
   dispatchId: string
   jobId: string

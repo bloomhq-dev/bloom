@@ -140,8 +140,8 @@ export function UsagePageView({
       {computers.length > 1 ? (
         <Select value={one ? one.id : EVERY} onValueChange={setComputerId}>
           <SelectTrigger
-            size="sm"
-            className="h-7 max-w-56 text-xs"
+            size="xs"
+            className="max-w-56"
             aria-label={t('usagePage.by.computer', 'Computer')}
           >
             <SelectValue />

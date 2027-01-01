@@ -36,7 +36,7 @@ import { invokeHostUsageAnalytics } from '../usage/host-usage-analytics'
 const OWNERS_AGAIN_MS = 60 * 60_000
 const WEEK_MS = 7 * 24 * 3_600_000
 
-export type UsageBookRuntime = {
+type UsageBookRuntime = {
   read: (period: UsagePagePeriod) => Promise<UsagePageAnswer>
   setReading: (on: boolean) => Promise<void>
   /** Reads what is new in the background. */
@@ -46,7 +46,7 @@ export type UsageBookRuntime = {
 const runtimes = new WeakMap<object, UsageBookRuntime>()
 
 /** The highest reading before each reset: what a past week or month came to. */
-export function limitPeriods(snapshot: UsageReadingsSnapshot): UsageBookLimitPeriod[] {
+function limitPeriods(snapshot: UsageReadingsSnapshot): UsageBookLimitPeriod[] {
   return Object.entries(snapshot.series).flatMap(([key, { points }]) => {
     const named = parseUsageReadingSeriesKey(key)
     if (!named || named.hostId !== LOCAL_USAGE_READINGS_HOST_ID) {
@@ -166,7 +166,7 @@ function createUsageBook(runtime: OrcaRuntimeService): UsageBookRuntime {
     const homes = new Map(
       runtime.parts.bots.records
         .list()
-        .map((bot) => [folderWorkspaceKey(bot.folderWorkspaceId) as string, bot.id])
+        .map((bot): [string, string] => [folderWorkspaceKey(bot.folderWorkspaceId), bot.id])
     )
     const chats = records.listRecords().map((record): OwnedChat => ({
       sessionId: record.sessionId,

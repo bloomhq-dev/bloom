@@ -72,7 +72,7 @@ export function UsageTokenRow({
   )
 }
 
-export type UsageTableRow = {
+type UsageTableRow = {
   key: string | number
   name: string
   subject: UsageSubject

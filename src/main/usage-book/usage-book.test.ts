@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync, rmSync } from 'node:fs'
-import { appendFile, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { appendFile, mkdtemp, rename, rm, writeFile, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -255,7 +255,8 @@ it('puts a time that has not come yet on today, once, and an impossible one on t
     log('a.jsonl'),
     claude('chat', 1, 0, '2999-01-01T00:00:00.000Z') + claude('chat', 2, 0, 'yesterday')
   )
-  const today = new Date()
+  // Written today: the day the test must find, whatever the clock says.
+  const today = (await stat(log('a.jsonl'))).birthtime
   const day = [
     today.getFullYear(),
     String(today.getMonth() + 1).padStart(2, '0'),

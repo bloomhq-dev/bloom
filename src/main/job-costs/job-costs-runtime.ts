@@ -16,8 +16,7 @@ import {
   readAgentSessionRecordStore,
   resolveLineageRunningSession
 } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
-import type { WorkedTurn } from '../usage-book/usage-book-owners'
-import { JobCostLedger } from './job-cost-ledger'
+import { JobCostLedger, type WorkedTurn } from './job-cost-ledger'
 import { JobCostRecorder } from './job-cost-recorder'
 import {
   agentCosts,

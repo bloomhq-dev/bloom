@@ -38440,7 +38440,7 @@
       "tokensNote": "Tokens of {{name}}, {{period}}.",
       "onlyTokensNote": "Tokens of {{name}}, {{period}}. Which part of its limit that is, {{name}} does not tell.",
       "partNote": "Part of the limit, {{period}}. An estimate: {{name}} tells only the whole, and Bloom divides it by what each chat used, where a large model and new text weigh more.",
-      "allNote": "Part of all {{name}} did in {{period}}, where a large model and new text weigh more."
+      "allNote": "Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more."
     },
     "chart": {
       "atReset": "about {{percent}}%",
@@ -38513,7 +38513,7 @@
       "since": "read back to {{date}}"
     },
     "totals": {
-      "line": "On this computer since {{date}}: {{agents}} agents started, {{time}} of work, {{requests}} pull requests made."
+      "line": "On this computer since {{date}}: {{agents}} agents started, {{hours}} hours of work, {{requests}} pull requests made."
     },
     "tokens": {
       "total": "Total",
