@@ -12,6 +12,8 @@ import { NativeChatHighlightedCode } from './NativeChatHighlightedCode'
 import { NativeChatHtmlPreview, NativeChatHtmlViewToggle } from './NativeChatHtmlPreview'
 import { isHtmlDocumentCodeBlock } from '../../../../../../shared/markdown/html-document-fences'
 import { useNativeChatFindInDrawnSource } from '../../viewport/find/NativeChatFindDrawnSource'
+import { NativeChatRunButton } from './run/NativeChatRunButton'
+import { isShellFence } from './run/shell-block-command'
 import { observeTranscriptVisibility } from '../../media/images/native-chat-image-visibility'
 
 /** Code fences need their own copy target rather than the whole chat message. */
@@ -21,6 +23,7 @@ export function NativeChatCodeBlock({
   sourceLine,
   fenceClosed = false,
   plain = false,
+  runnable = false,
   deferHighlight = false
 }: {
   children?: React.ReactNode
@@ -28,6 +31,8 @@ export function NativeChatCodeBlock({
   sourceLine?: number
   fenceClosed?: boolean
   plain?: boolean
+  /** A bot's answer: its finished shell blocks get a Run button. */
+  runnable?: boolean
   /** Color only once on screen (an item's clamped, unvirtualized text); chat colors at once. */
   deferHighlight?: boolean
 }): React.JSX.Element {
@@ -62,6 +67,10 @@ export function NativeChatCodeBlock({
         text={withoutRenderedCodeNewline(code)}
         label={t('components.native-chat.copyCode', 'Copy code')}
       />
+      {/* An answer that was cut off can end in half a command, so its fence must be closed. */}
+      {runnable && !growing && fenceClosed && isShellFence(language) ? (
+        <NativeChatRunButton code={code} block={content} />
+      ) : null}
     </>
   ) : null
 
@@ -187,6 +196,16 @@ function NativeChatCodeWrapButton({
       <WrapText className="size-3.5" />
     </button>
   )
+}
+
+/** For a bot's answer. */
+export function NativeChatAnswerCodeBlock(
+  props: Pick<
+    React.ComponentProps<typeof NativeChatCodeBlock>,
+    'children' | 'language' | 'sourceLine' | 'fenceClosed'
+  >
+): React.JSX.Element {
+  return <NativeChatCodeBlock {...props} runnable />
 }
 
 /** For an item's text: unvirtualized and clamped, so only blocks on screen pay for their tokens. */

@@ -4,13 +4,7 @@ const SHELL_FENCES = new Set(['sh', 'shell', 'bash', 'zsh', 'console'])
 /** Longer than anyone reads in a small popover. */
 const MAX_COMMAND_LENGTH = 8_000
 
-export type ShellBlockRefusal =
-  | 'hidden-signs'
-  | 'has-output'
-  | 'unfinished'
-  | 'too-long'
-  /** Found at the click: this shell takes several lines one by one. */
-  | 'no-paste'
+export type ShellBlockRefusal = 'hidden-signs' | 'has-output' | 'unfinished' | 'too-long'
 
 export type ShellBlockCommand =
   | { kind: 'refused'; reason: ShellBlockRefusal }

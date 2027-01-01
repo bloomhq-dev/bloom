@@ -7,6 +7,7 @@ import {
 } from '@/lib/agent-session/messaging/paste/agent-paste-enter-delay'
 import type { PtyTransport } from '../../pty-transport/pty-transport-types'
 import { remotePtyOwnerMachineForPtyId } from '@/runtime/hosted-terminals/identity/pty-owner-machine-platform'
+import { readTerminalTypedAt } from '../terminal-typed-input'
 import { handleTerminalProgrammaticTextPaste } from './terminal-programmatic-text-paste'
 
 export function useTerminalDictationInsertEvent({
@@ -57,6 +58,20 @@ export function useTerminalDictationInsertEvent({
             ?.getPanes()
             .find((pane) => pane.id === paneId)
             ?.terminal.input('\r')
+        },
+        onlyPane: () => {
+          const [pane, other] = managerRef.current?.getPanes() ?? []
+          const transport = pane && paneTransportsRef.current.get(pane.id)
+          if (!pane || other || !transport) {
+            return null
+          }
+          return {
+            paneId: pane.id,
+            ptyId: transport.getPtyId(),
+            connected: transport.isConnected() && transport.isHoldingInput?.() !== true,
+            takesPaste: pane.terminal.modes.bracketedPasteMode,
+            hasDraft: readTerminalTypedAt(tabId, pane.leafId, transport) !== undefined
+          }
         }
       }),
     [isActiveRef, managerRef, paneTransportsRef, tabId, worktreeId]
