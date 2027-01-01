@@ -5,6 +5,8 @@ import { defineConfig } from 'vite'
 import { Features } from 'lightningcss'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { createBloomNameCatalogsPlugin } from './build-plugins/bloom-name-catalogs.ts'
+import { createBloomNameSourcePlugin } from './build-plugins/bloom-name-source.ts'
 import { createKatexWoff2OnlyPlugin } from './build-plugins/katex-woff2-only.ts'
 import { createRendererCssSupportedFallbacksPlugin } from './build-plugins/renderer-css-supported-fallbacks.ts'
 import { createMinifyLocaleJsonPlugin } from './build-plugins/minify-locale-json.ts'
@@ -36,6 +38,8 @@ export default defineConfig({
   base: './',
   plugins: [
     createDarkBuildMarkerPlugin(),
+    createBloomNameSourcePlugin(),
+    createBloomNameCatalogsPlugin(),
     react(reactPluginOptions()),
     tailwindcss(),
     createRendererCssSupportedFallbacksPlugin(),
