@@ -17,7 +17,8 @@ import type { RpcContext } from '../../runtime/rpc/core'
 import { agentLaunchSurfaceFactory } from '../../runtime/rpc/methods/agent-launch/agent-launch-surfaces'
 import {
   automationRewrittenByOwner,
-  keepAutomationMaker
+  keepAutomationMaker,
+  keepMakerOfNew
 } from '../../runtime/rpc/methods/automations/automation-maker'
 import type * as Create from '../../runtime/rpc/methods/structured-sessions/creation/structured-agent-session-create'
 import { hostServiceKey } from '../services/bot-service-list'
@@ -500,4 +501,25 @@ it('runs an automation whose maker was cut off half way without services, until 
   // A later note of a bot that is cut off counts over the owner's.
   again(`${text}{"session":"automation:of-bot"`)
   expect(await run('of-bot')).toEqual([])
+})
+
+it('takes a bot’s new automation away when its maker can not be written down, or gives it nothing', async () => {
+  const run = async (name: string) =>
+    given(
+      await startingFor(starterOfAutomation(name), () => start({ caller: AUTOMATION_AGENT_CALLER }))
+    )
+  expect(await run('from-before')).toEqual(['shop'])
+  // A file where the folder should be fails the same on every system.
+  writeFileSync(join(root, 'kept'), '')
+  const removed: string[] = []
+  const keep = (name: string, remove: () => Promise<unknown>) =>
+    keepMakerOfNew(contextOf(FROM_BOT), LEAD, { id: name, prompt: 'Say hello' }, remove)
+  await expect(keep('goes', async () => removed.push('goes'))).rejects.toThrow()
+  expect(removed).toEqual(['goes'])
+  const full = async () => {
+    throw new Error('disk full')
+  }
+  await expect(keep('stays', full)).rejects.toThrow('kept')
+  rmSync(join(root, 'kept'))
+  expect(await run('stays')).toEqual([])
 })

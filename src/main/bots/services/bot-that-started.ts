@@ -55,6 +55,8 @@ type Notes = {
 let notes: Notes | null = null
 /** The conversation last seen in each pane, so its many events ask only once. */
 const seenInPane = new Map<string, string>()
+/** Automations whose maker could not be written down. */
+const makerNotKept = new Set<string>()
 /** What Bloom itself is starting now, and for whom. */
 const starting = new AsyncLocalStorage<{ starter: Starter }>()
 
@@ -62,6 +64,7 @@ export function configureStarters(from: Started): void {
   source = from
   notes = null
   seenInPane.clear()
+  makerNotKept.clear()
 }
 
 /** As much of its key as a line that was cut off still has. */
@@ -391,6 +394,9 @@ export function noteChatGoesOnWith(sessionId: string, conversation: string): voi
 /** Who last said what an automation of a project does; null: the owner, or it is from before this. */
 export const starterOfAutomation = (id: string): Starter =>
   asked((from) => {
+    if (makerNotKept.has(id)) {
+      return 'unknown'
+    }
     const known = read(from.folder())
     const key = automationKey(id)
     const note = known.bots.get(key)
@@ -404,7 +410,11 @@ export function noteAutomation(id: string, by: Starter): void {
   const key = automationKey(id)
   const isUnclear = source !== null && isCutOff(read(source.folder()), key)
   write(key, by === null && isUnclear ? OWNERS : asNote(by))
+  makerNotKept.delete(id)
 }
+
+/** For a new one that can't be taken away again either: nobody's until its maker is written down. */
+export const noteMakerNotKept = (id: string): void => void makerNotKept.add(id)
 
 /** Who is written down as the starter of a chat in a bot's home: it can be another bot. */
 export const starterInHome = (sessionId: string): Starter =>

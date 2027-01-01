@@ -5,6 +5,7 @@ import { mayChooseServices } from '../../../../bots/services/owner-devices'
 import {
   isSameStarter,
   noteAutomation,
+  noteMakerNotKept,
   starterNow,
   starterOfAutomation
 } from '../../../../bots/services/bot-that-started'
@@ -33,6 +34,24 @@ export function automationRewrittenByOwner(
     mayChooseServices(context)
   ) {
     noteAutomation(before.id, null)
+  }
+}
+
+/** Keeps the maker of a new one. Without that note it would count as the owner's, so it goes again. */
+export async function keepMakerOfNew(
+  context: RpcContext,
+  caller: string | undefined,
+  automation: Changed,
+  remove: () => Promise<unknown>
+): Promise<void> {
+  try {
+    await keepAutomationMaker(context, caller, automation)
+  } catch (error) {
+    noteMakerNotKept(automation.id)
+    await remove().catch((failure: unknown) =>
+      console.warn('[bot-services] an automation without a known maker is still there', failure)
+    )
+    throw error
   }
 }
 

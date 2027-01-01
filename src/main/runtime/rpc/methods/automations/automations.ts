@@ -25,7 +25,7 @@ import type { AddedReplyField } from '#shared/rpc-contract/added-reply-field'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { recordAutomationSavedCard } from '../../../automation-saved-card'
 import { deleteAutomationRecordingCancelledWait } from '../../../../bots/automations/bot-wait-cancel'
-import { automationRewrittenByOwner, keepAutomationMaker } from './automation-maker'
+import { automationRewrittenByOwner, keepAutomationMaker, keepMakerOfNew } from './automation-maker'
 import { LOOK_AROUND_REFUSAL } from '../../../../bots/bot-look-around-policy'
 import { automationForClient, rulesFromClient } from '../../automation-rules-for-client'
 import {
@@ -188,7 +188,9 @@ export const AUTOMATION_METHODS = [
           )
         : await context.runtime.parts.commands.automations.create(input)
       if (automation.createdAt === undefined || automation.createdAt >= asked) {
-        await keepAutomationMaker(context, caller, automation)
+        await keepMakerOfNew(context, caller, automation, async () =>
+          context.runtime.parts.commands.automations.delete(automation.id)
+        )
       }
       recordAutomationSavedCard(caller, 'created', automation)
       return {
