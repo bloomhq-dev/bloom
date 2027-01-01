@@ -11,7 +11,17 @@ export function UsageLimitRows({ limits }: { limits: readonly UsageLimit[] }): R
         <UsageMeterRow
           key={limit.id}
           label={limit.label}
-          remark={[limit.left, limit.reset].filter(Boolean).join(' · ')}
+          remark={
+            <>
+              {limit.forecast ? (
+                <span className={limit.forecast.kind === 'used-up' ? 'text-foreground' : undefined}>
+                  {limit.forecast.words}
+                  {limit.left || limit.reset ? ' · ' : null}
+                </span>
+              ) : null}
+              {[limit.left, limit.reset].filter(Boolean).join(' · ')}
+            </>
+          }
           value={limit.usedPercent === null ? null : percentText(limit.usedPercent)}
           usedPercent={limit.usedPercent}
           high={limit.high}

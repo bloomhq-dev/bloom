@@ -1,4 +1,5 @@
 import { formatCurrencyAmount } from '#shared/agent-usage/display/currency-format'
+import { forecastLimit, type LimitForecast } from '#shared/agent-usage/forecast/limit-forecast'
 import { clampUsedPercent } from '#shared/agent-usage/display/usage-percentage-display'
 import { getBlockedUsageWindows } from '#shared/agent-usage/rate-limits/rate-limit-spent-windows'
 import { validResetAt } from '#shared/agent-usage/rate-limits/rate-limit-reset-format'
@@ -12,6 +13,7 @@ import { dayOf } from '@/components/bots/work/finished-worker-time'
 import { formatBlockedUsageReason } from '../usage-blocked-reason'
 import { isScopedUsageWindow, usedSections } from '../usage-headline-sections'
 import type { Translate } from '@/i18n/use-translate'
+import { forecastWords } from './forecast-words'
 
 /** Used % from which a limit counts as nearly used up. */
 const HIGH_PERCENT = 85
@@ -30,6 +32,8 @@ export type UsageLimit = {
   reset: string | null
   /** How much of its period has passed, 0 to 100. */
   passedPercent: number | null
+  /** At the pace so far; null while there is too little to go on. */
+  forecast: { kind: LimitForecast['kind']; words: string } | null
   /** Set while another limit that is used up stands in its way. */
   blocked: string | null
 }
@@ -81,6 +85,7 @@ function usageLimit(
   const over = resetsAt !== null && resetsAt <= clock.now
   const time = resetsAt === null ? '' : formatUsageTime(resetsAt, clock)
   const usedPercent = over ? null : clampUsedPercent(window.usedPercent)
+  const forecast = blocker ? null : forecastLimit(window, clock.now)
   const label =
     window === p.session
       ? t('statusBar.usage.session', 'Session')
@@ -100,6 +105,10 @@ function usageLimit(
           ? t('statusBar.usage.resetPassed', 'reset {{time}}, no reading since', { time })
           : t('statusBar.usage.resets', 'resets {{time}}', { time }),
     passedPercent: over ? null : passedPercent(window, clock.now),
+    forecast: forecast && {
+      kind: forecast.kind,
+      words: forecastWords(forecast, clock, window.windowMinutes, t)
+    },
     blocked: formatBlockedUsageReason(p, blocker, clock.now, t)
   }
 }

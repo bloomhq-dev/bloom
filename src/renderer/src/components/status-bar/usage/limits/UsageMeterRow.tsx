@@ -13,7 +13,7 @@ export function UsageMeterRow({
   blocked = null
 }: {
   label: string
-  remark?: string | null
+  remark?: React.ReactNode
   value: string | null
   /** Null while it is not known: then there is no bar, which would read as nothing used. */
   usedPercent: number | null

@@ -38390,5 +38390,19 @@
     "writePermissionDenied": "You don't have permission to change this {{review}}.",
     "writeUnreachable": "Can't reach {{host}}.",
     "writeFailureDetails": "Details"
+  },
+  "usagePage": {
+    "forecast": {
+      "usedUpAt": "used up around {{time}}",
+      "usedUpOn": "used up {{date}}",
+      "today": "used up today",
+      "tonight": "used up tonight",
+      "night": "used up {{day}} night",
+      "morning": "used up {{day}} morning",
+      "afternoon": "used up {{day}} afternoon",
+      "evening": "used up {{day}} evening",
+      "justLasts": "just lasts",
+      "lasts": "lasts"
+    }
   }
 }
