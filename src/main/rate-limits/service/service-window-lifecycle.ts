@@ -4,9 +4,10 @@ import { hasMiniMaxApiKey } from '../../minimax/minimax-api-key-store'
 import { hasZcodePlanApiKey } from '../../zcode/zcode-plan-api-key-store'
 import { hasDeepSeekApiKey } from '../../deepseek/deepseek-api-key-store'
 import { hasTokenPassApiKey } from '../../token-pass/token-pass-api-key-store'
+import { hasRouterPlusSetup } from '../providers/routerplus/routerplus-opencode-accounts'
 import { MIN_REFETCH_MS, type ActiveProviderState } from './service-types'
-import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
-import type { NormalizedCodexAccountSelectionTarget } from '../../../shared/agent-accounts/codex/codex-selection-lane'
+import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
+import type { NormalizedCodexAccountSelectionTarget } from '#shared/agent-accounts/codex/codex-selection-lane'
 
 export function isCodexFullGateRecent(
   gate: {
@@ -67,26 +68,30 @@ export async function readPersistedCredentialFlags(): Promise<{
   zcodePlanApiKeyConfigured: boolean
   deepseekApiKeyConfigured: boolean
   tokenPassApiKeyConfigured: boolean
+  routerPlusConfigured: boolean
 }> {
   const [
     minimaxCookieConfigured,
     minimaxApiKeyConfigured,
     zcodePlanApiKeyConfigured,
     deepseekApiKeyConfigured,
-    tokenPassApiKeyConfigured
+    tokenPassApiKeyConfigured,
+    routerPlusConfigured
   ] = await Promise.all([
     hasMiniMaxSessionCookie(),
     hasMiniMaxApiKey(),
     hasZcodePlanApiKey(),
     hasDeepSeekApiKey(),
-    hasTokenPassApiKey()
+    hasTokenPassApiKey(),
+    hasRouterPlusSetup()
   ])
   return {
     minimaxCookieConfigured,
     minimaxApiKeyConfigured,
     zcodePlanApiKeyConfigured,
     deepseekApiKeyConfigured,
-    tokenPassApiKeyConfigured
+    tokenPassApiKeyConfigured,
+    routerPlusConfigured
   }
 }
 

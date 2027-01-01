@@ -162,6 +162,7 @@ export type InternalRateLimitState = {
   deepseek: ProviderRateLimits | null
   mistralVibe: ProviderRateLimits | null
   tokenPass: ProviderRateLimits | null
+  routerPlus: ProviderRateLimits | null
 }
 
 export function normalizePollingInterval(ms: number): number {

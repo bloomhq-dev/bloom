@@ -84,6 +84,7 @@ export type StartPageWorkspaceOptions = {
 export type StartPageComposerProps = {
   /** The page's opening order stays put while a different project is selected. */
   projectChips?: StartPageProjects
+  showOnlySelectedProject?: boolean
   readWorkspaceChoices?: () => string
   /** Tells this page's picks from another's. */
   draftScopeKey: string
@@ -121,6 +122,7 @@ export type StartPageComposerProps = {
     /** Whose skills it can name while there is no worktree; unknown for a new VM or a project group. */
     skillHostId?: ExecutionHostId | null
     skillRepoId?: string
+    botMentionHostId?: ExecutionHostId | null
     /** The machine that will read the task's files. */
     hostId: ExecutionHostId | null | undefined
     holdsFiles: boolean
@@ -129,6 +131,7 @@ export type StartPageComposerProps = {
   }
   /** The picked machine's Orca is too old for what this would start. */
   hostUpdate?: StartPageHostUpdate | null
+  botMentionBlocked?: boolean
   /** The chat's model pill; undefined where no chat would open. */
   modelPill:
     | {

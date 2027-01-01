@@ -5,8 +5,8 @@ import type {
   ReleaseBuildListResult,
   UpdateCheckOptions,
   UpdateStatus
-} from '../../../shared/updater/update-status-types'
-import type { ReleaseChannel } from '../../../shared/updater/release-channel'
+} from '#shared/updater/update-status-types'
+import type { ReleaseChannel } from '#shared/updater/release-channel'
 
 export type UpdaterApi = {
   /** This copy of Orca never updates itself, so nothing about updates is offered. */
@@ -17,7 +17,8 @@ export type UpdaterApi = {
   getStatus: () => Promise<UpdateStatus>
   check: (options?: UpdateCheckOptions) => Promise<void>
   download: () => Promise<void>
-  quitAndInstall: () => Promise<QuitAndInstallAdmission>
+  /** `afterDownload` waits when the restart would cut running work. */
+  quitAndInstall: (options?: { afterDownload: true }) => Promise<QuitAndInstallAdmission>
   /** Desktop-only. Read-only preview of a manual restart for `expectedVersion`. */
   getInstallReadiness: (expectedVersion?: string) => Promise<InstallReadiness>
   dismissNudge: () => Promise<void>

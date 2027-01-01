@@ -27,6 +27,7 @@ export const BotRowsFacts = memo(function BotRowsFacts({
   shown,
   facts,
   permissions,
+  elsewhere,
   savedIds,
   pinned,
   allBots,
@@ -34,7 +35,7 @@ export const BotRowsFacts = memo(function BotRowsFacts({
   activeId,
   activeGroupId,
   onReview
-}: Pick<BotList, 'facts' | 'permissions' | 'savedIds' | 'pinned'> & {
+}: Pick<BotList, 'facts' | 'permissions' | 'elsewhere' | 'savedIds' | 'pinned'> & {
   book: BotFactsBook
   shown: readonly ShownBot[]
   allBots: readonly Bot[]
@@ -62,6 +63,7 @@ export const BotRowsFacts = memo(function BotRowsFacts({
                 key={id}
                 entry={entry}
                 asks={permissions.get(botRefKey(entry.bot))?.length ?? 0}
+                elsewhere={elsewhere.get(id)}
               />
             )
           case 'group':

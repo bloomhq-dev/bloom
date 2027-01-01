@@ -27,7 +27,7 @@ export function PlanCreditDetails({
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const amounts = planCreditAmounts(credit)
+  const amounts = planCreditAmounts(credit, intlLocale)
   const spent = useSpentOfTotal(amounts)
   const reset =
     credit.total === null ? formatResetsInCaption(credit.resetsAt, now, intlLocale, t) : null
@@ -69,7 +69,7 @@ export function PlanCreditRosterSummary({
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const amounts = planCreditAmounts(credit)
+  const amounts = planCreditAmounts(credit, intlLocale)
   const spent = useSpentOfTotal(amounts)
   const context =
     spent ??

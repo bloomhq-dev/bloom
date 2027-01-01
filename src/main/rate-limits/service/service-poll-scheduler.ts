@@ -1,4 +1,4 @@
-import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import { isNonRetryableScheduledFailure } from './service-claude-freshness'
 import {
   ACTIVE_FAILURE_REFETCH_MS,
@@ -37,6 +37,7 @@ export function collectActiveProviderStates(
     muse: state.muse,
     deepseek: state.deepseek,
     'token-pass': state.tokenPass,
+    routerplus: state.routerPlus,
     'mistral-vibe': state.mistralVibe
   }
   return Object.entries(byProvider)

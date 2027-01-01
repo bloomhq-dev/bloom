@@ -58,7 +58,7 @@ async function resolveCookieProfileTarget(
   }
 }
 
-export function formatCookieSources(result: BrowserDetectProfilesResult): string {
+function formatCookieSources(result: BrowserDetectProfilesResult): string {
   if (result.browsers.length === 0) {
     return 'No browsers detected'
   }
@@ -82,7 +82,7 @@ function sourceLabel(browserFamily: string, profileName: string | undefined): st
   return profileName ? `${family} (${profileName})` : family
 }
 
-export function formatCookieRefreshOutput(
+function formatCookieRefreshOutput(
   result: Extract<BrowserProfileImportFromBrowserResult, { ok: true }>,
   source: Pick<BrowserCookieRefreshSource, 'browserFamily' | 'profileName'> | null
 ): string {

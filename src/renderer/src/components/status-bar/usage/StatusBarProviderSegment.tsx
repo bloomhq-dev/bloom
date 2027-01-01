@@ -167,6 +167,8 @@ function getProviderLetter(provider: ProviderRateLimits['provider']): string {
       return 'V'
     case 'token-pass':
       return 'T'
+    case 'routerplus':
+      return 'R+'
     case 'codex':
       return 'X'
   }

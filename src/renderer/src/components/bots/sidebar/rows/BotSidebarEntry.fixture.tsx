@@ -4,8 +4,8 @@ import {
   botChatFinishedFoldId,
   type BotChatTreeChat,
   type BotChatTreeWorker
-} from '../../../../../../shared/bots/chat-tree/bot-chat-tree'
-import { worktreeWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
+} from '#shared/bots/chat-tree/bot-chat-tree'
+import { worktreeWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { chat, clickText, fixtureFor, HOUR, NOW, worker } from './bot-sidebar-entry-fixture'
 
 const HOME_WORKERS = [

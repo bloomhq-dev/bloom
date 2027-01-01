@@ -8,9 +8,9 @@ export type PlanCreditAmounts = {
 }
 
 /** A plan credit's dollars as text; each is null when the provider's answer does not give it. */
-export function planCreditAmounts(credit: PlanCredit): PlanCreditAmounts {
+export function planCreditAmounts(credit: PlanCredit, locale: string): PlanCreditAmounts {
   const { remaining, total, currencyCode } = credit
-  const format = (amount: number): string => formatCurrencyAmount(amount, currencyCode)
+  const format = (amount: number): string => formatCurrencyAmount(amount, currencyCode, locale)
   return {
     left: remaining === null ? null : format(remaining),
     used: remaining === null || total === null ? null : format(total - remaining),

@@ -17,6 +17,7 @@ const STATUS_BAR_ITEM_VALUES = [
   'muse',
   'deepseek',
   'token-pass',
+  'routerplus',
   'mistral-vibe',
   'ssh',
   'resource-usage',
@@ -49,6 +50,7 @@ const StatusBarUsageFormat = lazyZodSchema(() =>
         muse: z.string().optional(),
         deepseek: z.string().optional(),
         'token-pass': z.string().optional(),
+        routerplus: z.string().optional(),
         'mistral-vibe': z.string().optional()
       })
       .optional()
@@ -84,6 +86,7 @@ export const ClientUiStatusBarFields = {
   _museStatusBarDefaultAdded: OptionalBoolean,
   _deepseekStatusBarDefaultAdded: OptionalBoolean,
   _tokenPassStatusBarDefaultAdded: OptionalBoolean,
+  _routerPlusStatusBarDefaultAdded: OptionalBoolean,
   _mistralVibeStatusBarDefaultAdded: OptionalBoolean,
   _gitBlameStatusBarDefaultAdded: OptionalBoolean,
   statusBarVisible: OptionalBoolean,

@@ -5,6 +5,7 @@ import { GrokUsage } from './grok-usage'
 import { KimiUsage } from './kimi-usage'
 import { MiniMaxUsage } from './minimax-usage'
 import { OpenCodeGoUsage } from './opencode-go-usage'
+import { RouterPlusUsage } from './routerplus-usage'
 import type { SiblingProviderHost } from './sibling-provider-host'
 import { TokenPassUsage } from './token-pass-usage'
 import { ZcodeUsage } from './zcode-usage'
@@ -22,6 +23,7 @@ export function createSiblingProviders(host: SiblingProviderHost) {
     miniMax: new MiniMaxUsage(host),
     openCodeGo: new OpenCodeGoUsage(host),
     tokenPass: new TokenPassUsage(host),
+    routerPlus: new RouterPlusUsage(host),
     zcode: new ZcodeUsage(host)
   }
 }

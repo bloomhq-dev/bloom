@@ -1,13 +1,13 @@
 import type { AppState } from '@/store/types'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../shared/workspace/identity/floating-workspace-id'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floating-workspace-id'
 import { isOrcaWindowForegroundFocused } from '@/attention/orca-window-foreground-focus'
-import { isStructuredTab } from '../../../shared/agent-session/view/structured-agent-session-tab'
+import { isStructuredTab } from '#shared/agent-session/view/structured-agent-session-tab'
 import type {
   Tab,
   TabGroup,
   TabGroupLayoutNode
-} from '../../../shared/workspace-layout/tab-groups/tab-types'
-import { collectTabGroupLayoutGroupIds } from '../../../shared/workspace-layout/tab-groups/tab-group-moves'
+} from '#shared/workspace-layout/tab-groups/tab-types'
+import { collectTabGroupLayoutGroupIds } from '#shared/workspace-layout/tab-groups/tab-group-moves'
 import { isPresenceConfirmed } from './agent-auto-ack-presence'
 import { chatHasUnseen, chatIsLeft, roomLeftOffKey } from './chat-left-off'
 import { nativeChatMarksNewMessages } from '#shared/native-chat/settings/native-chat-appearance-settings'

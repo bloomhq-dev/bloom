@@ -14,6 +14,8 @@ export const orcaAccountOff =
  * themselves, and it leaves shared scripts alone that it did not write.
  */
 export const forOthers = typeof BLOOM_FOR_OTHERS !== 'undefined' && BLOOM_FOR_OTHERS
+/** Bloom is only ever replaced by a build of Bloom: its starter says so (ORCA_BLOOD_COPY), and so does the build when it starts without one. */
+export const updatesOff = (ownCopy: string | undefined): boolean => Boolean(ownCopy) || forOthers
 /** What agents may do on a new install, until the person chooses. */
 export const NEW_INSTALL_PERMISSION: 'ask' | 'full-access' = forOthers ? 'ask' : 'full-access'
 /** For About. It stands here because the build writes Bloom for Orca in the texts of other files. */

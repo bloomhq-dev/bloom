@@ -47,12 +47,13 @@ import type { GuestPlace } from './BotGuest'
 import { BotGuests, type BotGuestsHandle, type GuestId } from './BotGuests'
 import { BotRowsFacts, isActiveBotRow } from './BotRowsFacts'
 import { BotListHeld } from './BotListFacts'
+import { FolderActions } from './FolderActions'
 import { findBotSpot, useBotInView, useUnfoldedFolder } from './use-bot-in-view'
 import { useBotListHeld } from './use-bot-list-held'
 import { useBotPress, type BotPress } from './use-bot-press'
 import { useBotRows } from './use-bot-rows'
 import { useBotScroll } from './use-bot-scroll'
-import { useBotFolderActions, usePinKeys, type BotFolderActions } from './use-pin-keys'
+import { usePinKeys, type BotFolderActions } from './use-pin-keys'
 
 export type BloodBotsHandle = {
   menuOf: (told: BloodTold) => BloodMenuSubject | null
@@ -107,13 +108,6 @@ export function BloodBots(props: Props): React.JSX.Element | null {
   const { onRows } = props
   useEffect(() => (shown ? () => onRows(NO_BOT_ROWS) : undefined), [shown, onRows])
   return shown ? <BotRows {...props} /> : null
-}
-
-/** Folders are made from the + menu, which stands outside their provider. */
-function FolderActions({ ref }: { ref: RefObject<BotFolderActions | null> }): null {
-  const actions = useBotFolderActions()
-  useImperativeHandle(ref, () => actions)
-  return null
 }
 
 /** Orca's bots for Blood: its own hooks say what each row says, and Blood alone draws the rows. */
@@ -448,6 +442,7 @@ function BotRows({
           shown={shown}
           facts={facts}
           permissions={permissions}
+          elsewhere={list.elsewhere}
           savedIds={savedIds}
           pinned={pinned}
           allBots={allBots}

@@ -135,7 +135,8 @@ export const BotChatTreeReadSchema: z.ZodType<BotChatTreeRead, unknown> = z.loos
         sessionId: salvagedOptional('sessionId', z.string())
       })
     )
-  )
+  ),
+  chatsUnread: salvagedOptional('chatsUnread', z.boolean())
 })
 
 /** `bots.chats.search`'s answer; a newer host's chat shape drops a row, not the answer. */

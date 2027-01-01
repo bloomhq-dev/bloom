@@ -4,7 +4,7 @@ import { forOthers } from '../../bloom/bloom-build'
 import type { BotFailure } from '../core/bot-failure-copy'
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { containsSecretLike } from '../../crash-reporting/crash-report-redaction'
+import { containsSecretLike } from '../../crash-reporting/contains-secret-like'
 import type { BotAgent } from '../../bot-types'
 import { startOfLocalDay } from '../../automations/scheduling/automation-cron-occurrence'
 

@@ -5,6 +5,7 @@ type UsageWindow = {
   usedPercent: number
   resetsAt: number | null
   resetDescription: string | null
+  amountLeft?: { amount: number } | null
 }
 
 type UsageReading = {
@@ -26,7 +27,13 @@ function windowAfterReset<W extends UsageWindow | null | undefined>(window: W, n
   ) {
     return window
   }
-  return { ...window, usedPercent: 0, resetDescription: null }
+  return {
+    ...window,
+    usedPercent: 0,
+    resetDescription: null,
+    // The new amount is not known until the next reading.
+    ...(window.amountLeft ? { amountLeft: null } : {})
+  }
 }
 
 function planCreditAfterReset(

@@ -2,8 +2,8 @@ import { dirname, join } from 'node:path'
 import {
   ORCA_APP_RESOURCES_PATH_ENV,
   ORCA_DESKTOP_BUN_AOT_RUNTIME_ENV
-} from '../../../../shared/runtime/desktop-bun-aot-runtime'
-import { runningAppId } from '../../../../shared/remote-runtime/orcad-distribution/local-build-compatibility'
+} from '#shared/runtime/desktop-bun-aot-runtime'
+import { runningAppId } from '#shared/remote-runtime/orcad-distribution/local-build-compatibility'
 import { MAC_BUN_DAEMON_MEMORY_ENV } from '../../launch/daemon-aot-runtime-relocation'
 import {
   buildDaemonScriptArgs,

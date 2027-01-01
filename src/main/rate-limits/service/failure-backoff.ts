@@ -1,4 +1,4 @@
-import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import type {
   CredentialChangeWatcher,
   CredentialWatchedProvider
@@ -50,6 +50,7 @@ const zeroPerProvider = (): Record<ActiveRateLimitProvider, number> => ({
   muse: 0,
   deepseek: 0,
   'token-pass': 0,
+  routerplus: 0,
   'mistral-vibe': 0
 })
 

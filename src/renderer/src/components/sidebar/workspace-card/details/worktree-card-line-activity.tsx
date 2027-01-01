@@ -16,12 +16,12 @@ import {
   WORKTREE_CONTEXT_MENU_PORTAL_SCOPE_ATTR,
   WorktreeContextMenuPortalScope
 } from '../../workspace-actions/context-menu/worktree-context-menu-policy'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import {
   applyAgentPaneActivityFlags,
   createAgentPaneActivityFlags,
   rankWorktreeStatus
-} from '../../../../../../shared/worktree/row-display/worktree-status-rollup'
+} from '#shared/worktree/row-display/worktree-status-rollup'
 
 /** The agents of a worker's workspace; a single one is what the card itself speaks of. */
 export function WorktreeCardLineActivity({

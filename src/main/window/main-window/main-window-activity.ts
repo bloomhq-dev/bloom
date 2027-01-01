@@ -1,3 +1,4 @@
+import { notifyPtyDeliveryChanged } from '../../pty/pane/delivery-changed'
 import { BrowserWindow, ipcMain, powerMonitor, systemPreferences } from 'electron'
 import { onSystemResume } from '../../power/system-power-lifecycle'
 import {
@@ -13,7 +14,7 @@ const IS_SHOWN_CHANNEL = 'window:isShown'
 type ActivityEvent = 'focus' | 'blur' | 'minimize' | 'restore' | 'hide' | 'show' | 'closed'
 
 /** The parts of a BrowserWindow the relay uses. */
-export type ActivityWindow = {
+type ActivityWindow = {
   isDestroyed: () => boolean
   isFocused: () => boolean
   isVisible: () => boolean
@@ -171,6 +172,7 @@ export function attachWindowActivityRelay(window: ActivityWindow, initiallyShown
   }
   const markShownAndRelay = (): void => {
     windowEverShown.set(window, true)
+    notifyPtyDeliveryChanged('visible')
     relay()
   }
   const focused = (): void => {

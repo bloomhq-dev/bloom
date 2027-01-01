@@ -104,7 +104,8 @@ async function refreshExplicitProviderUsage(
     'opencode-go': () => rateLimits.refreshOpenCodeGo(),
     zcode: () => rateLimits.refreshZcode(),
     deepseek: () => rateLimits.refreshDeepSeek(),
-    'token-pass': () => rateLimits.refreshTokenPass()
+    'token-pass': () => rateLimits.refreshTokenPass(),
+    routerplus: () => rateLimits.refreshRouterPlus()
   }
   await byProvider[provider]()
 }

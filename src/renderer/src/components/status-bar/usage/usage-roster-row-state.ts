@@ -47,7 +47,8 @@ const CONFIRMED_SIGN_OUT_PATTERNS = [
 
 export function isConfirmedSignedOut(provider: ProviderRateLimits): boolean {
   if (provider.usageMetadata?.failureKind === 'missing-credentials') {
-    return true
+    // RouterPlus has no sign-in in Bloom; its row says that OpenCode has no key.
+    return provider.provider !== 'routerplus'
   }
   // Auth wording may describe a refresh/network failure; only proven sign-out warrants a sign-in CTA.
   if (provider.usageMetadata?.failureKind) {

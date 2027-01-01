@@ -13,7 +13,8 @@ import { getLineageGroupKey } from '../../../../../../shared/sidebar-list/sectio
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import {
   capBotWorkspaceLines,
-  countLiveBotWorkspaces
+  countLiveBotWorkspaces,
+  type BotWorkspaceLiveCounts
 } from '../../../../../../shared/bots/sidebar/bot-sidebar-workspaces'
 import { BotSidebarDragFrame } from '../ordering/BotSidebarDragFrame'
 import { BotRow } from './BotRow'
@@ -57,13 +58,15 @@ export function useBotSidebarEntryFacts({
   home,
   alwaysExpanded = false,
   ignoreSleepingWorkers = false,
-  onShortcutWorkersChange
+  onShortcutWorkersChange,
+  elsewhere
 }: {
   bot: Bot
   home: FolderWorkspace
   alwaysExpanded?: boolean
   ignoreSleepingWorkers?: boolean
   onShortcutWorkersChange?: BotWindowEntryWorkersHandler
+  elsewhere?: BotWorkspaceLiveCounts
 }) {
   // A disconnected server's row keeps its place in a drag but can't start one: nothing can save it.
   const offline = useBotHostOffline(bot.hostId)
@@ -94,7 +97,7 @@ export function useBotSidebarEntryFacts({
     })
   }, [entryKey, workspaces.length, offline, windowMarkerKey])
   const statuses = useLiveWorkspaceStatuses(workspaceIds)
-  const liveCounts = countLiveBotWorkspaces(statuses.values())
+  const liveCounts = countLiveBotWorkspaces(statuses.values(), elsewhere)
   const lineLive = useBotLineLive(statuses)
   const activeLineId = activeLine?.id ?? null
   // Its project lists the line too while Hide bot workspaces is off, so only unfold when the bot is its sole listing.
@@ -160,6 +163,7 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
   onShortcutWorkersChange,
   selection,
   asks,
+  elsewhere,
   onReview,
   draggedList = false
 }: {
@@ -178,6 +182,7 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
   onShortcutWorkersChange?: BotWindowEntryWorkersHandler
   selection?: BotSidebarRowSelection
   asks?: number
+  elsewhere?: BotWorkspaceLiveCounts
   onReview?: (bot: Bot) => void
   /** Stands in for what Blood draws while a row is dragged. */
   draggedList?: boolean
@@ -188,7 +193,8 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
       home,
       alwaysExpanded,
       ignoreSleepingWorkers,
-      onShortcutWorkersChange
+      onShortcutWorkersChange,
+      elsewhere
     })
   const [frontRowShown, setFrontRowShown] = useState(false)
   // The chat in front marks its own row, so the card marks itself only when that row is not listed.
@@ -201,6 +207,7 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
         isActive={isActive && !chatRowIsCurrent}
         onOpen={onOpen}
         asks={asks}
+        elsewhere={elsewhere}
         onReview={onReview}
         windowMarkerKey={windowMarkerKey}
         windowMarkerCounts={liveCounts}

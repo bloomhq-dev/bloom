@@ -1,11 +1,13 @@
+import { formatCurrencyAmount } from '#shared/agent-usage/display/currency-format'
 import { clampUsedPercent } from '#shared/agent-usage/display/usage-percentage-display'
 import { getBlockedUsageWindows } from '#shared/agent-usage/rate-limits/rate-limit-spent-windows'
 import { validResetAt } from '#shared/agent-usage/rate-limits/rate-limit-reset-format'
 import type {
   ProviderRateLimits,
+  RateLimitBucket,
   RateLimitWindow
 } from '#shared/agent-usage/rate-limits/rate-limit-types'
-import type { SystemHourCycle } from '#shared/i18n/system-hour-cycle'
+import type { HourCycle } from '#shared/i18n/system-hour-cycle'
 import { dayOf } from '@/components/bots/work/finished-worker-time'
 import { formatBlockedUsageReason } from '../usage-blocked-reason'
 import { isScopedUsageWindow, usedSections } from '../usage-headline-sections'
@@ -21,6 +23,8 @@ export type UsageLimit = {
   label: string
   /** Null once its reset passed without a new reading: what was used since is not known. */
   usedPercent: number | null
+  /** Money left, for a limit that is told in money. */
+  left: string | null
   high: boolean
   /** "resets 17:30". */
   reset: string | null
@@ -39,7 +43,7 @@ export type ReadingLimits = {
 export type UsageClock = {
   now: number
   locale: string
-  hourCycle: SystemHourCycle | undefined
+  hourCycle: HourCycle | undefined
 }
 
 /** Today the time, in the days around it the weekday too, else the day and month. */
@@ -67,7 +71,7 @@ function passedPercent(window: RateLimitWindow, now: number): number | null {
 
 function usageLimit(
   p: ProviderRateLimits,
-  section: { label: string; window: RateLimitWindow },
+  section: { label: string; window: RateLimitWindow & Pick<RateLimitBucket, 'amountLeft'> },
   blocker: RateLimitWindow | undefined,
   clock: UsageClock,
   t: Translate
@@ -87,6 +91,7 @@ function usageLimit(
     id: `${label}:${window.windowMinutes}`,
     label,
     usedPercent,
+    left: over ? null : formatAmountLeft(section.window, clock.locale, t),
     high: usedPercent !== null && usedPercent >= HIGH_PERCENT,
     reset:
       resetsAt === null
@@ -97,6 +102,18 @@ function usageLimit(
     passedPercent: over ? null : passedPercent(window, clock.now),
     blocked: formatBlockedUsageReason(p, blocker, clock.now, t)
   }
+}
+
+function formatAmountLeft(
+  { amountLeft }: Pick<RateLimitBucket, 'amountLeft'>,
+  locale: string,
+  t: Translate
+): string | null {
+  return amountLeft
+    ? t('statusBar.usage.amountLeft', '{{amount}} left', {
+        amount: formatCurrencyAmount(amountLeft.amount, amountLeft.currencyCode, locale)
+      })
+    : null
 }
 
 function readingNote(p: ProviderRateLimits, clock: UsageClock, t: Translate): string | null {

@@ -1,15 +1,13 @@
 import { ipcRenderer } from 'electron'
 import { subscribeToIpc } from '../subscribe-to-ipc'
-import type {
-  QuitAndInstallAdmission,
-  UpdateStatus
-} from '../../../shared/updater/update-status-types'
+import type { QuitAndInstallAdmission, UpdateStatus } from '#shared/updater/update-status-types'
 import { prepareAndInvokeUpdaterInstall } from '../../renderer/restart/renderer-restart-wiring'
 import { awaitBeforeUnloadCheckpoint, updaterQuitAbortRelay } from '../../renderer/renderer-runtime'
 import type { PreloadApi } from '../../api-types'
+import { updatesOff } from '#shared/bloom/bloom-build'
 
 export const updaterApi = {
-  off: Boolean(process.env.ORCA_BLOOD_COPY),
+  off: updatesOff(process.env.ORCA_BLOOD_COPY),
   copyName: process.env.ORCA_BLOOD_COPY && process.env.ORCA_DEV_DOCK_TITLE,
   getStatus: () => ipcRenderer.invoke('updater:getStatus'),
   getVersion: () => ipcRenderer.invoke('updater:getVersion'),
@@ -22,11 +20,11 @@ export const updaterApi = {
     ipcRenderer.invoke('updater:getLinuxPackageInstallInstructions'),
   showLinuxPackage: () => ipcRenderer.invoke('updater:showLinuxPackage'),
   listBuilds: (channel, options) => ipcRenderer.invoke('updater:listBuilds', channel, options),
-  quitAndInstall: (): Promise<QuitAndInstallAdmission> =>
+  quitAndInstall: (options): Promise<QuitAndInstallAdmission> =>
     prepareAndInvokeUpdaterInstall(
       window,
       updaterQuitAbortRelay,
-      () => ipcRenderer.invoke('updater:quitAndInstall'),
+      () => ipcRenderer.invoke('updater:quitAndInstall', options),
       awaitBeforeUnloadCheckpoint
     ),
   getInstallReadiness: (expectedVersion) =>

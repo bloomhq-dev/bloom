@@ -13,7 +13,7 @@ Without a terminal to ask in, promote and rollback need --yes COMMIT, which only
 import ctypes, datetime, fcntl, hashlib, json, os, pwd, re, shlex, shutil, signal, sqlite3, subprocess, sys, time
 
 # The Orca commit that this work is on; the tests that came with our own changes are the ones after it.
-ORCA = '4f816346f01766765b7f5898dac160e3fed0160a'
+ORCA = '5295be1d143c49f3fa2756b27820b05b69a9fdff'
 HERE = os.path.dirname(os.path.realpath(__file__))
 person = pwd.getpwuid(os.getuid())
 # A terminal in Bloom has Bloom's home folder in HOME.

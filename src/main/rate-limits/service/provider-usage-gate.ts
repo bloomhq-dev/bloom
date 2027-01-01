@@ -1,5 +1,5 @@
 import { isUnattributedAntigravityReading } from '#shared/agent-usage/rate-limits/antigravity-unconfirmed-usage'
-import type { ProviderRateLimits } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import { providerDisabledUsageSnapshot } from './disabled-usage-snapshot'
 import type {
   ActiveRateLimitProvider,
@@ -31,6 +31,7 @@ export const GATED_PROVIDER_STATE_SLOTS: readonly (readonly [
   ['muse', 'muse'],
   ['deepseek', 'deepseek'],
   ['token-pass', 'tokenPass'],
+  ['routerplus', 'routerPlus'],
   ['mistral-vibe', 'mistralVibe']
 ]
 
@@ -207,6 +208,7 @@ export class ProviderUsageGate {
       muse: this.signal('muse'),
       deepseek: this.signal('deepseek'),
       'token-pass': this.signal('token-pass'),
+      routerplus: this.signal('routerplus'),
       'mistral-vibe': this.signal('mistral-vibe')
     }
   }

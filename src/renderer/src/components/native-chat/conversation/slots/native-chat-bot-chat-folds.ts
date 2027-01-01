@@ -3,19 +3,21 @@
 // when a second arrives, and its open state is keyed by the oldest row it holds (`nativeChatBotFoldKey`),
 // which survives a merge that replaces its first row. Anything that isn't an update (the owner's words,
 // the bot's turns and bars, receipts, diffs, Needs you cards, failures) ends the fold.
-import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
-import { agentMessageSessionWorker } from '../../../../../../shared/agent-session/view/messages/agent-message-dispatch'
-import type { OrchestrationSessionWorker } from '../../../../../../shared/orchestration-session-workers'
-import { mailNoticeMessageIds } from '../../../../../../shared/bots/requests/bot-request-card-view'
+import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
+import { agentMessageSessionWorker } from '#shared/agent-session/view/messages/agent-message-dispatch'
+import type { OrchestrationSessionWorker } from '#shared/orchestration-session-workers'
+import { mailNoticeMessageIds } from '#shared/bots/requests/bot-request-card-view'
 import {
   anchorNativeChatTimedRows,
   type TimedRowMessages
-} from '../../../../../../shared/native-chat/transcript/native-chat-timed-row-anchors'
+} from '#shared/native-chat/transcript/native-chat-timed-row-anchors'
 import {
   nativeChatBotChatRowKind,
   nativeChatBotNoteAskedItems,
   type NativeChatBotAskedItem
-} from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+} from '#shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+import { nativeChatBotCardOf } from '#shared/native-chat/bot-cards/native-chat-bot-card-kind'
+import { nativeChatNoticeBlock } from '#shared/native-chat/transcript/notices/native-chat-notice'
 import { NATIVE_CHAT_ONE_LINE_ROW_PX } from '../../viewport/virtualization/native-chat-row-height-estimate'
 import { nativeChatBotFoldDisclosureKey } from '../../messages/disclosure/native-chat-disclosure-keys'
 import { nativeChatMessageSlotHeight } from './native-chat-message-slot-height'
@@ -49,8 +51,15 @@ function failedWorker(
   )
 }
 
+/** Kept out of folds: a request to a bot must mount to read its answer. */
+function isRequestToBot(message: NativeChatMessage): boolean {
+  const notice = nativeChatNoticeBlock(message.blocks)
+  const card = notice && nativeChatBotCardOf(notice)
+  return card?.kind === 'botRequest' && !card.value.client
+}
+
 /** A drawn background update with nothing of its own around it (a bar, a diff, a receipt). */
-export function nativeChatSlotIsBotUpdate(
+function nativeChatSlotIsBotUpdate(
   slot: NativeChatTranscriptSlot,
   workers: readonly OrchestrationSessionWorker[]
 ): slot is NativeChatMessageSlot {
@@ -71,7 +80,11 @@ export function nativeChatSlotIsBotUpdate(
     return false
   }
   const { message } = slot
-  return nativeChatBotChatRowKind(message) === 'update' && !failedWorker(message, workers)
+  return (
+    nativeChatBotChatRowKind(message) === 'update' &&
+    !failedWorker(message, workers) &&
+    !isRequestToBot(message)
+  )
 }
 
 /** The oldest row a member stands for: itself, or the earliest row the Dispatch merge folded into it. */
@@ -217,7 +230,7 @@ function fadesToUpdate(
 }
 
 /** Slots with each run of two or more updates folded into its first; a lone update stays plain. */
-export function nativeChatBotChatFolds(
+function nativeChatBotChatFolds(
   slots: readonly NativeChatTranscriptSlot[],
   workers: readonly OrchestrationSessionWorker[],
   {

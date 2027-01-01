@@ -20,7 +20,7 @@ Bloom stays as it is while you work on it. Changes go to **Bloom Dev**, a second
 
 ```sh
 git clone ~/Applications/OrcaBlood/code ~/bloom && cd ~/bloom && git remote remove origin && git checkout -b bloom-dev
-git fetch --depth 1 --no-tags https://github.com/stablyai/orca.git 4f816346f01766765b7f5898dac160e3fed0160a   # the Orca in it, which `dev` compares with
+git fetch --depth 1 --no-tags https://github.com/stablyai/orca.git 5295be1d143c49f3fa2756b27820b05b69a9fdff   # the Orca in it, which `dev` compares with
 python3 ~/bloom/blood/mac/bloom.py setup      # makes the commands in ~/.local/bin, and lets nothing be pushed from ~/bloom
 ```
 
@@ -159,14 +159,16 @@ The part for a README of a repository.
 
 ## Take in a newer Orca
 
-Bloom holds Orca 1.4.328 (`4f816346f`). A release stands on a side branch of Orca's main, and this checkout has no history before it, so git needs the shared base by name. Fetch the new release by its commit, without a remote or tags, and merge it with the last Orca commit Bloom took in as the base:
+Bloom holds Orca 1.4.329 (`5295be1d1`). A release stands on a side branch of Orca's main, and this checkout has no history before it, so git needs the shared base by name. Fetch the new release by its commit, without a remote or tags, and merge it with the last Orca commit Bloom took in as the base:
 
 ```sh
 git fetch --depth 1 --no-tags https://github.com/stablyai/orca.git NEW_COMMIT
-git merge-tree --write-tree --merge-base=4f816346f01766765b7f5898dac160e3fed0160a HEAD NEW_COMMIT   # says what clashes, changes nothing
+git merge-tree --write-tree --merge-base=5295be1d143c49f3fa2756b27820b05b69a9fdff HEAD NEW_COMMIT   # says what clashes, changes nothing
 ```
 
-Then set `ORCA` in `blood/mac/bloom.py` to the new commit: `dev` checks the files that differ from it.
+Then set `ORCA` in `blood/mac/bloom.py` and `orca_commit` in `blood/mac/dmg.sh` to the new commit: `dev` checks the files that differ from it.
+
+**A server never fetches Orca.** From 1.4.329 a Linux server of Orca replaces itself with Orca's newest release. A server built from this checkout does not: `orcad-command-startup.ts` never starts that updater and tells apps that updates are off, and `bloom-server-never-fetches-orca.test.ts` fails when a merge brings it back. A server with Orca itself, also one that Bloom is connected to, keeps Orca's own rule.
 
 New texts of Orca say Bloom by themselves. Run `pnpm check:bloom-name` after the merge, which takes half a minute and needs no build: it names every new text it is not sure about, and what to do with it. `dev` runs it too, with `--built`, which also reads the finished build.
 

@@ -1,15 +1,16 @@
-import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import type { ExplicitUsageRefreshProvider } from '../../../../../shared/rpc-contract/accounts/accounts-params'
-import { withoutResetWindows } from '../../../../../shared/agent-usage/rate-limits/without-reset-windows'
-import { getUsageWindowSections } from '../../../../../shared/agent-usage/display/usage-provider-windows'
+import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
+import type { ExplicitUsageRefreshProvider } from '#shared/rpc-contract/accounts/accounts-params'
+import { withoutResetWindows } from '#shared/agent-usage/rate-limits/without-reset-windows'
+import { getUsageWindowSections } from '#shared/agent-usage/display/usage-provider-windows'
 import {
   isCodexUsageSignInRequired,
   isCodexUsageUnavailable
-} from '../../../../../shared/agent-accounts/codex/codex-auth-errors'
+} from '#shared/agent-accounts/codex/codex-auth-errors'
 import {
   isCodexUsageWaitingForCodex,
   isUsageRateLimitError
-} from '../../../../../shared/agent-usage/status-copy/usage-error-copy'
+} from '#shared/agent-usage/status-copy/usage-error-copy'
+import { isUsageSpent } from './usage-health-tone'
 import { validResetAt } from './usage-reset-caption'
 import { isConfirmedSignedOut } from './usage-roster-row-state'
 
@@ -26,6 +27,7 @@ const REFRESHABLE_PROVIDERS: ReadonlySet<ProviderId> = new Set([
   'zcode',
   'deepseek',
   'token-pass',
+  'routerplus',
   'grok'
 ])
 
@@ -72,7 +74,10 @@ function isRetryableUsageError(p: ProviderRateLimits, now: number): boolean {
   }
   if (
     (p.provider === 'claude' && kind && NON_RETRYABLE_CLAUDE_FAILURES.has(kind)) ||
-    ((p.provider === 'cursor' || p.provider === 'deepseek' || p.provider === 'token-pass') &&
+    ((p.provider === 'cursor' ||
+      p.provider === 'deepseek' ||
+      p.provider === 'token-pass' ||
+      p.provider === 'routerplus') &&
       kind === 'stale-token') ||
     kind === 'no-subscription'
   ) {
@@ -101,7 +106,8 @@ export function needsUsageRefresh(p: ProviderRateLimits, now: number): boolean {
     }
     const resetsAt = validResetAt(window.resetsAt)
     return (
-      window.usedPercent >= 100 || (window.usedPercent > 0 && resetsAt !== null && resetsAt <= now)
+      isUsageSpent(window.usedPercent) ||
+      (window.usedPercent > 0 && resetsAt !== null && resetsAt <= now)
     )
   })
   return hasStaleWindow || isRetryableUsageError(p, now)

@@ -1,2 +1,3 @@
-/** Set by the starter of the private Bloom copy, which is only ever replaced by its own build script. */
-export const UPDATES_OFF = Boolean(process.env.ORCA_BLOOD_COPY)
+import { updatesOff } from '#shared/bloom/bloom-build'
+
+export const UPDATES_OFF = updatesOff(process.env.ORCA_BLOOD_COPY)

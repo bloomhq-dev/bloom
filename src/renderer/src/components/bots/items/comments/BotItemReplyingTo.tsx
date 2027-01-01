@@ -6,8 +6,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type { BotItemWaitingLine } from '../../../../../../shared/bots/items/bot-item-question-answers'
-import type { BotItemReplyMarkState } from '../../../../../../shared/bots/items/bot-item-reply-target'
+import type { BotItemWaitingLine } from '#shared/bots/items/bot-item-question-answers'
+import type { BotItemReplyMarkState } from '#shared/bots/items/bot-item-reply-target'
 import type { NativeChatComposerInput } from '../../../native-chat/composer/editor/native-chat-composer-input'
 import {
   glowNativeChatComposer,

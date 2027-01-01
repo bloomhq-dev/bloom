@@ -2,10 +2,11 @@ import type {
   OwnerNotSetUpPlaceholder,
   ProviderRateLimits,
   RateLimitState,
+  RouterPlusModelUsage,
   UsageRateLimitFailureKind,
   UsageRateLimitMetadata
-} from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { createEmptyRateLimitState } from '../../../../../shared/agent-usage/rate-limits/rate-limit-state-factory'
+} from '#shared/agent-usage/rate-limits/rate-limit-types'
+import { createEmptyRateLimitState } from '#shared/agent-usage/rate-limits/rate-limit-state-factory'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import {
@@ -14,8 +15,8 @@ import {
   isProviderConfigured,
   isProviderSnapshotPending
 } from '../composition/status-bar-provider-visibility'
-import { hasUsageData } from '../../../../../shared/agent-usage/display/usage-provider-windows'
-import { describeOwnerNotSetUp } from '../../../../../shared/agent-usage/status-copy/owner-not-set-up-copy'
+import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
+import { describeOwnerNotSetUp } from '#shared/agent-usage/status-copy/owner-not-set-up-copy'
 import type { OwnerAccountsFailure } from '@/runtime/provider-accounts/observations/owner-accounts-stream'
 import type { AccountOwner } from '@/runtime/provider-accounts/ownership/wsl-host-account-owner'
 
@@ -24,7 +25,13 @@ export type OwnerUsageState =
   | { kind: 'local' }
   /** A remote host owns usage and has not answered yet. */
   | { kind: 'remote-pending' }
-  | { kind: 'remote'; ownerLabel: string; rateLimits: RateLimitState }
+  | {
+      kind: 'remote'
+      ownerLabel: string
+      rateLimits: RateLimitState
+      /** What OpenCode counted there, for a host that cannot ask RouterPlus itself. */
+      routerPlusUsage?: RouterPlusModelUsage | null
+    }
   /** The owning host's usage cannot be verified; no bar may claim numbers. */
   | {
       kind: 'remote-unverifiable'
@@ -56,6 +63,7 @@ const USAGE_PROVIDER_IDS: Record<UsageProviderKey, ProviderRateLimits['provider'
   muse: 'muse',
   deepseek: 'deepseek',
   tokenPass: 'token-pass',
+  routerPlus: 'routerplus',
   mistralVibe: 'mistral-vibe'
 }
 
@@ -150,6 +158,7 @@ function adoptRemoteRateLimits(remote: RateLimitState): RateLimitState {
     zcodePlanApiKeyConfigured: partial.zcodePlanApiKeyConfigured === true,
     deepseekApiKeyConfigured: partial.deepseekApiKeyConfigured === true,
     tokenPassApiKeyConfigured: partial.tokenPassApiKeyConfigured === true,
+    routerPlusConfigured: partial.routerPlusConfigured === true,
     claudeTarget: partial.claudeTarget ?? { runtime: 'host', wslDistro: null },
     codexTarget: partial.codexTarget ?? { runtime: 'host', wslDistro: null },
     antigravityTarget: partial.antigravityTarget ?? { runtime: 'host', wslDistro: null },
@@ -217,6 +226,7 @@ const NOT_SET_UP_NEEDS_REASON: ReadonlySet<UsageProviderKey> = new Set([
   'muse',
   'deepseek',
   'tokenPass',
+  'routerPlus',
   'mistralVibe'
 ])
 
@@ -300,6 +310,30 @@ function addNotSetUpPlaceholders(
   }
 }
 
+/** Hosts before RouterPlus's row omit it from what they publish. */
+export function hasRouterPlusReading(published: Partial<RateLimitState>): boolean {
+  return published.routerPlus !== undefined
+}
+
+/** Shown only with a sign that RouterPlus is used there, or here, so other people see no such row. */
+function routerPlusOnOlderHost(
+  local: RateLimitState,
+  resolved: RateLimitState,
+  { ownerLabel, routerPlusUsage: usage }: Extract<OwnerUsageState, { kind: 'remote' }>
+): ProviderRateLimits | null {
+  const isUsedThere = usage?.state === 'ok' && usage.models.length > 0
+  if (!isUsedThere && !isSetUpHere(local, 'routerPlus')) {
+    return resolved.routerPlus
+  }
+  const ownerNotSetUp: OwnerNotSetUpPlaceholder = { kind: 'host-too-old', ownerLabel }
+  return {
+    ...ownerPlaceholderSnapshot('routerPlus', describeOwnerNotSetUp(ownerNotSetUp, translate), {
+      ownerNotSetUp
+    }),
+    routerPlus: usage ? { accounts: [], usage } : null
+  }
+}
+
 // Why: an older host publishes no usage at all; its account services always cover these.
 const ACCOUNT_OWNED_PROVIDERS: ReadonlySet<UsageProviderKey> = new Set(['claude', 'codex'])
 
@@ -312,12 +346,15 @@ export function resolveOwnerUsageRateLimits(
     return local
   }
   if (owner.kind === 'remote') {
-    return addNotSetUpPlaceholders(
+    const resolved = addNotSetUpPlaceholders(
       local,
       owner.rateLimits,
       adoptRemoteRateLimits(owner.rateLimits),
       owner.ownerLabel
     )
+    return hasRouterPlusReading(owner.rateLimits)
+      ? resolved
+      : { ...resolved, routerPlus: routerPlusOnOlderHost(local, resolved, owner) }
   }
   // Why: nothing of the viewer's (numbers or setup flags) may stand in for the remote host.
   if (owner.kind === 'remote-pending') {

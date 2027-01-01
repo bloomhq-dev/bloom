@@ -101,6 +101,9 @@ const IN_PLACE: {
   openWorkersUnder: () => {
     throw new Error('openWorkersUnder needs an orchestration database file')
   },
+  workerHandoffs: () => {
+    throw new Error('workerHandoffs needs an orchestration database file')
+  },
   mailboxesHoldingMail: () => {
     throw new Error('mailboxesHoldingMail needs an orchestration database file')
   },
@@ -164,6 +167,7 @@ export class OrchestrationReaderClient {
       this.files.set(connection, path)
     }
     if (!path) {
+      signal?.throwIfAborted()
       return IN_PLACE[read](connection, args)
     }
     return this.readFile(path, read, args, signal)

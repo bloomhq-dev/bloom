@@ -154,6 +154,7 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     cliUsage('muse', rateLimits.muse),
     visibleUsage('deepseek', rateLimits.deepseek),
     visibleUsage('token-pass', rateLimits.tokenPass),
+    visibleUsage('routerplus', rateLimits.routerPlus),
     visibleUsage('mistral-vibe', rateLimits.mistralVibe)
   ].filter((p): p is ProviderRateLimits => p !== null)
   const showSsh = statusBarItems.includes('ssh')

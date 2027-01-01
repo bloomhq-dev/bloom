@@ -22,6 +22,7 @@ type ForcedProvider =
   | 'zcode'
   | 'deepSeek'
   | 'tokenPass'
+  | 'routerPlus'
   | 'muse'
 
 export type FetchCycleRunners = {
@@ -39,6 +40,7 @@ const FORCED_PROVIDERS = [
   'zcode',
   'deepSeek',
   'tokenPass',
+  'routerPlus',
   'muse'
 ] as const
 
@@ -54,6 +56,7 @@ const nothingQueued = (): QueuedFetches => ({
   zcode: false,
   deepSeek: false,
   tokenPass: false,
+  routerPlus: false,
   muse: false
 })
 

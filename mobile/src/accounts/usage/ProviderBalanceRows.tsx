@@ -2,11 +2,12 @@ import { Text, View } from 'react-native'
 import type {
   PlanCredit,
   PrepaidAccountBalance
-} from '../../../../src/shared/agent-usage/rate-limits/rate-limit-types'
-import { formatCurrencyAmount } from '../../../../src/shared/agent-usage/display/currency-format'
-import { planCreditAmounts } from '../../../../src/shared/agent-usage/display/plan-credit-format'
-import { formatPrepaidBalanceEntry } from '../../../../src/shared/agent-usage/display/prepaid-balance-format'
-import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+} from '#shared/agent-usage/rate-limits/rate-limit-types'
+import { formatCurrencyAmount } from '#shared/agent-usage/display/currency-format'
+import { planCreditAmounts } from '#shared/agent-usage/display/plan-credit-format'
+import { formatPrepaidBalanceEntry } from '#shared/agent-usage/display/prepaid-balance-format'
+import { intlLocaleFor } from '../../i18n/ui-intl-locale'
+import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { getWindowResetLabel } from './usage-selectors'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -15,6 +16,7 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 export function ProviderBalanceRows({ balance }: { balance: PrepaidAccountBalance }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const intlLocale = intlLocaleFor(useMobileUiLocale())
 
   if (balance.entries.length === 0) {
     return (
@@ -40,14 +42,20 @@ export function ProviderBalanceRows({ balance }: { balance: PrepaidAccountBalanc
                   })
                 : t('accounts.usage.balance', 'Balance')}
             </Text>
-            <Text style={styles.total}>{formatPrepaidBalanceEntry(entry)}</Text>
+            <Text style={styles.total}>{formatPrepaidBalanceEntry(entry, intlLocale)}</Text>
           </View>
-          <Text style={styles.breakdown}>
-            {t('accounts.usage.balanceBreakdown', 'Topped up {{toppedUp}} · Granted {{granted}}', {
-              toppedUp: formatCurrencyAmount(entry.toppedUp, entry.currencyCode),
-              granted: formatCurrencyAmount(entry.granted, entry.currencyCode)
-            })}
-          </Text>
+          {entry.toppedUp === 0 && entry.granted === 0 ? null : (
+            <Text style={styles.breakdown}>
+              {t(
+                'accounts.usage.balanceBreakdown',
+                'Topped up {{toppedUp}} · Granted {{granted}}',
+                {
+                  toppedUp: formatCurrencyAmount(entry.toppedUp, entry.currencyCode, intlLocale),
+                  granted: formatCurrencyAmount(entry.granted, entry.currencyCode, intlLocale)
+                }
+              )}
+            </Text>
+          )}
         </View>
       ))}
       {!balance.available ? (
@@ -63,11 +71,12 @@ export function ProviderBalanceRows({ balance }: { balance: PrepaidAccountBalanc
 export function PlanCreditRows({ credit, now }: { credit: PlanCredit; now: number }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const left = credit.total === null ? planCreditAmounts(credit).left : null
+  const intlLocale = intlLocaleFor(useMobileUiLocale())
+  const left = credit.total === null ? planCreditAmounts(credit, intlLocale).left : null
   if (left === null) {
     return null
   }
-  const reset = getWindowResetLabel(credit, now)
+  const reset = getWindowResetLabel(credit, now, t)
   return (
     <View style={styles.container}>
       <View style={styles.row}>

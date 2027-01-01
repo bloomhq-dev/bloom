@@ -39,6 +39,15 @@ export function OpenCodeGoIcon({ size = 16 }: { size?: number }) {
   )
 }
 
+export function RouterPlusIcon({ size = 16 }: { size?: number }) {
+  const colors = useMobileColors()
+  return (
+    <Svg width={size} height={size} viewBox="0 0 55 55">
+      <Path d="M0 5.5h22v44H0zM22 27.5h22v22H22zM44 38.5h11v11H44z" fill={colors.textPrimary} />
+    </Svg>
+  )
+}
+
 export function VercelIcon({ size = 16 }: { size?: number }) {
   const colors = useMobileColors()
   return (

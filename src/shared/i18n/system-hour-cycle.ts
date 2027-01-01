@@ -1,4 +1,17 @@
-export type SystemHourCycle = 'h12' | 'h23'
+export type HourCycle = 'h12' | 'h23'
+
+const SYSTEM_HOUR_CYCLE_ARGUMENT_PREFIX = '--orca-system-hour-cycle='
+
+export function formatSystemHourCycleArgument(hourCycle: HourCycle): string {
+  return `${SYSTEM_HOUR_CYCLE_ARGUMENT_PREFIX}${hourCycle}`
+}
+
+export function parseSystemHourCycleArgument(argv: readonly string[]): HourCycle | undefined {
+  const value = argv
+    .find((arg) => arg.startsWith(SYSTEM_HOUR_CYCLE_ARGUMENT_PREFIX))
+    ?.slice(SYSTEM_HOUR_CYCLE_ARGUMENT_PREFIX.length)
+  return value === 'h12' || value === 'h23' ? value : undefined
+}
 
 /** Whether the computer writes 15:05 or 3:05 PM. Its region decides unless its owner chose; the app's
  *  own locale does not know either. */
@@ -8,7 +21,7 @@ export function systemHourCycle(system: {
   /** As the system names it, such as `en-US@rg=nlzzzz`: English, with the formats of the Netherlands. */
   locale: string
   country?: string
-}): SystemHourCycle {
+}): HourCycle {
   if (system.force24 || system.force12) {
     return system.force24 ? 'h23' : 'h12'
   }

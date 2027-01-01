@@ -11,7 +11,7 @@ export function UsageLimitRows({ limits }: { limits: readonly UsageLimit[] }): R
         <UsageMeterRow
           key={limit.id}
           label={limit.label}
-          remark={limit.reset}
+          remark={[limit.left, limit.reset].filter(Boolean).join(' · ')}
           value={limit.usedPercent === null ? null : percentText(limit.usedPercent)}
           usedPercent={limit.usedPercent}
           high={limit.high}

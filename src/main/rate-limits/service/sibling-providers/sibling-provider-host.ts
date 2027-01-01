@@ -1,4 +1,4 @@
-import type { ProviderRateLimits } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import type { ClaudeUsageProxySettings } from '../../providers/claude/claude-settings-proxy'
 import type { CredentialWatchedProvider } from '../credential-change-fingerprint'
 import { providerDisabledUsageSnapshot } from '../disabled-usage-snapshot'
@@ -42,7 +42,7 @@ export type SiblingProviderHost = {
 /** Clears a slot whose credentials changed, before a read under the old ones can return. */
 export function pendingOrDisabledSnapshot(
   host: Pick<SiblingProviderHost, 'isProviderUsageEnabled' | 'withFetchingStatus'>,
-  provider: 'opencode-go' | 'minimax' | 'zcode' | 'deepseek' | 'token-pass'
+  provider: 'opencode-go' | 'minimax' | 'zcode' | 'deepseek' | 'token-pass' | 'routerplus'
 ): ProviderRateLimits {
   return host.isProviderUsageEnabled(provider)
     ? host.withFetchingStatus(null, provider)

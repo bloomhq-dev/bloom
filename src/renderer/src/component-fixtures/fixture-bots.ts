@@ -1,6 +1,6 @@
 import { publishBots } from '@/lib/bot-catalog-snapshot'
-import type { Bot } from '../../../shared/bot-types'
-import type { BotGroup } from '../../../shared/bots/groups/bot-group'
+import type { Bot } from '#shared/bot-types'
+import type { BotGroup } from '#shared/bots/groups/bot-group'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 
 /** `bots.roster`'s answer when a fixture gives purposes (by bot id); absent, it stays unanswered. */
@@ -15,7 +15,7 @@ function rosterResult(bots: Bot[], purposes?: Record<string, string>): Record<st
 }
 
 /** A fixture's view of the bot RPCs it stubs: more methods to answer, and each call as it arrives. */
-export type StubBotCalls = {
+type StubBotCalls = {
   results?: Record<string, unknown>
   handlers?: Record<string, (params: unknown) => unknown>
   record?: (call: { method: string; params?: unknown }) => void

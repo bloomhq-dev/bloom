@@ -3,7 +3,7 @@ import { ownAppName } from './own-app-name'
 import type { BrowserWindow } from 'electron'
 import { sendToMainWindow } from './app-window-routing'
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
-import type { KeybindingOverrides } from '../../shared/keybindings/types'
+import type { KeybindingOverrides } from '#shared/keybindings/types'
 import { openAppWindow } from './app-window-factory'
 import { appWindowOfKind } from './app-window-registry'
 

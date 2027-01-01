@@ -1,4 +1,4 @@
-import type { SystemHourCycle } from '#shared/i18n/system-hour-cycle'
+import type { HourCycle } from '#shared/i18n/system-hour-cycle'
 import type { UiLanguageDetection } from '../../shared/i18n/ui-locale'
 import type { WindowMaterial } from '../../shared/app-lifecycle/windows/window-material'
 import type { AppIdentity } from '../../shared/app-lifecycle/identity/app-identity'
@@ -27,7 +27,7 @@ export type AppApi = {
   onProfileStateSaveDelayChanged: (callback: (delayed: boolean) => void) => () => void
   getIdentity: () => Promise<AppIdentity>
   /** Whether this computer writes 15:05 or 3:05 PM; absent in the web client. */
-  getSystemHourCycle?: () => Promise<SystemHourCycle>
+  getSystemHourCycle?: () => Promise<HourCycle>
   /** Local Windows desktop elevation; null when unavailable. Does not describe remote hosts. */
   getWindowsAdministratorStatus: () => Promise<boolean | null>
   /** Local Mac only; optional for older clients. */
@@ -121,6 +121,8 @@ export type PlatformApi = {
     displayServer: 'wayland' | 'x11' | null
     /** Material this window was created with; secondary windows and the web client are 'off'. */
     windowMaterial: WindowMaterial
+    /** The desktop's own clock choice; unset on Linux, in the web client, and when none was made. */
+    hourCycle?: HourCycle
   }
 }
 

@@ -72,6 +72,7 @@ export type StatusBarItem =
   | 'deepseek'
   | 'mistral-vibe'
   | 'token-pass'
+  | 'routerplus'
   | 'ssh'
   | 'resource-usage'
   | 'ports'

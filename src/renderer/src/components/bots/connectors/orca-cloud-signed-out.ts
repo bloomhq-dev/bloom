@@ -2,13 +2,13 @@
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useBotHostConnectorStatus } from '@/lib/bot-catalog'
-import { orcaCloudNeedsSignIn } from '../../../../../shared/bots/hosts/host-orca-sign-in'
-import type { OrcaProfileAuthStatus } from '../../../../../shared/orca-profiles/orca-profiles'
+import { orcaCloudNeedsSignIn } from '#shared/bots/hosts/host-orca-sign-in'
+import type { OrcaProfileAuthStatus } from '#shared/orca-profiles/orca-profiles'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
-} from '../../../../../shared/execution-host/execution-host'
-import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
+} from '#shared/execution-host/execution-host'
+import { orcaAccountOff } from '#shared/bloom/bloom-build'
 
 function signedOut(status: OrcaProfileAuthStatus | null): boolean {
   return !orcaAccountOff && (status?.state === 'local' || status?.state === 'reconnect-required')

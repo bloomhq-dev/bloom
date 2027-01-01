@@ -10,7 +10,7 @@ import {
   imageCopyFailedMessage
 } from '@/lib/clipboard/images/clipboard-image-copy'
 import { imageClipboardPngDataUrl } from './image-png-export'
-import type { PanZoomSize } from '../../../../../shared/document-preview/pan-zoom-view'
+import type { PanZoomSize } from '#shared/document-preview/pan-zoom-view'
 import { PanZoomImageSurface } from './PanZoomImageSurface'
 import { usePanZoomViewport } from '../viewer-viewport/use-pan-zoom-viewport'
 import { useViewerZoomCommands } from '../viewer-viewport/use-viewer-zoom-commands'

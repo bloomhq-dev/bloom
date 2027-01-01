@@ -1,10 +1,8 @@
 import { startOrcad } from '../host-runtime/orcad-entry'
 import process from 'node:process'
-import { ORCAD_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
-import { ORCA_SERVE_SUPERVISED_ENV } from '../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
-import { errorMessage } from '../../../shared/errors/error-message'
-import { resolveOrcadInstallRoot, resolveUserDataPath } from '../host-runtime/orcad-app-paths'
-import { configureOrcadRemoteUpdaterForLaunch } from '../updates/orcad-remote-updater-eligibility'
+import { errorMessage } from '#shared/errors/error-message'
+import { resolveOrcadInstallRoot } from '../host-runtime/orcad-app-paths'
+import { setRemoteServerUpdaterUnavailable } from '../../runtime/hosts/management/remote-server-updater'
 import { ORCAD_USAGE, parseArgs } from './orcad-command-arguments'
 import {
   installOrcadShutdownSignals,
@@ -25,23 +23,11 @@ export type OrcadLaunch = {
   getShutdownTrigger: () => OrcadShutdownTrigger | null
 }
 
-const defaultBeforeStart = (launch: OrcadLaunch): Promise<unknown> =>
-  configureOrcadRemoteUpdaterForLaunch(
-    {
-      platform: process.platform,
-      arch: process.arch,
-      supervisorOwned: launch.supervisorOwned,
-      supervised: process.env[ORCA_SERVE_SUPERVISED_ENV] === '1',
-      managed: Boolean(process.env[ORCAD_MANAGED_ACTIVATION_ROOT_ENV])
-    },
-    {
-      userDataPath: resolveUserDataPath(),
-      installRoot: launch.installRoot,
-      getShutdownTrigger: launch.getShutdownTrigger
-    }
-  )
+/** Bloom's server is replaced only by a build of Bloom; Orca's updater would put Orca in its place. */
+const keepOrcaUpdaterOff = async (): Promise<void> =>
+  setRemoteServerUpdaterUnavailable('disabled-by-host-policy')
 
-let beforeStart: ((launch: OrcadLaunch) => Promise<unknown>) | null = defaultBeforeStart
+let beforeStart: ((launch: OrcadLaunch) => Promise<unknown>) | null = keepOrcaUpdaterOff
 
 /** Runs once before the runtime starts, so RPC never serves without it. */
 export function setOrcadBeforeStartHook(hook: typeof beforeStart): void {

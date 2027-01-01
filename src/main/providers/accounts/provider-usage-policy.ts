@@ -1,7 +1,7 @@
-import { isTuiAgentEnabled } from '../../../shared/agent-launch/catalog/tui-agent-selection'
-import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import { DEFAULT_STATUS_BAR_ITEMS } from '../../../shared/status-bar/status-bar-defaults'
-import type { StatusBarItem } from '../../../shared/ui-chrome/ui-chrome-types'
+import { isTuiAgentEnabled } from '#shared/agent-launch/catalog/tui-agent-selection'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import { DEFAULT_STATUS_BAR_ITEMS } from '#shared/status-bar/status-bar-defaults'
+import type { StatusBarItem } from '#shared/ui-chrome/ui-chrome-types'
 import type {
   GatedUsageProvider,
   ProviderUsagePolicy,
@@ -84,6 +84,7 @@ export function resolveProviderUsagePolicy(
     case 'minimax':
     case 'deepseek':
     case 'token-pass':
+    case 'routerplus':
       return usageSurfaceShown ? 'enabled' : 'disabled'
     case 'zcode':
       if (isTuiAgentEnabled('zcode', disabled)) {

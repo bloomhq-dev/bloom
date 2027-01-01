@@ -9,7 +9,7 @@ import {
   MIN_NATIVE_CHAT_FONT_SIZE,
   resolveNativeChatAppearanceSettings,
   resolveNativeChatFontSizes
-} from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+} from '#shared/native-chat/settings/native-chat-appearance-settings'
 import { useWindowLook } from '../../looks/use-window-look'
 import { Button } from '../../ui/button'
 import {

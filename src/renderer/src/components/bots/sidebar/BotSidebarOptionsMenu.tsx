@@ -19,12 +19,12 @@ import {
   getSidebarHostVisibilityLabel,
   type SidebarHostOption
 } from '@/components/sidebar/worktree-list/controls/sidebar-host-options'
-import { pickerExecutionHosts } from '../../../../../shared/execution-host/managed-orcad-execution-host'
+import { pickerExecutionHosts } from '#shared/execution-host/managed-orcad-execution-host'
 import {
   botSidebarHostOptions,
   shouldShowBotHostFilter,
   type HostedEntry
-} from '../../../../../shared/bots/sidebar/bot-sidebar-host-filter'
+} from '#shared/bots/sidebar/bot-sidebar-host-filter'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -37,7 +37,7 @@ import {
   countActiveBotSidebarFilters,
   FINISHED_WORKER_FILTERS,
   type BotSidebarSortBy
-} from '../../../../../shared/bots/sidebar/bot-sidebar-view'
+} from '#shared/bots/sidebar/bot-sidebar-view'
 import { FINISHED_FILTER_LABELS, finishedFilterTitle } from './finished-filter-labels'
 import { BOT_SORT_LABELS } from './ordering/bot-manual-sort-switch'
 import { appStoreActions } from '@/store/actions'

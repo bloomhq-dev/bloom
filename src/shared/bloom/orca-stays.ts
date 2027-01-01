@@ -226,6 +226,7 @@ export const ONE_WORD: readonly RegExp[] = [
   /\/shared\/bots\/items\/bot-item-actor-name\.ts$/,
   /\/shared\/connectors\/connector-failure-copy\.ts$/,
   /\/queued-message-edit\.ts$/,
+  /\/host-access\/use-native-chat-host-outage\.ts$/,
   /\/(?:native-chat-mcp-server-text|mobile-native-chat-mcp-server-copy)\.ts$/,
   /\/web\/preload-api\/app\/web-app-api\.ts$/,
   /\/remote-pairing-copy\.ts$/,
@@ -339,12 +340,6 @@ export const SHIPPED_AS_IS: readonly Kept[] = [
     where: [
       /Orca(?: Agents)?\.(?:app|exe)|\/Orca\b|Orca Agents"|join\("Orca"\)|Managed by Orca|name=Orca/,
       /name="StablyAI\.Orca/
-    ]
-  },
-  {
-    why: 'macOS knows this program by its exact contents, so a new word makes it ask again for Accessibility and Screen Recording; change these with the next real change there',
-    where: [
-      /main\.swift:\d+:.*(?:grant Accessibility to|macOS Accessibility may need) Orca Computer Use/
     ]
   },
   {

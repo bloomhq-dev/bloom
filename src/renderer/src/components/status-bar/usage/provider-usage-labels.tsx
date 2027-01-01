@@ -1,23 +1,24 @@
 import type {
   ProviderRateLimits,
   RateLimitWindow
-} from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+} from '#shared/agent-usage/rate-limits/rate-limit-types'
 import {
   createPoolGroupLabelIndex,
   isGroupedUsagePool,
   type PoolGroupLabelIndex
-} from '../../../../../shared/agent-usage/display/grouped-usage-pool'
-import { validResetAt } from '../../../../../shared/agent-usage/rate-limits/rate-limit-reset-format'
+} from '#shared/agent-usage/display/grouped-usage-pool'
+import { validResetAt } from '#shared/agent-usage/rate-limits/rate-limit-reset-format'
 import {
   getUsageWindowSections,
   type UsageWindowSection
-} from '../../../../../shared/agent-usage/display/usage-provider-windows'
+} from '#shared/agent-usage/display/usage-provider-windows'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import {
   ClaudeIcon,
   MiniMaxIcon,
   OpenAIIcon,
   OpenCodeGoIcon,
+  RouterPlusIcon,
   VercelIcon
 } from '../accounts/provider-icons'
 import { translate } from '@/i18n/i18n'
@@ -103,6 +104,9 @@ export function ProviderIcon({
   }
   if (provider === 'token-pass') {
     return <VercelIcon size={size} />
+  }
+  if (provider === 'routerplus') {
+    return <RouterPlusIcon size={size} />
   }
   const agent = AGENT_ICON_PROVIDERS.find((entry) => entry === provider)
   if (agent) {

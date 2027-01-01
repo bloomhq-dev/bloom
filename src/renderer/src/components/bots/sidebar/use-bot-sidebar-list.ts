@@ -255,6 +255,7 @@ export function useBotSidebarList(
     canPin: foldersEnabled && canPin(),
     manual,
     facts,
+    elsewhere: new Map(savedEntries.map(({ id }, i) => [id, homeWorkers[i]!.elsewhere])),
     permissions: mainBots.permissions,
     savedIds
   }

@@ -52,6 +52,10 @@ export class RateLimitService {
     this.parts.lifecycle.attach(mainWindow, publishToWindows)
   }
 
+  setDesktopPublisher(publish: ((state: RateLimitState) => void) | null): void {
+    this.parts.window.publishState = publish
+  }
+
   refreshOnOwnerReturn(): Promise<void> {
     return this.parts.lifecycle.refreshOnOwnerReturn()
   }
@@ -136,6 +140,8 @@ export class RateLimitService {
     this.refreshAndRead(this.parts.queue.fetchForced('deepSeek'))
   refreshTokenPass = (): Promise<RateLimitState> =>
     this.refreshAndRead(this.parts.queue.fetchForced('tokenPass'))
+  refreshRouterPlus = (): Promise<RateLimitState> =>
+    this.refreshAndRead(this.parts.queue.fetchForced('routerPlus'))
   refreshCursor = (options?: { desktopPrompt: boolean }): Promise<RateLimitState> =>
     this.parts.cursorSignIn.refresh(options)
   refreshAntigravity = (options?: { allowDisabled?: boolean }): Promise<RateLimitState> =>

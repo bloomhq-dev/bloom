@@ -4,8 +4,8 @@ import {
   nextBrowserPageZoomLevel,
   type BrowserPageZoomCommand,
   type BrowserPageZoomDirection
-} from '../../../../../shared/browser/site-settings/browser-page-zoom'
-import { zoomLevelToPercent } from '../../../../../shared/app-lifecycle/windows/ui-zoom-level'
+} from '#shared/browser/site-settings/browser-page-zoom'
+import { zoomLevelToPercent } from '#shared/app-lifecycle/windows/ui-zoom-level'
 import {
   addBrowserPageZoomEventListener,
   showBrowserPageZoom
@@ -13,10 +13,7 @@ import {
 import { resetBrowserPinchZoom } from '../host-guest/viewport/browser-pinch-zoom'
 
 /** Reset displays exact app zoom (e.g. 120%) instead of snapping to Chrome's page-zoom presets. */
-export function docPreviewZoomBadgePercent(
-  level: number,
-  direction: BrowserPageZoomDirection
-): number {
+function docPreviewZoomBadgePercent(level: number, direction: BrowserPageZoomDirection): number {
   return direction === 'reset' ? zoomLevelToPercent(level) : browserPageZoomLevelToPercent(level)
 }
 

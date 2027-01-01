@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react'
 import { MediaViewerButton } from '@/components/editor/document-images/MediaViewerControls'
 import { useTranslate } from '@/i18n/use-translate'
-import { jiraImageReference } from '../../../../../../shared/jira/jira-attachment-image'
+import { jiraImageReference } from '#shared/jira/jira-attachment-image'
 import type { NativeChatNotesSource } from '../notes/native-chat-media-notes'
 import {
   downloadRemoteNativeChatImageOnClick,

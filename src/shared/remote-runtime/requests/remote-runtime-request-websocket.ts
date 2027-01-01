@@ -22,7 +22,7 @@ export type RemoteRuntimeWebSocket = {
   bytesReceived: () => number | undefined
 }
 
-export type RemoteRuntimeWebSocketCallbacks = {
+type RemoteRuntimeWebSocketCallbacks = {
   /** The opening handshake completed and the E2EE hello was sent. */
   onOpen?: (ws: WebSocket) => void
   onClose: (ws: WebSocket, code: number, reason: Buffer) => void

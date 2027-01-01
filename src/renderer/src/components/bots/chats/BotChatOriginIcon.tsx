@@ -5,7 +5,7 @@ import { GaugeMaxIcon } from '@/components/icons/GaugeMaxIcon'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { StateIndicatorTooltip } from '@/components/agent/status/StateIndicatorTooltip'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type {
   BotChatOrigin,
@@ -119,10 +119,11 @@ export function BotChatStatusSlot({
   onClick?: (event: React.MouseEvent) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const intlLocale = useIntlLocale()
   const kind = useChatKindLabel(chat)
   const liveState = useBotChatStateLabel(chat)
   const stopped = liveState === null && stop !== null
-  const state = stopped ? usageLimitStopTip(t, stop) : liveState
+  const state = stopped ? usageLimitStopTip(t, stop, intlLocale) : liveState
   const Icon = BOT_CHAT_ICONS[botChatIconKind(chat)]
   return (
     <StateIndicatorTooltip label={state ? `${kind} · ${state}` : kind}>

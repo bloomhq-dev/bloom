@@ -1,6 +1,6 @@
 import { ipcRenderer } from 'electron'
 import { subscribeToIpc } from './subscribe-to-ipc'
-import type { SystemHourCycle } from '#shared/i18n/system-hour-cycle'
+import type { HourCycle } from '#shared/i18n/system-hour-cycle'
 import type { AppIdentity } from '../../shared/app-lifecycle/identity/app-identity'
 import type { MacosUpgradeSupport } from '../../shared/updater/requirements/macos-upgrade-support'
 import type { FloatingTerminalCwdRequest } from '../../shared/ui-chrome/ui-chrome-types'
@@ -41,7 +41,7 @@ export const appApi = {
     return subscribeToIpc('app:profileStateSaveDelayChanged', listener)
   },
   getIdentity: (): Promise<AppIdentity> => ipcRenderer.invoke('app:getIdentity'),
-  getSystemHourCycle: (): Promise<SystemHourCycle> => ipcRenderer.invoke('app:getSystemHourCycle'),
+  getSystemHourCycle: (): Promise<HourCycle> => ipcRenderer.invoke('app:getSystemHourCycle'),
   getWindowsAdministratorStatus: (): Promise<boolean | null> =>
     ipcRenderer.invoke('app:getWindowsAdministratorStatus'),
   getMacosUpgradeSupport: (minimumMacosVersion: string): Promise<MacosUpgradeSupport> =>

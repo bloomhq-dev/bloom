@@ -2,8 +2,8 @@ import type React from 'react'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import { getProviderDisplayName } from '#shared/agent-usage/display/usage-provider-windows'
 import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
-import type { StatusBarItem } from '../../../../../shared/ui-chrome/ui-chrome-types'
-import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
+import type { StatusBarItem } from '#shared/ui-chrome/ui-chrome-types'
+import type { FeatureInteractionId } from '#shared/feature-education/interactions/feature-interaction-catalog'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { Checkbox } from '../../ui/checkbox'
@@ -32,7 +32,8 @@ export const USAGE_STATUS_BAR_PROVIDER_AGENTS: Record<UsageStatusBarProvider, re
     muse: ['muse'],
     deepseek: ['dsh'],
     'mistral-vibe': ['mistral-vibe'],
-    'token-pass': []
+    'token-pass': [],
+    routerplus: ['opencode', 'opencode2']
   }
 
 export const isUsageStatusBarProvider = (id: StatusBarItem): id is UsageStatusBarProvider =>

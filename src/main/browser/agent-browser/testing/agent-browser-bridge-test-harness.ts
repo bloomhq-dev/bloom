@@ -49,6 +49,7 @@ export function mockBrowserManager(
         run: (execute: () => Promise<unknown>) => execute(),
         end: () => {}
       }),
+      assertNotHeldFromAgent: () => {},
       showAgentPointer: async () => {},
       creditPageInput: () => {},
       runPageCommand: (_pageId: string, _caller: unknown, execute: () => Promise<unknown>) =>
@@ -89,6 +90,7 @@ export type MockWebContents = {
   getType: Mock<() => string>
   sendInputEvent: Mock<(event: Electron.KeyboardInputEvent) => void>
   setIgnoreMenuShortcuts: Mock<(ignore: boolean) => void>
+  session: EventEmitter
   debugger: MockWebContentsDebugger
 }
 
@@ -117,6 +119,7 @@ export function mockWebContents(
     getType: vi.fn(() => 'window'),
     sendInputEvent: vi.fn(),
     setIgnoreMenuShortcuts: vi.fn(),
+    session: new EventEmitter(),
     debugger: {
       isAttached: vi.fn(() => true),
       attach: vi.fn(),

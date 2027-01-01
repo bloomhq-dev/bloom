@@ -34,7 +34,7 @@ import { recordedAutomationChatNames } from '../automations/bot-chat-automation-
 import type { BotChatInputs } from '../chat-tree/bot-chat-tree-base'
 
 /** The chats and panes whose Dispatches are the bot's workers. */
-export type BotWorkerCreators = { orcaSessionIds: string[]; paneKeys: string[] }
+type BotWorkerCreators = { orcaSessionIds: string[]; paneKeys: string[] }
 
 export type BotActivityHost = {
   bots: () => readonly Bot[]
@@ -74,7 +74,7 @@ export type BotActivityHost = {
   automationChats?: (inputs: BotChatInputs) => ReadonlyMap<string, string>
 }
 
-export function activityStatus(row: AgentStatusIpcPayload | undefined): BotActivityStatus | null {
+function activityStatus(row: AgentStatusIpcPayload | undefined): BotActivityStatus | null {
   return row
     ? {
         state: row.state,

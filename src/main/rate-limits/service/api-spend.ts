@@ -61,6 +61,31 @@ const apiSpendSchema = lazyZodSchema(() =>
 export async function readApiSpend(
   provider: ApiSpendProvider
 ): Promise<ProviderApiSpend | null | undefined> {
+  const tracking = await readTrackingFile(provider)
+  if (!tracking) {
+    return tracking
+  }
+  const { mtimeMs } = tracking
+  let read = inFlight.get(provider)
+  if (!read) {
+    read = askHost(provider, mtimeMs).finally(() => inFlight.delete(provider))
+    inFlight.set(provider, read)
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), API_SPEND_READ_TIMEOUT_MS)
+  })
+  try {
+    return await Promise.race([read, timeout])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Null while tracking is off, undefined when unknown. Never starts the usage process. */
+async function readTrackingFile(
+  provider: ApiSpendProvider
+): Promise<{ mtimeMs: number } | null | undefined> {
   const { cacheFile } = API_SPEND_SOURCES[provider]
   const path = hostUsageCacheFile(cacheFile)
   if (!path) {
@@ -80,20 +105,12 @@ export async function readApiSpend(
     trackingOffAt.set(provider, file.mtimeMs)
     return null
   }
-  let read = inFlight.get(provider)
-  if (!read) {
-    read = askHost(provider, file.mtimeMs).finally(() => inFlight.delete(provider))
-    inFlight.set(provider, read)
-  }
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => resolve(undefined), API_SPEND_READ_TIMEOUT_MS)
-  })
-  try {
-    return await Promise.race([read, timeout])
-  } finally {
-    clearTimeout(timer)
-  }
+  return { mtimeMs: file.mtimeMs }
+}
+
+/** Whether OpenCode's usage is tracked on this host; asks only the saved file. */
+export async function isOpenCodeUsageTracked(): Promise<boolean> {
+  return Boolean(await readTrackingFile('opencode-go'))
 }
 
 async function savedTrackingOff(path: string, size: number): Promise<boolean> {

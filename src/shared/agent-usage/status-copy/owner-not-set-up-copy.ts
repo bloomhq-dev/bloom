@@ -6,6 +6,9 @@ function translateOwnerNotSetUpLabel(
   server: string,
   t: UsageCopyTranslate
 ): string {
+  if (placeholder.kind === 'host-too-old') {
+    return t('auto.components.status.bar.tooltip.hostTooOld', 'Needs a newer version')
+  }
   return placeholder.kind === 'claude-unknown'
     ? t('auto.components.status.bar.tooltip.claudeNoUsageFromHost', 'No usage from {{server}}', {
         server
@@ -31,6 +34,13 @@ export function getOwnerNotSetUpNote(
       { server: placeholder.ownerLabel }
     )
   }
+  if (placeholder.kind === 'host-too-old') {
+    return t(
+      'auto.components.status.bar.tooltip.hostTooOldForUsage',
+      'Its limits and balance need a newer version on {{server}}.',
+      { server: placeholder.ownerLabel }
+    )
+  }
   return placeholder.signInSavedHereOnly
     ? t(
         'auto.components.status.bar.tooltip.remoteOwnerSignInSavedHere',
@@ -44,8 +54,8 @@ export function describeOwnerNotSetUp(
   t: UsageCopyTranslate
 ): string {
   const note = getOwnerNotSetUpNote(placeholder, t)
-  // Why: Claude's note already names the host, so it stands alone.
-  if (placeholder.kind === 'claude-unknown' && note) {
+  // Why: these notes already say it all, so they stand alone.
+  if (placeholder.kind !== 'not-configured' && note) {
     return note
   }
   const label = getOwnerNotSetUpLabel(placeholder, t)

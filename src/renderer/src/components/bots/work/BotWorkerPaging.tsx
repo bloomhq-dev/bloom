@@ -7,8 +7,8 @@ import { useAppStoreFields } from '@/store/use-app-store-keys'
 import {
   botSidebarWorkerPagingLabel,
   type BotSidebarChatView
-} from '../../../../../shared/bots/sidebar/bot-sidebar-tree'
-import type { Worktree } from '../../../../../shared/worktree/types'
+} from '#shared/bots/sidebar/bot-sidebar-tree'
+import type { Worktree } from '#shared/worktree/types'
 import { BotChatPaging } from '../chat-tree/BotChatRowControls'
 
 const INDENTS = { 57: 'pl-14.25', 37: 'pl-9.25', 35: 'pl-8.75', 15: 'pl-3.75' } as const

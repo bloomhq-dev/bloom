@@ -1,6 +1,6 @@
 import { orcaVersionLabel } from '../../shared/bloom/bloom-build'
 import { translateMain } from '../i18n/main-i18n'
-export type GpuAccelerationAboutPanelOptions = {
+type GpuAccelerationAboutPanelOptions = {
   appName: string
   appVersion: string
   bloomVersion?: string
@@ -9,7 +9,7 @@ export type GpuAccelerationAboutPanelOptions = {
   gpuFeatureStatus: Pick<Electron.GPUFeatureStatus, 'gpu_compositing'> | null
 }
 
-export function describeGpuAcceleration(
+function describeGpuAcceleration(
   gpuFeatureStatus: Pick<Electron.GPUFeatureStatus, 'gpu_compositing'> | null,
   gpuFallbackActive: boolean
 ): string {

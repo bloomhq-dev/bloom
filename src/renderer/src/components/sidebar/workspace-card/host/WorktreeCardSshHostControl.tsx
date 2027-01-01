@@ -21,7 +21,7 @@ import {
   useSshConnectInFlight
 } from '@/ssh/ssh-connect-in-flight'
 import { sshHostMark } from './ssh-host-mark'
-import type { SshConnectionStatus } from '../../../../../../shared/remote-runtime/ssh/ssh-types'
+import type { SshConnectionStatus } from '#shared/remote-runtime/ssh/ssh-types'
 
 type WorktreeCardSshHostControlProps = {
   targetId: string

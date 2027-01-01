@@ -12,14 +12,14 @@ import { botHostTarget, type BotRef } from '@/lib/bot-hosts'
 import { useNativeChatHostOutage } from '../../native-chat/host-access/use-native-chat-host-outage'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
 import { botErrorText } from '../core/bot-presentation'
-import { botGroupRoomConcerned } from '../../../../../shared/bots/core/bot-change-scope'
+import { botGroupRoomConcerned } from '#shared/bots/core/bot-change-scope'
 import {
   earlierBotGroupPage,
   readBotGroupTranscript,
   reduceBotGroupTranscript,
   type BotGroupTranscript,
   type ReadRoom
-} from '../../../../../shared/bots/groups/bot-group-transcript'
+} from '#shared/bots/groups/bot-group-transcript'
 
 // Kept warm across tab switches so unmounting hidden rooms never flashes "Loading group…".
 const MAX_CACHED_ROOM_TRANSCRIPTS = 16
@@ -107,20 +107,16 @@ export function useBotGroupTranscript(
     let request = 0
     const read = () => {
       const current = ++request
-      void readBotGroupTranscript(
-        readRoom,
-        roomData(),
-        undefined,
-        () => !closed && request === current
-      )
+      const isCurrent = () => !closed && request === current
+      void readBotGroupTranscript(readRoom, roomData(), undefined, isCurrent)
         .then((page) => {
-          if (!closed && request === current) {
+          if (isCurrent()) {
             apply({ kind: 'recent', page })
             setError(null)
             setCurrent(true)
           }
         })
-        .catch((error: unknown) => !closed && setError(botErrorText(error)))
+        .catch((error: unknown) => isCurrent() && setError(botErrorText(error)))
     }
     read()
     const stopListening = onBotsChanged(
