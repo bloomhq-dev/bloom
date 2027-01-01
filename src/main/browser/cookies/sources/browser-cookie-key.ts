@@ -7,6 +7,7 @@ import {
   browserRootPath,
   type DetectedBrowser
 } from './browser-cookie-source-profiles'
+import { browserDataHome } from './browser-data-home'
 import type { EncryptionKeyResult } from './chromium-encryption-key-contract'
 import { readLinuxBrowserSecrets } from './linux-browser-secrets'
 
@@ -17,13 +18,17 @@ const PBKDF2_SALT = 'saltysalt'
 const PORTAL_HKDF_SALT = 'fdo_portal_secret_salt'
 const PORTAL_HKDF_INFO = 'HKDF-SHA-256 AES-256-GCM'
 
+// Time to read macOS's question and type a password; ending `security` takes the question away.
+const KEYCHAIN_PROMPT_TIMEOUT_MS = 120_000
+
 // Why async: macOS can hold `security` open on a keychain prompt; main must stay responsive meanwhile.
 async function runKeychainCommand(
   program: string,
   args: readonly string[],
-  timeoutMs: number
+  timeoutMs: number,
+  env: NodeJS.ProcessEnv
 ): Promise<string> {
-  const result = await runProcess({ program, args, timeoutMs })
+  const result = await runProcess({ program, args, timeoutMs, env })
   if (result.code !== 0 || result.timedOut) {
     throw Object.assign(new Error(`${program} exited with code ${result.code ?? 'unknown'}`), {
       stderr: result.stderr
@@ -65,9 +70,12 @@ export async function getMacEncryptionKey(
 ): Promise<EncryptionKeyResult | null> {
   try {
     const raw = await runKeychainCommand(
-      'security',
+      // Not ORCA_SECURITY_PROGRAM or PATH: a Bloom copy puts a stand-in there that never finds anything.
+      '/usr/bin/security',
       ['find-generic-password', '-s', keychainService, '-a', keychainAccount, '-w'],
-      30_000
+      KEYCHAIN_PROMPT_TIMEOUT_MS,
+      // macOS looks for the login keychain under HOME.
+      { ...process.env, HOME: browserDataHome() }
     )
     return {
       mode: 'aes-128-cbc',

@@ -9,6 +9,7 @@ import {
   isSafeBrowserProfileDirectory,
   type DetectedBrowser
 } from '../cookies/sources/browser-cookie-source-profiles'
+import { browserDataHome } from '../cookies/sources/browser-data-home'
 import { translateMain } from '../../i18n/main-i18n'
 
 export type BrowserHistoryReadResult =
@@ -23,7 +24,7 @@ async function resolveHistorySource(
     return folder ? { dbPath: join(folder, 'places.sqlite'), format: 'firefox' } : null
   }
   if (browser.family === 'safari') {
-    const home = process.env.HOME ?? ''
+    const home = browserDataHome()
     return home ? { dbPath: join(home, 'Library', 'Safari', 'History.db'), format: 'safari' } : null
   }
   const def = CHROMIUM_BROWSERS.find((entry) => entry.family === browser.family)

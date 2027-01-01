@@ -1,6 +1,7 @@
 import { isMainThread } from 'node:worker_threads'
 import {
   detectChromiumBrowser,
+  detectClosedFirefox,
   detectFirefox,
   detectSafari,
   selectFirefox
@@ -12,12 +13,12 @@ export async function detectAvailableFirefox(options?: {
   requireCookies?: boolean
 }): Promise<DetectedBrowser | null> {
   if (!isMainThread) {
-    return detectFirefox(options)
+    return (await detectFirefox(options)) ?? detectClosedFirefox()
   }
   try {
     const { detectFirefoxInWorker } =
       await import('./source-sites/browser-cookie-source-sites-client')
-    return selectFirefox(await detectFirefoxInWorker(), options)
+    return selectFirefox(await detectFirefoxInWorker(), options) ?? (await detectClosedFirefox())
   } catch (error) {
     console.warn('[browser] Firefox discovery failed', error)
     return null

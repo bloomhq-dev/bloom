@@ -21,7 +21,8 @@ import { RuntimeClientError } from '../runtime/connection/types'
 import { normalizeBrowserPageReference } from '../tab-reference/copied-tab-reference'
 import { getBrowserCommandTarget, getScopedBrowserWorktreeSelector } from './browser-command-target'
 
-const COOKIE_APPROVAL_TIMEOUT_MS = 155_000
+// The person's answer in the app, then up to two minutes for macOS's keychain question.
+const COOKIE_APPROVAL_TIMEOUT_MS = 275_000
 // Mirrors MAX_AGENT_COOKIE_IMPORT_SITES without pulling tldts into the packaged CLI runtime closure.
 const MAX_AGENT_COOKIE_IMPORT_SITES = 10
 

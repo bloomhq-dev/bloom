@@ -215,7 +215,7 @@ The script says what it does in seven steps. If one fails it stops, names the st
 - **The agents are signed out.** The copy has its own home folder, so `claude`, `codex` and the others ask to sign in once, inside the copy. Your own sign-ins are neither used nor changed.
 - **`claude` may start through a small script**, `~/Applications/OrcaBlood/bin/claude`. Some Macs have a `claude` that looks for the program under the home folder, and the copy has another home. The script finds the newest version in your own home each time and only reads there. It is made only when the normal `claude` does not start in the copy; the build says for each agent whether it starts.
 - **`orca computer launch-app` says the app exited.** That is because the app's starter turns into Electron; the app runs normally.
-- **macOS may ask** whether "Bloom" may send notifications, reach the local network, or open a folder such as Documents. Saying no only stops that one thing. It should not ask for a password or the keychain; if it does, say no and tell us.
+- **macOS may ask** whether "Bloom" may send notifications, reach the local network, or open a folder such as Documents. Saying no only stops that one thing. It should not ask for a password or the keychain, except when you import from another browser; if it does, say no and tell us.
 - **No warning about an unknown developer** is expected, since the app is made on the Mac itself. It would not open on another Mac.
 - **Light and dark**: the sidebar follows Orca's theme, and macOS at once when the theme is System. A new copy starts with System; a theme you chose before stays.
 
@@ -246,6 +246,8 @@ Scrolling with a wheel jumps per step, where Orca's own sidebar glides. A workin
 | `orca` command   | `/usr/local/bin/orca`                      | `orca` and `orca-dev` in the copy's own folder, for its agents and terminals |
 | Updates          | on                                         | off, for the app and for the agents                                          |
 | Usage data       | your choice                                | off                                                                          |
+
+**Importing from another browser** is the one exception. When you open Import browsing data, Bloom looks for Safari, Google Chrome, Ardia and the others in the home folder of your macOS account, and only reads there. When you press Import, macOS itself asks whether `security` may use the key of that browser from your keychain. Choose Allow. The offer to import that a sign-in page can show stays off here, because nobody asked for it. An agent can only import after you allowed the sites.
 
 Left over, because macOS or Orca decides:
 

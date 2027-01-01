@@ -4,6 +4,7 @@ import {
   discoverFirefoxProfilesWithFs,
   type DiscoveredFirefoxProfile
 } from './firefox-profile-discovery'
+import { browserDataHome } from './browser-data-home'
 import { resolveLinuxBrowserRoot } from './linux-browser-root'
 import { isMacPrivacyDenial } from './browser-cookie-macos-privacy-denial'
 import type { BrowserSessionProfileSource } from '../../../../shared/browser/workspaces/browser-workspace-types'
@@ -118,6 +119,13 @@ export const CHROMIUM_BROWSERS: ChromiumBrowserDef[] = [
     winRoot: 'Perplexity/Comet/User Data'
   },
   {
+    family: 'ardia',
+    label: 'Ardia',
+    keychainService: 'Ardia Safe Storage',
+    keychainAccount: 'Ardia',
+    macRoot: 'com.ardia.browser/Chromium'
+  },
+  {
     family: 'helium',
     label: 'Helium',
     keychainService: 'Helium Storage Key',
@@ -147,8 +155,7 @@ export async function browserRootPath(def: ChromiumBrowserDef): Promise<string |
     if (!def.macRoot) {
       return null
     }
-    const home = process.env.HOME ?? ''
-    return join(home, 'Library', 'Application Support', def.macRoot)
+    return join(browserDataHome(), 'Library', 'Application Support', def.macRoot)
   }
   if (process.platform === 'win32') {
     if (!def.winRoot) {

@@ -116,7 +116,19 @@ export const BROWSER_PROFILE_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: null,
-    handler: async (_params, { runtime }) => runtime.browserProfileDetectBrowsers()
+    handler: async (_params, context) => {
+      const found = await context.runtime.browserProfileDetectBrowsers()
+      if (!requiresAgentCookieApproval(context, undefined)) {
+        return found
+      }
+      // An agent needs the browser and profile to ask for, not whose account it is.
+      return {
+        browsers: found.browsers.map((browser) => ({
+          ...browser,
+          profiles: browser.profiles.map(({ name, directory }) => ({ name, directory }))
+        }))
+      }
+    }
   }),
   defineMethod({
     name: 'browser.profileImportFromBrowser',

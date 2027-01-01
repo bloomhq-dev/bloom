@@ -157,6 +157,7 @@ export type BrowserSessionProfileSource = {
     | 'firefox'
     | 'safari'
     | 'comet'
+    | 'ardia'
     | 'helium'
     | 'vivaldi'
     | 'manual'

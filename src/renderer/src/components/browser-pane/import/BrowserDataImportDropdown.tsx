@@ -55,7 +55,10 @@ export function BrowserDataImportDropdown({
       <div className="rounded-xl border border-border/80 bg-card/60 px-4 py-5 text-center">
         <p className="text-xs text-muted-foreground">
           {detectedBrowsersLoaded
-            ? t('browser.import.noBrowsers', 'No supported browsers found on this device.')
+            ? t(
+                'browser.import.noBrowsers',
+                'No browser found that can be imported from. Safari, Google Chrome, Firefox, Ardia and others are found once they have been opened on this computer.'
+              )
             : t('browser.import.detectingBrowsers', 'Looking for installed browsers…')}
         </p>
       </div>

@@ -1,6 +1,7 @@
 import { Globe } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import arcIcon from '@/assets/browser-brands/arc.svg'
+import ardiaIcon from '@/assets/browser-brands/ardia.svg'
 import braveIcon from '@/assets/browser-brands/brave.svg'
 import chromeIcon from '@/assets/browser-brands/chrome.svg'
 import chromiumIcon from '@/assets/browser-brands/chromium.svg'
@@ -14,6 +15,7 @@ const BROWSER_BRAND_ICONS: Record<string, string> = {
   chromium: chromiumIcon,
   brave: braveIcon,
   arc: arcIcon,
+  ardia: ardiaIcon,
   edge: edgeIcon,
   firefox: firefoxIcon,
   safari: safariIcon,

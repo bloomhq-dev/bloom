@@ -1,6 +1,7 @@
 import { firefoxRegisteredName } from '../../../../shared/browser/import/firefox-profile-labels'
 import { createHash } from 'node:crypto'
 import { join, posix, win32 } from 'node:path'
+import { browserDataHome } from './browser-data-home'
 
 export const MAX_PROFILES_INI_BYTES = 1024 * 1024
 
@@ -237,7 +238,7 @@ export function errnoCode(error: unknown): string | undefined {
 
 export function firefoxInstallLocations(): FirefoxInstallLocation[] {
   if (process.platform === 'darwin') {
-    const home = process.env.HOME ?? ''
+    const home = browserDataHome()
     if (!home) {
       return []
     }

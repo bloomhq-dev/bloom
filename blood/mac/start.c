@@ -99,6 +99,10 @@ int main(int argc, char **argv) {
     set("PATH", full);
     set("TMPDIR", tmp);
     set("ORCA_BLOOD_COPY", root);
+#ifdef TEST_COPY
+    // The browsers of a test copy are made up; it never looks for the real ones.
+    set("ORCA_BROWSER_DATA_HOME", home);
+#endif
     set("ORCA_DEV_USER_DATA_PATH", data);
     set("ORCA_DEV_MACOS_BUNDLE_ID", APP_ID);
     set("ORCA_DEV_DOCK_TITLE", APP_NAME);

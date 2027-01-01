@@ -1,4 +1,4 @@
-import { access, stat } from 'node:fs/promises'
+import { access, readdir, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { firefoxFolderLabels } from '#shared/browser/import/firefox-profile-labels'
 import {
@@ -11,6 +11,9 @@ import {
   type DetectedBrowser,
   type FirefoxProfileFolder
 } from './browser-cookie-source-profiles'
+import { firefoxInstallLocations } from './firefox-profiles-ini'
+import { browserDataHome } from './browser-data-home'
+import { isMacPrivacyDenial } from './browser-cookie-macos-privacy-denial'
 
 const FIREFOX_PROBE_BATCH_SIZE = 8
 
@@ -43,6 +46,36 @@ export function selectFirefox(
   return {
     ...scan.browser,
     profiles: scan.browser.profiles.map(({ name, directory }) => ({ name, directory }))
+  }
+}
+
+/** Firefox is installed, but macOS keeps its folder closed to this app. */
+export async function detectClosedFirefox(): Promise<DetectedBrowser | null> {
+  if (process.platform !== 'darwin') {
+    return null
+  }
+  const [location] = firefoxInstallLocations()
+  try {
+    await access('/Applications/Firefox.app')
+    await readdir(location.iniDir)
+    return null
+  } catch (error) {
+    return location && isMacPrivacyDenial(error)
+      ? {
+          family: 'firefox',
+          label: 'Firefox',
+          cookiesPath: join(location.iniDir, 'cookies.sqlite'),
+          profiles: [
+            {
+              name: 'Default',
+              directory: 'Default',
+              available: { passwords: false, cookies: true, history: true, extensions: false }
+            }
+          ],
+          selectedProfile: 'Default',
+          privacyDenied: true
+        }
+      : null
   }
 }
 
@@ -114,10 +147,10 @@ export async function scanFirefox(): Promise<FirefoxScan> {
 export async function detectSafari(options?: {
   requireCookies?: boolean
 }): Promise<DetectedBrowser | null> {
-  if (process.platform !== 'darwin' || !process.env.HOME) {
+  const home = process.platform === 'darwin' ? browserDataHome() : ''
+  if (!home) {
     return null
   }
-  const home = process.env.HOME
   // Sandboxed Safari writes only the container file; ~/Library/Cookies is the pre-sandbox or shared app store.
   const candidates = [
     join(
@@ -133,17 +166,42 @@ export async function detectSafari(options?: {
     join(home, 'Library', 'Cookies', 'Cookies.binarycookies')
   ]
   let cookiesPath: string | undefined
+  let privacyDenied = false
   for (const path of candidates) {
-    if (await hasRegularFile(path)) {
-      cookiesPath = path
-      break
+    try {
+      if ((await stat(path)).isFile()) {
+        cookiesPath = path
+        break
+      }
+    } catch (error) {
+      privacyDenied ||= isMacPrivacyDenial(error)
     }
   }
   const history =
     options?.requireCookies === false &&
     (await hasRegularFile(join(home, 'Library', 'Safari', 'History.db')))
   if (!cookiesPath && !history) {
-    return null
+    // Still offered, so choosing it says what macOS needs.
+    return privacyDenied
+      ? {
+          family: 'safari',
+          label: 'Safari',
+          cookiesPath: candidates[0],
+          profiles: [
+            {
+              name: 'Default',
+              directory: 'Default',
+              ...(options?.requireCookies === false
+                ? {
+                    available: { passwords: false, cookies: true, history: true, extensions: false }
+                  }
+                : {})
+            }
+          ],
+          selectedProfile: 'Default',
+          privacyDenied
+        }
+      : null
   }
   const available = { passwords: false, cookies: Boolean(cookiesPath), history, extensions: false }
   return {
@@ -273,7 +331,9 @@ export async function detectChromiumBrowser(
       requireCookies ? profile : { ...profile, available }
     ),
     selectedProfile: defaultEntry.profile.directory,
-    rootPath: root
+    rootPath: root,
+    // macOS can show that the files exist and still refuse to open them.
+    ...(privacyDenied ? { privacyDenied } : {})
   }
 }
 

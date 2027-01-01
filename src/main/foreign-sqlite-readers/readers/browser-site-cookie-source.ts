@@ -11,6 +11,7 @@ import {
   detectFirefox,
   selectBrowserProfile
 } from '../../browser/cookies/sources/browser-cookie-detection'
+import { browserDataIsOutsideAppHome } from '../../browser/cookies/sources/browser-data-home'
 import { firefoxInstallLocations } from '../../browser/cookies/sources/firefox-profiles-ini'
 import { createHistorySnapshot } from './browser-history-snapshot'
 import { newestImportableCookieAt } from './browser-site-cookie-query'
@@ -104,6 +105,10 @@ export async function readBrowserSiteCookieSource(
   site: string,
   nowMs: number
 ): Promise<SiteCookieSource | null> {
+  // Opening a sign-in page is not asking for an import, so a copy stays in its own folders here.
+  if (browserDataIsOutsideAppHome()) {
+    return null
+  }
   let best: SiteCookieSource | null = null
   let profilesAttempted = 0
   let profilesRead = 0

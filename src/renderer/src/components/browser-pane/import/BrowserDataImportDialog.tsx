@@ -23,6 +23,7 @@ import type {
   BrowserDataImportSelection
 } from '../../../../../shared/browser/import/browser-data-import-types'
 import { useBrowserCookieImportSiteScope } from './browser-cookie-import-site-scope'
+import { BrowserImportAccessNote } from './BrowserImportAccessNote'
 import { BrowserDataImportCategoryList } from './BrowserDataImportCategoryList'
 import { BrowserDataImportResultsCard } from './BrowserDataImportResultsCard'
 import { BrowserDataImportDropdown } from './BrowserDataImportDropdown'
@@ -302,8 +303,22 @@ function BrowserDataImportDialogOpen(props: BrowserDataImportDialogProps): React
                   }
                 />
               )}
+              {selectedOption ? (
+                <BrowserImportAccessNote
+                  source={selectedOption}
+                  selection={running?.categories ?? effectiveSelection}
+                />
+              ) : null}
               {topError ? (
                 <p className="text-xs text-destructive wrap-anywhere">{topError}</p>
+              ) : null}
+              {policy.cookies && detectedBrowsersLoaded ? (
+                <p className="px-2 text-xs text-pretty text-muted-foreground">
+                  {t(
+                    'browser.import.fileNote',
+                    'Browser not listed? Export its cookies as a JSON file, for example with an extension, and open it with Cookie file.'
+                  )}
+                </p>
               ) : null}
             </div>
 

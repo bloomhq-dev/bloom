@@ -133,7 +133,10 @@ export function BrowserDataImportSourceSelect({
             {searchFailed
               ? t('browser.import.detectFailed', "Couldn't look for installed browsers.")
               : detectedBrowsersLoaded
-                ? t('browser.import.noBrowsers', 'No supported browsers found on this device.')
+                ? t(
+                    'browser.import.noBrowsers',
+                    'No browser found that can be imported from. Safari, Google Chrome, Firefox, Ardia and others are found once they have been opened on this computer.'
+                  )
                 : t('browser.import.detectingBrowsers', 'Looking for installed browsers…')}
             {searchFailed && (
               <Button

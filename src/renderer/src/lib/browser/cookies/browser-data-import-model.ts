@@ -78,6 +78,7 @@ export const CHROMIUM_DATA_IMPORT_FAMILIES = new Set([
   'arc',
   'edge',
   'comet',
+  'ardia',
   'helium',
   'vivaldi'
 ])
