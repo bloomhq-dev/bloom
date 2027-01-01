@@ -88,6 +88,15 @@ async function openBloom() {
         keeper.touch()
         scrollTo(end())
       },
+      /** The view is drawn there, and the browser tells of the scroll a second later. */
+      toEndOnSlowScreen(): void {
+        keeper.touch()
+        at.top = end()
+        at.follows = true
+        show()
+        vi.advanceTimersByTime(1000)
+        keeper.scrolled()
+      },
       clickPin(): void {
         keeper.go()
         scrollTo(marked() * ROW)
@@ -214,6 +223,17 @@ describe('the place of the person in a chat', () => {
     chat.clickPin()
     chat.toEnd()
     expect(chat.mark()?.mark.seen).toBe(15)
+  })
+
+  it('does not take a jump for reading when the scroll event comes late', async () => {
+    const { open } = await openBloom()
+    const chat = open('a', 10)
+    chat.touch()
+    chat.comes(30)
+    chat.clickPin()
+    chat.toEndOnSlowScreen()
+    expect(chat.pin()).toBe(true)
+    expect(chat.mark()?.done).toBe(false)
   })
 
   it('counts what comes below who scrolled up, and pins it when they jump over it', async () => {

@@ -105,6 +105,16 @@ export function createChatPlaceKeeper<Seen>(chat: string) {
       endTimer = undefined
     }
   }
+  /** More than a screen at once since the last look: what lies between was not read. */
+  const jumped = (): boolean => {
+    const now = view?.scroller()
+    if (!now) {
+      return false
+    }
+    const step = Math.abs(now.top - lastTop)
+    lastTop = now.top
+    return step > now.height
+  }
   /** Has their place left the view? */
   const look = (): void => {
     clearTimeout(lookTimer)
@@ -112,7 +122,8 @@ export function createChatPlaceKeeper<Seen>(chat: string) {
     if (!view?.ready) {
       return
     }
-    if (!waiting()) {
+    const at = waiting()
+    if (!at) {
       if (!place) {
         const before = keptChatPlace(chat)
         const seen = before && view.readSeen(before.seen)
@@ -131,8 +142,16 @@ export function createChatPlaceKeeper<Seen>(chat: string) {
       return
     }
     const line = view.line()
+    // Asked here too: on a slow screen the scroll event comes after the time at the end is over.
+    const leapt = jumped()
     if (line === 'inside') {
-      progress ??= waiting()!.seen as Seen
+      progress ??= at.seen as Seen
+    } else if (leapt && progress !== null) {
+      // What they did not pass waits for them still.
+      mark(progress === at.seen ? at.at : Date.now(), progress)
+      view.onPin(view.line() === 'above')
+      watchEnd()
+      return
     }
     view.onPin(progress === null && line === 'above')
     watchEnd()
@@ -158,30 +177,19 @@ export function createChatPlaceKeeper<Seen>(chat: string) {
       keepSoon()
     },
     scrolled(): void {
-      const now = view?.ready ? view.scroller() : null
-      if (!view || !now) {
+      if (!view?.ready || !view.scroller()) {
         return
       }
-      const step = Math.abs(now.top - lastTop)
-      lastTop = now.top
-      const at = waiting()
-      if (!at) {
+      if (!waiting()) {
+        jumped()
         lookSoon()
         return
       }
       look()
-      if (progress === null) {
-        return
+      if (progress !== null) {
+        progress = view.seenAbove(progress)
+        keepSoon()
       }
-      if (step > now.height && view.line() !== 'inside') {
-        // Jumped over the rest: what they did not pass waits for them still.
-        const came = progress
-        mark(came === at.seen ? at.at : Date.now(), came)
-        look()
-        return
-      }
-      progress = view.seenAbove(progress)
-      keepSoon()
     },
     /** They go to the line, and read on from there. */
     go(): void {
