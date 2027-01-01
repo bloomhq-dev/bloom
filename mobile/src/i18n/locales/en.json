@@ -7221,7 +7221,8 @@
       "correctMention": "Correct mention",
       "unavailableBot": "Unavailable bot",
       "allBotsCount": "All bots · {{count}}",
-      "mentionedCount": "{{count}} mentioned"
+      "mentionedCount": "{{count}} mentioned",
+      "statusUnavailable": "Status unavailable"
     },
     "templates": {
       "title": "Bot templates",

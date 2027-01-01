@@ -95,6 +95,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Item card            | title, state and one piece of news: a question, else the busy worker that spoke last, else the last comment; at most 6 lines, no list of workers        |
 | Name of a worker     | the first task it got for the work, never that of a later message such as “Go on”                                                                       |
 | Live window          | first 60% of the chat's width up to 640px, 44px from its top, 8px from its edges, at least 280px by 200px; its header and its line are 36px high        |
+| Question in a chat   | as its item is now, in rooms too: open with its answers; answered or “No longer needs you” one muted line; “Asked you” if it can't be read              |
 | Cost line            | one 12px line under a job's last answer; none under 2 minutes without other agents; “about 0.3% of the weekly limit”, or tokens if no limit is told     |
 | Times of steps       | only the time under a message of the same day, which names it; a step on another day names its own; the column fits the longest, never under 60px       |
 | Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |

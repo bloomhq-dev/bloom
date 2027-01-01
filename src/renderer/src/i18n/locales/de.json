@@ -26012,7 +26012,6 @@
       },
       "needsYou": {
         "tag": "Braucht dich",
-        "answered": "Beantwortet",
         "count": "Braucht dich · {{count}}"
       },
       "botFold": {

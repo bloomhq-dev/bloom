@@ -1,9 +1,10 @@
 // A host of one bot's items, in memory, behind the app's own RPC calls: what the owner answers and what
 // the bot writes become events, checked as the real store checks them, and every open view hears of it.
-import { stubBots } from '@/component-fixtures/fixture-bots'
+import { stubBots, stubServerBots } from '@/component-fixtures/fixture-bots'
 import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
 import type { Bot } from '#shared/bot-types'
 import type { BotItem, BotItemEvent, BotItemStatus } from '#shared/bots/items/bot-items'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import { botItemEventId, parseBotItemEventId } from '#shared/bots/items/bot-items'
 import { botItemWaitingAsk } from '#shared/bots/items/bot-item-question-answers'
 import { botItemQuestionView } from '#shared/bots/items/bot-item-question-view'
@@ -19,6 +20,8 @@ type Stored = { item: BotItem; events: BotItemEvent[] }
 export class BotQuestionHostFixture {
   /** Comments the host took, in order. */
   readonly comments: Record<string, unknown>[] = []
+  /** The server it is on can't be reached. */
+  away = false
   /** The next comment fails as a lost connection does. */
   failNext = false
   /** Every comment call, the refused ones too. */
@@ -28,7 +31,8 @@ export class BotQuestionHostFixture {
 
   constructor(
     private readonly bot: Bot,
-    private readonly now: number
+    private readonly now: number,
+    private readonly hostId: ExecutionHostId = 'local'
   ) {}
 
   install(): void {
@@ -45,10 +49,44 @@ export class BotQuestionHostFixture {
           : fallback(request)
       }
     })
+    if (this.hostId !== 'local') {
+      this.installServer()
+    }
+  }
+
+  /** The same items on a paired server, which an unreachable one does not give. */
+  private installServer(): void {
+    stubServerBots({ [this.hostId.slice('runtime:'.length)]: [this.bot] })
+    const environments = window.api.runtimeEnvironments
+    const fallback = environments.call
+    Reflect.set(window.api, 'runtimeEnvironments', {
+      ...environments,
+      call: async (request: Parameters<typeof fallback>[0]) => {
+        const params: unknown = request.params
+        const args = typeof params === 'object' && params !== null ? { ...params } : {}
+        if (!request.method.startsWith('bots.items.owner.')) {
+          return fallback(request)
+        }
+        return this.away
+          ? { ok: false, error: { code: 'runtime_unavailable', message: request.method } }
+          : this.answer(request.method, args)
+      }
+    })
   }
 
   add(item: BotItem): void {
     this.items.set(item.uid, { item, events: [] })
+  }
+
+  /** Forgets what happened on the item. */
+  reset(uid: string): void {
+    const { item } = this.items.get(uid)!
+    this.items.set(uid, { item: { ...item, status: 'working' }, events: [] })
+  }
+
+  hand(uid: string, owner: BotItem['owner']): void {
+    const stored = this.items.get(uid)!
+    stored.item = { ...stored.item, owner }
   }
 
   read(uid: string): BotItem {
@@ -108,7 +146,7 @@ export class BotQuestionHostFixture {
   }
 
   tell(): void {
-    emitBotsChangedWindowEvent(this.bot.hostId, { botIds: [this.bot.id], kinds: ['items'] })
+    emitBotsChangedWindowEvent(this.hostId, { botIds: [this.bot.id], kinds: ['items'] })
   }
 
   private answer(method: string, args: Record<string, unknown>): unknown {
@@ -120,7 +158,7 @@ export class BotQuestionHostFixture {
     }
     const uid = String(args.item)
     const stored = this.items.get(uid)
-    if (!stored) {
+    if (!stored || (args.botId !== undefined && args.botId !== stored.item.owner.botId)) {
       return { ok: false, error: { code: 'not_found', message: uid } }
     }
     if (method === 'bots.items.owner.show') {

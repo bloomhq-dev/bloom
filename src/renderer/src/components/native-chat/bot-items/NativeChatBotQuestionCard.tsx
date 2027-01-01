@@ -6,6 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useBotHostOffline } from '@/lib/bot-host-views'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { BotItemOfflineContext } from '@/components/bots/items/bot-item-offline-context'
 import { returnBotItemCommentDraft } from '@/components/bots/items/comments/bot-item-comment-draft'
 import { useBotItemPendingComments } from '@/components/bots/items/comments/use-bot-item-pending-comments'
@@ -14,7 +15,7 @@ import { botItemStatusName } from '@/components/bots/items/status/bot-item-statu
 import { formatBotItemSnoozeTime } from '@/components/bots/items/status/bot-item-snooze-time'
 import type { Bot } from '#shared/bot-types'
 import { botItemHostWaitingAsk } from '#shared/bots/items/bot-item-question-answers'
-import { botItemQuestionShape } from '#shared/bots/items/bot-item-ask'
+import { botItemQuestionLine, botItemQuestionShape } from '#shared/bots/items/bot-item-ask'
 import type { NativeChatBotAskedItem } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import { NativeChatBotOpenQuestion } from './NativeChatBotOpenQuestion'
 import {
@@ -32,27 +33,76 @@ const FRAME =
 const LINE_BUTTON =
   'min-w-0 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
+/** What a question was when it was asked, where nothing tells whether it still needs the owner. */
+export function NativeChatBotAskedLine({
+  question,
+  unknown,
+  onOpenItem
+}: {
+  question: string
+  /** False while it is still being read. */
+  unknown: boolean
+  onOpenItem?: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const line = botItemQuestionLine(question) || question
+  const words = (
+    <>
+      {unknown ? (
+        <span className="shrink-0 text-xs text-muted-foreground">
+          {t('components.native-chat.botQuestion.askedYou', 'Asked you')}
+        </span>
+      ) : null}
+      <span className="min-w-0 flex-1 truncate text-muted-foreground">{line}</span>
+    </>
+  )
+  const hint = unknown
+    ? `${line}\n${t('components.native-chat.botQuestion.unknownHint', 'Can’t check now whether this still needs you')}`
+    : line
+  return (
+    <div
+      data-bot-needs-you=""
+      data-bot-question-state={unknown ? 'unknown' : 'reading'}
+      className={cn(FRAME, 'px-3 py-1.5')}
+    >
+      {onOpenItem ? (
+        <button
+          type="button"
+          title={hint}
+          className={cn(LINE_BUTTON, 'flex w-full items-center gap-2')}
+          onClick={onOpenItem}
+        >
+          {words}
+        </button>
+      ) : (
+        <div title={hint} className="flex items-center gap-2">
+          {words}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function NativeChatBotQuestionCard({
   bot,
   asked,
-  questionId,
   onOpenItem,
   answeredLine
 }: {
   /** The bot that owns the item. */
   bot: Bot
   asked: NativeChatBotAskedItem
-  questionId: string
   onOpenItem: () => void
   /** Says the answer where the whole line has no room, as on a hover card. */
   answeredLine?: (answer: string) => React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const offline = useBotHostOffline(bot.hostId)
-  const { view, events } = useNativeChatBotQuestionItem(bot, asked.uid, questionId)
+  const read = useNativeChatBotQuestionItem(bot, asked)
+  const { view, events, questionId } = read
   const { item } = view
   const pending = useBotItemPendingComments(bot, asked.uid, events)
-  const question = useNativeChatBotQuestion(item, events, questionId, pending.shown)
+  const question = useNativeChatBotQuestion(read, asked, pending.shown)
   const root = useRef<HTMLDivElement | null>(null)
   const open = question?.state === 'open'
   // Answering here removes the control that had focus; the card keeps it, so typing still finds the chat.
@@ -63,14 +113,54 @@ export function NativeChatBotQuestionCard({
     asked.question
   )
   const openItem = useLatestHandler(onOpenItem)
-  if (item && question?.state === 'open' && !view.deleted) {
+  // An answer stands whatever happened since; the rest can have changed while nothing could be read.
+  const unknown =
+    (offline || view.failed) && !view.refreshed && !view.deleted && question?.state !== 'closed'
+  if (unknown || (!question && !view.deleted)) {
+    return <NativeChatBotAskedLine question={title} unknown={unknown} onOpenItem={openItem} />
+  }
+  const askedWord = t('components.native-chat.botQuestion.askedYou', 'Asked you')
+  const openWord = offline ? askedWord : botItemStatusName('needs_you', t)
+  if (item && question?.state === 'open' && !question.ask && !view.deleted) {
+    return (
+      <div
+        ref={root}
+        data-bot-needs-you=""
+        data-bot-question-state="open"
+        tabIndex={-1}
+        className={cn(FRAME, 'px-3 py-1.5')}
+      >
+        <button
+          type="button"
+          title={title}
+          className={cn(LINE_BUTTON, 'flex w-full items-center gap-2')}
+          onClick={openItem}
+        >
+          <AgentQuestionIcon
+            className={cn('size-3.5 shrink-0', offline && 'text-muted-foreground')}
+          />
+          <span
+            className={cn(
+              'shrink-0 text-xs',
+              offline ? 'text-muted-foreground' : 'font-medium text-agent-question-text'
+            )}
+          >
+            {openWord}
+          </span>
+          <span className="min-w-0 flex-1 truncate">{title}</span>
+        </button>
+      </div>
+    )
+  }
+  if (item && questionId && question?.state === 'open' && question.ask && !view.deleted) {
     return (
       <div
         ref={root}
         {...{ [NATIVE_CHAT_BOT_QUESTION_ATTRIBUTE]: questionId }}
+        data-bot-needs-you=""
         data-bot-question-state="open"
         role="group"
-        aria-label={`${botItemStatusName('needs_you', t)}: ${title}`}
+        aria-label={`${openWord}: ${title}`}
         tabIndex={-1}
         onFocus={onFocus}
         className={cn(FRAME, 'px-3.5 pt-2.5 pb-2')}
@@ -84,8 +174,8 @@ export function NativeChatBotQuestionCard({
           title={t('components.native-chat.botQuestion.openItem', 'Open item')}
           onClick={openItem}
         >
-          <BotItemStatusIcon status="needs_you" />
-          <span className="shrink-0">{botItemStatusName('needs_you', t)}</span>
+          <BotItemStatusIcon status="needs_you" stale={offline} />
+          <span className="shrink-0">{openWord}</span>
           <span className="min-w-0 truncate">
             · #{item.number} {item.title}
           </span>
@@ -124,10 +214,13 @@ export function NativeChatBotQuestionCard({
       ? t('bots.items.snooze.until', 'Snoozed until {{when}}', {
           when: formatBotItemSnoozeTime(question.until, question.now)
         })
-      : closed?.replaced
-        ? t('bots.items.ask.replacedByNewer', 'Replaced by a newer question')
+      : closed && (closed.replaced || !answer)
+        ? t('components.native-chat.botQuestion.noLongerNeedsYou', 'No longer needs you')
         : null
   const words = [answer, fact].filter(Boolean).join(' · ')
+  const why = closed?.replaced
+    ? t('bots.items.ask.replacedByNewer', 'Replaced by a newer question')
+    : null
   // The host takes no second answer to a question; a correction goes to the agent as a comment, in the
   // owner's own words. While the item asks something else, a prepared one could be read as its answer.
   const change = (): void => {
@@ -143,6 +236,7 @@ export function NativeChatBotQuestionCard({
   return (
     <div
       ref={root}
+      data-bot-needs-you=""
       data-bot-question-state={question?.state ?? 'reading'}
       tabIndex={-1}
       className={cn(FRAME, 'px-3 py-1.5')}
@@ -151,7 +245,7 @@ export function NativeChatBotQuestionCard({
         <button
           type="button"
           disabled={view.deleted}
-          title={[title, words].filter(Boolean).join(': ')}
+          title={[[title, words].filter(Boolean).join(': '), why].filter(Boolean).join('\n')}
           className={cn(
             LINE_BUTTON,
             'flex flex-1 items-center gap-2 hover:[&>span]:text-foreground'
@@ -161,17 +255,25 @@ export function NativeChatBotQuestionCard({
           {question?.state === 'snoozed' ? (
             <AlarmClock aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
           ) : answer ? (
-            <Check aria-hidden className="size-3.5 shrink-0 text-status-success" />
+            <Check aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
           ) : question ? (
             <Minus aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
           ) : null}
-          <span className="min-w-0 flex-1 truncate text-muted-foreground">
-            {words ? `${title.replace(/[?:：？\s]+$/u, '')}: ` : title}
-            {answer ? <b className="font-semibold text-foreground">{answer}</b> : null}
-            {answer && fact ? ' · ' : null}
-            {fact}
+          {/* A long question gives way first, so the answer stays readable. */}
+          <span className="flex min-w-0 flex-1 gap-1 text-muted-foreground">
+            <span className="min-w-0 truncate">
+              {words ? `${title.replace(/[?:：？.。\s]+$/u, '')}:` : title}
+            </span>
+            {words ? (
+              <span className="max-w-[65%] shrink-0 truncate">
+                {answer ? <b className="font-medium">{answer}</b> : null}
+                {answer && fact ? ' · ' : null}
+                {fact}
+              </span>
+            ) : null}
           </span>
-          {item && question && !view.deleted ? (
+          {/* While it asks something else, that question's own card says so. */}
+          {item && question && !view.deleted && item.status !== 'needs_you' ? (
             <span
               data-bot-question-item-status={item.status}
               className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"

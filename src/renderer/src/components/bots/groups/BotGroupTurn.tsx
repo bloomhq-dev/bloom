@@ -7,6 +7,7 @@ import { createNativeChatMessageListProjection } from '../../native-chat/convers
 import { Reply, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
+import { useNow } from '@/lib/window-activity/use-now'
 import { NATIVE_CHAT_ROW_LANDING_RING } from '../../native-chat/messages/rows/native-chat-row-landing-ring'
 import { NativeChatWorkingStatus } from '../../native-chat/conversation/turns/NativeChatWorkingStatus'
 import type { NativeChatTranscriptRowContext } from '../../native-chat/messages/rows/NativeChatTranscriptRow'
@@ -32,6 +33,7 @@ import {
   type BotGroupTurn as Turn,
   withBotGroupTurnAnswer
 } from '../../../../../shared/bots/groups/bot-group'
+import { botGroupStartIsOld } from '#shared/bots/groups/bot-group-turn-end'
 import { queuedMessageCardNeedsAttention } from '#shared/agent-session/view/structured-agent-session-queued-cards'
 import { isOwnLine, type BotGroupRoomRow } from '#shared/bots/groups/bot-group-room-order'
 import { BotGroupQuotedQuestion } from './BotGroupQuotedQuestion'
@@ -48,6 +50,7 @@ import { NativeChatLinkProviders } from '../../native-chat/links/actions/NativeC
 import { useNativeChatMcpAppShown } from '../../native-chat/mcp-apps/native-chat-mcp-app-visibility'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { NativeChatBotAnswerContext } from '../../native-chat/messages/rows/native-chat-bot-answer-context'
+import { NativeChatTurnBotContext } from '../../native-chat/bot-items/native-chat-item-bot'
 import { NativeChatReplyBotContext } from '../../native-chat/composer/reply/native-chat-reply-context'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import { routeNativeChatHref } from '../../../../../shared/native-chat/file-access/native-chat-href-routing'
@@ -67,6 +70,8 @@ type BotGroupTurnProps = {
   groupId?: string
   threadId?: string
   turn: Turn
+  /** When the post that started it was made. */
+  postedAt?: number
   /** The member's own line, with nobody's post above its turn, so a quiet end draws nothing. */
   line?: BotGroupRoomRow
   files: ReturnType<typeof useBotGroupFileContexts> extends Map<string, infer Context>
@@ -114,6 +119,7 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
   groupId,
   threadId,
   turn,
+  postedAt,
   line,
   journalItems,
   openerKeepsTurn,
@@ -320,6 +326,7 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
     actionablePromptIds
   }
   const waiting = !finished && !lifecycle && !rejection
+  const now = useNow(60_000, waiting)
   const membershipEnded = !finished && turn.revoked && lifecycle?.state !== 'completed'
   const pendingLabel = membershipEnded
     ? t('bots.groups.memberRemoved', 'Member removed')
@@ -330,7 +337,12 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
           ? t('bots.groups.deliveryUnconfirmed', 'Delivery unconfirmed')
           : submission?.handoverRecorded && !submission.handedOverAt
             ? t('components.native-chat.queuedMessages.queued', 'Queued')
-            : t('bots.groups.starting', 'Starting…')
+            : botGroupStartIsOld(postedAt, now)
+              ? t(
+                  'components.native-chat.subagents.stateHeading.unverifiable',
+                  'Status unavailable'
+                )
+              : t('bots.groups.starting', 'Starting…')
       : rejection
         ? t('bots.groups.notStarted', 'Not started')
         : savedEnded
@@ -419,7 +431,9 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
           {scope.lead}
           <NativeChatBotAnswerContext value>
             <NativeChatReplyBotContext value={replyBot}>
-              <NativeChatTranscriptRowStack slots={rows} context={context} />
+              <NativeChatTurnBotContext value={bot}>
+                <NativeChatTranscriptRowStack slots={rows} context={context} />
+              </NativeChatTurnBotContext>
             </NativeChatReplyBotContext>
           </NativeChatBotAnswerContext>
           <BotGroupLimitLine hostId={hostId} sessionId={turn.sessionId} items={items} />

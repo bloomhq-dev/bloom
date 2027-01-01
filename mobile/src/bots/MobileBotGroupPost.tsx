@@ -127,6 +127,7 @@ export function MobileBotGroupPost({
           groupId={message.groupId}
           threadId={message.threadId}
           turn={turn}
+          postedAt={message.createdAt}
           line={message.fromItems && message.turns.length === 1 ? message : undefined}
           detached={message.detached}
           question={message.question}

@@ -18,7 +18,10 @@ export function NativeChatBotItemStatusRow({ note }: { note: BotItemNoteView }):
   return (
     <div className="flex flex-col gap-0.5">
       {items.map((item) => {
-        const status = botItemStatusName(item.status, t)
+        // The move of then: the item can have gone on since.
+        const status = t('bots.items.chat.movedTo', 'Moved to {{status}}', {
+          status: botItemStatusName(item.status, t)
+        })
         return (
           <button
             key={item.uid}
@@ -36,7 +39,7 @@ export function NativeChatBotItemStatusRow({ note }: { note: BotItemNoteView }):
             onClick={() => openBotItemInHome(item.uid, note.owner?.botId)}
           >
             <span aria-hidden className={NATIVE_CHAT_TIMELINE_ICON_SLOT_CLASS}>
-              <BotItemStatusIcon status={item.status} />
+              <BotItemStatusIcon status={item.status} stale />
             </span>
             <span className="flex min-w-0 grow basis-0 items-center gap-1.5">
               <span

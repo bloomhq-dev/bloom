@@ -24696,7 +24696,6 @@
       },
       "needsYou": {
         "tag": "対応が必要",
-        "answered": "回答済み",
         "count": "対応が必要 · {{count}}"
       },
       "botFold": {

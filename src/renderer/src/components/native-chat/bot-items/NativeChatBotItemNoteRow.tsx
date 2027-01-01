@@ -15,7 +15,7 @@ import { BotItemStatusIcon } from '@/components/bots/items/status/BotItemStatusI
 import { botItemStatusName } from '@/components/bots/items/status/bot-item-status-name'
 import { openBotItemInHome } from '@/components/bots/items/opening/bot-item-open'
 import { BotItemCommentImages } from '@/components/bots/items/comments/BotItemCommentImages'
-import { findBotForChat, useBotForChat } from '@/lib/bots/workspaces/bot-workspace'
+import { findBotForChat } from '@/lib/bots/workspaces/bot-workspace'
 import { openBotSession } from '@/components/bots/chats/bot-session-open'
 import { readBots } from '@/lib/bot-catalog'
 import { useBotItemOwnerName } from '@/lib/bot-item-owner-name'
@@ -29,6 +29,7 @@ import {
 import { NativeChatUserBubble } from '../messages/rows/NativeChatUserBubble'
 import { NativeChatUserMessageBody } from '../messages/rows/NativeChatUserMessageBody'
 import { useBotItemChipPreview } from './bot-item-live-read'
+import { useNativeChatItemBot } from './native-chat-item-bot'
 import {
   botItemNoteLines,
   botItemNoteRunLine,
@@ -41,10 +42,16 @@ import { SenderChip } from '../messages/agent-senders/NativeChatAgentMessageSend
 import { useNativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 import { useNativeChatWorkers } from '../native-chat-workers-context'
 
-function ChipPreview({ item }: { item: BotItemNoteItem }): React.JSX.Element {
+function ChipPreview({
+  item,
+  ownerBotId
+}: {
+  item: BotItemNoteItem
+  ownerBotId?: string
+}): React.JSX.Element {
   const t = useTranslate()
-  const bot = useBotForChat(useNativeChatVisualOwner(), useAppStoreKey('activeWorktreeId'))
-  const live = useBotItemChipPreview(bot, item.uid)
+  const { hostId, botId } = useNativeChatItemBot(ownerBotId, useAppStoreKey('activeWorktreeId'))
+  const live = useBotItemChipPreview(hostId && botId ? { hostId, id: botId } : null, item.uid)
   return (
     <span className="flex flex-col gap-0.5">
       <span className="font-medium">{live?.title ?? item.title}</span>
@@ -83,7 +90,7 @@ export function ItemChip({
         </button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>
-        {open ? <ChipPreview item={item} /> : null}
+        {open ? <ChipPreview item={item} ownerBotId={ownerBotId} /> : null}
       </TooltipContent>
     </Tooltip>
   )
