@@ -1,7 +1,7 @@
 // The whole way in one go, hidden: a bot gives parts of a job to workers on "InstaBox", which here is
 // a stand-in on this computer with Linux containers as machines. Real: Bloom, its server on the
 // machine, SSH, Git. Not real: the provider and the agent, which only does what its message says.
-//   blood/cloud/run.sh [--parts 2] [--pictures FOLDER] [--far MS] [--keep] [--break close|line|key]
+//   blood/cloud/run.sh [--workspace] [--parts 2] [--pictures FOLDER] [--far MS] [--keep] [--break close|line|key]
 // --break: Bloom closes halfway (twice), every line goes away while it works, the key is taken back.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -17,6 +17,7 @@ import type { CloudView } from '../../src/shared/cloud-machines/cloud-machines'
 import { sleep, TestCopy, until } from '../test-copy'
 import { bloomUses } from './bloom-uses'
 import { containersAsMachines } from './containers'
+import { workspaceByHand } from './workspace-by-hand'
 
 const { values } = parseArgs({
   options: {
@@ -24,7 +25,8 @@ const { values } = parseArgs({
     pictures: { type: 'string' },
     far: { type: 'string', default: '0' },
     keep: { type: 'boolean', default: false },
-    break: { type: 'string', default: '' }
+    break: { type: 'string', default: '' },
+    workspace: { type: 'boolean', default: false }
   }
 })
 const parts = Number(values.parts)
@@ -178,6 +180,45 @@ try {
   say('Bloom is open')
   await copy.rpc('repo.add', { path: project })
   await copy.rpc('cloudMachines.connect', { provider: 'instabox', key: INSTABOX_STAND_IN_KEY })
+  if (values.workspace) {
+    const { repos } = await copy.rpc<{ repos: { id: string }[] }>('repo.list', {})
+    await workspaceByHand({
+      page: copy.page!,
+      repoId: repos[0]!.id,
+      machineState: () => workspaceMachine()?.state,
+      unsaved: async () => {
+        await containers.read(workspaceMachine()!.id, 'echo later > ~/storefront/later.txt')
+      },
+      say,
+      check,
+      shoot
+    })
+    check('a file nobody saved came home first', isRescued('later.txt'))
+  } else {
+    await jobs()
+  }
+} catch (error) {
+  check('the proof runs to its end', false, String(error))
+  await shoot('0-failed').catch(() => undefined)
+  console.log(states(await view().catch(() => ({ providers: [], jobs: [], machines: [] }))))
+  console.log(copy.launches().slice(-4).join('\n').slice(0, 4000))
+} finally {
+  await close()
+  say(values.keep ? `kept: ${work}` : 'nothing is left behind')
+}
+process.exit(failed === 0 ? 0 : 1)
+
+function workspaceMachine() {
+  return [...standIn.machines.values()].find(({ name }) => !/prepar|base/.test(name))
+}
+
+function isRescued(file: string): boolean {
+  return git('for-each-ref', '--format=%(refname)', 'refs/bloom/rescued')
+    .split('\n')
+    .some((ref) => ref && git('ls-tree', '--name-only', ref).includes(file))
+}
+
+async function jobs(): Promise<void> {
   const bot = await copy.makeBot('Poppy')
   await copy.rpc('cloudMachines.setWorkersOn', {
     of: { botId: bot },
@@ -258,7 +299,7 @@ try {
   const [first] = ended.jobs
   const inside = await containers.read(
     first!.machineId!,
-    'ls -a ~/project; cat ~/.orca-server-log 2>/dev/null || true'
+    'ls -a ~/storefront; cat ~/.orca-server-log 2>/dev/null || true'
   )
   check('the .env file stayed home', !/^\.env$/m.test(inside), inside)
   check(
@@ -286,28 +327,14 @@ try {
   check('one sleeps', standIn.machines.get(first!.machineId!)?.state === 'suspended')
   await copy.rpc('cloudMachines.wake', { jobId: first!.id })
   check('and wakes', standIn.machines.get(first!.machineId!)?.state === 'running')
-  await containers.read(first!.machineId!, 'echo later > ~/project/later.txt')
+  await containers.read(first!.machineId!, 'echo later > ~/storefront/later.txt')
   for (const { id } of ended.jobs) {
     await copy.rpc('cloudMachines.remove', { jobId: id })
   }
   check('deleted, and no container is left', (await containers.left()) === 0)
-  check(
-    'a file nobody saved came home first',
-    git('for-each-ref', '--format=%(refname)', 'refs/bloom/rescued')
-      .split('\n')
-      .some((ref) => ref && git('ls-tree', '--name-only', ref).includes('later.txt'))
-  )
+  check('a file nobody saved came home first', isRescued('later.txt'))
   say(`${standIn.gateway.lines.opened} SSH lines opened in all`)
-} catch (error) {
-  check('the proof runs to its end', false, String(error))
-  await shoot('0-failed').catch(() => undefined)
-  console.log(states(await view().catch(() => ({ providers: [], jobs: [], machines: [] }))))
-  console.log(copy.launches().slice(-4).join('\n').slice(0, 4000))
-} finally {
-  await close()
-  say(values.keep ? `kept: ${work}` : 'nothing is left behind')
 }
-process.exit(failed === 0 ? 0 : 1)
 
 /** The same gateway, as if it stood `ms` away in each direction. */
 async function farDoor(port: number, ms: number) {
