@@ -97,7 +97,8 @@ const LEFT: CloudMachineView = {
   since: null,
   spent: 0.01,
   title: null,
-  jobId: null
+  jobId: null,
+  environmentId: null
 }
 
 function answering(

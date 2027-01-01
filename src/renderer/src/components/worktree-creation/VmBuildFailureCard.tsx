@@ -54,8 +54,8 @@ export function VmBuildFailureCard({
           <div className="text-sm font-medium text-destructive">
             {checks
               ? t(
-                  'auto.components.worktree.creation.VmBuildSheet.checksFailed',
-                  'The VM is up, but its environment checks failed'
+                  'cloudMachines.checksFailed',
+                  'The machine is on, but something on it is not right'
                 )
               : t(
                   'auto.components.worktree.creation.WorktreeCreationPanel.ed2a664f8b',
@@ -103,8 +103,8 @@ export function VmBuildFailureCard({
           {checks ? (
             <p className="text-xs text-muted-foreground">
               {t(
-                'auto.components.worktree.creation.VmBuildSheet.openAnywayHint',
-                'Open anyway keeps this VM and creates the workspace on it as is. Dismiss destroys the VM.'
+                'cloudMachines.openAnywayHint',
+                'Open anyway keeps the machine as it is. Dismiss deletes it.'
               )}
             </p>
           ) : null}

@@ -54,6 +54,17 @@ function startFixWithAgent(args: {
     })
 }
 
+function cloudStepLabel(step: VmBuildStep, t: Translate): string {
+  switch (step.id) {
+    case 'provision':
+      return t('cloudMachines.stepMachine', 'Get the machine ready')
+    case 'checks':
+      return t('cloudMachines.stepCheck', 'Check it')
+    case 'create':
+      return t('cloudMachines.stepOpen', 'Open the workspace')
+  }
+}
+
 function stepLabel(step: VmBuildStep, t: Translate): string {
   switch (step.id) {
     case 'provision':
@@ -175,7 +186,7 @@ export function VmBuildSheet({
                     step.state === 'failed' && 'text-destructive'
                   )}
                 >
-                  {stepLabel(step, t)}
+                  {inCloud ? cloudStepLabel(step, t) : stepLabel(step, t)}
                 </span>
               </li>
             ))}

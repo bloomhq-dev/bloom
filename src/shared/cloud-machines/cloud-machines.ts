@@ -46,6 +46,8 @@ export type CloudMachineView = {
   /** The job or workspace it belongs to; null for one nobody in Bloom knows. */
   title: string | null
   jobId: string | null
+  /** The server of a workspace the person opened there; deleting that deletes the machine. */
+  environmentId: string | null
 }
 
 export type CloudJobView = {

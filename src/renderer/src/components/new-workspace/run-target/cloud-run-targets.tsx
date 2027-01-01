@@ -88,10 +88,7 @@ export function useCloudRunTargets({
             )
           : provider.trouble
             ? t('cloudMachines.placeTrouble', 'Cannot be reached now')
-            : t(
-                'cloudMachines.target',
-                'A machine of its own. About a minute, 3 the first time in a project.'
-              ),
+            : t('cloudMachines.target', 'About a minute, 3 the first time'),
         available: linkable,
         group: 'ready',
         icon: <Cloud className="size-3.5 shrink-0 text-muted-foreground" />,

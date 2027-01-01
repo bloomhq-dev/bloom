@@ -46,6 +46,8 @@ type Ask = Pick<
   RpcContext,
   'runtime' | 'orchestrationCaller' | 'orchestrationCompatibilityEvidence'
 >
+type MachineName = Pick<CloudMachineView, 'jobId' | 'environmentId'> & { title: string }
+
 type ProviderAnswer = Pick<CloudProviderView, 'account' | 'trouble' | 'currency' | 'spent'> & {
   machines: CloudMachineView[]
   spentBy: ReadonlyMap<string, number>
@@ -205,7 +207,8 @@ export class CloudMachines {
         since: row.createdAt,
         spent: row.spent,
         title: names.get(row.name)?.title ?? null,
-        jobId: names.get(row.name)?.jobId ?? null
+        jobId: names.get(row.name)?.jobId ?? null,
+        environmentId: names.get(row.name)?.environmentId ?? null
       }))
     }
   }
@@ -219,7 +222,7 @@ export class CloudMachines {
     }
   }
 
-  private machineNames(): Map<string, { title: string; jobId: string | null }> {
+  private machineNames(): Map<string, MachineName> {
     const jobs = new Map(this.settings.jobs.map((job) => [job.runtimeId, job]))
     return new Map(
       listEphemeralVmRuntimes(this.userDataPath)
@@ -228,7 +231,8 @@ export class CloudMachines {
           sandboxMachineName(record.id),
           {
             title: jobs.get(record.id)?.title ?? record.workspaceName ?? '',
-            jobId: jobs.get(record.id)?.id ?? null
+            jobId: jobs.get(record.id)?.id ?? null,
+            environmentId: record.runtimeEnvironmentId ?? null
           }
         ])
     )

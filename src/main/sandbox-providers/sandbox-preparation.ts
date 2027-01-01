@@ -1,5 +1,6 @@
 // Once per project: make one machine, put the project and its tools on it, save it, remove it.
 import { randomUUID } from 'node:crypto'
+import path from 'node:path'
 import type { SandboxBaseStore, PreparedBase } from './sandbox-base-store'
 import type { SandboxDoor, SandboxDoors } from './sandbox-doors'
 import { assertWithinLimits, type SandboxLimits } from './sandbox-limits'
@@ -119,7 +120,7 @@ export async function prepareSandboxBase(args: {
     if (!/^\/[\w./-]+$/.test(home)) {
       throw new Error('The machine has no usable home folder.')
     }
-    const projectRoot = `${home}/project`
+    const projectRoot = `${home}/${folderNameOf(args.repoPath)}`
 
     args.onStep?.('project')
     await run(machine.id, buildEmptyProjectCommand(projectRoot, args.originUrl))
@@ -185,4 +186,10 @@ export async function prepareSandboxBase(args: {
       }
     }
   }
+}
+
+/** The project is called the same there; a name that a shell or a home folder would stumble on is not used. */
+function folderNameOf(repoPath: string): string {
+  const name = path.basename(repoPath)
+  return /^[A-Za-z0-9][\w.-]{0,60}$/.test(name) ? name : 'project'
 }

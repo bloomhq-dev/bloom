@@ -6,13 +6,16 @@ import { useFinishedWorkerTime } from '@/components/bots/work/finished-worker-ti
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import type {
   CloudJobState,
   CloudJobView,
   CloudMachineView,
   CloudProviderView
 } from '#shared/cloud-machines/cloud-machines'
+import { toRuntimeExecutionHostId } from '#shared/execution-host/execution-host'
 import { RESOURCE_LIST_CLS } from '../status-bar/resources/popover/resource-usage-metrics'
 import { jobSign, jobWords, machineWords, money } from './cloud-words'
 import { askCloud, connectedProviders, useCloudMachines } from './use-cloud-machines'
@@ -58,7 +61,7 @@ export function CloudMachinesList({
 }: {
   /** Nothing is read while false. */
   active: boolean
-  /** Settings open; this closes. */
+  /** Settings or a dialog open; this closes. */
   onLeave: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -121,6 +124,7 @@ export function CloudMachinesList({
           <MachineRow
             key={machine.id}
             machine={machine}
+            onDelete={deleteOf(machine, onLeave)}
             provider={providers.get(machine.provider)}
             acts={acts}
           />
@@ -284,12 +288,33 @@ function Sign({ job }: { job: CloudJobView }): React.JSX.Element | null {
   return sign && <AgentStateDot state={sign} size="md" />
 }
 
+/** A workspace asks and goes as everywhere in Bloom; the machine goes with it. */
+function deleteOf({ environmentId }: CloudMachineView, onLeave: () => void): (() => void) | null {
+  const hostId = environmentId && toRuntimeExecutionHostId(environmentId)
+  const workspace =
+    hostId &&
+    Object.values(selectWorktreesByRepo(useAppStore.getState()))
+      .flat()
+      .find((worktree) => worktree.hostId === hostId)
+  if (!workspace) {
+    return null
+  }
+  return () => {
+    onLeave()
+    void import('@/components/sidebar/workspace-actions/deletion/delete-worktree-flow').then(
+      ({ runWorktreeDelete }) => runWorktreeDelete(workspace.id, { expectedHostId: hostId })
+    )
+  }
+}
+
 function MachineRow({
   machine,
+  onDelete = null,
   provider,
   acts
 }: {
   machine: CloudMachineView
+  onDelete?: (() => void) | null
   provider: CloudProviderView | undefined
   acts: Act
 }): React.JSX.Element {
@@ -312,7 +337,7 @@ function MachineRow({
       working={false}
       remove={
         machine.title
-          ? null
+          ? onDelete
           : {
               text: t(
                 'cloudMachines.deleteLeftOver',
@@ -355,8 +380,8 @@ function Row({
   onSleep: () => Promise<unknown>
   onWake?: () => Promise<unknown>
   working: boolean
-  /** Null where it is deleted together with its workspace. */
-  remove: { text: string; run: () => Promise<unknown> } | null
+  /** Asks here, or opens a dialog that asks; null where the workspace cannot be found. */
+  remove: { text: string; run: () => Promise<unknown> } | (() => void) | null
 }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
@@ -390,7 +415,17 @@ function Row({
           {t('cloudMachines.wake', 'Wake')}
         </Button>
       ) : null}
-      {remove && (
+      {typeof remove === 'function' ? (
+        <Button
+          variant="ghost-muted-destructive"
+          size="icon-xs"
+          aria-label={t('cloudMachines.deleteNamed', 'Delete {{title}}', { title })}
+          disabled={busy}
+          onClick={remove}
+        >
+          <Trash2 className="size-3.5" />
+        </Button>
+      ) : remove ? (
         <Confirm
           label={t('cloudMachines.deleteNamed', 'Delete {{title}}', { title })}
           icon
@@ -400,7 +435,7 @@ function Row({
           disabled={busy}
           onConfirm={() => acts.run(id, remove.run)}
         />
-      )}
+      ) : null}
     </div>
   )
 }
