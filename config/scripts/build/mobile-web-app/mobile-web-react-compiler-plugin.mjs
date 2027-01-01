@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { transform } from 'oxc-transform-react'
+import { withBloomNameInPage } from './mobile-web-bloom-name.mjs'
 // Matches the desktop renderer's REACT_COMPILER_OPTIONS (config/build-plugins/react-compiler.ts).
 const REACT_COMPILER_OPTIONS = { target: '19' }
 
@@ -45,7 +46,7 @@ export const mobileReactCompilerPlugin = {
       if (!isMobileReactCompilerSource(args.path)) {
         return undefined
       }
-      const source = await readFile(args.path, 'utf8')
+      const source = await withBloomNameInPage(args.path, await readFile(args.path, 'utf8'))
       const lang = args.path.endsWith('.tsx') ? 'tsx' : 'ts'
       const result = await transform(args.path, source, {
         lang,
