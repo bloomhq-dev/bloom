@@ -5,6 +5,7 @@ import {
   type UsageLimit
 } from '../status-bar/usage/limits/usage-limits'
 import type { UsageSubject } from './usage-page-model'
+import { decidingLimit } from './usage-limit-columns'
 import { subjectName, type UsageWording } from './usage-words'
 
 type Told = { name: string; limit: UsageLimit }
@@ -35,7 +36,9 @@ export function UsageAnswer({
   if (read.length === 0) {
     return null
   }
-  const full = subjects.filter(({ limit }) => (limit?.window.usedPercent ?? 0) >= 100)
+  const full = subjects.filter(
+    ({ reading }) => reading && decidingLimit(reading, words)?.forecast?.kind === 'used'
+  )
   const told = toldLimits(subjects, words)
   const ending = told.filter(({ limit }) => limit.forecast?.kind === 'used-up')
   const names = [...new Set(ending.map(({ name }) => name))]

@@ -1,8 +1,10 @@
 import { resolveNativeChatHttpLinkSourceOwner } from '@/lib/browser/navigation/native-chat-http-link-source-owner'
 import { canOpenRemoteLinkInWorkspaceBrowser } from '../workspace/workspace-browser-route-eligibility'
 import { getWorkspaceClientCreationActionPolicy } from '../../workspace/creation/surface-policy/client-creation-action-policy'
+import { isSystemBrowserClick } from './http-link-modifier-routing'
 import { openOwnedHttpLink } from './http-link-routing'
 import type { HttpLinkDestination, HttpLinkSourceOwner } from './http-link-routing'
+import { OPEN_MODAL_OVERLAY_SELECTOR } from '@/lib/overlay-interaction/body-overlay-attributes'
 import { getShortcutPlatform } from '../../keyboard/shortcut-platform'
 import type { AppState } from '@/store/types'
 
@@ -26,7 +28,13 @@ export type OpenAppHttpLinkOptions = {
   destination?: 'orca' | 'system'
   /** The link comes from this computer (a plugin), so it stays off remote workspace browsers. */
   localSource?: boolean
+  /** The dialog the link stands in closes when the page opens in the app. */
+  leavesDialog?: boolean
 }
+
+/** A dialog lies over the app, so a page that opens in the app would stand behind it. */
+const isDialogOpen = (): boolean =>
+  typeof document !== 'undefined' && document.querySelector(OPEN_MODAL_OVERLAY_SELECTOR) !== null
 
 function isEscapeModifierClick(event: AppHttpLinkClick | undefined): boolean {
   return Boolean(
@@ -70,6 +78,10 @@ export function openAppHttpLink(
     sourceOwner: host?.owner ?? LOCAL_OWNER,
     allowRemoteInApp: true,
     modifierHeld: isEscapeModifierClick(options.event),
+    systemBrowserClick:
+      (options.event !== undefined &&
+        isSystemBrowserClick(options.event, getShortcutPlatform() === 'darwin')) ||
+      (options.leavesDialog !== true && isDialogOpen()),
     ...(options.forceInApp ? { forceInApp: true } : {})
   })
 }

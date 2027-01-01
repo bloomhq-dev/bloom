@@ -216,6 +216,7 @@ export type RuntimeStore = {
     activeRuntimeEnvironmentId?: GlobalSettings['activeRuntimeEnvironmentId']
     nativeChatSessionOptions?: GlobalSettings['nativeChatSessionOptions']
     newChatsStartBalanced?: GlobalSettings['newChatsStartBalanced']
+    teamRoles?: GlobalSettings['teamRoles']
     nativeChatPermissionMode?: GlobalSettings['nativeChatPermissionMode']
     nativeChatQueueFollowUps?: GlobalSettings['nativeChatQueueFollowUps']
     botFollowUps?: GlobalSettings['botFollowUps']

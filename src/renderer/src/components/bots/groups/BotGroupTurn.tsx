@@ -399,8 +399,7 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
     cutRow !== undefined &&
     rows.some((slot) => slot.kind === 'message' && slot.drawsMessage && slot.message.id === cutRow)
   const cut = useMemo(
-    () =>
-      inText && leftOff?.cut ? { ...leftOff.cut, at: leftOff.at, leaving: leftOff.leaving } : null,
+    () => (inText && leftOff?.cut ? { ...leftOff.cut, at: leftOff.at, done: leftOff.done } : null),
     [inText, leftOff]
   )
   if (quiet) {

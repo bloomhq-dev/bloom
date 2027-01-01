@@ -34,6 +34,10 @@ export function BrowserLinkPlacementSetting({
             size="sm"
             options={[
               {
+                value: 'window',
+                label: t('components.linkPlace.windowShort', 'Window')
+              },
+              {
                 value: 'split',
                 label: t('auto.components.settings.BrowserLinkPlacementSetting.split', 'Split')
               },

@@ -1,6 +1,6 @@
 import { readBotChatAhead } from '@/lib/agent-session/open/read-chat-ahead'
 import { memo, useLayoutEffect, type ReactNode } from 'react'
-import { serverSignWords } from '@/components/bots/answer-card/ServerSign'
+import { serverKeepsRunning, serverSignWords } from '@/components/bots/answer-card/ServerSign'
 import { useWorkerServer } from '@/components/bots/answer-card/worker-server'
 import type { BehindLine } from '@/components/bots/sidebar/main-bots/use-behind-line'
 import { useBotChatPress } from '@/components/bots/chat-tree/BotChatRowControls'
@@ -406,7 +406,8 @@ function WorkerLineWithStatus({
             ? t('browserTab.pendingPrompt', 'Page is waiting for a response')
             : getWorktreeStatusLabel(mark)
           : '',
-        server ? serverSignWords(server, t) : ''
+        server ? serverSignWords(server, t, mark === 'working') : '',
+        server ? serverKeepsRunning(server, t, mark === 'working') : ''
       ]
         .filter(Boolean)
         .join(', '),

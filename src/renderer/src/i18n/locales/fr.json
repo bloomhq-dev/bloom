@@ -15191,7 +15191,6 @@
         },
         "BrowserLinkPlacementSetting": {
           "title": "Ouvrir les liens en",
-          "description": "Scindé ouvre à côté du volet courant. Onglet ouvre à l’intérieur.",
           "split": "Scindé",
           "tab": "Onglet"
         },
@@ -27633,6 +27632,25 @@
     "paneHeader": {
       "split": "Scinder",
       "buttons": "Boutons de l’en-tête"
+    },
+    "linkPlace": {
+      "window": "Dans une fenêtre",
+      "beside": "À côté du chat",
+      "tab": "Dans un onglet",
+      "windowShort": "Fenêtre",
+      "chosenWindow": "Les liens s’ouvrent maintenant dans une fenêtre",
+      "chosenBeside": "Les liens s’ouvrent maintenant à côté du chat",
+      "chosenTab": "Les liens s’ouvrent maintenant dans un onglet",
+      "chosenSystem": "Les liens s’ouvrent maintenant dans le navigateur du système",
+      "chosenHint": "Clic droit sur un lien pour les autres emplacements.",
+      "settingDescription": "Fenêtre flotte au-dessus de toute l’application. Partagé ouvre à côté du volet actuel. Onglet ouvre dans celui-ci.",
+      "askTitle": "Demander où ouvrir les liens web",
+      "askDescription": "Désactivé : un clic ouvre le lien au dernier emplacement choisi. Clic droit pour les autres emplacements."
+    },
+    "ownBrowserWindow": {
+      "backIntoBloom": "Remettre dans Bloom",
+      "replaced": "La page qui était dans la fenêtre est maintenant dans son onglet",
+      "showReplaced": "La réafficher"
     }
   },
   "dashboardPopout": {

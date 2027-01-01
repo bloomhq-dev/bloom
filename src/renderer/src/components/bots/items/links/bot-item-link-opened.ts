@@ -19,9 +19,13 @@ import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useAppStore } from '@/store'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { routeNativeChatHref } from '#shared/native-chat/file-access/native-chat-href-routing'
+import { nativeChatLinkActions } from '../../../native-chat/links/actions/native-chat-link-target-actions'
 import { resolveNativeChatFileLink } from '../../../native-chat/links/actions/native-chat-file-link'
 import type { NativeChatFileLinkContext } from '../../../native-chat/links/actions/native-chat-file-link-context'
-import { nativeChatPlainLinkClickBehavior } from '../../../native-chat/links/actions/native-chat-link-click-behavior'
+import {
+  nativeChatPlainLinkClickBehavior,
+  nativeChatPlainWebLinkClickBehavior
+} from '../../../native-chat/links/actions/native-chat-link-click-behavior'
 import {
   useNativeChatLinkActionRequest,
   useNativeChatLinkActionRequestHost,
@@ -160,7 +164,7 @@ function botItemDirectLinkOpen(
       return 'immediate'
     }
     if (isTerminalLinkActionActivation(event)) {
-      const behavior = nativeChatPlainLinkClickBehavior(useAppStore.getState().settings)
+      const behavior = nativeChatPlainWebLinkClickBehavior(useAppStore.getState().settings)
       if (behavior === 'open') {
         return 'immediate'
       }
@@ -188,7 +192,7 @@ export function useBotItemLinkHost(
   onOpenSettings: (() => void) | undefined
   paneProps: Pick<
     HTMLAttributes<HTMLDivElement>,
-    'onClickCapture' | 'onAuxClickCapture' | 'onClick' | 'onKeyDown'
+    'onClickCapture' | 'onAuxClickCapture' | 'onClick' | 'onKeyDown' | 'onContextMenu'
   >
 } {
   const {
@@ -306,12 +310,31 @@ export function useBotItemLinkHost(
     }
   }, [hasLinkOpened, baseOnLinkClick, notifyLinkOpened])
 
+  const onContextMenu = (event: MouseEvent<HTMLDivElement>): void => {
+    const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null
+    const href = anchor?.getAttribute('href')
+    const source = resolveWebLinkSource ? { resolveWebLinkSource } : {}
+    const actions =
+      !event.defaultPrevented && href && routeNativeChatHref(href).kind === 'web' && fileLinkContext
+        ? nativeChatLinkActions(href, { ...fileLinkContext, ...source })
+        : null
+    if (actions) {
+      event.preventDefault()
+      requestLinkActions({
+        ...actions,
+        anchorX: event.clientX,
+        anchorY: event.clientY,
+        restoreFocus: () => paneRef.current?.focus({ preventScroll: true })
+      })
+    }
+  }
+
   return {
     onLinkClick,
     linkActionHost,
     linkActionRequest,
     closeLinkActions,
     onOpenSettings: hasLinkOpened ? notifyLinkOpened : undefined,
-    paneProps
+    paneProps: { ...paneProps, onContextMenu }
   }
 }

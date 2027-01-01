@@ -269,6 +269,32 @@ function createMessageUsageReader(db: Database.Database): MessageUsageReader {
   }
 }
 
+/** What single chats used, message by message, without reading the rest of the database. */
+export function selectSessionTokens(
+  db: Database.Database,
+  sessionIds: readonly string[]
+): { at: number; tokens: number }[] {
+  const usage = SESSION_TOKEN_COLUMNS.map(
+    (name) => `COALESCE(json_extract(m.data, '$.${name.replaceAll('_', '.')}'), 0)`
+  ).join(' + ')
+  // OpenCode 2 keeps its chats in `session_message`; what it left in `message` is a frozen copy.
+  for (const table of ['session_message', 'message']) {
+    const rows = tableExists(db, table)
+      ? db
+          .prepare(
+            `SELECT m.time_created AS at, ${usage} AS tokens FROM ${table} m
+             WHERE m.session_id IN (SELECT value FROM json_each(?))
+               AND ${jsonExtractIfValid('m.data', '$.tokens')} IS NOT NULL`
+          )
+          .all(JSON.stringify(sessionIds))
+      : []
+    if (rows.length > 0) {
+      return rows.map(({ at, tokens }) => ({ at: ensureNumber(at), tokens: ensureNumber(tokens) }))
+    }
+  }
+  return []
+}
+
 /** OpenCode 1 forks copy older messages, time and usage included. */
 function readCopiedMessageTimes(
   db: Database.Database,

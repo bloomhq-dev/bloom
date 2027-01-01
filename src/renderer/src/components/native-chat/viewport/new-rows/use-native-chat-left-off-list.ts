@@ -10,7 +10,7 @@ import type { NativeChatTranscriptScroll } from '../scroll/native-chat-transcrip
 import type { NativeChatTranscriptWindow } from '../virtualization/native-chat-transcript-window-types'
 import { useNativeChatLeftOffReader, type useNativeChatLeftOff } from './use-native-chat-left-off'
 
-/** The line, its button and the open questions of one message list, beside its scroller and navigation. */
+/** The line, its pin and button, and the open questions of one message list, beside its scroller and navigation. */
 export function useNativeChatLeftOffList(
   leftOff: ReturnType<typeof useNativeChatLeftOff>,
   {
@@ -33,23 +33,20 @@ export function useNativeChatLeftOffList(
 ) {
   // An older window's end isn't the latest, so the jump stays offered there.
   const showJump = scroll.showJump || session.returnToLive !== undefined
-  const { marker, newBelow, came, noteReaderScroll, dismiss } = useNativeChatLeftOffReader(
-    leftOff,
-    {
-      session,
-      firstShown: visibleRange?.startIndex,
-      lastShown: visibleRange?.endIndex,
-      showJump,
-      standAtLine: scroll.standAtLine,
-      letGo: scroll.readerLeavesEnd,
-      follow: scroll.repinIfFollowing,
-      contentRef,
-      isRestoring: navigation.isRestoring,
-      readPlace: navigation.readPlace,
-      loadEarlier,
-      holdHistory: leaveEnd
-    }
-  )
+  const reader = useNativeChatLeftOffReader(leftOff, {
+    session,
+    firstShown: visibleRange?.startIndex,
+    lastShown: visibleRange?.endIndex,
+    showJump,
+    goToLine: scroll.goToLine,
+    letGo: scroll.readerLeavesEnd,
+    contentRef,
+    isRestoring: navigation.isRestoring,
+    readPlace: navigation.readPlace,
+    loadEarlier,
+    holdHistory: leaveEnd
+  })
+  const { marker, newBelow, noteReaderScroll } = reader
   const [asks, setAsks] = useState<readonly NativeChatOpenQuestion[]>([])
   const { beginNavigation, jumpToLatest, revealQuestion } = navigation
   const { recordReaderScroll } = scroll
@@ -59,9 +56,8 @@ export function useNativeChatLeftOffList(
   const cutAt = leftOff.news?.cut
   return {
     marker,
-    dismiss,
     cut: useMemo(
-      () => (cutAt && marker ? { ...cutAt, at: marker.at, leaving: marker.leaving } : null),
+      () => (cutAt && marker ? { ...cutAt, at: marker.at, done: marker.done } : null),
       [cutAt, marker]
     ),
     onReaderScroll: useCallback(
@@ -98,6 +94,13 @@ export function useNativeChatLeftOffList(
       onShow,
       onBelow: showJump && newBelow > 0 ? setAsks : null
     },
-    overlay: { at: marker?.at ?? null, here: leftOff.state.here, came }
+    pin: {
+      at: leftOff.state.entry?.mark.at ?? 0,
+      shown: reader.pinShown,
+      going: reader.going,
+      came: reader.came,
+      onGo: reader.goToMark,
+      onClose: reader.closeMark
+    }
   }
 }

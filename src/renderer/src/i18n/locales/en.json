@@ -15655,7 +15655,6 @@
         },
         "BrowserLinkPlacementSetting": {
           "title": "Open links as",
-          "description": "Split opens beside the current pane. Tab opens inside it.",
           "split": "Split",
           "tab": "Tab"
         },
@@ -26257,7 +26256,11 @@
       "visualPictureHint": "Click a picture to enlarge it",
       "leftOff": {
         "line": "You left here, {{time}}",
-        "came": "{{count}} new since then",
+        "pin": "You were here, {{time}}",
+        "fresh": "{{count}} new",
+        "freshAtLeast": "{{count}}+ new",
+        "back": "Back to where you were",
+        "close": "Close",
         "questionsBelow_one": "{{count}} question below",
         "questionsBelow_other": "{{count}} questions below",
         "newBelow": "{{count}} new below",
@@ -26703,7 +26706,7 @@
         "scrollToLatestOnSendCopy": "Follow the reply when you send a message, even if you’ve scrolled up.",
         "scrollToLatestOnSendSearchPosition": "position",
         "markNewMessagesTitle": "Mark where you left off",
-        "markNewMessagesCopy": "Keep your place when you leave a chat: a line shows where you left, and a button how much is new below.",
+        "markNewMessagesCopy": "Keep your place in a chat that goes on: a pin at the top right takes you back to where you were.",
         "markNewMessagesSearchUnread": "unread",
         "inlineVisualsTitle": "Inline visuals",
         "inlineVisualsCopy": "Let agents include charts, diagrams and mockups in new chats.",
@@ -27912,7 +27915,9 @@
     },
     "paneResize": {
       "resizeSplit": "Resize split",
-      "resizeSidebar": "Resize sidebar"
+      "resizeSidebar": "Resize sidebar",
+      "resizeLeftSidebar": "Width of the left sidebar",
+      "resizeRightSidebar": "Width of the right sidebar"
     },
     "mobile": {
       "web": {
@@ -28008,9 +28013,23 @@
       "keywordWindow": "browser window",
       "keywordFloat": "floating browser",
       "besideElsewhere": "Go to the chat this page belongs to, to put it beside that chat",
-      "backToTab": "Back to its tab",
-      "shownInWindow": "This page is in its own window.",
-      "goToWindow": "Go to the window"
+      "backIntoBloom": "Back into Bloom",
+      "replaced": "The page that was in the window is in its tab now",
+      "showReplaced": "Show it again"
+    },
+    "linkPlace": {
+      "window": "In a window",
+      "beside": "Beside the chat",
+      "tab": "In a tab",
+      "windowShort": "Window",
+      "chosenWindow": "Links now open in a window",
+      "chosenBeside": "Links now open beside the chat",
+      "chosenTab": "Links now open in a tab",
+      "chosenSystem": "Links now open in the system browser",
+      "chosenHint": "Right-click a link for the other places.",
+      "settingDescription": "Window floats over the whole app. Split opens beside the current pane. Tab opens inside it.",
+      "askTitle": "Ask where to open web links",
+      "askDescription": "Off: a click opens the link in the place you chose last. Right-click it for the other places."
     }
   },
   "dashboardPopout": {
@@ -35430,7 +35449,8 @@
     "items": {
       "card": {
         "answerInItem": "Answer the rest in the item",
-        "busyFor": "{{workers}} for {{length}}"
+        "busyFor": "{{workers}} for {{length}}",
+        "timesAgent": "{{count}} × {{agent}}"
       },
       "activity": {
         "canceled": "canceled this",
@@ -36618,8 +36638,14 @@
       "off": "On {{server}}, which cannot be reached",
       "lastWordAt": "{{words}}. Last word at {{time}}",
       "lastWordOn": "{{words}}. Last word {{day}}",
-      "goesOnMac": "{{words}}, goes on when this Mac is off",
-      "goesOn": "{{words}}, goes on when this computer is off"
+      "runsOn": "Runs on {{server}}",
+      "keepsRunningMac": "Keeps running when your Mac is off",
+      "keepsRunning": "Keeps running when your computer is off",
+      "thisServer": "this server",
+      "thisMac": "this Mac",
+      "thisComputer": "this computer",
+      "pausesMac": "Pauses while this Mac sleeps",
+      "pauses": "Pauses while this computer sleeps"
     },
     "offlineSkills": {
       "inWsl": "Skills not loaded from offline WSL projects: {{projects}}. To use them, copy their skill folders into {{bot}}'s own skills in its settings.",
@@ -36798,6 +36824,12 @@
       "workerFailed": "A worker failed",
       "manyNeedYou": "{{name}} and {{count}} more need you",
       "needsYou": "{{name}} needs you"
+    },
+    "busy": {
+      "more": "{{count}} more",
+      "quietFor": "quiet for {{length}}",
+      "modelUnknown": "model not known",
+      "tokens": "{{tokens}} tokens"
     }
   },
   "plugins": {
@@ -37465,7 +37497,9 @@
       "passed": "{{percent}}% of the time has passed",
       "nearlyUsedUp": "nearly used up",
       "session": "Session",
+      "fiveHours": "5 hours",
       "week": "Week",
+      "month": "Month",
       "resetPassed": "reset {{time}}, no reading since",
       "resets": "resets {{time}}",
       "oldReading": "reading from {{time}}",
@@ -38302,7 +38336,9 @@
       "stepStopped": "Stopped",
       "stepRunning": "Running",
       "noOutputYet": "No output yet"
-    }
+    },
+    "panelHeight": "Height of {{panel}}",
+    "panelTooLow": "The window is too low to show this panel"
   },
   "tabMove": {
     "busy": "This tab is still starting. Try again in a moment.",
@@ -38479,7 +38515,10 @@
       "afternoon": "used up {{day}} afternoon",
       "evening": "used up {{day}} evening",
       "justLasts": "just lasts",
-      "lasts": "lasts"
+      "lasts": "lasts",
+      "used": "used up",
+      "usedUntil": "used up until {{time}}",
+      "plenty": "plenty left"
     },
     "description": "How far your limits are, how long they last, and what used them.",
     "answer": {
@@ -38538,9 +38577,6 @@
       "title": "{{name}}, {{period}}"
     },
     "notKnown": "not known",
-    "limits": {
-      "none": "Its limit is not known"
-    },
     "missing": {
       "older": "Not counted: {{names}}, which has an older version.",
       "away": "Out of reach now: {{names}}."
@@ -38626,6 +38662,85 @@
       "goneBot": "A bot that is gone",
       "severalItems": "Several items at once",
       "goneItem": "An item that is gone"
+    },
+    "limits": {
+      "none": "Its limit is not known"
+    }
+  },
+  "team": {
+    "title": "Team",
+    "moved": {
+      "title": "This is on Team now",
+      "text": "Who does what and on which model, how many levels of workers there can be, when they close, and the skill agents use for it.",
+      "open": "Open Team"
+    },
+    "more": {
+      "approve": {
+        "title": "A chat may say yes for its workers",
+        "text": "When a worker asks for permission, the chat that started it can give it, with a reason. You still can too, and the first answer counts.",
+        "textOn": "When a worker on {{host}} asks for permission, the chat that started it can give it, with a reason. You still can too, and the first answer counts."
+      },
+      "depth": {
+        "title": "Workers that start workers",
+        "text": "How many levels deep. At 1, only the chat itself can start workers."
+      },
+      "close": {
+        "title": "Close workers when they are done",
+        "text": "Two minutes after the work is done, unless you chose Keep open. New work starts the two minutes again."
+      },
+      "title": "More for workers"
+    },
+    "computer": {
+      "differs": "Has choices of its own",
+      "useSame": "Use the same as above",
+      "fewer": "Show fewer",
+      "more": "{{count}} more"
+    },
+    "bot": {
+      "same": "Same as above",
+      "default": "As new chats on {{computer}}"
+    },
+    "group": {
+      "own": "Each bot on its own model",
+      "bots_one": "Group of {{count}} bot",
+      "bots_other": "Group of {{count}} bots"
+    },
+    "needsNewer": "Workers, small jobs and a second look: needs a newer version on {{names}}",
+    "serverMissed": "Not changed on {{names}}. Try again there.",
+    "count_one": "{{count}} bot",
+    "count_other": "{{count}} bots",
+    "countOn": "{{bots}} bots on {{computers}} computers",
+    "alsoOn": "Here and on {{names}}",
+    "secondLook": {
+      "ask": "Ask me each time",
+      "always": "Always for risky work",
+      "never": "Never",
+      "name": "A second look",
+      "about": "Before something risky goes out. For your bots"
+    },
+    "workers": {
+      "noLimit": "As many at once as the chat asks for",
+      "limit_one": "One at a time for each chat",
+      "limit_other": "At most {{count}} at once for each chat",
+      "name": "Workers that build",
+      "same": "Same as their chat"
+    },
+    "whoDoesWhat": "Who does what",
+    "chats": {
+      "name": "Chats and bots",
+      "about": "What you talk to. Counts for new chats"
+    },
+    "small": {
+      "name": "Small jobs",
+      "about": "Texts, looking something up",
+      "same": "Same as workers"
+    },
+    "roomLeft": "Room left",
+    "saveFailed": "This could not be saved. Try again.",
+    "search": {
+      "title": "Team: who does what, and on which model",
+      "text": "The model of chats and bots, of workers and of small jobs, and when somebody looks a second time.",
+      "model": "default model"
     }
   }
 }

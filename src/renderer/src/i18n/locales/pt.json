@@ -12367,7 +12367,6 @@
         },
         "BrowserLinkPlacementSetting": {
           "title": "Abrir links como",
-          "description": "Dividir abre ao lado do painel atual. Aba abre dentro dele.",
           "split": "Dividir",
           "tab": "Aba"
         },
@@ -29093,6 +29092,25 @@
     "paneHeader": {
       "split": "Dividir",
       "buttons": "Botões do cabeçalho"
+    },
+    "linkPlace": {
+      "window": "Em uma janela",
+      "beside": "Ao lado do chat",
+      "tab": "Em uma aba",
+      "windowShort": "Janela",
+      "chosenWindow": "Os links agora abrem em uma janela",
+      "chosenBeside": "Os links agora abrem ao lado do chat",
+      "chosenTab": "Os links agora abrem em uma aba",
+      "chosenSystem": "Os links agora abrem no navegador do sistema",
+      "chosenHint": "Clique com o botão direito em um link para ver os outros lugares.",
+      "settingDescription": "Janela flutua sobre todo o app. Dividir abre ao lado do painel atual. Aba abre dentro dele.",
+      "askTitle": "Perguntar onde abrir links da web",
+      "askDescription": "Desativado: um clique abre o link no último lugar escolhido. Clique com o botão direito para ver os outros lugares."
+    },
+    "ownBrowserWindow": {
+      "backIntoBloom": "Voltar para o Bloom",
+      "replaced": "A página que estava na janela agora está na aba dela",
+      "showReplaced": "Mostrar de novo"
     }
   },
   "csv": {

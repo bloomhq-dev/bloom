@@ -1,4 +1,5 @@
 import { focusOpenedBrowserLink } from './browser-link-focus'
+import { linkOpensInWindow, showLinkInWindow } from './link-own-window'
 import { reopenFilePreview } from './reopen-file-preview'
 import { releaseBrowserPageMount } from '@/store/slices/browser/pages/browser-page-mount-admission'
 import { createBrowserLinkHostMatcher } from './browser-link-owner'
@@ -69,11 +70,14 @@ export async function openLocalBrowserLink(params: {
   ownsRoute: (state: AppState) => boolean
   reveal?: () => void
 }): Promise<BrowserOpenOutcome> {
-  const { destination, context } = params
+  const { context } = params
   if (context.isCurrentRequest?.() === false) {
     return { status: 'superseded' }
   }
   const state = useAppStore.getState()
+  const inWindow = linkOpensInWindow(state.settings, params.destination.worktreeId, context)
+  // The window shows a page that is open already again, with what was typed in it.
+  const destination = inWindow ? { ...params.destination, reuseWebsite: true } : params.destination
   const selection = selectBrowserLinkDestination(state, destination, context.linkIntent)
   if (selection.status === 'refused') {
     return selection
@@ -151,7 +155,16 @@ export async function openLocalBrowserLink(params: {
       return { status: 'refused' }
     }
     validate(useAppStore.getState())
-    if (params.options?.activate === false || !reveal.canReveal()) {
+    const takesFocus = params.options?.activate !== false && reveal.canReveal()
+    if (inWindow) {
+      retainCreatedTab = true
+      if (selection.match && destination.resource.kind !== 'website') {
+        reopenFilePreview(result.browserPageId, destination.resource)
+      }
+      await showLinkInWindow(result, takesFocus)
+      return { status: 'opened', result }
+    }
+    if (!takesFocus) {
       retainCreatedTab = true
       return { status: 'opened', result }
     }

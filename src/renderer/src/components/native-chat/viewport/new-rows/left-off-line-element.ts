@@ -1,7 +1,8 @@
+import type { PlaceInView } from './chat-place-keeper'
+
 const LINE = '[data-left-off-line]'
 
-/** The line drawn among the rows, not the copy that stands at the top. */
-export function leftOffLineIn(scroller: HTMLElement | null): HTMLElement | null {
+function leftOffLineIn(scroller: HTMLElement | null): HTMLElement | null {
   return scroller?.querySelector<HTMLElement>(LINE) ?? null
 }
 
@@ -27,4 +28,35 @@ function textOf(root: ParentNode | null, messageId: string): Element | null {
 /** The paragraphs, lists and code of a growing answer that stand complete: all but the last. */
 export function leftOffBlocksIn(root: ParentNode | null, messageId: string): number {
   return Math.max(0, (textOf(root, messageId)?.childElementCount ?? 0) - 1)
+}
+
+/** A little of it may be over the edge: a place that just left is not worth a pin. */
+const EDGE_PX = 8
+
+/** Where a point of the chat stands, `into` pixels below the top of `element`. */
+export function placeInView(
+  scroller: HTMLElement | null,
+  element: Element | null | undefined,
+  into = 0
+): PlaceInView | null {
+  if (!scroller || !element) {
+    return null
+  }
+  const box = element.getBoundingClientRect()
+  const view = scroller.getBoundingClientRect()
+  const top = box.top + Math.min(into, box.height) - view.top
+  return top < -EDGE_PX ? 'above' : top < view.height ? 'inside' : 'below'
+}
+
+/** A line that is not drawn belongs to rows from before the loaded ones. */
+export function leftOffLinePlace(scroller: HTMLElement | null): PlaceInView {
+  return placeInView(scroller, leftOffLineIn(scroller)) ?? 'above'
+}
+
+export function leftOffBlock(
+  root: ParentNode | null,
+  messageId: string,
+  block: number
+): Element | null {
+  return textOf(root, messageId)?.children[block] ?? null
 }

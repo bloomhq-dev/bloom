@@ -759,6 +759,12 @@
           "detectedServers_one": "{{detected}} detected · {{count}} server",
           "detectedServers_other": "{{detected}} detected · {{count}} servers"
         },
+        "OrchestrationPane": {
+          "coordinatorApprovalsDescription": "Coordinators can approve a request with a reason. You can still allow or deny it. The first answer counts.",
+          "coordinatorApprovalsDescriptionOnHost": "Coordinators can approve requests from workers on {{host}} with a reason. You can still allow or deny them. The first answer counts.",
+          "nestedWorkerDepthDescription": "Set how many levels of workers can run. At 1, only the coordinator can start workers.",
+          "workerAutoReleaseDescription": "Close the worker’s terminal or chat 2 minutes after it finishes unless you choose Keep open. More work resets the timer."
+        },
         "OrchestrationSkillAgentCoverage": {
           "fullCoverage_one": "All 1 detected agent has the skill.",
           "fullCoverage_other": "All {{value0}} detected agents have the skill."
@@ -4751,6 +4757,18 @@
         "views_one": "Showing the first {{count}} view. Search or open Linear for the full set.",
         "views_other": "Showing the first {{count}} views. Search or open Linear for the full set."
       }
+    }
+  },
+  "team": {
+    "count_one": "{{count}} bot",
+    "count_other": "{{count}} bots",
+    "group": {
+      "bots_one": "Group of {{count}} bot",
+      "bots_other": "Group of {{count}} bots"
+    },
+    "workers": {
+      "limit_one": "One at a time for each chat",
+      "limit_other": "At most {{count}} at once for each chat"
     }
   },
   "terminal": {

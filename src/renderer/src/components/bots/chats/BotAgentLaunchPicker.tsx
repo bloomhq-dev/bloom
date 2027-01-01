@@ -49,7 +49,7 @@ import {
   useBotHostPermissionSettings,
   type BotHostPermissionState
 } from '../settings-view/use-bot-new-chat-permission'
-import { botAgentPermissionSupport } from '../bot-agent-permission-support'
+import { permissionOn } from '../bot-agent-permission-support'
 import type { BotPermissionIntent } from '../settings-view/use-bot-agent-setup'
 import { chatDefaultDot, chatDefaultFieldDot } from './bot-chat-default-dots'
 
@@ -60,15 +60,6 @@ export type BotAgentSetup = {
 }
 
 type Projection = { signature: string; entry: AgentPickerEntry; draft: AgentPickerDraft }
-
-/** The bot's permission override where `agent` offers it; otherwise the agent's default. */
-function permissionOn(
-  agent: string,
-  mode: AgentChatPermissionMode | undefined,
-  hostId?: ExecutionHostId
-): AgentChatPermissionMode | undefined {
-  return botAgentPermissionSupport(agent, hostId)?.modes.find((offered) => offered === mode)
-}
 
 /** What a pick in the bot's picker keeps: the choices made, and nothing for what follows the defaults. */
 function botAgentSetupFromDraft(agent: BotAgent, draft: AgentPickerDraft): BotAgentSetup {
@@ -233,6 +224,10 @@ type BotAgentLaunchPickerProps = {
   chatDefault?: BotAgentChatDefault
   /** The dial: its steps lead the menu, and the one held names the field. */
   care?: { choices: readonly AgentPickerChoice[]; stepName: string | null }
+  /** Names the field itself, where its model matters more than its agent. */
+  trigger?: { label: string; detail?: string }
+  /** No way back to the chat defaults, where the picker sets those themselves. */
+  withoutReset?: boolean
   disabled?: boolean
   /** Offered under the card; while chosen, the field shows it instead of `value`. */
   inherit?: BotAgentLaunchInherit
@@ -350,6 +345,8 @@ function BotAgentLaunchPickerInner({
   showChatDefaultHint = true,
   chatDefault,
   care,
+  trigger,
+  withoutReset = false,
   disabled,
   inherit,
   keptPermission,
@@ -440,7 +437,9 @@ function BotAgentLaunchPickerInner({
   )
   const resetLabel = t('bots.new.useChatDefaults', 'Use chat defaults')
   const defaults =
-    !chatDefault && !inherit ? botAgentSetupOnDefaults(value, withPermission) : undefined
+    !chatDefault && !inherit && !withoutReset
+      ? botAgentSetupOnDefaults(value, withPermission)
+      : undefined
   const chatDefaultLabel = t('bots.new.chatDefault', 'Chat default')
   const chatDefaultChosen = Boolean(chatDefault?.chosen)
   const chatDefaultChoice = chatDefault
@@ -507,9 +506,11 @@ function BotAgentLaunchPickerInner({
             }
           : chatDefaultChosen
             ? { triggerLabel: chatDefaultLabel, triggerIcon: chatDefaultFieldDot }
-            : care?.stepName
-              ? { triggerLabel: care.stepName }
-              : {})}
+            : trigger
+              ? { triggerLabel: trigger.label, triggerDetail: trigger.detail }
+              : care?.stepName
+                ? { triggerLabel: care.stepName }
+                : {})}
         draftScope={scope}
         draftForEntry={draftForEntry}
         disabled={disabled}

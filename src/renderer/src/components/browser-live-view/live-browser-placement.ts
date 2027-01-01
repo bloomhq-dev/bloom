@@ -10,7 +10,8 @@ import {
 import { keepLiveBrowserPageWidth } from '@/lib/browser/live-view/live-browser-page-width'
 import {
   focusOwnBrowserWindow,
-  getOwnBrowserWindow
+  getOwnBrowserWindow,
+  isTabOutsidePanes
 } from '@/lib/browser/live-view/own-browser-window'
 import { useAppStore } from '@/store'
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
@@ -54,6 +55,7 @@ export function isShownBeside(
   )
   return (
     tab !== undefined &&
+    !isTabOutsidePanes(tab) &&
     tab.groupId !== chat.groupId &&
     state.groupsByWorktree[page.worktreeId]?.find((group) => group.id === tab.groupId)
       ?.activeTabId === tab.id

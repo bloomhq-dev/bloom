@@ -1,4 +1,4 @@
-import { Bell, BookOpen, CalendarClock, Clock, ListChecks, Monitor } from 'lucide-react'
+import { Bell, BookOpen, CalendarClock, Clock, ListChecks, Monitor, Network } from 'lucide-react'
 import { threadAgentStateLabel } from '@/components/activity/threads/activity-thread-presentation'
 import {
   shouldShowAutomationsButton,
@@ -63,6 +63,10 @@ function StudioNav(): React.JSX.Element {
           {t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')}
         </StudioRow>
       ) : null}
+      <StudioRow active={page === 'team'} onClick={go(() => appStoreActions.openTeamPage())}>
+        <Network className="size-4" />
+        {t('team.title', 'Team')}
+      </StudioRow>
       {shouldShowSkillsButton(settings) ? (
         <StudioRow active={page === 'skills'} onClick={go(() => appStoreActions.openSkillsPage())}>
           <BookOpen className="size-4" />

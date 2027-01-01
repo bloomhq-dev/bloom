@@ -85,6 +85,7 @@ function Hover({ owner }: { owner: Bot }): React.JSX.Element {
     <div className="w-[360px] rounded-md border border-border bg-popover p-3 text-xs text-popover-foreground shadow-md">
       <BotHoverDetails
         bot={owner}
+        home={home(owner)}
         details={details}
         showHostOnFocus={false}
         onOpenHome={() => {}}

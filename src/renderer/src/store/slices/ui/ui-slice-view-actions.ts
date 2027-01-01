@@ -99,6 +99,24 @@ export function createUiViewActions(set: AppStoreSet, get: AppStoreGet): Partial
       set((state) => ({
         activeView: state.previousViewBeforeSpace
       })),
+    openTeamPage: (at) => {
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'team' })
+        return
+      }
+      get().recordViewVisit('team')
+      set((state) => ({
+        activeView: 'team',
+        teamPageAt: at ?? null,
+        previousViewBeforeTeam:
+          state.activeView === 'team' ? state.previousViewBeforeTeam : state.activeView
+      }))
+    },
+    closeTeamPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeTeam,
+        worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'team')
+      })),
     openSkillsPage: () => {
       if (!get().settings?.skillsPageAvailable) {
         return

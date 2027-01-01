@@ -107,8 +107,8 @@ export function getLinkPlacementSearchEntry(t: Translate = translate): SettingsS
   return {
     title: t('auto.components.settings.BrowserLinkPlacementSetting.title', 'Open links as'),
     description: t(
-      'auto.components.settings.BrowserLinkPlacementSetting.description',
-      'Split opens beside the current pane. Tab opens inside it.'
+      'components.linkPlace.settingDescription',
+      'Window floats over the whole app. Split opens beside the current pane. Tab opens inside it.'
     ),
     keywords: searchKeywords(
       [

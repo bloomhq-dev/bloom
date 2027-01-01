@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '../../store/index'
+import { isTabOutsidePanes, useTabsOutsidePanes } from '@/lib/browser/live-view/own-browser-window'
 import type { AppState } from '../../store/types'
 import { TabGroupHeaderStrip } from './panel/TabGroupHeaderStrip'
 import {
@@ -164,6 +165,12 @@ export default function TabGroupPanel({
     showsSplitLanding,
     groupIsEmpty
   } = useAppStore((state) => selectBodyState(state, worktreeId, groupId))
+  // The only pane of a workspace whose one page is in the window over the app: as good as empty.
+  const outside = useTabsOutsidePanes()
+  const pageIsOutside =
+    activeTabContentType === 'browser' &&
+    activeTabEntityId !== null &&
+    outside.has(activeTabEntityId)
   // Every tab moved to tab windows: keep the new-tab landing and say where they went.
   const allTabsElsewhere = useAllTabsElsewhere(worktreeId, isVisible && groupIsEmpty)
   // Keep the strip mounted only while visible or while its quick-command dialog is open.
@@ -195,7 +202,7 @@ export default function TabGroupPanel({
     const whenEmptied = captureWorkspaceEmptiedReaction(worktreeId)
     const state = useAppStore.getState()
     const items = [...(state.unifiedTabsByWorktree[worktreeId] ?? [])].filter(
-      (item) => item.groupId === groupId
+      (item) => item.groupId === groupId && !isTabOutsidePanes(item)
     )
     for (const item of items) {
       dispatchWorkspaceTabCommand({
@@ -324,11 +331,12 @@ export default function TabGroupPanel({
             />
           )}
 
-        {isVisible && (showsSplitLanding || allTabsElsewhere) ? (
+        {isVisible && (showsSplitLanding || allTabsElsewhere || pageIsOutside) ? (
           <SplitPaneLanding
             worktreeId={worktreeId}
             groupId={groupId}
-            autoFocus={isFocused}
+            // The page in the window keeps the keyboard.
+            autoFocus={isFocused && !pageIsOutside}
             onClosePane={hasSplitGroups ? closeGroup : undefined}
             header={allTabsElsewhere ? <AllTabsElsewhereNotice windows={allTabsElsewhere} /> : null}
           />

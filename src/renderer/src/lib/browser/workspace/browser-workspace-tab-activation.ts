@@ -3,6 +3,10 @@ import {
   floatingWorkspaceToWorktree
 } from '#shared/workspace/identity/floating-workspace-worktree'
 import { useAppStore } from '@/store/index'
+import {
+  focusOwnBrowserWindow,
+  getOwnBrowserWindow
+} from '@/lib/browser/live-view/own-browser-window'
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import {
@@ -60,6 +64,14 @@ export function activateBrowserWorkspaceTab(params: BrowserWorkspaceTabTarget): 
     return false
   }
   const state = useAppStore.getState()
+  // In the window over the app it has no pane to show in, so the window comes forward.
+  if (getOwnBrowserWindow()?.browserTabId === params.workspaceId) {
+    if (params.pageId) {
+      state.setActiveBrowserPage(params.workspaceId, params.pageId)
+    }
+    focusOwnBrowserWindow()
+    return true
+  }
   state.focusGroup(params.worktreeId, unifiedTab.groupId)
   state.activateTab(unifiedTab.id, { worktreeId: params.worktreeId })
   state.setActiveBrowserTab(params.workspaceId)

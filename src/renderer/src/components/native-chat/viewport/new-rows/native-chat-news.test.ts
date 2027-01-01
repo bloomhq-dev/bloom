@@ -86,12 +86,13 @@ describe('what came since the reader left', () => {
 
   it('cuts a growing answer after the blocks that stood complete', () => {
     const writing = [...before, slot(3, 'One\n\nTw', { activeTurnIsWorking: true })]
-    const seen = nativeChatSeenAll(writing, 'j', () => 1)
+    const seen = nativeChatSeenAll(writing, 'j', { blocks: 1, height: 40 })
     expect(nativeChatNews(writing, seen)).toBeNull()
     const grown = [...before, slot(3, 'One\n\nTwo\n\nThree')]
     expect(nativeChatNews(grown, seen)).toMatchObject({
       marker: { key: 'm3', place: 'in-text' },
-      cut: { messageId: 'm3', blocks: 1 }
+      cut: { messageId: 'm3', blocks: 1 },
+      first: { index: 2, height: 40 }
     })
     // Without a whole block on screen, all of the answer is new.
     expect(nativeChatNews(grown, nativeChatSeenAll(writing, 'j'))?.marker).toEqual({
@@ -108,11 +109,10 @@ describe('what came since the reader left', () => {
   })
 
   it('reads what was stored, but not for another journal or from broken storage', () => {
-    const seen = nativeChatSeenAll(
-      [...before, slot(3, 'x', { activeTurnIsWorking: true })],
-      'j',
-      () => 2
-    )
+    const seen = nativeChatSeenAll([...before, slot(3, 'x', { activeTurnIsWorking: true })], 'j', {
+      blocks: 2,
+      height: 40
+    })
     expect(readNativeChatSeen(JSON.parse(JSON.stringify(seen)), 'j')).toEqual(seen)
     expect(readNativeChatSeen(seen, 'after a rewind')).toBeNull()
     expect(readNativeChatSeen({ journal: 'j', position: 'no' }, 'j')).toBeNull()

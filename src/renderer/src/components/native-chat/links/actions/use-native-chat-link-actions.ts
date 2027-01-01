@@ -16,7 +16,10 @@ import {
   isTerminalLinkActionActivation,
   isTerminalLinkDirectActivation
 } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
-import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
+import {
+  nativeChatPlainLinkClickBehavior,
+  nativeChatPlainWebLinkClickBehavior
+} from './native-chat-link-click-behavior'
 import {
   useNativeChatExplicitFileOpener,
   useNativeChatFileLinkClick,
@@ -146,7 +149,7 @@ function useNativeChatLinkClick(
       // Read at click time: settings and workspace ownership must not re-render the transcript.
       const state = useAppStore.getState()
       const source = resolveWebLinkSource?.(state) ?? context
-      const plainClickBehavior = nativeChatPlainLinkClickBehavior(state.settings)
+      const plainClickBehavior = nativeChatPlainWebLinkClickBehavior(state.settings)
       const anchor = event.currentTarget
       handleNativeChatWebLink(event, route.url, {
         worktreeId: source.worktreeId,

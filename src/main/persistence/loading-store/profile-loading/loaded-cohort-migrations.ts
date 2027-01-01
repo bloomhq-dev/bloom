@@ -90,7 +90,8 @@ export class LoadedCohortMigrationOperations {
         ...state,
         settings: {
           ...state.settings,
-          newChatsStartBalanced: NEW_PROFILE_COHORT_SEEDS.newChatsStartBalanced
+          newChatsStartBalanced: NEW_PROFILE_COHORT_SEEDS.newChatsStartBalanced,
+          teamRoles: NEW_PROFILE_COHORT_SEEDS.teamRoles
         }
       }
     }

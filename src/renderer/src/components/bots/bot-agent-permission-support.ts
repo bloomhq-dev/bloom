@@ -3,6 +3,7 @@ import {
   structuredAgentPermissionModes,
   type AgentChatPermissionModeSupport
 } from '#shared/agent-launch/permissions/agent-chat-permission-support'
+import type { AgentChatPermissionMode } from '#shared/agent-launch/permissions/agent-chat-permission-mode'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { readRegisteredAgentPermissionModes } from '@/runtime/native-chat/agent-catalogs/host-structured-agents'
 import { useAppStore } from '@/store'
@@ -19,4 +20,13 @@ export function botAgentPermissionSupport(
     : undefined
   const declared = hostDeclared ?? (custom ? customAcpAgentPermissionModes(custom) : undefined)
   return structuredAgentPermissionModes(agent, declared)
+}
+
+/** The bot's permission override where `agent` offers it; otherwise the agent's default. */
+export function permissionOn(
+  agent: string,
+  mode: AgentChatPermissionMode | undefined,
+  hostId?: string
+): AgentChatPermissionMode | undefined {
+  return botAgentPermissionSupport(agent, hostId)?.modes.find((offered) => offered === mode)
 }

@@ -1,4 +1,5 @@
 import { openHttpLink } from '@/lib/browser/navigation/http-link-routing'
+import { isSystemBrowserClick } from '@/lib/browser/navigation/http-link-modifier-routing'
 import type { OpenHttpLinkOptions } from '@/lib/browser/navigation/http-link-destinations'
 
 type ChecksPanelHostedReviewClickEvent = Pick<MouseEvent, 'metaKey' | 'ctrlKey' | 'shiftKey'>
@@ -19,7 +20,11 @@ function resolveChecksPanelHostedReviewHttpOpenOptions(
   if (isChecksPanelHostedReviewSystemBrowserModifier(event, isMac)) {
     return { worktreeId, allowRemoteInApp: true, modifierHeld: true }
   }
-  return { worktreeId, allowRemoteInApp: true }
+  return {
+    worktreeId,
+    allowRemoteInApp: true,
+    ...(isSystemBrowserClick(event, isMac) ? { systemBrowserClick: true } : {})
+  }
 }
 
 /** Where a Shift+modifier click lands, or null when it lands where a plain click already does. */

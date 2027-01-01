@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -9,288 +8,233 @@ import {
   useSyncExternalStore
 } from 'react'
 import {
-  chatHasUnseen,
-  endChatLeftOff,
-  keepChatSeen,
-  leaveChat,
   lookedAtChat,
   readChat,
-  readChatLeftOff,
+  readChatMark,
   subscribeChatLeftOff,
-  type ChatLeftOff
+  type ChatMark
 } from '@/attention/chat-left-off'
 import { useReaderPresence } from '@/lib/window-activity/reader-presence'
+import { observeElementResize } from '@/lib/dom/shared-resize-observer'
 import { subscribeToNothing } from '#shared/collections/subscribe-to-nothing'
+import { createChatPlaceKeeper, type ChatPlaceView } from './chat-place-keeper'
 
-/** Back at the end, the line stays this long, so it is noticed before it goes. */
-export const LEFT_OFF_LINGERS_MS = 4000
-/** At the end this long, the new part was seen; passing it, or a view still settling, is not that. */
+/** At the end this long, the chat was looked at; passing it is not that. */
 const LOOKS_MS = 500
-/** As long as its way out takes (`LEFT_OFF_LEAVES_CLASS`). */
-export const LEFT_OFF_LEAVES_MS = 260
-/** What is on screen is kept this often, for a start after Bloom stopped without a word. */
-const KEEPS_SEEN_MS = 10_000
-/** Older pages read by itself to get back to the line: some thousands of rows. */
+/** A moving pointer says it is there no more often than this. */
+const TOUCHES_EVERY_MS = 250
+/** Older pages read to get back to the line: some thousands of rows. */
 const MAX_PAGES_BACK = 25
 
 export type ChatLeftOffMark = {
-  mark: ChatLeftOff | null
-  /** What came was not looked at yet. */
-  unseen: boolean
+  entry: ChatMark | null
+  /** What came is not read through yet. */
+  waits: boolean
   /** The person is at this chat: it shows, and they work in Bloom. */
   watching: boolean
-  /** Also settled: what came meanwhile was placed, so from here on the chat is theirs. */
-  here: boolean
-  absences: number
-  /** `pinned`: the view stays at the line until they scroll, whatever changes its height above. */
-  settle: (pinned: boolean) => void
-  /** Lets go of the line; true when it was held for a present reader. */
-  unpin: () => boolean
-  /** The view waits at the line instead of following the end. Read by the scroller, so never stale. */
+  /** The view stays at the line, whatever changes its height above. Read by the scroller, so never stale. */
   holds: () => boolean
+  hold: () => void
+  /** True when it was held. */
+  unhold: () => boolean
 }
 
-/** Whether the person is at this chat, and where they left it. `chat` is null where nothing is kept. */
+/** The place this chat is marked at. `chat` is null where nothing is kept. */
 export function useChatLeftOffMark(chat: string | null, shown: boolean): ChatLeftOffMark {
-  const { present, absences } = useReaderPresence(chat !== null && shown)
-  const mark = useSyncExternalStore(chat === null ? subscribeToNothing : subscribeChatLeftOff, () =>
-    chat === null ? null : readChatLeftOff(chat)
-  )
-  const unseen = useSyncExternalStore(
+  const { present } = useReaderPresence(chat !== null && shown)
+  const entry = useSyncExternalStore(
     chat === null ? subscribeToNothing : subscribeChatLeftOff,
-    () => chat !== null && chatHasUnseen(chat)
+    () => (chat === null ? null : readChatMark(chat))
   )
-  const watching = chat !== null && shown && present
-  // One visit: another chat, a hidden pane or an absence starts the next one.
-  const visit = watching ? `${absences}:${chat}` : null
-  const [settled, setSettled] = useState<string | null>(null)
-  const here = visit !== null && settled === visit
-  // A pane hidden and shown again, or a server that was out of reach, is a new visit too.
-  const [wasWatching, setWasWatching] = useState(watching)
-  if (wasWatching !== watching) {
-    setWasWatching(watching)
-    setSettled(null)
-  }
-  const holding = useRef(false)
-  const pinned = useRef(false)
-  // Before the scroller's own layout effects, which ask for it.
-  useLayoutEffect(() => {
-    holding.current = chat !== null && (!here || pinned.current)
-  }, [chat, here])
+  const held = useRef<string | null>(null)
   return {
-    mark,
-    unseen,
-    watching,
-    here,
-    absences,
-    settle: useCallback(
-      (pin: boolean) => {
-        holding.current = pinned.current = pin
-        setSettled(visit)
-      },
-      [visit]
-    ),
-    unpin: useCallback(() => {
-      const held = pinned.current
-      if (held) {
-        holding.current = pinned.current = false
-      }
-      return held
-    }, []),
-    holds: useCallback(() => holding.current, [])
+    entry,
+    waits: entry !== null && !entry.done,
+    watching: chat !== null && shown && present,
+    holds: useCallback(() => chat !== null && held.current === chat, [chat]),
+    hold: useCallback(() => {
+      held.current = chat
+    }, [chat]),
+    unhold: useCallback(() => {
+      const was = held.current !== null
+      held.current = null
+      return was
+    }, [])
   }
 }
 
-export type ChatLeftOffSurface<Seen> = {
+export type ChatLeftOffSurface<Seen> = Omit<
+  ChatPlaceView<Seen>,
+  'scroller' | 'onReadThrough' | 'onPin'
+> & {
   chat: string | null
-  /** New rows stand below what was seen. */
-  hasNews: boolean
-  /** The rows are the newest the server has, and a kept place was gone back to. */
-  ready: boolean
-  /** The loaded rows go back to what was seen; else `loadEarlier` reads on. */
+  isVisible: boolean
+  /** Another place is still being gone back to. Asked when needed: in a render its answer would be remembered. */
+  isRestoring?: () => boolean
+  scrollRef: React.RefObject<HTMLElement | null>
+  contentRef: React.RefObject<HTMLElement | null>
+  /** The loaded rows go back to the mark; else `loadEarlier` reads on. */
   reaches: boolean
   loadEarlier: (() => Promise<boolean>) | null
-  atEnd: boolean
-  seenAll: () => Seen
-  /** As far as the reader came by scrolling on from the line. */
-  seenSoFar: () => Seen
-  place: () => ChatLeftOff['place'] | null
-  /** Takes the view to the line; false when all that came fits, so it can follow again. */
-  stand: () => boolean
+  /** Takes the view to the line, or as far as it goes. */
+  goToLine: () => void
   /** The reader scrolls on from the line. */
   letGo: () => void
-  /** Follows on, once nothing holds the view at the line. */
-  follow: () => void
 }
 
-/** Writes down where the person leaves, and lets the line go once they have seen what came. */
+/** The pointer stands still while the text under it moves, and the browser may tell of that too. */
+function reallyMoved(event: Event, last: { x: number; y: number }): boolean {
+  if (!(event instanceof PointerEvent) || event.type !== 'pointermove') {
+    return true
+  }
+  const moved = event.screenX !== last.x || event.screenY !== last.y
+  last.x = event.screenX
+  last.y = event.screenY
+  return moved
+}
+
+const TOUCHES = ['pointermove', 'pointerdown', 'wheel', 'touchmove', 'keydown'] as const
+
+/** Keeps the person's place in a chat; called after its scroller. */
 export function useChatLeftOffReader<Seen>(
   left: ChatLeftOffMark,
   surface: ChatLeftOffSurface<Seen>
 ): {
-  /** The line is on its way out. */
-  leaving: boolean
+  /** Their place is above the view, with new things under it. */
+  pinShown: boolean
+  /** Older rows are read to get back to it. */
+  going: boolean
+  goToMark: () => void
+  closeMark: () => void
   noteReaderScroll: () => void
-  /** The person answered, so nothing here is news to them. */
-  dismiss: () => void
 } {
-  const { chat } = surface
-  const { mark, watching, here, absences, settle } = left
+  const { chat, isVisible, ready, atEnd, scrollRef, contentRef } = surface
+  const { entry, waits, watching, unhold } = left
+  const [pinned, setPinned] = useState<string | null>(null)
+  const keeper = useMemo(() => (chat === null ? null : createChatPlaceKeeper<Seen>(chat)), [chat])
   const latest = useRef({ left, surface })
   useLayoutEffect(() => {
     latest.current = { left, surface }
-  })
-  /** They moved on from the line, or reached the end: leaving again then marks a new place. */
-  const moved = useRef(false)
-  const leave = useEffectEvent(() => {
-    const { left: was, surface: at } = latest.current
-    if (at.chat === null || !was.here || (was.mark && at.hasNews && !moved.current)) {
-      return
-    }
-    const place = at.atEnd ? null : at.place()
-    leaveChat(at.chat, {
-      at: Date.now(),
-      seen: at.atEnd ? at.seenAll() : at.seenSoFar(),
-      ...(place ? { place } : {})
+    keeper?.show({
+      ...surface,
+      ready: ready && isVisible && surface.isRestoring?.() !== true,
+      scroller: () => {
+        const element = scrollRef.current
+        return element?.clientHeight
+          ? { top: element.scrollTop, height: element.clientHeight }
+          : null
+      },
+      onReadThrough: unhold,
+      onPin: (shown) => setPinned(shown ? chat : null)
     })
   })
   // Layout: on a switch the rows and the scroll are still those of the chat that is left.
   useLayoutEffect(() => {
-    if (chat === null || !watching) {
+    if (!keeper || !isVisible) {
       return
     }
-    moved.current = false
-    const stopReading = readChat(chat)
-    window.addEventListener('pagehide', leave)
+    window.addEventListener('pagehide', keeper.leave)
     return () => {
-      window.removeEventListener('pagehide', leave)
-      leave()
-      stopReading()
+      window.removeEventListener('pagehide', keeper.leave)
+      keeper.leave()
     }
-  }, [chat, watching, absences])
-
-  const [, retry] = useState(0)
-  const paging = useRef<{ chat: string | null; pages: number; busy: boolean; ended: boolean }>({
-    chat: null,
-    pages: 0,
-    busy: false,
-    ended: false
-  })
-  // Once the newest rows are here, and after the effects that go back to a kept place.
+  }, [isVisible, keeper])
   useEffect(() => {
-    if (chat === null || !watching || here || !surface.ready) {
+    const scroller = scrollRef.current
+    if (!keeper || !isVisible || !scroller) {
       return
     }
-    if (paging.current.chat !== chat) {
-      paging.current = { chat, pages: 0, busy: false, ended: false }
-    }
-    const read = paging.current
-    if (mark && !surface.reaches && surface.loadEarlier && !read.ended) {
-      if (!read.busy) {
-        read.busy = true
-        read.pages += 1
-        void surface
-          .loadEarlier()
-          .catch(() => false)
-          .then((more) => {
-            read.busy = false
-            read.ended = !more || read.pages >= MAX_PAGES_BACK
-            retry((count) => count + 1)
-          })
-      }
-      return
-    }
-    if (mark && !surface.hasNews) {
-      endChatLeftOff(chat)
-    }
-    settle(mark !== null && surface.hasNews && surface.stand())
-    surface.follow()
-  })
-
-  const reading = here && mark !== null
-  const seenAll = reading && surface.hasNews && surface.atEnd
-  const [leaving, setLeaving] = useState(false)
-  useEffect(() => {
-    if (chat === null || !seenAll) {
-      return
-    }
-    const timers = [
-      setTimeout(() => {
-        moved.current = true
-        lookedAtChat(chat)
-      }, LOOKS_MS),
-      setTimeout(() => setLeaving(true), LEFT_OFF_LINGERS_MS),
-      setTimeout(() => endChatLeftOff(chat), LEFT_OFF_LINGERS_MS + LEFT_OFF_LEAVES_MS)
-    ]
-    return () => {
-      timers.forEach(clearTimeout)
-      setLeaving(false)
-    }
-  }, [chat, seenAll])
-  // Rows that came and went, such as a withdrawn one, leave nothing to mark.
-  useEffect(() => {
-    if (chat !== null && reading && !surface.hasNews) {
-      endChatLeftOff(chat)
-    }
-  }, [chat, reading, surface.hasNews])
-
-  const kept = useRef('')
-  const keep = useEffectEvent(() => {
-    const at = latest.current.surface
-    if (at.chat === null || !at.atEnd) {
-      return
-    }
-    const seen = at.seenAll()
-    const now = `${at.chat}${JSON.stringify(seen)}`
-    if (kept.current !== now) {
-      kept.current = now
-      keepChatSeen(at.chat, { at: Date.now(), seen })
-    }
-  })
-  const watchesEnd = here && mark === null && surface.atEnd
-  const keepSoon = useRef<(() => void) | null>(null)
-  useEffect(() => {
-    if (!watchesEnd) {
-      return
-    }
-    kept.current = ''
-    keep()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    keepSoon.current = () => {
-      if (timer === undefined) {
-        timer = setTimeout(() => {
-          timer = undefined
-          keep()
-        }, KEEPS_SEEN_MS)
+    // The whole chat, with its message box: who types in it is there.
+    const root = scroller.closest('[data-native-chat-root]') ?? scroller
+    const pointer = { x: Number.NaN, y: Number.NaN }
+    let told = 0
+    const touched = (event: Event): void => {
+      const now = Date.now()
+      if (event.isTrusted && reallyMoved(event, pointer) && now - told >= TOUCHES_EVERY_MS) {
+        told = now
+        keeper.touch()
       }
     }
-    return () => {
-      keepSoon.current = null
-      clearTimeout(timer)
+    for (const name of TOUCHES) {
+      root.addEventListener(name, touched, { passive: true, capture: true })
     }
-  }, [watchesEnd, chat])
-  // Only what draws something new is kept, so a quiet chat writes nothing.
-  useEffect(() => keepSoon.current?.())
-  const noteReaderScroll = useCallback(() => {
-    const { left: now, surface: at } = latest.current
-    if (now.here) {
-      moved.current = true
-      if (now.unpin()) {
+    scroller.addEventListener('scroll', keeper.scrolled, { passive: true })
+    const content = contentRef.current
+    const stop = content ? observeElementResize(content, keeper.scrolled) : () => {}
+    return () => {
+      for (const name of TOUCHES) {
+        root.removeEventListener(name, touched, { capture: true })
+      }
+      scroller.removeEventListener('scroll', keeper.scrolled)
+      stop()
+    }
+  }, [contentRef, isVisible, keeper, scrollRef])
+
+  useEffect(() => {
+    return chat !== null && watching ? readChat(chat) : undefined
+  }, [chat, watching])
+  const unseen = entry !== null && !entry.looked
+  useEffect(() => {
+    if (chat === null || !unseen || !watching || !atEnd || !ready) {
+      return
+    }
+    const timer = setTimeout(() => lookedAtChat(chat), LOOKS_MS)
+    return () => clearTimeout(timer)
+  }, [atEnd, chat, ready, unseen, watching])
+
+  // The way back to a mark that is older than the loaded rows.
+  const [going, setGoing] = useState<{ chat: string; pages: number } | null>(null)
+  const busy = useRef(false)
+  useEffect(() => {
+    if (going === null) {
+      return
+    }
+    const { surface: at, left: now } = latest.current
+    if (going.chat !== chat || !now.waits) {
+      setGoing(null)
+      return
+    }
+    if (busy.current) {
+      return
+    }
+    if (at.reaches || !at.loadEarlier || going.pages >= MAX_PAGES_BACK) {
+      setGoing(null)
+      now.hold()
+      keeper?.go()
+      at.goToLine()
+      return
+    }
+    busy.current = true
+    void at
+      .loadEarlier()
+      .catch(() => false)
+      .then((more) => {
+        busy.current = false
+        setGoing(
+          (current) => current && { ...current, pages: more ? current.pages + 1 : MAX_PAGES_BACK }
+        )
+      })
+  }, [chat, going, keeper])
+
+  return {
+    pinShown: waits && pinned === chat,
+    going: going !== null,
+    goToMark: useCallback(() => {
+      if (chat !== null) {
+        setGoing((current) => current ?? { chat, pages: 0 })
+      }
+    }, [chat]),
+    closeMark: useCallback(() => {
+      setGoing(null)
+      keeper?.close()
+    }, [keeper]),
+    noteReaderScroll: useCallback(() => {
+      const { left: now, surface: at } = latest.current
+      setGoing(null)
+      keeper?.touch()
+      if (now.unhold()) {
         at.letGo()
       }
-    }
-  }, [])
-  const dismiss = useCallback(() => {
-    const { surface: at, left: was } = latest.current
-    if (at.chat !== null) {
-      endChatLeftOff(at.chat)
-      if (was.watching) {
-        was.settle(false)
-      }
-    }
-  }, [])
-  return useMemo(
-    () => ({ leaving, noteReaderScroll, dismiss }),
-    [dismiss, leaving, noteReaderScroll]
-  )
+    }, [keeper])
+  }
 }

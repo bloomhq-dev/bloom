@@ -401,6 +401,7 @@ function CollapsedBotHoverDetails({
   return (
     <BotHoverDetails
       bot={fact.bot}
+      home={fact.home}
       details={details}
       showHostOnFocus={showHostOnFocus}
       onOpenHome={onOpenHome}

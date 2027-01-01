@@ -1,4 +1,4 @@
-import { readChatLeftOff } from '@/attention/chat-left-off'
+import { keptChatPlace } from '@/attention/chat-left-off'
 import { isBotHostDown } from '@/lib/bot-host-views'
 import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
 import { getStructuredAgentSessionReadOwner } from '@/runtime/native-chat/session-read/structured-agent-session-read-owner'
@@ -32,7 +32,7 @@ function readAhead(sessionId: string, host: ExecutionHostId | null, clicked = fa
     return
   }
   getStructuredAgentSessionReadOwner(sessionId, target).readAhead?.(
-    readChatLeftOff(sessionId)?.place !== undefined
+    keptChatPlace(sessionId)?.place !== undefined
   )
 }
 

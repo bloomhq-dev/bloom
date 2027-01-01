@@ -1,11 +1,21 @@
 // The one window over the whole app that the person put a built-in browser in.
 import { useSyncExternalStore } from 'react'
+import { isTabWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { createListenerSet } from '#shared/collections/listener-set'
+import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
+
+const STORAGE_KEY = 'bloom.ownBrowserWindow.v1'
 
 export type OwnBrowserWindow = { browserTabId: string; worktreeId: string }
 
 const listeners = createListenerSet()
 let shown: OwnBrowserWindow | null = null
+/** Pages that left the window and are still on their way to a quiet tab. */
+const leaving = new Set<string>()
+const NONE: ReadonlySet<string> = new Set()
+let outside = NONE
+/** Whether the window holds the page; until then its pane stays, or the page would have no size for a moment. */
+let drawn = false
 let focusWanted = false
 let takeFocus: (() => void) | null = null
 
@@ -16,8 +26,80 @@ export function setOwnBrowserWindow(next: OwnBrowserWindow | null): void {
     return
   }
   shown = next
+  drawn = false
+  remember(next)
+  changed()
+}
+
+function changed(): void {
+  const ids = [...leaving, ...(shown && drawn ? [shown.browserTabId] : [])]
+  outside = ids.length > 0 ? new Set(ids) : NONE
   listeners.notify()
 }
+
+export function noteOwnBrowserWindowDrawn(browserTabId: string): void {
+  if (shown?.browserTabId === browserTabId && !drawn) {
+    drawn = true
+    changed()
+  }
+}
+
+function remember(place: OwnBrowserWindow | null): void {
+  // Windows of one app share this storage.
+  if (isTabWindow()) {
+    return
+  }
+  try {
+    if (place) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(place))
+    } else {
+      localStorage.removeItem(STORAGE_KEY)
+    }
+  } catch {
+    // Without storage the page is back in its pane after a restart.
+  }
+}
+
+/** The page that was in the window when the app closed. */
+export function readRememberedBrowserWindow(): OwnBrowserWindow | null {
+  if (isTabWindow()) {
+    return null
+  }
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+    return saved &&
+      typeof saved === 'object' &&
+      'browserTabId' in saved &&
+      'worktreeId' in saved &&
+      typeof saved.browserTabId === 'string' &&
+      typeof saved.worktreeId === 'string'
+      ? { browserTabId: saved.browserTabId, worktreeId: saved.worktreeId }
+      : null
+  } catch {
+    return null
+  }
+}
+
+/** Keeps a page out of the panes until the returned stop runs, so none flashes up while its tab moves. */
+export function holdOutsidePanes(browserTabId: string): () => void {
+  leaving.add(browserTabId)
+  changed()
+  return () => {
+    if (leaving.delete(browserTabId)) {
+      changed()
+    }
+  }
+}
+
+/** Browser tabs that stand outside the panes: no pane, no tab and no placeholder is drawn for them. */
+export const getTabsOutsidePanes = (): ReadonlySet<string> => outside
+
+export function useTabsOutsidePanes(): ReadonlySet<string> {
+  return useSyncExternalStore(listeners.subscribe, getTabsOutsidePanes, getTabsOutsidePanes)
+}
+
+export const isTabOutsidePanes = (tab: Pick<Tab, 'contentType' | 'entityId'>): boolean =>
+  outside.size > 0 && tab.contentType === 'browser' && outside.has(tab.entityId)
 
 export const getOwnBrowserWindow = read
 

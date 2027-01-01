@@ -1,8 +1,8 @@
 import { createListenerSet } from '#shared/collections/listener-set'
 import { isPlainRecord } from '#shared/validation/plain-record'
 
-// Where the person left each chat, on this device: kept in this app's own storage, never sent to a server.
-// It also says whether a chat still has something unseen, so the list's unread sign and the line in the chat agree.
+// Where the person was in each chat, on this device: kept in this app's own storage, never sent to a server.
+// It also says whether a chat still has something unseen, so the list's unread sign and the pin in the chat agree.
 
 /** `seen` is the chat's own way to say what was on screen; only the view that wrote it reads it. */
 export type ChatLeftOff<Seen = unknown> = {
@@ -16,13 +16,17 @@ const PREFIX = 'bloom.chatLeftOff.v1:'
 /** Enough for months of chats; the longest ago goes first. */
 const KEPT_CHATS = 400
 
-type Entry = {
-  mark: ChatLeftOff
-  /** The new part was looked at; the line may still stand for a moment. */
-  looked: boolean
+/** A place that new things pushed out of view: it stands still until the person read on from it or closed it. */
+export type ChatMark = {
+  readonly mark: ChatLeftOff
+  /** The end was looked at since, so the chat itself is read. */
+  readonly looked: boolean
+  /** All that came was read through; only the line in the text still stands. */
+  readonly done: boolean
 }
 
-const entries = new Map<string, Entry | null>()
+const marks = new Map<string, ChatMark>()
+const kept = new Map<string, ChatLeftOff | null>()
 const reading = new Map<string, number>()
 const changes = createListenerSet()
 let prepared = false
@@ -48,8 +52,7 @@ function prepare(): void {
   window.addEventListener('storage', ({ key }) => {
     const chat = key?.startsWith(PREFIX) ? key.slice(PREFIX.length) : null
     if (chat !== null && !reading.has(chat)) {
-      entries.delete(chat)
-      changes.notify()
+      kept.delete(chat)
     }
   })
   try {
@@ -62,59 +65,61 @@ function prepare(): void {
   } catch {}
 }
 
-function entryOf(chat: string): Entry | null {
+/** The last place written down for this chat, also by an earlier run of the app. */
+export function keptChatPlace(chat: string): ChatLeftOff | null {
   prepare()
-  let entry = entries.get(chat)
-  if (entry === undefined) {
-    let mark: ChatLeftOff | null = null
+  let place = kept.get(chat)
+  if (place === undefined) {
+    place = null
     try {
-      mark = parse(localStorage.getItem(PREFIX + chat))
+      place = parse(localStorage.getItem(PREFIX + chat))
     } catch {}
-    entry = mark && { mark, looked: false }
-    entries.set(chat, entry)
+    kept.set(chat, place)
   }
-  return entry
+  return place
 }
 
-function change(chat: string, entry: Entry | null): void {
-  const before = entryOf(chat)
-  if (before?.mark === entry?.mark && before?.looked === entry?.looked) {
-    return
-  }
-  entries.set(chat, entry)
-  changes.notify()
+export function keepChatPlace(chat: string, place: ChatLeftOff): void {
+  prepare()
+  kept.set(chat, place)
+  try {
+    localStorage.setItem(PREFIX + chat, JSON.stringify(place))
+  } catch {}
 }
 
 export const subscribeChatLeftOff = changes.subscribe
 
-/** From memory after the first look, so a render never waits on storage. */
-export function readChatLeftOff(chat: string): ChatLeftOff | null {
-  return entryOf(chat)?.mark ?? null
-}
+export const readChatMark = (chat: string): ChatMark | null => marks.get(chat) ?? null
 
-/** What is on screen now, for a start after Bloom closed or stopped without a word. */
-export function keepChatSeen(chat: string, mark: ChatLeftOff): void {
-  prepare()
-  try {
-    localStorage.setItem(PREFIX + chat, JSON.stringify(mark))
-  } catch {}
-}
-
-export function leaveChat(chat: string, mark: ChatLeftOff): void {
-  keepChatSeen(chat, mark)
-  change(chat, { mark, looked: false })
-}
-
-/** The person saw everything new, so the chat is read; its line goes a moment later. */
-export function lookedAtChat(chat: string): void {
-  const entry = entryOf(chat)
-  if (entry) {
-    change(chat, { ...entry, looked: true })
+function change(chat: string, next: Partial<ChatMark>): void {
+  const before = marks.get(chat)
+  if (before) {
+    marks.set(chat, { ...before, ...next })
+    changes.notify()
   }
 }
 
-export function endChatLeftOff(chat: string): void {
-  change(chat, null)
+export function markChatPlace(chat: string, mark: ChatLeftOff): void {
+  marks.set(chat, { mark, looked: false, done: false })
+  keepChatPlace(chat, mark)
+  changes.notify()
+}
+
+export function lookedAtChat(chat: string): void {
+  if (marks.get(chat)?.looked === false) {
+    change(chat, { looked: true })
+  }
+}
+
+/** They read on from their place to the end. */
+export function readThroughChat(chat: string): void {
+  change(chat, { looked: true, done: true })
+}
+
+export function closeChatMark(chat: string): void {
+  if (marks.delete(chat)) {
+    changes.notify()
+  }
 }
 
 /** A view of this chat has a present reader, until the returned call. */
@@ -134,8 +139,7 @@ export function readChat(chat: string): () => void {
 
 /** Something may have come that was not looked at yet, so being on screen does not read the chat. */
 export function chatHasUnseen(chat: string): boolean {
-  const entry = entryOf(chat)
-  return entry !== null && !entry.looked
+  return marks.get(chat)?.looked === false
 }
 
 /** The same, with nobody in front of it: news in it is news, though its tab shows. */
