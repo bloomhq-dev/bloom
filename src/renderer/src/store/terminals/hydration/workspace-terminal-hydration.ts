@@ -41,6 +41,7 @@ import {
   type TerminalLayoutPtyOwnershipTransfer,
   type WorkspaceHydrationPatch
 } from './workspace-terminal-hydration-patch'
+import { withServerTerminals } from './server-panel-terminals'
 import { buildWorkspaceTerminalRowPlan } from './workspace-terminal-row-plan'
 import { pickFallbackActiveWorktree } from './workspace-terminal-fallback-worktree'
 import { buildWorkspaceTerminalReconnectPlan } from './workspace-terminal-reconnect-plan'
@@ -58,7 +59,8 @@ export function createWorkspaceTerminalHydrationActions(
   get: AppStoreGet
 ): Pick<TerminalSlice, 'hydrateWorkspaceSession'> {
   return {
-    hydrateWorkspaceSession: (session, options) => {
+    hydrateWorkspaceSession: (savedSession, options) => {
+      const session = withServerTerminals(savedSession)
       const ownershipTransferTabIds = options?.replaceWorkspaceKeys
         ? new Set(
             options.replaceWorkspaceKeys.flatMap((workspaceKey) =>

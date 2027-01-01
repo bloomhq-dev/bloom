@@ -5,6 +5,13 @@ import type { PreloadApi } from '../api-types'
 
 type PlatformInfo = ReturnType<PreloadApi['platform']['get']>
 
+/** Bloom on a Mac runs with a home folder inside its own copy (blood/mac/own-folders.sh), and its terminals with it. */
+function homeInsideCopy(): string | null {
+  const copy = process.env.ORCA_BLOOD_COPY
+  const home = process.env.HOME
+  return copy && home === `${copy}/home` ? home : null
+}
+
 // Process-lifetime values are cached for frequent renderer reads.
 let platformInfo: PlatformInfo | undefined
 
@@ -16,6 +23,7 @@ function resolvePlatformInfo(): PlatformInfo {
       (process as NodeJS.Process & { getSystemVersion?: () => string }).getSystemVersion?.() ?? '',
     arch: process.arch,
     shell: process.env.SHELL?.trim() || process.env.ComSpec?.trim() || '',
+    ownHome: homeInsideCopy(),
     displayServer: getLinuxDisplayServer(),
     windowMaterial: parseWindowMaterialArgument(process.argv),
     hourCycle: parseSystemHourCycleArgument(process.argv)

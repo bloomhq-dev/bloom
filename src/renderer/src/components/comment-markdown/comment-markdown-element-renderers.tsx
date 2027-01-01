@@ -82,6 +82,8 @@ export type DocumentCodeBlockRenderer = (props: {
   /** Whole-document fence line stays stable while streaming only escapes within lines or appends text. */
   sourceLine?: number
   fenceClosed?: boolean
+  /** Also true for a fence that ends the text: closed, if no more text comes. */
+  fenceClosedOnceDone?: boolean
 }) => React.JSX.Element
 
 function handleMarkdownAnchorClick(

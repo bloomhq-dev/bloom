@@ -30,6 +30,18 @@ type TerminalInput = {
   insert: (text: string, paneId: number) => Promise<boolean>
   /** Enter as if typed, once the pane has taken the dictated text and if the send still stands. */
   pressEnter: (paneId: number, stillQueued: () => boolean, pasteBytes: number) => Promise<void>
+  /** The tab's pane; null while it mounts, and for a split tab. */
+  onlyPane: () => TerminalInputPane | null
+}
+
+export type TerminalInputPane = {
+  paneId: number
+  ptyId: string | null
+  connected: boolean
+  /** The shell's line editor takes a paste as one piece; off while a program runs. */
+  takesPaste: boolean
+  /** Something typed waits for its Enter. */
+  hasDraft: boolean
 }
 
 export type DictationInsertionTarget =
@@ -40,6 +52,10 @@ export type DictationInsertionTarget =
   | { kind: 'contentEditable'; element: HTMLElement }
 
 const terminalTargets = new Map<string, TerminalInput>()
+
+export function terminalInputOf(tabId: string): TerminalInput | undefined {
+  return terminalTargets.get(tabId)
+}
 
 type DictationInputOwner = {
   focusInput: () => void

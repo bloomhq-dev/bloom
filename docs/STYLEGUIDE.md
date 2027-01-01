@@ -70,6 +70,11 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - One button goes to the end: "8 new below" counts messages and cards, not the steps of a card; "1 question below" when one waits there.
     - The chat is read, and its bot no longer bold, when the end was looked at, not when the chat shows. The line goes 4 seconds later. The person's own message ends it at once.
     - It is kept per chat on each device, in Bloom's own storage (`attention/chat-left-off.ts`), and never sent to a server: another Mac has its own place. Terminal tabs have none.
+23. **Run on a command.** A finished shell block in a bot's answer has Run, first in the row of Copy: it comes when the answer ends, and may not take the place of Copy under the pointer. It puts the command in the Terminal panel, on the chat's own computer and in its folder, and only a press of the person does that.
+    - On a server the button names it, "Run on north-1". When it cannot run it stays there, dimmed, with the reason in the tooltip.
+    - One plain line runs at once. Several lines, a long line, a command that is cut off, scrolled out of sight or lost in a high block, `~` where that is Bloom's own home folder, or something that can do harm first shows a small popover by the button: where, the folder, the whole text, why it asks, Cancel (which has the keyboard) and Run. What was read is what runs: when the answer or the computer changes meanwhile, the popover goes.
+    - The button then says "Sent to the terminal" for a moment, never that it worked; the terminal shows that.
+    - Not in the person's own text, files, diffs, other languages, an answer still being written, or a chat that came from outside. The list of harmful commands (`run/shell-command-dangers.ts`) is a help, not a guard.
 
 23. **Usage says it in words first.** Every limit says when it is used up at this pace, or that it lasts, in the pop-up and on the page with the same words (`status-bar/usage/limits/forecast-words.ts`). Coral carries what is used and grey what belongs to nobody; amber starts at 85%.
     - No dollars for a subscription. Only money that is really left is shown, such as RouterPlus or a Token Pass.

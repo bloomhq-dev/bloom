@@ -5,7 +5,8 @@ import type { Processor } from 'unified'
 
 export const MARKDOWN_CLOSING_FENCE = 'dataMarkdownClosingFence'
 
-type ClosingFenceCheck = (position: Position | undefined) => boolean
+/** `textIsDone`: no more text comes, so a fence on the last line needs no line break after it. */
+type ClosingFenceCheck = (position: Position | undefined, textIsDone?: boolean) => boolean
 
 export const CommentMarkdownClosingFenceContext = createContext<ClosingFenceCheck | null>(null)
 
@@ -44,7 +45,7 @@ export function createClosingFenceCheck(authored: string, drawn: string): Closin
   let unchanged: boolean | undefined
   let lineEnds: number[] | undefined
   let lineBreaks: ReturnType<string['matchAll']> | undefined
-  return (position) => {
+  return (position, textIsDone = false) => {
     if (position?.start.offset === undefined || position.end.offset === undefined) {
       return false
     }
@@ -56,7 +57,11 @@ export function createClosingFenceCheck(authored: string, drawn: string): Closin
     const drawnEnd = position.end.offset + drawnBomLength
     unchanged ??= authored === drawn
     if (unchanged) {
-      return authored[drawnEnd] === '\n' || authored[drawnEnd] === '\r'
+      return (
+        authored[drawnEnd] === '\n' ||
+        authored[drawnEnd] === '\r' ||
+        (textIsDone && endWithoutTrailingSpacing(authored, drawnEnd, authored.length) === drawnEnd)
+      )
     }
 
     // Repairs can change offsets or trim a break. Share one forward scan across this block.
@@ -66,11 +71,14 @@ export function createClosingFenceCheck(authored: string, drawn: string): Closin
     while (lineEnds.length < line) {
       const match = lineBreaks.next()
       if (match.done) {
+        if (textIsDone && lineEnds.length === line - 1) {
+          break
+        }
         return false
       }
       lineEnds.push(match.value.index)
     }
-    const authoredEnd = lineEnds[line - 1]
+    const authoredEnd = lineEnds[line - 1] ?? authored.length
     const previousEnd = lineEnds[line - 2]
     const authoredStart =
       previousEnd === undefined
