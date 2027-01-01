@@ -1,5 +1,6 @@
 import { defineFixture, type ComponentFixture } from '@/component-fixtures/component-fixture'
 import { fixtureServers } from '@/component-fixtures/fixture-servers'
+import { stubRunningTokens } from '@/component-fixtures/stub-running-tokens'
 import { stubSessionPrompts } from '@/component-fixtures/session-prompt-stubs'
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import { chatPaneKey } from '#shared/agent-session/view/chat-pane-address'
@@ -53,6 +54,7 @@ const live = (ref: string, words: string): AgentStatusEntry => ({
   paneKey: chatPaneKey(ref),
   worktreeId: ref,
   agentType: 'claude',
+  model: 'claude-opus-5-6',
   prompt: '',
   state: 'working',
   turnStartedAt: NOW - 9 * MINUTE,
@@ -112,6 +114,7 @@ function cards(items: readonly BotItem[], entries: readonly AgentStatusEntry[]):
         }
       })
       stubComments()
+      stubRunningTokens({ local: 420_000, second: 380_000 })
     },
     render: () => (
       <div className="grid grid-cols-2 items-start gap-4 bg-background p-4">
@@ -174,6 +177,31 @@ export const working = cards(
     live('remote', 'I fix it and run the test again. After that the second server gets it too.'),
     live('local', 'The pictures are right in light.'),
     { ...live('early', 'Both servers have the same list.'), updatedAt: NOW - MINUTE }
+  ]
+)
+
+/** Each agent and model once; tokens only where every one of them has a figure. */
+export const agents = cards(
+  [
+    makeTestBotItem(90, {
+      title: 'The drawing of the shop, in light and on phones',
+      links: [
+        worker('local', 'The lotus', { paneKey: chatPaneKey('local') }),
+        worker('second', 'The pictures', { paneKey: chatPaneKey('second') }),
+        worker('deep', 'The words', { paneKey: chatPaneKey('deep') }),
+        worker('mute', 'The colours', { paneKey: chatPaneKey('mute') })
+      ]
+    })
+  ],
+  [
+    live('local', 'I have read the design and the page.'),
+    live('second', 'Next I look for every other place that names the way.'),
+    {
+      ...live('deep', 'Half of it is done.'),
+      agentType: 'opencode',
+      model: 'routerplus/deepseek-v4.1'
+    },
+    { ...live('mute', 'The colours are in.'), agentType: 'codex', model: undefined }
   ]
 )
 

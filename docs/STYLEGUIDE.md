@@ -89,6 +89,13 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - Tokens are shown in full: input, output, cache read, cache written, reasoning and the total. What an agent does not tell is "not known", never 0, and tokens of different agents are never added up.
     - An estimate says so, with "about" or in the line under it. Nothing is read from the agents' logs without the one switch on the page.
 
+26. **Who works, with which agent and model.** A bot with busy workers never says "Idle": its card says "north-2 · 4 workers busy" and names them (`components/bots/work/busy/`): sign of the agent, task, "OpenCode · DeepSeek V4.1 · RouterPlus", how long, tokens so far. The bot itself first, then the newest job; six, then "3 more". A click opens that session.
+    - In the sidebar, also one level under a server's one row, only sign, task and time. Folded is the start there, and it is remembered.
+    - The card of an item says each agent and model once, "2 × Claude · Opus 5.6", with their tokens, and lists no workers.
+    - Model, company and tokens stand only where that computer tells them: else nothing, or "model not known" once in a card. No sum over different agents, nor one that misses a worker.
+    - Time counts from the start of the job. After 20 minutes without a word, "quiet for 40 min" stands under it in the muted colour: it may still be at work.
+    - Pointing starts no count: each computer counts its running work by itself once a minute, and answers from memory.
+
 ### Signs for states
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.
@@ -132,8 +139,8 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
 | Worker card          | one card wherever a worker is listed (`bots/answer-card/WorkerCard.tsx`); 3 live ports and “4 more”; last its CPU and RAM, which stand in no list       |
 | Server sign          | `Server` 12px, muted, before the time or ring of a worker on another computer; none on this one, crossed out while that one cannot be reached           |
-| Server in a card     | “On north-1”; “goes on when this Mac is off” only where a paired server runs it; out of reach, the time of its last word                                |
-| Item card            | title, state and one piece of news: a question, else the busy worker that spoke last, else the last comment; at most 6 lines, no list of workers        |
+| Place in a card      | “Runs on this Mac” or “Runs on north-1”; tooltip: pauses while this Mac sleeps, or keeps running when it is off; out of reach, when it last answered    |
+| Item card            | title, state, agent and model with tokens, one piece of news (a question, the busy worker that spoke last, the last comment); no list of workers        |
 | Name of a worker     | the first task it got for the work, never that of a later message such as “Go on”                                                                       |
 | Live window          | first 60% of the chat's width up to 640px, 44px from its top, 8px from its edges, at least 280px by 200px; its header and its line are 36px high        |
 | Question in a chat   | as its item is now, in rooms too: open with its answers; answered or “No longer needs you” one muted line; “Asked you” if it can't be read              |

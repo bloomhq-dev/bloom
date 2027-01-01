@@ -27912,7 +27912,9 @@
     },
     "paneResize": {
       "resizeSplit": "Resize split",
-      "resizeSidebar": "Resize sidebar"
+      "resizeSidebar": "Resize sidebar",
+      "resizeLeftSidebar": "Width of the left sidebar",
+      "resizeRightSidebar": "Width of the right sidebar"
     },
     "mobile": {
       "web": {
@@ -35430,7 +35432,8 @@
     "items": {
       "card": {
         "answerInItem": "Answer the rest in the item",
-        "busyFor": "{{workers}} for {{length}}"
+        "busyFor": "{{workers}} for {{length}}",
+        "timesAgent": "{{count}} × {{agent}}"
       },
       "activity": {
         "canceled": "canceled this",
@@ -36618,8 +36621,14 @@
       "off": "On {{server}}, which cannot be reached",
       "lastWordAt": "{{words}}. Last word at {{time}}",
       "lastWordOn": "{{words}}. Last word {{day}}",
-      "goesOnMac": "{{words}}, goes on when this Mac is off",
-      "goesOn": "{{words}}, goes on when this computer is off"
+      "runsOn": "Runs on {{server}}",
+      "keepsRunningMac": "Keeps running when your Mac is off",
+      "keepsRunning": "Keeps running when your computer is off",
+      "thisServer": "this server",
+      "thisMac": "this Mac",
+      "thisComputer": "this computer",
+      "pausesMac": "Pauses while this Mac sleeps",
+      "pauses": "Pauses while this computer sleeps"
     },
     "offlineSkills": {
       "inWsl": "Skills not loaded from offline WSL projects: {{projects}}. To use them, copy their skill folders into {{bot}}'s own skills in its settings.",
@@ -36798,6 +36807,12 @@
       "workerFailed": "A worker failed",
       "manyNeedYou": "{{name}} and {{count}} more need you",
       "needsYou": "{{name}} needs you"
+    },
+    "busy": {
+      "more": "{{count}} more",
+      "quietFor": "quiet for {{length}}",
+      "modelUnknown": "model not known",
+      "tokens": "{{tokens}} tokens"
     }
   },
   "plugins": {
@@ -38302,7 +38317,9 @@
       "stepStopped": "Stopped",
       "stepRunning": "Running",
       "noOutputYet": "No output yet"
-    }
+    },
+    "panelHeight": "Height of {{panel}}",
+    "panelTooLow": "The window is too low to show this panel"
   },
   "tabMove": {
     "busy": "This tab is still starting. Try again in a moment.",
@@ -38627,5 +38644,5 @@
       "severalItems": "Several items at once",
       "goneItem": "An item that is gone"
     }
-  }
+  },
 }

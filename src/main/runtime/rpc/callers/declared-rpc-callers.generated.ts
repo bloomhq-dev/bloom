@@ -1049,6 +1049,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'jira.updateIssue': CALLERS_0,
   'jobCosts.chat': CALLERS_0,
   'jobCosts.item': CALLERS_0,
+  'jobCosts.soFar': CALLERS_0,
   'jobCosts.worker': CALLERS_0,
   'layout.apply': CALLERS_0,
   'layout.getRemoteSnapshots': CALLERS_0,

@@ -58,6 +58,8 @@ export type BotSidebarView = {
   mainBots: MainBotChoices
   /** The servers whose main row is open, with the bots behind it under it; folded until it is opened. */
   openMainBots: string[]
+  /** The bots under such a main row whose busy workers show, by their keys; folded until opened. */
+  openBehindBots: string[]
 }
 
 export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
@@ -76,7 +78,8 @@ export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
     status: true
   },
   mainBots: {},
-  openMainBots: []
+  openMainBots: [],
+  openBehindBots: []
 }
 
 function normalizeWorkerDisplay(value: unknown): WorkerRowDisplay {
@@ -90,6 +93,9 @@ function normalizeWorkerDisplay(value: unknown): WorkerRowDisplay {
     status: saved.status !== false
   }
 }
+
+const onlyStrings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((each) => typeof each === 'string') : []
 
 /** Saved or relayed options, any missing or unknown field at its default. */
 export function normalizeBotSidebarView(value: unknown): BotSidebarView {
@@ -108,9 +114,8 @@ export function normalizeBotSidebarView(value: unknown): BotSidebarView {
       DEFAULT_BOT_SIDEBAR_VIEW.finishedWorkers,
     workerDisplay: normalizeWorkerDisplay(saved.workerDisplay),
     mainBots: normalizeMainBotChoices(saved.mainBots),
-    openMainBots: Array.isArray(saved.openMainBots)
-      ? saved.openMainBots.filter((hostId) => typeof hostId === 'string')
-      : []
+    openMainBots: onlyStrings(saved.openMainBots),
+    openBehindBots: onlyStrings(saved.openBehindBots)
   }
 }
 

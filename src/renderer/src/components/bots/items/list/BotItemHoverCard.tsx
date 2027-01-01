@@ -19,6 +19,7 @@ import { BotItemHoverQuestion } from '../questions/BotItemHoverQuestion'
 import { botItemStatusName } from '../status/bot-item-status-name'
 import { BotItemStatusIcon } from '../status/BotItemStatusIcon'
 import type { BotItemWaitingCard } from './bot-item-waiting-card'
+import { BotItemAgents } from './BotItemAgents'
 import { BotItemCardNews, useItemWorkerStatuses, useLastToSpeak } from './BotItemCardNews'
 import { itemCardNews, itemWorkers, itemWorkerState } from './item-card-workers'
 import { useBotItemLastComment } from './use-bot-item-last-comment'
@@ -150,13 +151,16 @@ export function BotItemHoverCard({
   const alone = worker && busy.length === 1 ? itemWorkerState(worker, statuses[at]) : null
   const note = waitingCard ? waitingCard.note : wait?.text
   const stateLine = (
-    <StateLine
-      item={item}
-      quiet={quiet}
-      heading={waitingCard?.heading}
-      busy={busy.length}
-      since={alone?.kind === 'working' ? alone.since : undefined}
-    />
+    <>
+      <StateLine
+        item={item}
+        quiet={quiet}
+        heading={waitingCard?.heading}
+        busy={busy.length}
+        since={alone?.kind === 'working' ? alone.since : undefined}
+      />
+      <BotItemAgents bot={bot} workers={workers} statuses={statuses} busy={busy} />
+    </>
   )
   return (
     <div

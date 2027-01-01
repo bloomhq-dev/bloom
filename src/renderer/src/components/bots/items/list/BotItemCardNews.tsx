@@ -10,7 +10,7 @@ import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-stat
 import type { Bot } from '#shared/bot-types'
 import { botItemWorkerRow } from '#shared/bots/items/bot-item-link-rows'
 import { ChatCardBody, LastMessage, TerminalCardBody } from '../../answer-card/AgentCardBody'
-import { ServerLine } from '../../answer-card/ServerSign'
+import { PlaceLine } from '../../answer-card/ServerSign'
 import { statusOfDispatch } from '../../answer-card/status-of-dispatch'
 import { useWorkerPlace } from '../../answer-card/use-worker-place'
 import { lastStatusMessage, rawStatusMessage } from '../../answer-card/worker-last-message'
@@ -124,8 +124,8 @@ export function BotItemCardNews({
   const head = (isAsking: boolean): React.JSX.Element => (
     <>
       {isAsking ? <WorkerCardStateLine state={{ kind: 'needs-you' }} /> : stateLine}
-      {server && showsPlace ? (
-        <ServerLine server={server} isWorking={!isAsking} workerHeardAt={status?.updatedAt} />
+      {showsPlace ? (
+        <PlaceLine server={server} isWorking workerHeardAt={status?.updatedAt} />
       ) : null}
     </>
   )
