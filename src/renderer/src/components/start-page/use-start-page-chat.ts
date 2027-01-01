@@ -15,6 +15,7 @@ import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/sessi
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
 import { useAppStateViewActive } from '@/store/retained-views/app-state-view'
 import type { StartPageComposerProps } from '@/lib/workspace/creation/start-page-composer-props'
+import { isCareAgent } from '#shared/care-dial/care-dial'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import { structuredAgentAcceptsImages } from '#shared/agent-session/options/structured-agent-image-support'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
@@ -129,18 +130,26 @@ export function useStartPageChat({
         ? undefined
         : status
           ? { model: [agentLabel, status].filter(Boolean).join(' · '), options: '' }
-          : startPageModelPill({
-              agent: chatAgent,
-              agentLabel,
-              snapshot: seedUnknown ? [] : snapshot,
-              catalog,
-              chosen: picks?.model ? picks : { ...launchSeed, ...picks },
-              listed,
-              modelName:
-                listed || seedUnknown || !chosenModel
-                  ? undefined
-                  : unlistedModelName(chatAgent, agentLabel, chosenModel, pickedModel?.label),
-              say
-            })
+          : {
+              care: isCareAgent(chatAgent)
+                ? {
+                    agent: chatAgent,
+                    environmentId: target?.kind === 'environment' ? target.environmentId : null
+                  }
+                : undefined,
+              ...startPageModelPill({
+                agent: chatAgent,
+                agentLabel,
+                snapshot: seedUnknown ? [] : snapshot,
+                catalog,
+                chosen: picks?.model ? picks : { ...launchSeed, ...picks },
+                listed,
+                modelName:
+                  listed || seedUnknown || !chosenModel
+                    ? undefined
+                    : unlistedModelName(chatAgent, agentLabel, chosenModel, pickedModel?.label),
+                say
+              })
+            }
   }
 }

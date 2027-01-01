@@ -1,3 +1,4 @@
+import { useChatCareDial } from '@/components/care-dial/use-chat-care-dial'
 import { useNativeChatComposerEditSession } from '../queue/editing/use-native-chat-composer-edit-session'
 import { useNativeChatComposerNotice } from './controls/use-native-chat-composer-notice'
 import { useNativeChatMobileHoldNotice } from '../host-access/use-native-chat-mobile-hold-notice'
@@ -394,6 +395,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
     const workspace = useWorkspaceProps(terminalTabId, structuredTransport, isWorking)
     const dict = Dictation.useNativeChatDictation(textareaRef, disabled)
     const contextUsage = useNativeChatContextUsageSummary(structuredTransport)
+    const careDial = useChatCareDial(structuredTransport, sessionOptions.snapshot)
     const hasNotices = up.notices.length > 0
     useLayoutEffect(() => {
       const sibling = root.current?.parentElement
@@ -453,7 +455,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             sessionOptionsSnapshot={sessionOptions.snapshot}
             sessionOptionsPickerRequest={structuredTransport?.optionPickerRequest ?? null}
             harnessSwitch={structuredTransport?.harnessSwitch ?? null}
-            {...{ agent, launchPrompt, imageAttachments, contextUsage }}
+            {...{ careDial, agent, launchPrompt, imageAttachments, contextUsage }}
             {...fieldOverrides}
           />
         </NativeChatComposerRoomProvider>

@@ -27,6 +27,8 @@ import { assertWorkerStartTaskSpecWithinPromptBudget } from './start/admission/w
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { ORCHESTRATION_SESSION_CALLER_ERROR_CODES as SESSION_CODES } from '../../../../../../shared/orchestration/orchestration-session-caller-codes'
 import { sessionCallerOf } from '../../../../orchestration/addressing/orchestration-caller-identity'
+import { careDialOf, type CareInForce } from '../../../../../care-dial/care-dial-runtime'
+import { CARE_SETUPS, isCareAgent } from '#shared/care-dial/care-dial'
 import { startedWorkIsFor } from '../../../../../bots/turns/bot-read-for'
 import { resolveDispatchCreator } from '../runs/dispatch-creator'
 import { checkedWorkerOrigin, withCheckedWorkerOrigin } from '../../bots/items/worker-origin'
@@ -102,8 +104,17 @@ export async function startWorker(
     ctx,
     startFollowUp
   )
-  const { params, followUp, coordinator, bindRun, helperCreator, taskDeps, existingTask, withRun } =
-    prepared
+  const {
+    params,
+    followUp,
+    coordinator,
+    bindRun,
+    helperCreator,
+    taskDeps,
+    existingTask,
+    withRun,
+    holdRoom
+  } = prepared
   const db = runtime.parts.orchestration.getOrchestrationDb()
   const { linkedParams, withLink } = prepareWorkerQuestionLink(
     db,
@@ -126,6 +137,7 @@ export async function startWorker(
       runtime,
       db,
       bindRunId: () => bindRun().run.id,
+      holdRoom,
       task: existingTask,
       taskDeps,
       orchestrationMutation,
@@ -146,6 +158,7 @@ export async function startWorker(
     runtime,
     db,
     bindRun: () => bindRun().run,
+    holdRoom,
     taskDeps,
     coordinator,
     callerSession: orchestrationCaller,
@@ -290,6 +303,13 @@ export async function prepareWorkerStart(
   if (existingTask) {
     await assertWorkerStartTaskSpecWithinPromptBudget(existingTask.spec)
   }
+  // A worker already started goes on as it is.
+  const care = followUp
+    ? null
+    : await careDialOf(runtime).inForce({
+        sessionId: sessionCallerOf(orchestrationCaller)?.sessionId,
+        dispatchId: helperCreator?.id
+      })
   if (followUp) {
     const placement = await followUp.place(() => {
       if (
@@ -321,7 +341,10 @@ export async function prepareWorkerStart(
     followUp = { ...followUp, reopen, reopensTerminal, retainedChat, earlierWork }
     await assertWorkerStartTaskSpecWithinPromptBudget(spec)
   } else {
-    params = await withRetryWorkerLaunchDefaults(runtime, db, existingTask?.id, params)
+    params = withCareDefaults(
+      await withRetryWorkerLaunchDefaults(runtime, db, existingTask?.id, params),
+      care
+    )
     if (params.worktree === undefined && params.retryOf) {
       assertPeerWorkerPlacement(orchestrationCaller, followUp, params, 'current')
     }
@@ -334,8 +357,20 @@ export async function prepareWorkerStart(
     helperCreator,
     taskDeps,
     existingTask,
-    withRun
+    withRun,
+    ...(care && !params.moreWorkers
+      ? {
+          holdRoom: (taskId = existingTask?.id) => careDialOf(runtime).holdRoom(care, taskId)
+        }
+      : {})
   }
+}
+
+/** A worker given no model runs what the step of its chat stands for. */
+function withCareDefaults(params: WorkerStartInput, care: CareInForce | null): WorkerStartInput {
+  return care && isCareAgent(params.agent) && !params.terminal && !params.model && !params.effort
+    ? { ...params, ...CARE_SETUPS[params.agent][care.step], inheritedLaunchPreferences: true }
+    : params
 }
 
 function warnItemNote(error: unknown): void {

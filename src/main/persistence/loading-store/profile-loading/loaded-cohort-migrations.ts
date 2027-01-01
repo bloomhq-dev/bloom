@@ -80,6 +80,20 @@ export class LoadedCohortMigrationOperations {
         }
       }
     }
+    if (
+      !existingProfile &&
+      !this.runtime.serverProfile &&
+      state.settings?.newChatsStartBalanced === undefined
+    ) {
+      this.runtime.load.requestSave()
+      state = {
+        ...state,
+        settings: {
+          ...state.settings,
+          newChatsStartBalanced: NEW_PROFILE_COHORT_SEEDS.newChatsStartBalanced
+        }
+      }
+    }
     // Saved profiles stay unset, not off, so a later default can still reach them.
     if (
       !existingProfile &&

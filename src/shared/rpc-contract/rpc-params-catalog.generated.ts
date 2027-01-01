@@ -456,6 +456,7 @@ import {
   ScreencastUnsubscribe
 } from './browser/browser-screencast-params'
 import { BrowserOpenUrlParams, BrowserTabCreateParams } from './browser/browser-tab-create-params'
+import { CareDialGetParams, CareDialSetParams } from './care-dial/care-dial-params'
 import {
   ChatMoveCreateParams,
   ChatMoveDiscardParams,
@@ -1931,6 +1932,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'browser.viewport': Viewport,
   'browser.wait': Wait,
   'browser.zoom': PageZoom,
+  'careDial.get': CareDialGetParams,
+  'careDial.set': CareDialSetParams,
   'chatMove.cancel': ChatMoveIdentity,
   'chatMove.create': ChatMoveCreateParams,
   'chatMove.decision': ChatMoveIdentity,

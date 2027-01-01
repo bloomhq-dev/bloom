@@ -688,6 +688,8 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'browser.viewport': CALLERS_17,
   'browser.wait': CALLERS_16,
   'browser.zoom': CALLERS_16,
+  'careDial.get': CALLERS_0,
+  'careDial.set': CALLERS_0,
   'chatMove.cancel': CALLERS_0,
   'chatMove.create': CALLERS_0,
   'chatMove.decision': CALLERS_0,

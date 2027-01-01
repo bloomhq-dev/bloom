@@ -15,6 +15,8 @@ export function NativeChatSessionOptionPickerTrigger({
   agentIcon?: string | null
   /** The logo that stands in for the whole label in a compact toolbar. */
   compactAgentIcon?: string | null
+  /** Said before the model: that the person chose it themselves. */
+  leadLabel?: string | null
   modelLabel: string
   answeringModel?: string
   /** The options' values, shown after the model; empty when there are none to show. */
@@ -80,6 +82,7 @@ export function NativeChatSessionOptionPickerTrigger({
                   <AgentVariantIcon agent={props.agentIcon} size={12} />
                 </span>
               ) : null}
+              {props.leadLabel ? <span className="shrink-0">{props.leadLabel}</span> : null}
               <span className="truncate text-chat-foreground">{props.modelLabel}</span>
               {optionsLabel ? (
                 <span className="shrink-0">

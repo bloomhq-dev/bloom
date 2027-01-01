@@ -25,6 +25,7 @@ export const NEW_PROFILE_COHORT_SEEDS = {
   floatingWorkspaceInSettings: false,
   workspaceBoardAvailable: false,
   skillsPageAvailable: false,
+  newChatsStartBalanced: true,
   claudeCodeThemeSync: false,
   claudeCodeThemeSyncOffer: 'pending',
   experimentalNewWorktreeCardStyle: DEFAULT_EXPERIMENTAL_SETTINGS.experimentalNewWorktreeCardStyle,
@@ -179,12 +180,13 @@ export function newProfileSeededState(): PersistedState {
   }
 }
 
-/** The CLI can't tell whether a desktop or a server opens the profile it makes, so it leaves the desktop's sidebar out. */
+/** The CLI can't tell whether a desktop or a server opens the profile it makes, so it leaves the desktop's sidebar and start on Balanced out. */
 export function newOfflineProfileSeededState(): PersistedState {
   const seeded = newProfileSeededState()
   const {
     experimentalUnifiedSidebar: _unifiedSidebar,
     unifiedSidebarView: _unifiedSidebarView,
+    newChatsStartBalanced: _newChatsStartBalanced,
     ...settings
   } = seeded.settings
   return {
