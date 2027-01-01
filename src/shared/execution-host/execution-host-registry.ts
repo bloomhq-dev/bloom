@@ -15,6 +15,7 @@ import {
   isEphemeralVmRuntimeEnvironment,
   type RuntimeEnvironmentSource
 } from '../remote-runtime/host-catalog/runtime-environments'
+import { onDemandServerKind } from '../remote-runtime/ssh/managed-orcad-ssh-owner'
 import type { GlobalSettings } from '../settings/global-settings-types'
 import type { Repo } from '../repository/repo-types'
 import { isRepoOnProjectsHiddenHost } from '../project/catalog/hidden-projects'
@@ -145,7 +146,11 @@ export function buildExecutionHostRegistry(args: {
     addRuntimeHost(
       hosts,
       environmentId,
-      normalizeHostPart(environment.name) ?? environmentId,
+      normalizeHostPart(
+        environment.name && isEphemeralVmRuntimeEnvironment(environment)
+          ? onDemandServerKind(environment.name)
+          : environment.name
+      ) ?? environmentId,
       // Why: a recipe VM's managed server is saved without a source; pickers must still hide it.
       isEphemeralVmRuntimeEnvironment(environment) ? 'ephemeral-vm' : environment.source,
       args.runtimeStatusByEnvironmentId

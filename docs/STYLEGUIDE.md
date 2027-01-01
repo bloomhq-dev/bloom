@@ -123,6 +123,13 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - It says what it cannot hold back under "Outside these rules": the services of the person's own Claude or Codex, and files, commands and sign-ins on the computer.
     - A question shows exactly what is sent, the same card on the page and above the message box of the bot's chats. Deleting, and a tool that does anything it is told, have no wider answer.
 
+29. **Cloud machines stay out of sight until somebody connects one.** Without a key the only trace is the page Cloud machines in Settings: no choice, no tab, no button, and nothing is asked. With a key:
+    - Where work runs is chosen where it is given: "Run on" for a new workspace, "Workers run on" beside the place under the chat, for every job or only the next. The line says what it takes, "About a minute, 3 the first time".
+    - The first time in a project one question says that the code goes to that company. `.env` and ignored files stay home unless ticked. Until the answer nothing is made.
+    - What runs stands in the tab Cloud of the pop-up of CPU, RAM and Disk (`components/cloud-machines/`): the job's name, what it does in words, since when, and the cost as the provider tells it, with the sum on top. Sleep, Wake, Delete and Stop all are there.
+    - A machine sleeps after 15 quiet minutes, never while its agent works. Bloom never deletes one by itself; Delete brings home what was not saved first, and keeps the machine when that fails.
+    - It has the provider's name everywhere, "On InstaBox", never an id or an address.
+
 ### Signs for states
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.

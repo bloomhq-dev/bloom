@@ -1,4 +1,6 @@
 import { feedbackOff } from '../../../../../shared/bloom/bloom-build'
+import { cloudMachinesDescription } from '../cloud-machines/cloud-machines-search'
+import { CloudMachinesPane } from '../cloud-machines/CloudMachinesPane'
 import { DeveloperPermissionsPane } from '../developer-permissions/DeveloperPermissionsPane'
 import { PrivacyPane } from '../privacy/PrivacyPane'
 import { RuntimeEnvironmentsPane } from '../runtime-environments/catalog/RuntimeEnvironmentsPane'
@@ -44,6 +46,23 @@ export function renderServersSettingsSection(
       </SettingsSection>
     </RuntimeServersPageProvider>
   )
+}
+
+export function renderCloudMachinesSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element | null {
+  const { model, navigation, view } = context
+  return model.showDesktopOnlySettings ? (
+    <SettingsSection
+      id="cloud-machines"
+      title={t('cloudMachines.settings.title', 'Cloud machines')}
+      description={cloudMachinesDescription(t)}
+      searchEntries={navigation.getSectionSearchEntries('cloud-machines')}
+    >
+      {view.isSectionMounted('cloud-machines') ? <CloudMachinesPane /> : null}
+    </SettingsSection>
+  ) : null
 }
 
 export function renderSshSettingsSection(

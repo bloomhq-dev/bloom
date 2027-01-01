@@ -4,7 +4,8 @@ import { withReceiptNext } from '../receipt-next-text'
 import {
   getOptionalStringFlag,
   getPresentNonBlankStringFlag,
-  getPresentStringFlag
+  getPresentStringFlag,
+  getRequiredStringFlag
 } from '../../arguments/flags'
 import { RuntimeClientError } from '../../runtime/connection/types'
 import type { RuntimeClient } from '../../runtime/client'
@@ -15,7 +16,11 @@ import { getOptionalPositiveIntegerValueFlag } from '../numeric-flags'
 import { isDevCliInvocation } from '../recovery/runtime-compatibility'
 import { resolveCoordinatorTerminalHandle } from '../identity/terminal-identity'
 import { formatWorkerStart } from './worker-output'
-import { isLiveWorkerStart, WORKER_START_VIEW } from './worker-start-agent-view'
+import {
+  isLiveWorkerStart,
+  isWaitingForMachine,
+  WORKER_START_VIEW
+} from './worker-start-agent-view'
 import { reconcileWorkerStartTimeout } from './worker-start-timeout'
 import {
   printOrchestrationResult,
@@ -29,7 +34,23 @@ import { resolveRecipientReference } from '../../tab-reference/copied-tab-refere
 import { refuseAgentServerRoute } from '../identity/agent-server-route'
 import { readWorkerStartWakeNote } from './worker-start-wake-note'
 
+/** A large project over a slow line; the machine may have to answer first. */
+const CLOUD_FETCH_TIMEOUT_MS = 180_000
+
 export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler> = {
+  'orchestration cloud-fetch': async ({ flags, client, json }) => {
+    const result = await client.call(
+      'cloudMachines.bringHome',
+      { task: getRequiredStringFlag(flags, 'task') },
+      { timeoutMs: CLOUD_FETCH_TIMEOUT_MS }
+    )
+    printResult(result, json, ({ branch, commits, state, startSha }) =>
+      commits === 0
+        ? `No changes on the machine yet (${state}).`
+        : `Branch ${branch}: ${commits} ${commits === 1 ? 'commit' : 'commits'} on top of ${startSha.slice(0, 9)} (${state}).`
+    )
+  },
+
   'orchestration worker-start': async (ctx) => {
     const { flags, client, cwd, json } = ctx
     // Read first, while the starting turn still runs, so a later turn this start wakes is told where
@@ -119,7 +140,7 @@ export const ORCHESTRATION_WORKER_LAUNCH_HANDLER: Record<string, CommandHandler>
           process.stderr.write(`${wakeNote}\n`)
         }
       })
-    if (result.result.state !== 'ready') {
+    if (result.result.state !== 'ready' && !isWaitingForMachine(result.result)) {
       process.exitCode = 1
     }
     const keepOpenState =

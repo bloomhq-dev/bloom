@@ -31,6 +31,10 @@ export type RunTargetHostOption = {
   trailing?: (select: () => void) => React.ReactNode
   onSelect?: () => void
   keepOpen?: boolean
+  /** Its detail is a second line, not a tooltip. */
+  twoLines?: boolean
+  /** Choosing it is not choosing this computer, so a recipe stays chosen. */
+  keepsRecipe?: boolean
 }
 
 /** A row in the run-target list. Hosts commit; the last two open a submenu or settings. */

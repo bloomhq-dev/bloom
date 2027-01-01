@@ -99,13 +99,14 @@ const ENVIRONMENT_PROVIDER_ERROR_CODES = [
   'not_found',
   'conflict',
   'invalid_request',
+  'limit_reached',
   'unavailable',
   'timeout',
   'aborted',
   'invalid_response'
 ] as const
 
-type EnvironmentProviderErrorCode = (typeof ENVIRONMENT_PROVIDER_ERROR_CODES)[number]
+export type EnvironmentProviderErrorCode = (typeof ENVIRONMENT_PROVIDER_ERROR_CODES)[number]
 
 export class EnvironmentProviderError extends Error {
   readonly code: EnvironmentProviderErrorCode

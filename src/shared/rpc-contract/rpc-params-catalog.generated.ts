@@ -493,6 +493,19 @@ import {
   StartImageUpload
 } from './clipboard/clipboard-params'
 import {
+  CloudAgreeParams,
+  CloudConnectParams,
+  CloudJobParams,
+  CloudLimitsParams,
+  CloudMachineParams,
+  CloudProjectParams,
+  CloudProviderParams,
+  CloudTaskParams,
+  CloudViewParams,
+  CloudWorkersOnGetParams,
+  CloudWorkersOnSetParams
+} from './cloud-machines/cloud-machines-params'
+import {
   ComputerCapabilitiesParams,
   ComputerPermissionsStatusParams
 } from './computer/computer-params'
@@ -1955,6 +1968,21 @@ export const RPC_PARAMS_BY_METHOD = {
   'clipboard.commitImageUpload': CommitImageUpload,
   'clipboard.saveImageAsTempFile': SaveImageAsTempFile,
   'clipboard.startImageUpload': StartImageUpload,
+  'cloudMachines.agree': CloudAgreeParams,
+  'cloudMachines.agreed': CloudProjectParams,
+  'cloudMachines.bringHome': CloudTaskParams,
+  'cloudMachines.connect': CloudConnectParams,
+  'cloudMachines.disconnect': CloudProviderParams,
+  'cloudMachines.remove': CloudJobParams,
+  'cloudMachines.removeMachine': CloudMachineParams,
+  'cloudMachines.setLimits': CloudLimitsParams,
+  'cloudMachines.setWorkersOn': CloudWorkersOnSetParams,
+  'cloudMachines.sleep': CloudJobParams,
+  'cloudMachines.sleepMachine': CloudMachineParams,
+  'cloudMachines.stopAll': null,
+  'cloudMachines.view': CloudViewParams,
+  'cloudMachines.wake': CloudJobParams,
+  'cloudMachines.workersOn': CloudWorkersOnGetParams,
   'computer.capabilities': ComputerCapabilitiesParams,
   'computer.click': Click,
   'computer.drag': DragOfComputerSchemasParams,

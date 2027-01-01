@@ -63,7 +63,7 @@ export default function RunTargetRowList({
               current={option.id === selectedHostId}
               dimmed={!option.available}
               disabled={!option.onSelect && !option.trailing}
-              stacked={(labelCounts.get(option.label) ?? 0) > 1}
+              stacked={option.twoLines || (labelCounts.get(option.label) ?? 0) > 1}
               optionId={optionId}
               onArm={() => onArm(row.key, null)}
               onCommit={select}

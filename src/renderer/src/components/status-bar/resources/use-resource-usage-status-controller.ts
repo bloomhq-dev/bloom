@@ -26,7 +26,7 @@ import { trackResourceManagerOpen } from './resource-manager-open-request'
 import { appStoreActions } from '@/store/actions'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 
-let lastSelectedResourceTab: 'resources' | 'ptys' | 'cleanup' = 'resources'
+let lastSelectedResourceTab: 'resources' | 'cloud' | 'ptys' | 'cleanup' = 'resources'
 let lastOpenedHostId: ExecutionHostId | null = null
 
 const NO_SESSIONS: readonly PtyListedSession[] = []
@@ -50,7 +50,7 @@ export function useResourceUsageStatusController() {
   const [selectedTab, setSelectedTabState] = useState(lastSelectedResourceTab)
   useEffect(() => (open ? trackResourceManagerOpen() : undefined), [open])
   const setSelectedTab = (tab: string): void => {
-    if (tab === 'resources' || tab === 'ptys' || tab === 'cleanup') {
+    if (tab === 'resources' || tab === 'cloud' || tab === 'ptys' || tab === 'cleanup') {
       lastSelectedResourceTab = tab
       setSelectedTabState(tab)
     }

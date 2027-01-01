@@ -1,0 +1,61 @@
+import type { SandboxProvider, SandboxProviderId } from './sandbox-provider'
+
+/** For trying Bloom against the local stand-in; never another computer, as the key goes along. */
+function standInUrl(): string | undefined {
+  const url = process.env.BLOOM_INSTABOX_STAND_IN
+  return url && /^http:\/\/127\.0\.0\.1:\d+\/v1$/.test(url) ? url : undefined
+}
+
+export type SandboxProviderEntry = Readonly<{
+  id: SandboxProviderId
+  name: string
+  website: string
+  /** Where a person makes a key, opened in the browser. */
+  keyPage: string
+  keyPrefix: string
+  /** Whether a person can connect it in Bloom, and whether it met the real provider yet. */
+  offered: 'yes' | 'untried' | 'no'
+  /** Loaded on first use: a provider's SDK must not cost start-up time. */
+  connect: (key: string) => Promise<SandboxProvider>
+}>
+
+export const SANDBOX_PROVIDERS: readonly SandboxProviderEntry[] = [
+  {
+    id: 'boxd',
+    name: 'boxd',
+    website: 'https://boxd.sh',
+    keyPage: 'https://app.boxd.sh/keys',
+    keyPrefix: 'bxd_',
+    offered: 'untried',
+    connect: async (key) => (await import('./boxd/boxd-provider')).createBoxdProvider(key)
+  },
+  {
+    id: 'boat',
+    name: 'boat',
+    website: 'https://boat.dev',
+    keyPage: 'https://boat.dev/dashboard',
+    keyPrefix: 'boat_',
+    offered: 'no',
+    connect: async (key) => (await import('./boat/boat-provider')).createBoatProvider(key)
+  },
+  {
+    id: 'instabox',
+    name: 'InstaBox',
+    website: 'https://instabox.sh',
+    keyPage: 'https://dashboard.instabox.sh/api-keys',
+    keyPrefix: 'ibk_',
+    offered: 'yes',
+    connect: async (key) =>
+      (await import('./instabox/instabox-provider')).createInstaboxProvider(key, {
+        baseUrl: standInUrl()
+      })
+  }
+]
+
+export function getSandboxProviderEntry(id: SandboxProviderId): SandboxProviderEntry {
+  const entry = SANDBOX_PROVIDERS.find((candidate) => candidate.id === id)
+  if (!entry) {
+    throw new Error(`Unknown sandbox provider: ${id}`)
+  }
+  return entry
+}

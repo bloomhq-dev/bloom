@@ -1,5 +1,5 @@
 // Where a worker runs: in a card always one line, in a list a small sign for another computer only.
-import { Laptop, Server, ServerOff } from 'lucide-react'
+import { Laptop, Moon, Server, ServerOff } from 'lucide-react'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -23,6 +23,8 @@ export function serverSignWords(
         : t('bots.server.on', 'On {{server}}', { server })
     case 'connecting':
       return t('bots.server.connecting', 'On {{server}}, connecting', { server })
+    case 'asleep':
+      return t('bots.server.asleep', 'On {{server}}, asleep', { server })
     case 'off':
       return t('bots.server.off', 'On {{server}}, which cannot be reached', { server })
   }
@@ -54,6 +56,8 @@ function ServerGlyph({
       return <Server aria-hidden className={look} />
     case 'connecting':
       return <LoadingSpinner className={cn('size-3 shrink-0', className)} />
+    case 'asleep':
+      return <Moon aria-hidden className={look} />
     case 'off':
       return <ServerOff aria-hidden className={look} />
   }

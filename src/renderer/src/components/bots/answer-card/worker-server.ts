@@ -27,6 +27,7 @@ import {
   isWslHostRuntimeEnvironment
 } from '#shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeEnvironmentStatus } from '#shared/remote-runtime/host-status/runtime-host-status'
+import { useIsCloudMachineAsleep } from '../../cloud-machines/use-cloud-machines'
 import { sshHostMark } from '../../sidebar/workspace-card/host/ssh-host-mark'
 
 /** Where a worker runs, as its row knows it. */
@@ -41,7 +42,8 @@ export type WorkerPlace = {
 export type WorkerServer = {
   /** As the owner named it; null when nothing names it. */
   name: string | null
-  contact: 'on' | 'connecting' | 'off'
+  /** `asleep`: a cloud machine nobody works on now, which wakes when it is opened. */
+  contact: 'on' | 'connecting' | 'off' | 'asleep'
   /** Its workers do not need this computer: a paired server runs them itself, over SSH this app does. */
   goesOn: boolean
   /** When it was last heard, as far as is known. */
@@ -90,6 +92,11 @@ export function useWorkerServer(place: WorkerPlace | null): WorkerServer | null 
   )
   const off = useRuntimeHostStatusSelector(environmentId, isServerOff)
   const lastAnswerAt = useRuntimeHostStatusSelector(environmentId, lastAnswerOf)
+  const isAsleep = useIsCloudMachineAsleep(
+    off && environment !== undefined && isEphemeralVmRuntimeEnvironment(environment)
+      ? environmentId
+      : null
+  )
   const sshMark = useAppStoreFieldsWhen(
     targetId !== null,
     SSH_FIELDS,
@@ -125,11 +132,12 @@ export function useWorkerServer(place: WorkerPlace | null): WorkerServer | null 
     }
   }
   const isKnown = Boolean(environment || sharedHost)
+  const isOnDemand = environment !== undefined && isEphemeralVmRuntimeEnvironment(environment)
   return {
     name: label === environmentId ? (place?.hostName ?? null) : label,
     // A server only the bot's own one reaches: this computer cannot say how it is.
-    contact: isKnown && off ? 'off' : 'on',
-    goesOn: isKnown && !(environment && isEphemeralVmRuntimeEnvironment(environment)),
+    contact: !(isKnown && off) ? 'on' : isAsleep ? 'asleep' : 'off',
+    goesOn: isKnown && !isOnDemand,
     // The record on disk is kept to the minute, for a server that has not answered since the start.
     heardAt: lastAnswerAt ?? environment?.lastUsedAt ?? undefined
   }

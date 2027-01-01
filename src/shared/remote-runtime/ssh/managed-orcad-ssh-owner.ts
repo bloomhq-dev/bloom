@@ -51,6 +51,10 @@ export function managedOrcadServerName(target: Pick<SshTarget, 'label' | 'owner'
   return runtimeId ? `${target.label} VM ${runtimeId.slice(-8)}` : target.label
 }
 
+/** What its recipe is called, for a place that names the kind of computer and not which one. */
+export const onDemandServerKind = (serverName: string): string =>
+  serverName.replace(/ VM [\w-]{8}$/, '')
+
 /** Refusal for a new desktop automation on a host whose managed Orca server owns its automations. */
 export function moveProjectToManagedHostFirst(host: string): string {
   return `Move this project to ${host} first.`
