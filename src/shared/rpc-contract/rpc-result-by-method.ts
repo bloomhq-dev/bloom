@@ -34,6 +34,7 @@ import type { McpServerRpcResults } from './mcp-servers-rpc-results'
 import type { OrchestrationRpcResults } from './orchestration/orchestration-rpc-results'
 import type { CareDialRpcResults } from './care-dial/care-dial-rpc-results'
 import type { JobCostsRpcResults } from './job-costs/job-costs-rpc-results'
+import type { UsagePageRpcResults } from './usage-page/usage-page-rpc-results'
 import type { PairedServerAskRpcResults } from './paired-server-asks-rpc-results'
 import type { PluginRpcResults } from './plugins/plugin-rpc-results'
 import type { PreflightRpcResults } from './preflight/preflight-rpc-results'
@@ -105,6 +106,7 @@ export type RpcResultByMethod = AccountRpcResults &
   OrchestrationRpcResults &
   CareDialRpcResults &
   JobCostsRpcResults &
+  UsagePageRpcResults &
   PairedServerAskRpcResults &
   PairingRpcResults &
   PluginRpcResults &

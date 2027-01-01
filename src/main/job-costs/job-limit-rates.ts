@@ -16,7 +16,7 @@ import {
   measuredUsdPerPercent,
   meterSince,
   type PercentWorth
-} from './job-limit-share'
+} from '#shared/job-costs/job-limit-share'
 import {
   isRunning,
   MONEY,

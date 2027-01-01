@@ -64,6 +64,8 @@ function renderSettingsHeaderHostPicker(context: SettingsRenderContext): React.R
   const { model, view } = context
   if (
     isBotsSettingsSection(model.activeSectionId) ||
+    // It counts every computer, and has its own choice of one.
+    model.activeSectionId === 'stats' ||
     model.activeSectionId === PROJECT_SETTINGS_SECTION_ID
   ) {
     return null

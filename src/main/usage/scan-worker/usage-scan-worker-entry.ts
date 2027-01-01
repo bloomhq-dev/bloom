@@ -32,6 +32,7 @@ import {
 import { getUsageTimeZoneKey } from '../reporting/range-query/usage-calendar-range'
 import { installWorkerSendLedger } from '../../worker-threads/worker-send-ledger'
 import { errorMessage } from '#shared/errors/error-message'
+import { UsageBookFiller } from '../../usage-book/usage-book-filler'
 
 installWorkerSendLedger('orca-usage-scan')
 
@@ -42,6 +43,7 @@ if (!parentPort) {
   throw new Error('Usage scan worker must run with a parent port.')
 }
 const port = parentPort
+const usageBook = new UsageBookFiller()
 
 // Rate-limit file progress to avoid waking main per file while keeping the no-progress deadline alive.
 const PROGRESS_POST_INTERVAL_MS = 1_000
@@ -72,6 +74,9 @@ async function runRequest(
         ? splitClaudeUsageCacheFile(request)
         : splitUsageCacheFile(request)))
     }
+  }
+  if (request.operation === 'fillUsageBook') {
+    return { operation: 'fillUsageBook', ...(await usageBook.readNext(request)) }
   }
   request.sourceCache.timeZone = getUsageTimeZoneKey()
   return runScan(request, onFilesScanned)

@@ -3,7 +3,7 @@
 Bloom is the app the person works in every day. Bloom Dev is a second app next to it, for trying changes. You may be running inside Bloom.
 
 - **Work only in this folder**, `~/bloom`, on its branch `bloom-dev`. No other worktree or checkout: Bloom Dev is built from here.
-- **Build only Bloom Dev**, with `dev`. It builds, opens Bloom Dev without coming to the front and runs the checks. `bloom status` says what is where.
+- **Build only Bloom Dev**, with `dev`. It builds, opens Bloom Dev without a window to see that it opens well, runs the checks and closes it again; `dev --open` leaves it open for a look. `bloom status` says what is where.
 - **Never build into, edit, close or restart Bloom** (`~/Applications/OrcaBlood`), also not to test something. The same for `/Applications/Orca.app`. Read its files only when you need to.
 - **`promote` and `rollback` only when the person asks for that in so many words**, for this change, now. "Looks good" is not that. An agent then runs `promote --yes COMMIT` and ends its turn, because Bloom closes and comes back.
 - **Commit** when a change works in Bloom Dev; only a committed build that passed its checks can be promoted. No lines in commits that credit Claude or another agent.

@@ -1269,6 +1269,7 @@ import {
 } from './terminal/terminal-viewport-schemas-params'
 import { ThreadsChangeParams, ThreadsListParams, ThreadsSyncParams } from './threads/threads-params'
 import { UpdaterCheckParams, UpdaterInstallParams } from './updater/updater-params'
+import { UsagePageReadParams, UsagePageSetReadingParams } from './usage-page/usage-page-params'
 import {
   WebhookCallShow,
   WebhookCalls,
@@ -2752,6 +2753,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'updater.install': UpdaterInstallParams,
   'updater.restartImpact': null,
   'usage.call': UsageCallParams,
+  'usagePage.read': UsagePageReadParams,
+  'usagePage.setReading': UsagePageSetReadingParams,
   'webhooks.call': WebhookCallShow,
   'webhooks.calls': WebhookCalls,
   'webhooks.card': WebhookCard,

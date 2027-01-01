@@ -5391,7 +5391,7 @@
         "40d80bad8a": "Beta",
         "de0c2907a1": "Remote Orca Servers",
         "b351014180": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
-        "d72a58b5b9": "Stats & Usage",
+        "d72a58b5b9": "Stats & usage",
         "dcd0d9b74f": "Keyboard shortcuts for common actions.",
         "94295ebfb3": "Shortcuts",
         "7682607591": "Native desktop notifications for agent and terminal events.",
@@ -8877,7 +8877,7 @@
             "0e2a0b6431": "usage",
             "372debfac0": "stats",
             "26bb901fcd": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
-            "cb2430ae6a": "Stats & Usage",
+            "cb2430ae6a": "Stats & usage",
             "f8a1b2c3d4": "grok",
             "e7f0a1b2c3": "subscription",
             "d6e9f0a1b2": "credits",
@@ -38467,5 +38467,165 @@
     "writePermissionDenied": "You don't have permission to change this {{review}}.",
     "writeUnreachable": "Can't reach {{host}}.",
     "writeFailureDetails": "Details"
+  },
+  "usagePage": {
+    "forecast": {
+      "usedUpAt": "used up around {{time}}",
+      "usedUpOn": "used up {{date}}",
+      "today": "used up today",
+      "tonight": "used up tonight",
+      "night": "used up {{day}} night",
+      "morning": "used up {{day}} morning",
+      "afternoon": "used up {{day}} afternoon",
+      "evening": "used up {{day}} evening",
+      "justLasts": "just lasts",
+      "lasts": "lasts"
+    },
+    "description": "How far your limits are, how long they last, and what used them.",
+    "answer": {
+      "full": "{{name}} is used up until it resets.",
+      "several": "At this pace these are used up before they reset: {{names}}.",
+      "one": "At this pace {{name}} is {{words}}, before it resets.",
+      "lasts": "At this pace every limit lasts until it resets.",
+      "early": "It is too early to say how long your limits last.",
+      "note": "An estimate, from the pace so far. The small line in a bar shows how much of the time has passed. Limits read at {{time}}."
+    },
+    "by": {
+      "bot": "Bot",
+      "project": "Project",
+      "item": "Item",
+      "model": "Model",
+      "computer": "Computer"
+    },
+    "list": {
+      "title": "What used {{name}}",
+      "groupBy": "Group by",
+      "show": "Show",
+      "partOfLimit": "Part of the limit",
+      "partOfAll": "Part of all",
+      "tokens": "Tokens",
+      "onlyLimit": "{{name}} tells only how far its limit is. What used it is not known.",
+      "nothing": "Bloom found no work of {{name}} in this time.",
+      "noBots": "No bot used {{name}} in this time.",
+      "noItems": "No work on an item used {{name}} in this time.",
+      "bots": "Bots",
+      "projects": "Projects",
+      "models": "Models",
+      "fewer": "Show fewer",
+      "all": "Show all {{number}}",
+      "unseen": "Outside Bloom, or not known",
+      "tokensNote": "Tokens of {{name}}, {{period}}.",
+      "onlyTokensNote": "Tokens of {{name}}, {{period}}. Which part of its limit that is, {{name}} does not tell.",
+      "partNote": "Part of the limit, {{period}}. An estimate: {{name}} tells only the whole, and Bloom divides it by what each chat used, where a large model and new text weigh more.",
+      "allNote": "Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more."
+    },
+    "chart": {
+      "atReset": "about {{percent}}%",
+      "now": "now {{percent}}",
+      "meterLabel": "{{name}}: {{percent}} of the limit used.",
+      "paceLabel": "At this pace: {{words}}.",
+      "whole": "The whole limit",
+      "weekOf": "{{from}} to {{to}}",
+      "about": "about {{value}}",
+      "perWeek": "{{name}} per week",
+      "perDay": "{{name}} per day",
+      "soFar": "{{value}} so far",
+      "today": "{{value}} today",
+      "tokens": "{{number}} tokens",
+      "nothing": "Nothing used in this time, as far as Bloom knows.",
+      "guessed": "Weeks Bloom did not read the limit in are an estimate, and show as “about”.",
+      "everyAgent": "Tokens of every agent",
+      "title": "{{name}}, {{period}}"
+    },
+    "notKnown": "not known",
+    "limits": {
+      "none": "Its limit is not known"
+    },
+    "missing": {
+      "older": "Not counted: {{names}}, which has an older version.",
+      "away": "Out of reach now: {{names}}."
+    },
+    "period": {
+      "label": "Time",
+      "nowChoice": "This period",
+      "monthChoice": "4 weeks",
+      "quarterChoice": "3 months",
+      "lastFourWeeks": "the last 4 weeks",
+      "lastThreeMonths": "the last 3 months",
+      "lastSevenDays": "the last 7 days",
+      "now": "now",
+      "thisMonth": "this month",
+      "thisWeek": "this week"
+    },
+    "allComputers": "All computers",
+    "waiting": "Looking at what your agents used…",
+    "empty": {
+      "title": "Nothing used yet",
+      "text": "Sign in to an agent and let it work. Then you see here how far each limit is, when it is used up at your pace, and what used it."
+    },
+    "since": "Bloom knows the tokens from {{date}}.",
+    "view": {
+      "chart": "Chart",
+      "table": "Table",
+      "agents": "All agents",
+      "label": "Show as"
+    },
+    "agentsNote": "There is no sum: each agent cuts text into tokens in its own way, so they cannot be added up.",
+    "table": {
+      "week": "Week from",
+      "day": "Day",
+      "part": "Of the limit"
+    },
+    "reading": {
+      "failed": "This could not be changed. Try again.",
+      "title": "See what used your limits",
+      "label": "Keep track of tokens",
+      "descriptionFirst": "Bloom then reads the logs Claude, Codex, OpenCode and Muse keep on a computer: when, which model, which folder and how many tokens. It keeps those numbers, never what was said, and they stay on that computer. What they did before counts too.",
+      "description": "From the logs Claude, Codex, OpenCode and Muse keep on a computer: when, which model, which folder and how many tokens. Never what was said. The numbers stay on that computer.",
+      "offOn": "Now off on {{names}}."
+    },
+    "progress": {
+      "title": "Reading what your agents did before",
+      "text": "The newest days come first. You can go on working, or close this page.",
+      "since": "read back to {{date}}"
+    },
+    "totals": {
+      "line": "On this computer since {{date}}: {{agents}} agents started, {{hours}} hours of work, {{requests}} pull requests made."
+    },
+    "tokens": {
+      "total": "Total",
+      "totalHint": "Input, output, cache read and cache written together.",
+      "agent": "Agent",
+      "input": "Input",
+      "output": "Output",
+      "cacheRead": "Cache read",
+      "cacheWrite": "Cache written",
+      "reasoning": "Reasoning",
+      "inputHint": "New text the agent read.",
+      "outputHint": "What the agent wrote, with its reasoning.",
+      "cacheReadHint": "Text of the chat the agent had read before and was kept ready. It is read again at every step, and weighs about a tenth of new text.",
+      "cacheWriteHint": "New text that was kept ready, so the next step does not read it in full again.",
+      "reasoningHint": "The part of the output that was thinking."
+    },
+    "trend": {
+      "sameWeek": "About the same as last week at this moment.",
+      "moreWeek": "More than last week: {{percent}} at the same moment.",
+      "lessWeek": "Less than last week: {{percent}} at the same moment.",
+      "sameFortnight": "The last two weeks were like the two before.",
+      "busier": "The last two weeks were busier than the two before.",
+      "quieter": "The last two weeks were quieter than the two before.",
+      "steady": "A week now takes about as much as it did three months ago.",
+      "growing": "It is getting more: a week now takes more than it did three months ago.",
+      "shrinking": "It is getting less: a week now takes less than it did three months ago."
+    },
+    "group": {
+      "noBot": "Chats without a bot",
+      "noItem": "On no item",
+      "noProject": "In no project",
+      "notKnown": "Not known",
+      "goneBot": "A bot that is gone",
+      "severalItems": "Several items at once",
+      "goneItem": "An item that is gone"
+    }
   }
 }

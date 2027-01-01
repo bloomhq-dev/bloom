@@ -19,6 +19,10 @@ const SERVICE_GROUPS = [
     async () => (await import('./job-costs/job-costs-methods')).JOB_COSTS_METHODS
   ),
   group(
+    ['usagePage.'],
+    async () => (await import('./usage-page/usage-page-methods')).USAGE_PAGE_METHODS
+  ),
+  group(
     ['careDial.'],
     async () => (await import('./care-dial/care-dial-methods')).CARE_DIAL_METHODS
   ),

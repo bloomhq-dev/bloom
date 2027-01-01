@@ -2,6 +2,7 @@ import type { Store } from '../../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { AutomationService } from '../../automations/automation-service'
 import { watchJobCosts } from '../../job-costs/watch-job-costs'
+import { keepUsageBook } from '../../usage-book/keep-usage-book'
 import { requireLoadedBotSubsystems } from '../../runtime/construction/bot-subsystems-slot'
 import { isHostShuttingDown } from '../../host/host-shutdown-state'
 import type { OrcadUsageClients } from './orcad-usage-service'
@@ -31,6 +32,7 @@ export function startOrcadAutomations(
   // Stop before final profile flush so runs cannot persist afterward.
   registerCleanup(() => service.stop())
   watchJobCosts(runtime)
+  keepUsageBook(runtime)
   service.start({ waitForWindow: !runtime.parts.window.canOpenRunTerminals() })
   return service
 }

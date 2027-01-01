@@ -112,7 +112,7 @@ const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     id: 'usage',
     group: 'agents',
     titleKey: 'auto.hooks.useSettingsNavigationMetadata.d72a58b5b9',
-    titleDefault: 'Stats & Usage',
+    titleDefault: 'Stats & usage',
     members: ['stats']
   },
   {

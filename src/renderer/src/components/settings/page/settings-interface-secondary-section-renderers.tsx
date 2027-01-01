@@ -1,4 +1,4 @@
-import { StatsPane } from '../../stats/StatsPane'
+import { UsagePage } from '../../usage-page/UsagePage'
 import { AppearancePane } from '../appearance/AppearancePane'
 import { ChatSettingsSection } from '../chat/ChatSettingsSection'
 import { InputPane } from '../input/InputPane'
@@ -9,8 +9,6 @@ import { SettingsSection } from '../section-layout/SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { getSettingsHostServerName, type SettingsRenderContext } from './settings-render-context'
-import { SettingsGroup } from '../section-layout/SettingsGroup'
-import { savedHostName } from '@/runtime/hosts/display/saved-host-name'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
 
 export function renderAppearanceSettingsSection(
@@ -170,29 +168,18 @@ export function renderStatsSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element {
-  const { model, navigation, view } = context
-  const hostTarget = model.settingsHostScope.target
-  const hostName =
-    hostTarget.kind === 'environment'
-      ? (savedHostName(model, hostTarget.environmentId) ?? hostTarget.environmentId)
-      : null
+  const { navigation, view } = context
   return (
     <SettingsSection
       id="stats"
       title={t('auto.components.settings.Settings.084f34826d', 'Stats & usage')}
       description={t(
-        'auto.components.settings.Settings.8acf3f22e0',
-        'Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.'
+        'usagePage.description',
+        'How far your limits are, how long they last, and what used them.'
       )}
       searchEntries={navigation.getSectionSearchEntries('stats')}
     >
-      {!view.isSectionMounted('stats') ? null : !model.settingsHostScope.available ? (
-        <SettingsHostScopeUnavailableNotice />
-      ) : (
-        <SettingsGroup bodyClassName="py-4">
-          <StatsPane host={{ target: hostTarget, name: hostName }} />
-        </SettingsGroup>
-      )}
+      {view.isSectionMounted('stats') ? <UsagePage /> : null}
     </SettingsSection>
   )
 }

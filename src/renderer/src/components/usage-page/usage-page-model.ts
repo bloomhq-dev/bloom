@@ -1,0 +1,400 @@
+// What the page knows, put together from every computer: whose limit it is, and what used it.
+import type {
+  ProviderRateLimits,
+  RateLimitState,
+  RateLimitWindow
+} from '#shared/agent-usage/rate-limits/rate-limit-types'
+import { splitOpenCodeModel } from '#shared/agent-usage/rate-limits/routerplus-model-usage'
+import type { UsageReadingPoint } from '#shared/agent-usage/rate-limits/usage-readings-types'
+import { learnedUsdPerPercent } from '#shared/job-costs/job-limit-share'
+import {
+  addBookTokens,
+  bookTotal,
+  NO_BOOK_TOKENS,
+  TOKENS_NOT_TOLD,
+  type UsageBookAgent,
+  type UsageBookLimitPeriod,
+  type UsageBookRow,
+  type UsageBookTokenKind,
+  type UsageBookTokens
+} from '#shared/usage-book/usage-book'
+import {
+  leadingLimit,
+  type UsagePageAnswer,
+  type UsagePageLimit
+} from '#shared/usage-book/usage-page'
+
+export type UsageComputer = {
+  id: string
+  name: string
+  /** `older`: its version has no day-book. */
+  state: 'reading' | 'ready' | 'older' | 'away'
+  answer: UsagePageAnswer | null
+}
+
+export type UsageRowAt = UsageBookRow & { computerId: string }
+
+/** One account of one agent, or an agent whose limit is not known. */
+export type UsageSubject = {
+  id: string
+  provider: ProviderRateLimits['provider'] | 'opencode'
+  /** Whose logs tell what used it; null for an agent that tells only its limit. */
+  agent: UsageBookAgent | null
+  reading: ProviderRateLimits | null
+  limit: { name: string; window: RateLimitWindow } | null
+  points: readonly UsageReadingPoint[]
+  past: readonly UsageBookLimitPeriod[]
+  computerIds: readonly string[]
+  rows: readonly UsageRowAt[]
+  /** How much weight one percent of its limit has been; null while that cannot be told. */
+  weightPerPercent: number | null
+}
+
+const AGENT_OF: Partial<Record<UsageSubject['provider'], UsageBookAgent>> = {
+  claude: 'claude',
+  codex: 'codex',
+  muse: 'muse',
+  routerplus: 'opencode',
+  opencode: 'opencode'
+}
+/** Only these have list prices to weigh one model and kind of token against another. */
+const WEIGHED: ReadonlySet<string> = new Set(['claude', 'codex'])
+const SAME_RESET_MS = 2 * 60_000
+const HOUR_MS = 3_600_000
+
+type Found = UsagePageLimit & { computerIds: string[]; past: UsageBookLimitPeriod[] }
+
+/** One sign-in on two computers has one limit: it resets at the same minute on both. */
+function sameAccount(a: ProviderRateLimits, b: ProviderRateLimits): boolean {
+  if (a.provider !== b.provider) {
+    return false
+  }
+  const [keyA, keyB] = [a, b].map(({ routerPlus }) => routerPlus?.accounts[0]?.maskedName)
+  if (keyA || keyB) {
+    return keyA === keyB
+  }
+  const [one, two] = [leadingLimit(a)?.window, leadingLimit(b)?.window]
+  if (!one && !two) {
+    // Told only in money: the same amount left is the same account.
+    return JSON.stringify(a.prepaidBalance) === JSON.stringify(b.prepaidBalance)
+  }
+  return (
+    one?.resetsAt != null &&
+    two?.resetsAt != null &&
+    one.windowMinutes === two.windowMinutes &&
+    Math.abs(one.resetsAt - two.resetsAt) < SAME_RESET_MS
+  )
+}
+
+function foundLimits(computers: readonly UsageComputer[]): Found[] {
+  const found: Found[] = []
+  for (const { id, answer } of computers) {
+    for (const limit of answer?.limits ?? []) {
+      const past = (answer?.pastLimits ?? []).filter(
+        (period) => period.provider === limit.reading.provider && period.limit === limit.name
+      )
+      const known = found.find((other) => sameAccount(other.reading, limit.reading))
+      if (!known) {
+        found.push({ ...limit, computerIds: [id], past })
+        continue
+      }
+      known.computerIds.push(id)
+      known.past = [...known.past, ...past]
+      if (limit.points.length > known.points.length) {
+        known.points = limit.points
+      }
+      if (limit.reading.updatedAt > known.reading.updatedAt) {
+        known.reading = limit.reading
+      }
+    }
+  }
+  return found
+}
+
+function isRouterPlusModel(model: string | null, reading: ProviderRateLimits | null): boolean {
+  const providerId = model === null ? null : splitOpenCodeModel(model)?.providerId
+  return (
+    !!providerId &&
+    (providerId.toLowerCase().startsWith('routerplus') ||
+      !!reading?.routerPlus?.accounts.some((account) => account.providerId === providerId))
+  )
+}
+
+/** A model without a list price weighs as the same agent's other work does, token for token. */
+function withWeights(rows: readonly UsageRowAt[]): UsageRowAt[] {
+  const units = (row: UsageBookTokens): number =>
+    row.input + 1.25 * row.cacheWrite + 0.1 * row.cacheRead + 5 * row.output
+  let weight = 0
+  let weighed = 0
+  for (const row of rows) {
+    if (row.weight !== null) {
+      weight += row.weight
+      weighed += units(row)
+    }
+  }
+  const perUnit = weighed > 0 ? weight / weighed : 1
+  return rows.map((row) => (row.weight === null ? { ...row, weight: units(row) * perUnit } : row))
+}
+
+export const weightOf = (rows: readonly UsageBookRow[]): number =>
+  rows.reduce((sum, row) => sum + (row.weight ?? 0), 0)
+
+export const isFirstRead = (answer: UsagePageAnswer | null): boolean =>
+  answer !== null && answer.fill !== null && answer.readAt === null
+
+/** `rowsAreOfPeriod`: the rows are the work since this limit last began. */
+function percentWeight(
+  subject: Omit<UsageSubject, 'weightPerPercent'>,
+  computers: readonly UsageComputer[],
+  rowsAreOfPeriod: boolean
+): number | null {
+  const { agent, limit, points, computerIds, rows } = subject
+  if (!agent || !WEIGHED.has(agent) || !limit) {
+    return null
+  }
+  // Half of the work would make a percent look twice as light.
+  if (computers.some(({ id, answer }) => computerIds.includes(id) && isFirstRead(answer))) {
+    return null
+  }
+  const spent = computers
+    .filter(({ id }) => computerIds.includes(id))
+    .flatMap(({ answer }) => answer?.hours ?? [])
+    .filter((hour) => hour.agent === agent)
+    .map(({ hour, weight }) => ({ at: (hour + 0.5) * HOUR_MS, usd: weight }))
+  const learned = learnedUsdPerPercent(
+    points,
+    spent,
+    limit.window.windowMinutes < 24 * 60 ? 'session' : 'weekly'
+  )
+  const { usedPercent } = limit.window
+  const now = rowsAreOfPeriod && usedPercent > 0 ? weightOf(rows) / usedPercent : 0
+  // Work Bloom did not see only makes a percent look lighter, so the heaviest is nearest. That also
+  // keeps what is known from coming to more than was used.
+  const best = Math.max(learned ?? 0, now)
+  return best > 0 ? best : null
+}
+
+/**
+ * A home folder copied to a new computer brings its old logs along, and both then tell the same
+ * work. All figures of one model on one day being equal is no chance, so that day counts once.
+ */
+function withoutCopies(computers: readonly UsageComputer[]): UsageComputer[] {
+  const seen = new Set<string>()
+  return computers.map((computer) => {
+    const { answer } = computer
+    if (!answer) {
+      return computer
+    }
+    const days = Map.groupBy(answer.rows, (row) => [row.agent, row.day, row.model].join('|'))
+    const rows = [...days].flatMap(([day, mine]) => {
+      const requests = mine.reduce((sum, row) => sum + row.requests, 0)
+      const figures = [day, requests, ...Object.values(sumTokens(mine))].join('|')
+      const isCopy = seen.has(figures)
+      seen.add(figures)
+      return isCopy ? [] : mine
+    })
+    const hours = answer.hours.filter(({ agent, hour, weight }) => {
+      const figures = [agent, hour, weight].join('|')
+      const isCopy = seen.has(figures)
+      seen.add(figures)
+      return !isCopy
+    })
+    return { ...computer, answer: { ...answer, rows, hours } }
+  })
+}
+
+export function usageSubjects(
+  asked: readonly UsageComputer[],
+  rowsAreOfPeriod: boolean
+): UsageSubject[] {
+  const computers = withoutCopies(asked)
+  const rows: UsageRowAt[] = computers.flatMap(({ id, answer }) =>
+    (answer?.rows ?? []).map((row) => ({ ...row, computerId: id }))
+  )
+  const taken = new Set<UsageRowAt>()
+  const take = (wanted: (row: UsageRowAt) => boolean): UsageRowAt[] => {
+    const mine = rows.filter((row) => !taken.has(row) && wanted(row))
+    mine.forEach((row) => taken.add(row))
+    return mine
+  }
+  const subjects: Omit<UsageSubject, 'weightPerPercent'>[] = foundLimits(computers).map(
+    ({ reading, points, past, computerIds }, index) => {
+      const agent = AGENT_OF[reading.provider] ?? null
+      return {
+        id: `${reading.provider}:${index}`,
+        provider: reading.provider,
+        agent,
+        reading,
+        limit: leadingLimit(reading),
+        points,
+        past,
+        computerIds,
+        rows: take(
+          (row) =>
+            row.agent === agent &&
+            computerIds.includes(row.computerId) &&
+            (agent !== 'opencode' || isRouterPlusModel(row.model, reading))
+        )
+      }
+    }
+  )
+  for (const agent of ['claude', 'codex', 'muse'] as const) {
+    addWithoutLimit(
+      agent,
+      agent,
+      take((row) => row.agent === agent)
+    )
+  }
+  addWithoutLimit(
+    'routerplus',
+    'opencode',
+    take((row) => isRouterPlusModel(row.model, null))
+  )
+  addWithoutLimit(
+    'opencode',
+    'opencode',
+    take(() => true)
+  )
+
+  function addWithoutLimit(
+    provider: UsageSubject['provider'],
+    agent: UsageBookAgent,
+    mine: UsageRowAt[]
+  ): void {
+    if (mine.length > 0) {
+      subjects.push({
+        id: `${provider}:none`,
+        provider,
+        agent,
+        reading: null,
+        limit: null,
+        points: [],
+        past: [],
+        computerIds: [...new Set(mine.map((row) => row.computerId))],
+        rows: mine
+      })
+    }
+  }
+
+  return subjects.map((subject) => {
+    const weighed =
+      subject.agent && WEIGHED.has(subject.agent)
+        ? { ...subject, rows: withWeights(subject.rows) }
+        : subject
+    return { ...weighed, weightPerPercent: percentWeight(weighed, computers, rowsAreOfPeriod) }
+  })
+}
+
+/** Before a computer has answered. */
+export const NO_ANSWER: UsagePageAnswer = {
+  agentsOn: null,
+  rows: [],
+  hours: [],
+  pastLimits: [],
+  fill: null,
+  readAt: null,
+  sinceDay: null,
+  failed: null,
+  botNames: {},
+  names: { bots: {}, items: {} },
+  limits: []
+}
+
+/** This computer's limits as the rest of the window shows them now. */
+export function withLiveLimits(answer: UsagePageAnswer, live: RateLimitState): UsagePageAnswer {
+  const readings = Object.values(live).filter(
+    (value): value is ProviderRateLimits =>
+      typeof value === 'object' && value !== null && 'provider' in value && 'updatedAt' in value
+  )
+  const limits = readings.flatMap((reading) => {
+    const name = leadingLimit(reading)?.name ?? null
+    const known = answer.limits.find((limit) => limit.reading.provider === reading.provider)
+    const newest = known && known.reading.updatedAt > reading.updatedAt ? known.reading : reading
+    return name || reading.prepaidBalance || reading.planCredit
+      ? [{ reading: newest, name, points: known?.name === name ? known.points : [] }]
+      : known
+        ? [known]
+        : []
+  })
+  const named = new Set(limits.map((limit) => limit.reading.provider))
+  return {
+    ...answer,
+    limits: [...limits, ...answer.limits.filter((limit) => !named.has(limit.reading.provider))]
+  }
+}
+
+export function sumTokens(rows: readonly UsageBookRow[]): UsageBookTokens {
+  return rows.reduce<UsageBookTokens>(addBookTokens, NO_BOOK_TOKENS)
+}
+
+/** What an agent does not tell is not zero. Codex names what it wrote into the cache only sometimes. */
+export function notTold(
+  agent: UsageBookAgent,
+  tokens: UsageBookTokens
+): readonly UsageBookTokenKind[] {
+  return agent === 'codex' && tokens.cacheWrite === 0 && bookTotal(tokens) > 0
+    ? ['cacheWrite']
+    : TOKENS_NOT_TOLD[agent]
+}
+
+export const USAGE_GROUPINGS = ['bot', 'project', 'item', 'model', 'computer'] as const
+export type UsageGrouping = (typeof USAGE_GROUPINGS)[number]
+
+export type UsageGroup = {
+  /** Null for the work that is under none. */
+  key: string | null
+  rows: UsageRowAt[]
+  tokens: UsageBookTokens
+  /** Of the limit in the running period, else of all this agent did in the time shown. */
+  percent: number | null
+}
+
+const KEY_OF: Record<UsageGrouping, (row: UsageRowAt) => string | null> = {
+  bot: (row) => row.botId,
+  item: (row) => row.itemUid,
+  model: (row) => row.model,
+  computer: (row) => row.computerId,
+  // One project has an id of its own on every computer.
+  project: (row) => row.project
+}
+
+/** Of a limit when that is known; else of all work shown. Null for an agent nothing can weigh. */
+export function percentOf(
+  subject: UsageSubject,
+  rows: readonly UsageRowAt[],
+  ofLimit: boolean
+): number | null {
+  if (!subject.agent || !WEIGHED.has(subject.agent)) {
+    return null
+  }
+  if (ofLimit) {
+    return subject.weightPerPercent === null ? null : weightOf(rows) / subject.weightPerPercent
+  }
+  const all = weightOf(subject.rows)
+  return all > 0 ? (weightOf(rows) / all) * 100 : null
+}
+
+export function groupUsage(
+  subject: UsageSubject,
+  rows: readonly UsageRowAt[],
+  by: UsageGrouping,
+  ofLimit: boolean
+): UsageGroup[] {
+  const groups = Map.groupBy(rows, KEY_OF[by])
+  return [...groups]
+    .map(([key, mine]) => ({
+      key,
+      rows: mine,
+      tokens: sumTokens(mine),
+      percent: percentOf(subject, mine, ofLimit)
+    }))
+    .sort(
+      (a, b) =>
+        Number(a.key === null) - Number(b.key === null) ||
+        (b.percent ?? 0) - (a.percent ?? 0) ||
+        bookTotal(b.tokens) - bookTotal(a.tokens)
+    )
+}
+
+export const canBeWeighed = (subject: UsageSubject): boolean =>
+  subject.agent !== null && WEIGHED.has(subject.agent)

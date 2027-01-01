@@ -831,6 +831,9 @@
           "terminalWarning_one": "{{count}} open terminal in this project will be closed.",
           "terminalWarning_other": "{{count}} open terminals in this project will be closed."
         },
+        "Settings": {
+          "8acf3f22e0": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage."
+        },
         "SshPane": {
           "syncedServerPlural": "Synced {{count}} servers",
           "syncedServerSingular": "Synced {{count}} server"
@@ -1158,21 +1161,295 @@
         }
       },
       "stats": {
+        "ClaudeUsageDailyChart": {
+          "059945f71d": "Input, output, cache read, and cache write totals by day.",
+          "2a6360c7cb": "Cache write",
+          "61c58f8976": "Cache read",
+          "7d2efeff5e": "Output",
+          "a7902d3c1d": "tokens",
+          "c9f7cd30e9": "Daily usage",
+          "d7fb787e6b": "Input"
+        },
+        "ClaudeUsagePane": {
+          "01476891c7": "Last active",
+          "0cb1a36d7d": "Reads local Claude usage logs to show token, model, and session stats.",
+          "0f03975d59": "Turns",
+          "0f394c24e3": "By model",
+          "0f3e696ca9": "Sessions / Turns",
+          "1634c4f404": "Cache reuse rate",
+          "1afc25eb06": "Model",
+          "21ea00bfa8": "Cache",
+          "268cf0af51": "Cache read",
+          "2b8a2f14aa": "Output tokens",
+          "2d41fd45c6": " • Last scan error: {{value0}}",
+          "424cd50412": "Enable Claude usage analytics",
+          "4f8368c272": "Orca worktrees only",
+          "505be9aac4": "Range",
+          "51ae85fa00": "Cache reuse rate is calculated as cache read tokens / (input tokens + cache read tokens).",
+          "5ce4842c2c": "All local Claude usage",
+          "6afacbee37": "Claude Usage Tracking",
+          "7765a4c3e1": "n/a",
+          "7dc9e5613b": "By project",
+          "7dde9331fd": "No local Claude usage found yet for this scope.",
+          "7e76c84153": "Recent sessions",
+          "8cc23be4a3": "Zero-cache-read turns",
+          "8d18bbb771": "Refresh",
+          "a8b7487ff7": "Output",
+          "abfc4a4943": "Cache reuse rate:",
+          "b26d4ddb58": "Est. API-equivalent cost",
+          "b786fb4a70": "Cache write",
+          "c17bed0416": "Project",
+          "c3fdbc5474": "Top model:",
+          "c5b9b344d0": "Refresh Claude usage",
+          "cfe2282ffa": "Unknown",
+          "dd29209b21": "Filters",
+          "e9bf9fce0e": "Claude usage options",
+          "ea71fae8fc": "Input tokens",
+          "f61cffb9c8": "Scope",
+          "f97435845c": "Top project:",
+          "faf3444859": "Input",
+          "rangeAllTime": "All time",
+          "rangeLast30Days": "Last 30 days",
+          "rangeLast7Days": "Last 7 days",
+          "rangeLast90Days": "Last 90 days"
+        },
+        "CodexUsageDailyChart": {
+          "1e6f62d7e3": "Reasoning",
+          "609aa96e8b": "Daily usage",
+          "7b596a88b2": "Output",
+          "99a91d3143": "Input",
+          "c646e1783c": "Cached input",
+          "c756cda6a8": "Input, cached input, output, and reasoning totals by day.",
+          "e4bdcf0071": "tokens"
+        },
+        "CodexUsagePane": {
+          "0bd8655475": "Most recent local Codex sessions in this scope.",
+          "0c36b100be": "Last active",
+          "0cb0983c07": "Recent sessions",
+          "13badcd8f2": "Reads local Codex usage logs to show token, model, and session stats.",
+          "1a18fbd56b": "Est. API-equivalent cost",
+          "1a65900aea": "Project",
+          "1af1a39b2f": "Filters",
+          "201766b754": "Orca worktrees only",
+          "3022cda443": "Refresh",
+          "3acc582214": "Input",
+          "408210470c": "Codex Usage Tracking",
+          "4c865393b4": "No local Codex usage found yet for this scope.",
+          "4fe8820098": "All local Codex usage",
+          "5a0d1d69cd": "By model",
+          "5d8eba87bd": "Output tokens",
+          "6d68e8399a": "Scope",
+          "6e18146e9b": "Reasoning output",
+          "70b5b8581f": "Codex usage options",
+          "829ee743f2": "Top project:",
+          "89162e019b": "Range",
+          "8a6655f7a2": " • Last scan error: {{value0}}",
+          "907b31865f": "Sessions / Events",
+          "94ac1f1ee7": "Reasoning tokens are shown for visibility, but cost is calculated from uncached input, cached input, and output only.",
+          "95d2d89285": "Top model:",
+          "a9ac0f423a": "Cached input",
+          "b98718aaab": "By project",
+          "bbd20344b8": "Output",
+          "bd0822ca47": "Events",
+          "bf6cf2d4dd": "Unknown",
+          "c2478bcc3c": "Model",
+          "e0b988599d": "Total",
+          "e365eaa6fd": "Input tokens",
+          "ec4d270e2c": "Refresh Codex usage",
+          "f7c1affbd5": "Enable Codex usage analytics",
+          "rangeAllTime": "All time",
+          "rangeLast30Days": "Last 30 days",
+          "rangeLast7Days": "Last 7 days",
+          "rangeLast90Days": "Last 90 days"
+        },
+        "GrokUsagePane": {
+          "a7b8c9d0e1": "Grok account settings",
+          "b2d3e4f5c6": "Weekly subscription credits from Grok CLI OAuth (~/.grok/auth.json). Same source as the status bar.",
+          "c3e4f5a6b7": "Set up in Accounts",
+          "d4f5a6b7c8": "Refresh",
+          "e5a6b7c8d9": "Weekly credits used",
+          "f6b7c8d9e0": "Billing period reset",
+          "g8h9i0j1k2": "Grok usage",
+          "h9i0j1k2l3": " • {{value0}}",
+          "i0j1k2l3m4": "Refresh Grok usage"
+        },
+        "MuseUsagePane": {
+          "disabledDescription": "Reads local Muse session logs to show token, model, and session stats.",
+          "emptyMessage": "No local Muse usage found yet for this scope.",
+          "enableLabel": "Enable Muse usage analytics",
+          "noCostNote": "Muse session logs record tokens but not cost, so no cost estimate is shown.",
+          "optionsLabel": "Muse usage options",
+          "recentSessionsDescription": "Most recent local Muse sessions in this scope.",
+          "refreshAriaLabel": "Refresh Muse usage",
+          "scopeAll": "All local Muse usage",
+          "title": "Muse Usage Tracking"
+        },
+        "OpenCodeUsagePane": {
+          "01583b30aa": "Filters",
+          "040c044d39": "By model",
+          "048ffe4d65": "Top project:",
+          "08c78441b7": "Model",
+          "0f0a1684bb": "By project",
+          "0f2f266c9d": "Input",
+          "144a6050e9": "All local OpenCode usage",
+          "15c34d4b08": "Recorded cost",
+          "230d6de108": "OpenCode usage options",
+          "349f7c3f5c": "Total",
+          "362231082f": "Unknown",
+          "40d283c837": "Scope",
+          "4799177b1c": "Recent sessions",
+          "5a65d68b77": "Reasoning output",
+          "603504ee3b": "Cached input",
+          "603cd138dc": "Refresh",
+          "6cc7782458": " • Last scan error: {{value0}}",
+          "7aa4d8ce35": "Output tokens",
+          "7e9433469a": "Sessions / Events",
+          "81817a641a": "Most recent local OpenCode sessions in this scope.",
+          "a15206a63a": "Top model:",
+          "a4738de041": "Project",
+          "b5ed5c9fd0": "Range",
+          "b8b3522436": "Reads local OpenCode usage logs to show token, model, and session stats.",
+          "bb6363e08c": "No local OpenCode usage found yet for this scope.",
+          "bea80ceae0": "OpenCode Usage Tracking",
+          "bed558df0b": "Refresh OpenCode usage",
+          "d416f5cf92": "Events",
+          "d637a892ed": "Input tokens",
+          "d97bdf6e27": "Last active",
+          "dfc4513657": "Output",
+          "e04c58327c": "Orca worktrees only",
+          "e5bb23d85e": "Cost comes from the local OpenCode database when the assistant message recorded one.",
+          "f04131b3be": "Enable OpenCode usage analytics",
+          "rangeAllTime": "All time",
+          "rangeLast30Days": "Last 30 days",
+          "rangeLast7Days": "Last 7 days",
+          "rangeLast90Days": "Last 90 days"
+        },
+        "ShareUsageButton": {
+          "7d6b25323d": "Share on X",
+          "b295c1c75d": "Copy image",
+          "bce08eccb9": "Share usage",
+          "bd82c76a70": "Copied",
+          "cecefa7c32": "Share"
+        },
+        "ShareUsageCard": {
+          "0eb31e79ee": "Orca IDE",
+          "2d9eb39264": "Total tokens",
+          "4a4c6c79a3": "sessions ·",
+          "66c83284cf": "Daily tokens",
+          "6adac63cfe": "turns",
+          "960324e9b8": "events",
+          "b760c0b622": "Top model",
+          "beb6f24f37": "Est. cost",
+          "da62578d9d": "Usage"
+        },
+        "StatsHostScope": {
+          "remoteCaption": "Stats and usage recorded on {{value0}}. Enable and Refresh act on {{value0}}.",
+          "tooOldBody": "It runs an older version of Orca. Update Orca on {{value0}} to see its token usage here.",
+          "tooOldTitle": "{{value0}} can't report usage yet"
+        },
+        "StatsPane": {
+          "1c96f433e2": "Time agents worked",
+          "1e696db2f6": "OpenCode",
+          "42d3e0bdf7": "Usage analytics provider: {{value0}}",
+          "73ed07859c": "Start your first agent to begin tracking",
+          "7d26110cea": "Codex",
+          "85457c02fe": "Claude",
+          "9dbec9e675": "Agents spawned",
+          "a58aba506f": "PRs created",
+          "b2cf4310ce": "Overview",
+          "c79f073d4c": "Usage Analytics",
+          "grokUsageTab": "Grok",
+          "trackingSince": "Tracking since {{value0}}"
+        },
+        "UsageBreakdownSection": {
+          "247c93ca92": "• inferred pricing",
+          "7765a4c3e1": "n/a"
+        },
         "UsageOverviewPane": {
+          "0ea0cae435": "Enable Claude",
+          "0eaf937335": "Est. cost",
+          "2d13e57f72": "Enable OpenCode",
+          "2f1ee2878b": "Enable Codex",
+          "327603fe8b": "Active days",
+          "33f7b043d2": "Providers",
+          "3887b94ce5": "Total tokens",
+          "49405ccc8d": "Start tracking tokens",
+          "55c910f4f1": "- some model prices are unavailable",
+          "6c00c46815": "Enable a provider to scan local agent logs and build the combined token ledger.",
+          "70f36452d4": "Cache share",
+          "c760c481c5": "Usage Overview",
+          "ca6bc5fded": "Refresh",
+          "e06d1baf5c": "Refresh usage overview",
+          "enableMuse": "Enable Muse",
+          "noLocalUsageYet": "No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.",
+          "providersEnabledWithData": "{{enabled}} enabled - {{withData}} with data",
           "sessionCount_one": "{{formatted}} session",
           "sessionCount_other": "{{formatted}} sessions"
         },
-        "usage": {
-          "overview": {
-            "sections": {
-              "eventCount_one": "{{formatted}} event",
-              "eventCount_other": "{{formatted}} events",
-              "sessionCount_one": "{{formatted}} session",
-              "sessionCount_other": "{{formatted}} sessions",
-              "turnCount_one": "{{formatted}} turn",
-              "turnCount_other": "{{formatted}} turns"
+        "share": {
+          "card": {
+            "utils": {
+              "19f4b4dc75": "github.com/stablyai/orca",
+              "33d38e2177": "Output",
+              "4ee864629a": "Cached input",
+              "5d66fdd7c2": "input",
+              "7080aeaebb": "Reasoning",
+              "9d166247ee": "Cache write",
+              "c2d7b23d57": "Input",
+              "cc28cb965e": "Cache read",
+              "d864fc5f98": "output",
+              "throughDate": "Through {{date}}"
             }
           }
+        },
+        "stats": {
+          "search": {
+            "26bb901fcd": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage."
+          }
+        },
+        "usage": {
+          "overview": {
+            "model": {
+              "544d6d4c16": "Claude",
+              "bc474051e5": "OpenCode",
+              "eb220d193b": "Codex"
+            },
+            "sections": {
+              "0015facc1f": "Cache",
+              "1dd166c920": "Less",
+              "32330a6e66": "{{value0}}: {{value1}} tokens",
+              "3a795542fa": "Combined token mix",
+              "3bc4a01b24": "Combined input, output, and cache tokens across enabled providers.",
+              "3de9bf87fc": "No model yet",
+              "4ff104da47": "Token mix",
+              "52d9221dc0": "Recent token activity heatmap",
+              "57d1448ef8": "Enable",
+              "69e2b50427": "Daily intensity",
+              "7f270458af": "Output",
+              "9365b14a4e": "New input",
+              "c424eb3f8e": "Best:",
+              "e65084cb4b": "reasoning",
+              "eventCount_one": "{{formatted}} event",
+              "eventCount_other": "{{formatted}} events",
+              "f6df0d7d6d": "More",
+              "recentCombinedActivity": "Recent combined Claude, Codex, OpenCode, and Muse token activity.",
+              "sessionCount_one": "{{formatted}} session",
+              "sessionCount_other": "{{formatted}} sessions",
+              "sessionsAndActivity": "{{sessions}} - {{activity}}",
+              "statusEnabled": "Enabled",
+              "statusOff": "Off",
+              "statusScanning": "Scanning",
+              "tokenTotal": "{{tokens}} tokens",
+              "turnCount_one": "{{formatted}} turn",
+              "turnCount_other": "{{formatted}} turns",
+              "usageUnavailableForDay": "Usage data is unavailable for {{day}}."
+            }
+          }
+        },
+        "usageFormatters": {
+          "notScannedYet": "Not scanned yet",
+          "unknownLocation": "Unknown location",
+          "updatedAt": "Updated {{time}}"
         }
       },
       "status": {
@@ -1336,6 +1613,9 @@
         "nativeDropTempCopyFailed": "Orca couldn't copy {{count}} dropped files.",
         "nativeDropTempCopyFailed_one": "Orca couldn't copy {{count}} dropped file.",
         "nativeDropTempCopyFailed_other": "Orca couldn't copy {{count}} dropped files."
+      },
+      "useSettingsNavigationMetadata": {
+        "b351014180": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage."
       }
     },
     "lib": {
@@ -4554,6 +4834,15 @@
       "unknownReleaseChannel": "Unknown release channel \"{{channel}}\".",
       "unsignedDevChannel": "{{channel}} builds are unsigned, and this signed build only installs updates signed by Orca's publisher. Download the installer from the release page and run it once — updates work normally from there, including back to Stable.",
       "updateServerUnreachable": "Couldn't reach the update server. Try again in a few minutes."
+    }
+  },
+  "usage": {
+    "failure": {
+      "read": "Usage could not be loaded. Try Refresh again.",
+      "refresh": "The previous Refresh could not be completed. Try Refresh again.",
+      "retry": "Refresh",
+      "setting": "The tracking change could not be confirmed. Try changing it again.",
+      "unavailable": "Usage is unavailable. Try Refresh to reconnect."
     }
   },
   "workspace": {

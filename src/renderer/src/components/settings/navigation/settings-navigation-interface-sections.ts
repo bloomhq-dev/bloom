@@ -127,10 +127,10 @@ export function buildInterfaceSettingsSections(
     },
     {
       id: 'stats',
-      title: t('auto.hooks.useSettingsNavigationMetadata.d72a58b5b9', 'Stats & Usage'),
+      title: t('auto.hooks.useSettingsNavigationMetadata.d72a58b5b9', 'Stats & usage'),
       description: t(
-        'auto.hooks.useSettingsNavigationMetadata.b351014180',
-        'Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.'
+        'usagePage.description',
+        'How far your limits are, how long they last, and what used them.'
       ),
       icon: BarChart3,
       searchEntries: getStatsPaneSearchEntries(),

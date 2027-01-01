@@ -7,7 +7,7 @@ import type {
   RemoteWorkerCost
 } from '#shared/job-costs/job-cost'
 import type { LedgerDispatch, LedgerTurn } from './job-cost-ledger'
-import type { PercentWorth } from './job-limit-share'
+import type { PercentWorth } from '#shared/job-costs/job-limit-share'
 
 export const MONEY = 'money'
 
