@@ -14,7 +14,7 @@ import {
   type BrowserAgentCursorEvent,
   type BrowserAgentPointerPoint,
   type BrowserAgentStep
-} from '../../../../shared/browser/automation/browser-agent-activity-contract'
+} from '#shared/browser/automation/browser-agent-activity-contract'
 import {
   getActiveRpcAgentSessionId,
   getActiveRpcCaller

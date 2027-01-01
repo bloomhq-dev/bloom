@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
-import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/orca-profiles/orca-cloud-team-policy'
+import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '#shared/orca-profiles/orca-cloud-team-policy'
 import {
   nextMobilePairingConnectionMode,
   resolveMobilePairingConnectionMode,
   type MobilePairingConnectionMode
-} from '../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
-import { orcaAccountOff } from '../../../../shared/bloom/bloom-build'
+} from '#shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import { orcaAccountOff } from '#shared/bloom/bloom-build'
 
 /** Resolve persisted mode and sign-in consistently across MobilePage and MobilePane. */
 export function useMobilePairingConnectionMode(): [

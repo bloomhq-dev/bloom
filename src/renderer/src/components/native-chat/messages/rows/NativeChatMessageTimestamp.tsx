@@ -8,7 +8,7 @@ import {
   getNativeChatMessageDay,
   getNativeChatMessageTimeFormatter,
   nativeChatTimeShapes
-} from '../../../../../../shared/native-chat/transcript/messages/native-chat-message-time'
+} from '#shared/native-chat/transcript/messages/native-chat-message-time'
 
 /** The full spoken time a timestamp shows, for a control that names its row by words and time. */
 export function useNativeChatMessageTimeLabel(timestamp: number | null | undefined): string | null {

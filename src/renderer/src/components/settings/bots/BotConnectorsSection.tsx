@@ -42,7 +42,7 @@ import {
   useBotConnectorPage
 } from '@/lib/bots/settings/bot-connector-page'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Bot } from '../../../../../shared/bot-types'
+import type { Bot } from '#shared/bot-types'
 
 /** One connector's row in the list, which opens its own page in the list's place. */
 function BotConnectorEntryRow({

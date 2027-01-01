@@ -4,7 +4,8 @@ import type { MemorySnapshot } from '../../shared/diagnostics/process-stats-type
 import type { Store } from '../persistence/loading-store/store'
 import { collectMemorySnapshot } from '../memory/collector'
 import { readComputerVitals } from '../memory/computer-vitals'
-import { countHiddenBrowserPages, readPerfNoticeSignals } from '../perf-notices/perf-notice-signals'
+import { countHiddenBrowserPages } from '../perf-notices/hidden-browser-pages'
+import { readPerfNoticeSignals } from '../perf-notices/perf-notice-signals'
 
 import {
   assertResourceViewVisible,

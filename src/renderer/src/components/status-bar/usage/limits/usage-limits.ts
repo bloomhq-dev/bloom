@@ -5,7 +5,7 @@ import type {
   ProviderRateLimits,
   RateLimitWindow
 } from '#shared/agent-usage/rate-limits/rate-limit-types'
-import type { SystemHourCycle } from '#shared/i18n/system-hour-cycle'
+import type { HourCycle } from '#shared/i18n/system-hour-cycle'
 import { dayOf } from '@/components/bots/work/finished-worker-time'
 import { formatBlockedUsageReason } from '../usage-blocked-reason'
 import { isScopedUsageWindow, usedSections } from '../usage-headline-sections'
@@ -39,7 +39,7 @@ export type ReadingLimits = {
 export type UsageClock = {
   now: number
   locale: string
-  hourCycle: SystemHourCycle | undefined
+  hourCycle: HourCycle | undefined
 }
 
 /** Today the time, in the days around it the weekday too, else the day and month. */

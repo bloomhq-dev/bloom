@@ -8,7 +8,7 @@ import {
 } from 'react'
 
 /** The grab target's width from the seam's outer edge, in CSS px. Rows that start before its end keep their own events. */
-export const RIGHT_SIDEBAR_GUTTER_TARGET_PX = 10
+const RIGHT_SIDEBAR_GUTTER_TARGET_PX = 10
 
 type GutterResize = {
   startResize: (event: React.MouseEvent) => void

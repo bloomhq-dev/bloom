@@ -3,10 +3,10 @@ import { useSyncExternalStore } from 'react'
 import type {
   BrowserAgentCursorEvent,
   BrowserAgentPointerPoint
-} from '../../../../../shared/browser/automation/browser-agent-activity-contract'
+} from '#shared/browser/automation/browser-agent-activity-contract'
 import { forgetLiveBrowserPage } from '../live-view/live-browser-pages'
 import { forgetLiveBrowserWindowPage } from '../live-view/live-browser-windows'
-import { createListenerSet } from '../../../../../shared/collections/listener-set'
+import { createListenerSet } from '#shared/collections/listener-set'
 import {
   clearStagedCursor,
   discardRetractedCursor,

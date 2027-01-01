@@ -1,11 +1,11 @@
 import {
   AGENT_STATUS_STALE_AFTER_MS,
   agentStatusEvidenceObservedAt
-} from '../../../../src/shared/agent-status/contracts/agent-status-freshness'
-import type { BotGroup } from '../../../../src/shared/bots/groups/bot-group'
-import type { BotListWait } from '../../../../src/shared/bots/automations/bot-list-waits'
-import { botRowLineAt } from '../../../../src/shared/bots/sidebar/bot-row-line'
-import type { ConnectorAccessRequest } from '../../../../src/shared/connector-bot-access-contract'
+} from '#shared/agent-status/contracts/agent-status-freshness'
+import type { BotGroup } from '#shared/bots/groups/bot-group'
+import type { BotListWait } from '#shared/bots/automations/bot-list-waits'
+import { botRowLineAt } from '#shared/bots/sidebar/bot-row-line'
+import type { ConnectorAccessRequest } from '#shared/connector-bot-access-contract'
 import type { BotComputerAnswer } from '../../bots/links/bot-link-host-reads'
 import type { PhoneBot } from '../../bots/core/host-bots-operations'
 import { botHomeWorktreeId } from '../../bots/core/host-bots-read'
@@ -46,7 +46,7 @@ function nextWaitFormatChangeAt(by: number, now: number): number {
 }
 
 /** Earliest timestamp `> now` at which `formatTimeAgo(ts, now, t)` produces a different label. */
-export function nextTimeAgoChangeAt(ts: number, now: number): number {
+function nextTimeAgoChangeAt(ts: number, now: number): number {
   const delta = now - ts
   if (delta < MINUTE_MS) {
     return ts + MINUTE_MS

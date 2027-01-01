@@ -14,7 +14,7 @@ import {
   StateIndicatorTooltip,
   type StateIndicatorTooltipSide
 } from '@/components/agent/status/StateIndicatorTooltip'
-import type { AgentListStatus } from '../../../../../shared/agent-status/presentation/agent-list-status'
+import type { AgentListStatus } from '#shared/agent-status/presentation/agent-list-status'
 
 // The one sign per state (docs/STYLEGUIDE.md, "Signs for states"), shared with StatusIndicator and drawn by Blood too.
 

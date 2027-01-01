@@ -65,6 +65,8 @@ type BotRowProps = {
   selection?: BotSidebarRowSelection
   /** Its live asks as the list counts them; left out, whether its own status asks. */
   asks?: number
+  /** Its workers in workspaces that aren't its own, as the list counts them. */
+  elsewhere?: BotWorkspaceLiveCounts
   /** Opens its next pending decision from its Needs you badge; left out, the badge only counts. */
   onReview?: (bot: Bot) => void
   compact?: boolean
@@ -80,12 +82,13 @@ export function useBotRowFacts({
   fold = null,
   windowMarkerKey = null,
   windowMarkerCounts = NO_LIVE_WORKSPACES,
-  asks
+  asks,
+  elsewhere
 }: BotRowSubject) {
   const isMarker = Boolean(windowMarkerKey)
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const details = useBotRowDetails(bot, home, { skipHostReads: isMarker, asks })
+  const details = useBotRowDetails(bot, home, { skipHostReads: isMarker, asks, elsewhere })
   const { hostLabel, offline, description, line, quietLine, limit, now } = details
   const upNextNew = useBotUpNextUnseen(isMarker ? null : bot)
   const behind = useRowsBehind(botSidebarEntryKey(bot))
@@ -116,15 +119,16 @@ export function useBotRowFacts({
       !isMarker && !offline && limit
         ? usageLimitStopBadgeTip(t, limit.stop, now, intlLocale)
         : null,
-    hasLine:
-      !isMarker &&
-      Boolean(
-        line || behind.asks || description || fold || upNextNew > 0 || hostPillLabel || offline
-      ),
+    // A popped-out bot's row still says that the bot is paused.
+    hasLine: isMarker
+      ? bot.paused && !offline
+      : Boolean(
+          line || behind.asks || description || fold || upNextNew > 0 || hostPillLabel || offline
+        ),
     line: own === 0 ? behindLine(behind, ownLine) : ownLine,
     workersStatus: offline
       ? null
-      : botFoldLiveStatus(isMarker ? windowMarkerCounts : (fold?.counts ?? NO_LIVE_WORKSPACES))
+      : botFoldLiveStatus(isMarker ? windowMarkerCounts : (fold?.counts ?? elsewhere ?? NO_LIVE_WORKSPACES))
   }
 }
 
@@ -153,6 +157,7 @@ export function BotRow({
   selection,
   compact,
   asks,
+  elsewhere,
   onReview
 }: BotRowProps): React.JSX.Element {
   const facts = useBotRowFacts({
@@ -162,7 +167,8 @@ export function BotRow({
     fold,
     windowMarkerKey,
     windowMarkerCounts,
-    asks
+    asks,
+    elsewhere
   })
   const { details, isMarker, shared, hostPillLabel, needsYou, upNextNew, isUnread, behind } = facts
   const { workspaceId, down, offline, description, now } = details
@@ -234,7 +240,7 @@ export function BotRow({
               unread={isUnread}
               now={now}
               down={down}
-              leading={hostPillLabel ? <BotRowHostIcon label={hostPillLabel} /> : null}
+              leading={!isMarker && hostPillLabel ? <BotRowHostIcon label={hostPillLabel} /> : null}
             />
           ) : null
         }

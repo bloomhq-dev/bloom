@@ -1,17 +1,15 @@
 import type { BrowserWindow } from 'electron'
-import { isAgentStatusState } from '../../shared/agent-status/contracts/agent-status-types'
-import {
-  MAIN_WINDOW_KEY,
-  type WorkspaceIdentity
-} from '../../shared/window-ownership/window-claims'
+import { isAgentStatusState } from '#shared/agent-status/contracts/agent-status-types'
+import { MAIN_WINDOW_KEY, type WorkspaceIdentity } from '#shared/window-ownership/window-claims'
 import { installBotWindowTitleNeedsYouSync } from './bot-window-title-needs-you'
 import { mainI18n } from '../i18n/main-i18n'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { mainProcessState } from '../startup/main-process-state'
 import { ownWindowTitle } from './own-app-name'
+import { getRuntimeEnvironmentRegistryRoot } from '../runtime/environments/catalog/runtime-environment-registry-root'
 import { appWindowByKey, fullAppWindows, onAppWindowsChanged } from './app-window-registry'
 import { ownerOfTab } from './app-window-routing'
-import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
+import { parsePaneKey } from '#shared/workspace-layout/stable-pane-id'
 import {
   WindowTitleStatusCoordinator,
   classifyAgentPayloadTitleStatus,
@@ -137,9 +135,14 @@ export function installWindowTitleStatusSync(runtime: OrcaRuntimeService): { dis
   const { coordinator } = core
 
   const botNeedsYouSync = installBotWindowTitleNeedsYouSync(runtime, coordinator)
+  const stopEnvironmentNames = runtime.parts.window.environmentTitleNames.watch(
+    getRuntimeEnvironmentRegistryRoot(),
+    () => coordinator.invalidateBaseTitles()
+  )
   const unsubscribeOwnership = windowOwnership.onStateChanged(() => {
     botNeedsYouSync.syncOnOwnershipChanged()
     coordinator.invalidateBaseTitles()
+    runtime.parts.window.environmentTitleNames.refresh()
   })
   const unsubscribeStore = mainProcessState.store?.onStateWritten((domains, options) => {
     if (
@@ -150,12 +153,19 @@ export function installWindowTitleStatusSync(runtime: OrcaRuntimeService): { dis
     }
     coordinator.invalidateBaseTitles()
   })
+  const unsubscribeSettings = mainProcessState.store?.onSettingsChanged((updates) => {
+    if ('hostSettingOverrides' in updates && windowOwnership.hasSecondaryClaims()) {
+      coordinator.invalidateBaseTitles()
+    }
+  })
 
   return {
     dispose: () => {
       botNeedsYouSync.dispose()
+      stopEnvironmentNames()
       unsubscribeOwnership()
       unsubscribeStore?.()
+      unsubscribeSettings?.()
       core.dispose()
     }
   }

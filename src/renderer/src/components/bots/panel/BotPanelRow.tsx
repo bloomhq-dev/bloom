@@ -97,10 +97,10 @@ function BotRowPreview({ card, wide = false, children }: BotRowHoverCardProps): 
 }
 
 /** A card's fact: a muted lead word ("Next"), then its value. */
-export type BotRowFact = { label?: string; text: string }
+type BotRowFact = { label?: string; text: string }
 
 /** What a row's hover card says: its state, then its facts. A note is a state line without a glyph. */
-export type BotRowCard = {
+type BotRowCard = {
   state: BotRowState | { kind: 'note'; label: string } | null
   facts: readonly BotRowFact[]
 }

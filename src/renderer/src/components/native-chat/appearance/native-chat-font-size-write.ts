@@ -5,8 +5,8 @@ import {
   MIN_NATIVE_CHAT_FONT_SIZE,
   resolveNativeChatAppearanceSettings,
   stepNativeChatFontSize
-} from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
-import type { UIZoomDirection } from '../../../../../shared/app-lifecycle/windows/ui-zoom-level'
+} from '#shared/native-chat/settings/native-chat-appearance-settings'
+import type { UIZoomDirection } from '#shared/app-lifecycle/windows/ui-zoom-level'
 import { dispatchZoomLevelChanged } from '@/app-shell/chrome/zoom-events'
 import { useAppStore } from '../../../store/index'
 import {

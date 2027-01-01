@@ -12,14 +12,14 @@ import {
 import type {
   AgentStatusEntry,
   AgentStatusState
-} from '../../../../../shared/agent-status/contracts/agent-status-types'
-import { botGroupRoomMembers, type BotGroup } from '../../../../../shared/bots/groups/bot-group'
-import { botGroupStatus } from '../../../../../shared/bots/groups/bot-group-status'
-import type { AgentSessionStatusSummary } from '../../../../../shared/agent-session/agent-session-wire'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
-import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
-import type { WindowOwnershipSnapshot } from '../../../../../shared/window-ownership/window-claims'
-import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
+} from '#shared/agent-status/contracts/agent-status-types'
+import { botGroupRoomMembers, type BotGroup } from '#shared/bots/groups/bot-group'
+import { botGroupStatus } from '#shared/bots/groups/bot-group-status'
+import type { AgentSessionStatusSummary } from '#shared/agent-session/agent-session-wire'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
+import type { WindowOwnershipSnapshot } from '#shared/window-ownership/window-claims'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import {
   agentStatusEntryFromSessionSummary,
   botGroupFeedStatus,

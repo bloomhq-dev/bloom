@@ -11,7 +11,7 @@ import { imageClipboardPngDataUrl } from '@/components/editor/document-images/im
 import { MediaViewerDownloadButton } from '../images/NativeChatImageDownloadButton'
 
 /** Open in editor's name: with notes, it says they are added to the message on the way. */
-export function nativeChatOpenInEditorLabel(t: Translate, noteCount: number): string {
+function nativeChatOpenInEditorLabel(t: Translate, noteCount: number): string {
   return noteCount > 0
     ? t(
         'components.native-chat.notes.openInEditorAddsNotes',

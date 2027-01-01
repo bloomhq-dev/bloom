@@ -5,7 +5,7 @@ import { grantDirAclAsync } from '../../../windows/windows-directory-acl'
 import { isPermissionError } from '../../../filesystem/permission-errors'
 import { renameOverLockedTargetAsync } from './locked-executable-rename'
 import { belongsToOthers, rememberWritten } from './others-hook-scripts'
-import { isFileMissing } from '../../../../shared/errors/errno-code'
+import { isFileMissing } from '#shared/errors/errno-code'
 
 type ExistingScript = { exists: false } | { exists: true; content: Buffer | null }
 

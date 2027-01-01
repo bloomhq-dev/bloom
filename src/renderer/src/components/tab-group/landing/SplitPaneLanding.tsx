@@ -6,7 +6,7 @@ import { FilePlus, Globe, Smartphone, TerminalSquare, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAppStore } from '../../../store/index'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floating-workspace-id'
 import {
   useOptionalShortcutLabel,
   useShortcutKeyComboDetails
@@ -334,6 +334,7 @@ export function SplitPaneLanding({
                 ) : null}
                 {worktreePath ? (
                   <LandingFileResults
+                    groupId={groupId}
                     worktreeId={worktreeId}
                     worktreePath={worktreePath}
                     query={query}

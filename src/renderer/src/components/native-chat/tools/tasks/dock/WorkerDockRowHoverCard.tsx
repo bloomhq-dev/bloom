@@ -7,7 +7,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 import type {
   WorkflowRunAgent,
   WorkflowRunView
-} from '../../../../../../../shared/agent-status/presentation/workflow-run-view'
+} from '#shared/agent-status/presentation/workflow-run-view'
 import { useWorkerDockCardCrossing } from './worker-dock-card-crossing'
 import { WorkerDockGlyph } from './WorkerDockGlyph'
 import { failedCountText, WORKFLOW_GLYPH, workflowPhaseTitle } from './worker-dock-workflow-words'

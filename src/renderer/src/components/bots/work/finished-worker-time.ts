@@ -1,7 +1,7 @@
 import { useIntlLocale } from '@/i18n/use-translate'
 import { useSystemHourCycle } from '@/i18n/use-system-hour-cycle'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
-import type { SystemHourCycle } from '#shared/i18n/system-hour-cycle'
+import type { HourCycle } from '#shared/i18n/system-hour-cycle'
 
 export const dayOf = (at: number): number => {
   const date = new Date(at)
@@ -14,7 +14,7 @@ export function finishedWorkerTime(
   at: number,
   now: number,
   locale: string,
-  hourCycle: SystemHourCycle | undefined
+  hourCycle: HourCycle | undefined
 ): string {
   const days = dayOf(now) - dayOf(at)
   const format: Intl.DateTimeFormatOptions =

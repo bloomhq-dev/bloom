@@ -1,15 +1,16 @@
 import type {
   PlanCredit,
   ProviderRateLimits
-} from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { formatCurrencyAmount } from '../../../../../shared/agent-usage/display/currency-format'
+} from '#shared/agent-usage/rate-limits/rate-limit-types'
+import { formatCurrencyAmount } from '#shared/agent-usage/display/currency-format'
 import {
   formatCreditCount,
   roundCreditCount
-} from '../../../../../shared/agent-usage/display/credit-count-format'
-import { planCreditAmounts } from '../../../../../shared/agent-usage/display/plan-credit-format'
-import { formatPrepaidBalanceSummary } from '../../../../../shared/agent-usage/display/prepaid-balance-format'
-import { isSpendWithoutLimit } from '../../../../../shared/agent-usage/display/usage-provider-windows'
+} from '#shared/agent-usage/display/credit-count-format'
+import { planCreditAmounts } from '#shared/agent-usage/display/plan-credit-format'
+import { formatPrepaidBalanceSummary } from '#shared/agent-usage/display/prepaid-balance-format'
+import { isSpendWithoutLimit } from '#shared/agent-usage/display/usage-provider-windows'
+import { getIntlLocale } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
 /** A provider's extra-usage balance as a short chip label, e.g. "40 credits"; blank when off. */
@@ -28,18 +29,18 @@ export function formatCompactExtraUsage(
     return t('auto.components.status.bar.StatusBar.a95969101f', '{{value0}} credits', {
       count,
       defaultValue_one: '{{value0}} credit',
-      value0: formatCreditCount(count)
+      value0: formatCreditCount(count, getIntlLocale())
     })
   }
   if (isSpendWithoutLimit(balance)) {
     return t('auto.components.automations.usage.spent', '{{spend}} spent', {
-      spend: formatCurrencyAmount(balance.spent, balance.currencyCode)
+      spend: formatCurrencyAmount(balance.spent, balance.currencyCode, getIntlLocale())
     })
   }
   return balance.balance === null
     ? ''
     : t('auto.components.status.bar.StatusBar.4fba7dc1e7', '{{value0}} bal', {
-        value0: formatCurrencyAmount(balance.balance, balance.currencyCode)
+        value0: formatCurrencyAmount(balance.balance, balance.currencyCode, getIntlLocale())
       })
 }
 
@@ -57,6 +58,6 @@ export function formatBalanceOnlyLabel(p: ProviderRateLimits, t: Translate): str
     return formatPlanCreditLeft(p.planCredit, t) || '--'
   }
   return p.prepaidBalance
-    ? formatPrepaidBalanceSummary(p.prepaidBalance)
+    ? formatPrepaidBalanceSummary(p.prepaidBalance, getIntlLocale())
     : formatCompactExtraUsage(p.extraUsage, t)
 }

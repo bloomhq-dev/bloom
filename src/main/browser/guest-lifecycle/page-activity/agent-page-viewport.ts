@@ -4,7 +4,7 @@ import type { RemoteCliBrowserController } from '../../../runtime/desktop-browse
 import type { BrowserAgentStep } from '#shared/browser/automation/browser-agent-activity-contract'
 import { isFiniteNumber } from '#shared/validation/finite-number'
 
-export type PageViewportSize = { width: number; height: number }
+type PageViewportSize = { width: number; height: number }
 
 export type PageActivity = {
   /** Agent commands queued or running; the tab stays marked while any remain. */
