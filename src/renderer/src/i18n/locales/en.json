@@ -38827,7 +38827,7 @@
     "order": "Order",
     "byService": "By service",
     "byBot": "By bot",
-    "none": "No bot has a service of its own yet.",
+    "none": "No bot has a service of its own yet. Under By bot you can add one.",
     "explain": "Read only looks things up. Ask me first waits for your yes before it changes or sends. Deleting always asks. A new bot starts with nothing.",
     "noBots": "There is no bot here yet.",
     "level": {

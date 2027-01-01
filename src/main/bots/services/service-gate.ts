@@ -295,7 +295,9 @@ export class ServiceGate {
     }
     const { bot, service } = reached
     await this.pinFirst(reached, call)
-    this.pins.observe(bot.id, service.key, result.tools)
+    if (this.pins.observe(bot.id, service.key, result.tools)) {
+      this.deps.changed(bot.id)
+    }
     const level = asChoice(this.levelNow(reached))
     const tools = result.tools.filter((tool) => {
       const name = isPlainRecord(tool) ? tool.name : null
@@ -347,8 +349,9 @@ export class ServiceGate {
       tools.push(...result.tools)
       cursor = result.nextCursor
       if (typeof cursor !== 'string') {
-        this.pins.observe(reached.bot.id, reached.service.key, tools, true)
-        this.deps.changed(reached.bot.id)
+        if (this.pins.observe(reached.bot.id, reached.service.key, tools, true)) {
+          this.deps.changed(reached.bot.id)
+        }
         return
       }
     }

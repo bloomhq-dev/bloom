@@ -102,8 +102,9 @@ export class ServicePins {
     return Object.hasOwn(services, key) ? services[key]!.tools : null
   }
 
-  /** `all`: the service's whole list, which is accepted as it is the first time. */
-  observe(botId: string, key: string, listed: readonly unknown[], all = false): void {
+  /** `all`: the service's whole list, which is accepted as it is the first time. Whether it says
+   *  anything else than before. */
+  observe(botId: string, key: string, listed: readonly unknown[], all = false): boolean {
     const pinned = this.tools(botId, key)
     if (!pinned && !all) {
       throw new Error('A service’s first list must be whole')
@@ -134,6 +135,7 @@ export class ServicePins {
     if (changed) {
       this.put(botId, key, tools)
     }
+    return changed
   }
 
   /** The owner looked: what the tool says now is what it may say. `hash` is what they saw. */

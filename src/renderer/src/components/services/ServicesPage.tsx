@@ -403,7 +403,10 @@ export function ServicesPageBody({ bots }: { bots: readonly Bot[] }): React.JSX.
           </p>
         ) : hasServices ? null : (
           <p className="px-3.5 py-3 text-[13px] text-muted-foreground">
-            {t('services.none', 'No bot has a service of its own yet.')}
+            {t(
+              'services.none',
+              'No bot has a service of its own yet. Under By bot you can add one.'
+            )}
           </p>
         )}
         {by === 'service' && withOwner.length > 0 ? (

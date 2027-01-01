@@ -378,6 +378,7 @@ describe('a service that changes what its tools say', () => {
       ),
       { name: 'new_thing', description: 'Came later' }
     ]
+    changed = []
     for (let cursor = 0; cursor < tools.length; cursor += 2) {
       const page = {
         jsonrpc: '2.0',
@@ -387,6 +388,8 @@ describe('a service that changes what its tools say', () => {
       }
       expect((await scout.post(page)).body).not.toMatch(/create_page|new_thing/)
     }
+    // The page is told, or nobody would know that it waits.
+    expect(changed).toContain('scout')
     // Replayed on the stream that outlives a call.
     const stream = await call(`${scout.origin}/bot-services/${scout.key}/mcp`, {
       method: 'GET',
