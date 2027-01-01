@@ -25,6 +25,11 @@ export function getCoordinatorApprovalsDescription(
 
 export function getCoordinatorApprovalsSearchKeywords(): string[] {
   return searchKeywords([
+    // Its name before it stood on Team.
+    [
+      'auto.components.settings.OrchestrationPane.coordinatorApprovalsTitle',
+      'Let coordinators approve worker permissions'
+    ],
     ['auto.components.settings.orchestration.search.21c28ccdf7', 'coordinator'],
     ['auto.components.settings.OrchestrationPane.coordinatorApprovalsKeywordApprove', 'approve'],
     [

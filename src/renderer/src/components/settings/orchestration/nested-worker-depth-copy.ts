@@ -15,6 +15,8 @@ export function getNestedWorkerDepthDescription(t: Translate = translate): strin
 
 export function getNestedWorkerDepthSearchKeywords(): string[] {
   return searchKeywords([
+    // Its name before it stood on Team.
+    ['auto.components.settings.OrchestrationPane.nestedWorkerDepthTitle', 'Worker nesting limit'],
     ['auto.components.settings.agents.search.96ba2373b6', 'agent'],
     ['auto.components.settings.general.search.ec5049e510', 'nested'],
     ['auto.components.settings.orchestration.search.741dfc03fa', 'worker'],

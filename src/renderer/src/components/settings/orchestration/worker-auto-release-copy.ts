@@ -15,6 +15,11 @@ export function getWorkerAutoReleaseDescription(t: Translate = translate): strin
 
 export function getWorkerAutoReleaseSearchKeywords(): string[] {
   return searchKeywords([
+    // Its name before it stood on Team.
+    [
+      'auto.components.settings.OrchestrationPane.workerAutoReleaseTitle',
+      'Auto-close finished workers'
+    ],
     ['auto.components.settings.orchestration.search.741dfc03fa', 'worker'],
     ['auto.components.settings.OrchestrationPane.workerAutoReleaseKeywordClose', 'close'],
     ['auto.components.settings.OrchestrationPane.workerAutoReleaseKeywordRelease', 'release']
