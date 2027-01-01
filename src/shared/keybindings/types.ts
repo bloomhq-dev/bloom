@@ -67,6 +67,7 @@ export type KeybindingActionId =
   | AgentTabActionId
   | 'tab.newBrowser'
   | 'tab.newBrowserSplitRight'
+  | 'tab.newBrowserWindow'
   | 'tab.newSimulator'
   | 'tab.newMarkdown'
   | 'tab.openMarkdown'

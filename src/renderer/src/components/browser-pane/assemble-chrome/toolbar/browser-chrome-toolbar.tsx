@@ -1,6 +1,8 @@
-import { useRef } from 'react'
-import { ArrowLeft, ArrowRight, RefreshCw, X } from 'lucide-react'
+import { useContext, useRef } from 'react'
+import { ArrowLeft, ArrowRight, PictureInPicture2, RefreshCw, X } from 'lucide-react'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   BrowserNavigationControlRow,
@@ -17,6 +19,7 @@ import {
   type BrowserChromeMarkupTool,
   type BrowserChromeNoteActions
 } from './browser-annotate-tool-button'
+import { BrowserPopOutContext } from '../browser-pop-out-context'
 import { MarkupDrawButton } from '../../annotate/markup-tools/MarkupDrawButton'
 
 const BASE_FOLD_STAGES: readonly BrowserChromeFoldStage[] = [
@@ -26,6 +29,11 @@ const BASE_FOLD_STAGES: readonly BrowserChromeFoldStage[] = [
   'back'
 ]
 const EXTENSION_FOLD_STAGES: readonly BrowserChromeFoldStage[] = ['extensions', ...BASE_FOLD_STAGES]
+// Pop out outlives annotate: a split is narrow, and a page is popped out most from there.
+const withPopOut = (stages: readonly BrowserChromeFoldStage[]): readonly BrowserChromeFoldStage[] =>
+  stages.flatMap((stage) => (stage === 'annotate' ? [stage, 'popOut' as const] : [stage]))
+const BASE_FOLD_STAGES_WITH_POP_OUT = withPopOut(BASE_FOLD_STAGES)
+const EXTENSION_FOLD_STAGES_WITH_POP_OUT = withPopOut(EXTENSION_FOLD_STAGES)
 
 export type BrowserChromeOverflowMenuProps = {
   triggerRef: React.RefObject<HTMLButtonElement | null>
@@ -84,10 +92,17 @@ export function BrowserChromeToolbar({
   const t = useTranslate()
   const rowRef = useRef<HTMLDivElement>(null)
   const overflowTriggerRef = useRef<HTMLButtonElement>(null)
-  const folded = useBrowserChromeToolFold(
-    rowRef,
-    extensionActions == null ? BASE_FOLD_STAGES : EXTENSION_FOLD_STAGES
-  )
+  const popOut = useContext(BrowserPopOutContext)
+  const stages = popOut
+    ? extensionActions == null
+      ? BASE_FOLD_STAGES_WITH_POP_OUT
+      : EXTENSION_FOLD_STAGES_WITH_POP_OUT
+    : extensionActions == null
+      ? BASE_FOLD_STAGES
+      : EXTENSION_FOLD_STAGES
+  const folded = useBrowserChromeToolFold(rowRef, stages)
+  const popOutFolded = folded.has('popOut')
+  const popOutLabel = t('components.ownBrowserWindow.popOut', 'Pop out')
   const backFolded = folded.has('back')
   const forwardFolded = folded.has('forward')
   const reloadFolded = folded.has('reload')
@@ -109,7 +124,7 @@ export function BrowserChromeToolbar({
     action()
   }
 
-  const navigationItems = hasFoldedNavigation ? (
+  const foldedNavigation = hasFoldedNavigation ? (
     <>
       {backFolded ? (
         <DropdownMenuItem disabled={!controls.canGoBack} onSelect={controls.goBack}>
@@ -132,6 +147,19 @@ export function BrowserChromeToolbar({
       <DropdownMenuSeparator />
     </>
   ) : null
+  const navigationItems =
+    popOut && popOutFolded ? (
+      <>
+        {foldedNavigation}
+        <DropdownMenuItem onSelect={() => deferUntilClose(popOut)}>
+          <PictureInPicture2 className="size-3.5" />
+          {popOutLabel}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+      </>
+    ) : (
+      foldedNavigation
+    )
 
   return (
     <BrowserNavigationControlRow
@@ -163,6 +191,23 @@ export function BrowserChromeToolbar({
             surfaceActive={markup.canShowDiscoveryHint}
           />
         )
+      ) : null}
+      {popOut && !popOutFolded ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon-xs"
+              variant="muted-field-icon"
+              aria-label={popOutLabel}
+              onClick={popOut}
+            >
+              <PictureInPicture2 className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={4}>
+            {popOutLabel}
+          </TooltipContent>
+        </Tooltip>
       ) : null}
       <span
         className="flex shrink-0 items-center"

@@ -3,6 +3,16 @@ import { LiveBrowserSplitBar } from '@/components/browser-live-view/LiveBrowserS
 import { useLiveBrowserPage } from '@/lib/browser/live-view/live-browser-pages'
 import { useFloatedBrowserTab } from '@/lib/browser/live-view/live-browser-windows'
 import {
+  getOwnBrowserWindow,
+  useIsInOwnBrowserWindow
+} from '@/lib/browser/live-view/own-browser-window'
+import { OwnBrowserWindowPlaceholder } from '@/components/own-browser-window/OwnBrowserWindowPlaceholder'
+import { OwnWindowStepStop } from '@/components/own-browser-window/OwnWindowStepStop'
+import {
+  canPopOutBrowser,
+  popOutBrowser
+} from '@/components/tab-bar/own-browser-window/own-browser-window-placement'
+import {
   listBrowserPageViewportIdsInSlot,
   registerBrowserOverlaySlotViewport
 } from '@/lib/browser/guest/browser-page-viewport'
@@ -15,6 +25,7 @@ import type { BrowserWorkspace } from '#shared/browser/workspaces/browser-worksp
 import type { Tab, TabGroup } from '#shared/workspace-layout/tab-groups/tab-types'
 import BrowserPane from './browser-workspace-pane'
 import { BrowserInWindowContext } from './browser-in-window-context'
+import { BrowserPopOutContext } from './browser-pop-out-context'
 import {
   DeferredBrowserContent,
   DeferredBrowserWorkspace,
@@ -91,7 +102,10 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
   const anchorName = groupId !== undefined ? tabGroupBodyAnchorName(groupId) : undefined
   // A window over a chat draws the page while its own tab is behind another.
   const float = useFloatedBrowserTab(browserTab.id)
-  const windowAnchor = float && !isActive ? float.anchorName : null
+  const own = float?.own === true
+  const windowAnchor = float && (own || !isActive) ? float.anchorName : null
+  // Before its first frame too, or the page would jump back into its tab for a moment.
+  const isInOwnWindow = useIsInOwnBrowserWindow(browserTab.id)
   const isShown = isActive || windowAnchor !== null
   const live = useLiveBrowserPage(browserTab.activePageId ?? null)
   // In the window the person watches until they take over; then the agent's commands wait.
@@ -111,7 +125,8 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
             height: `anchor-size(${windowAnchor} height)`,
             display: 'flex',
             visibility: 'visible',
-            zIndex: 20
+            // The person's own window stands over the whole app, its page right over the window's frame.
+            zIndex: own ? 35 : 20
           }
         : anchorName
           ? {
@@ -134,49 +149,104 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
               display: 'none',
               pointerEvents: 'none'
             },
-    [anchorName, isActive, isPaintable, windowAnchor]
+    [anchorName, isActive, isPaintable, own, windowAnchor]
   )
   // Portaled content still bubbles React focus here, so an inert hidden slot must not claim its group.
   const handleFocus = useCallback(() => {
-    if (isActive && groupId !== undefined && onFocusOwningGroup) {
+    if (isActive && !isInOwnWindow && groupId !== undefined && onFocusOwningGroup) {
       onFocusOwningGroup(groupId)
     }
-  }, [groupId, isActive, onFocusOwningGroup])
+  }, [groupId, isActive, isInOwnWindow, onFocusOwningGroup])
+  const popOut = useMemo(
+    () =>
+      isInOwnWindow || !canPopOutBrowser(worktreeId)
+        ? null
+        : () => popOutBrowser({ id: browserTab.id, worktreeId }),
+    [browserTab.id, isInOwnWindow, worktreeId]
+  )
 
   return (
+    <>
+      <div
+        style={style}
+        // Clip without scrolling: a squeezed toolbar must neither cover the divider nor slide when a hidden control takes focus.
+        className="relative flex min-h-0 flex-1 flex-col overflow-clip"
+        data-browser-overlay-tab-id={browserTab.id}
+        data-live-browser-float={windowAnchor ? (own ? 'own' : 'watch') : undefined}
+        data-unfocused-split-group={unfocusedSplitGroup ? '' : undefined}
+        {...(windowAnchor ? {} : paneFrame)}
+        inert={!isShown}
+        aria-hidden={!isShown}
+        onPointerDown={handleFocus}
+        onFocusCapture={handleFocus}
+      >
+        <PaneCard clip="clip" surfaceClassName="bg-background">
+          <div className="relative flex min-h-0 flex-1 flex-col" inert={watchOnly}>
+            {own ? <OwnWindowStepStop step="before-page" /> : null}
+            <div ref={setSlotViewportRef} className="absolute inset-0 flex min-h-0 flex-col" />
+            {own ? <OwnWindowStepStop step="after-page" /> : null}
+            <BrowserExtensionSidePanelDock workspace={browserTab} isPaintable={isPaintable} />
+            <DeferredBrowserWorkspace mountEligible={isPaintable} retainMounted={isWorktreeActive}>
+              <BrowserInWindowContext value={windowAnchor !== null && !own}>
+                <BrowserPopOutContext value={popOut}>
+                  <div className="contents" data-own-window-tools={own ? '' : undefined}>
+                    <BrowserPane
+                      browserTab={browserTab}
+                      isWorktreeActive={isWorktreeActive}
+                      isActive={isShown}
+                      chromeShortcutScope={
+                        own ? 'owned-target' : windowAnchor ? 'inactive' : chromeShortcutScope
+                      }
+                    />
+                  </div>
+                </BrowserPopOutContext>
+              </BrowserInWindowContext>
+            </DeferredBrowserWorkspace>
+            {own ? <OwnWindowStepStop step="after-tools" /> : null}
+          </div>
+          {isActive && !own ? (
+            <LiveBrowserSplitBar pageId={browserTab.activePageId ?? null} />
+          ) : null}
+        </PaneCard>
+      </div>
+      {isActive && isInOwnWindow && groupId !== undefined ? (
+        <OwnWindowTabBody groupId={groupId} worktreeId={worktreeId} browserTabId={browserTab.id} />
+      ) : null}
+    </>
+  )
+})
+
+/** The page's tab while the page is in the person's own window. */
+function OwnWindowTabBody({
+  groupId,
+  worktreeId,
+  browserTabId
+}: {
+  groupId: string
+  worktreeId: string
+  browserTabId: string
+}): React.JSX.Element {
+  const paneFrame = useTabGroupOverlayFrame(worktreeId)
+  const anchorName = tabGroupBodyAnchorName(groupId)
+  return (
     <div
-      style={style}
-      // Clip without scrolling: a squeezed toolbar must neither cover the divider nor slide when a hidden control takes focus.
-      className="relative flex min-h-0 flex-1 flex-col overflow-clip"
-      data-browser-overlay-tab-id={browserTab.id}
-      data-live-browser-float={windowAnchor ? '' : undefined}
-      data-unfocused-split-group={unfocusedSplitGroup ? '' : undefined}
-      {...(windowAnchor ? {} : paneFrame)}
-      inert={!isShown}
-      aria-hidden={!isShown}
-      onPointerDown={handleFocus}
-      onFocusCapture={handleFocus}
+      style={{
+        position: 'absolute',
+        positionAnchor: anchorName,
+        top: `anchor(${anchorName} top)`,
+        left: `anchor(${anchorName} left)`,
+        width: `anchor-size(${anchorName} width)`,
+        height: `anchor-size(${anchorName} height)`
+      }}
+      className="flex min-h-0 flex-col overflow-clip"
+      {...paneFrame}
     >
       <PaneCard clip="clip" surfaceClassName="bg-background">
-        <div className="relative flex min-h-0 flex-1 flex-col" inert={watchOnly}>
-          <div ref={setSlotViewportRef} className="absolute inset-0 flex min-h-0 flex-col" />
-          <BrowserExtensionSidePanelDock workspace={browserTab} isPaintable={isPaintable} />
-          <DeferredBrowserWorkspace mountEligible={isPaintable} retainMounted={isWorktreeActive}>
-            <BrowserInWindowContext value={windowAnchor !== null}>
-              <BrowserPane
-                browserTab={browserTab}
-                isWorktreeActive={isWorktreeActive}
-                isActive={isShown}
-                chromeShortcutScope={windowAnchor ? 'inactive' : chromeShortcutScope}
-              />
-            </BrowserInWindowContext>
-          </DeferredBrowserWorkspace>
-        </div>
-        {isActive ? <LiveBrowserSplitBar pageId={browserTab.activePageId ?? null} /> : null}
+        <OwnBrowserWindowPlaceholder place={{ browserTabId, worktreeId }} />
       </PaneCard>
     </div>
   )
-})
+}
 
 // Memoize the layer against unrelated parent props; focused-split state comes from its own selector.
 const BrowserPaneOverlayLayer = memo(function BrowserPaneOverlayLayer({
@@ -255,7 +325,8 @@ const BrowserPaneOverlayLayer = memo(function BrowserPaneOverlayLayer({
             (tab) => tab.contentType === 'browser' && tab.entityId === owner.workspaceId
           )?.groupId
         : undefined
-      if (groupId) {
+      // A press in the person's own window says nothing about the splits behind it.
+      if (groupId && owner?.workspaceId !== getOwnBrowserWindow()?.browserTabId) {
         focusOwningGroup(groupId)
       }
     })

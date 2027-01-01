@@ -1,3 +1,4 @@
+import { closeOwnBrowserWindowOf } from '@/components/tab-bar/own-browser-window/own-browser-window-placement'
 import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
 import { replayAppKeyDown } from '@/lib/keyboard/app-keyboard-router'
 import { activateTabNumberShortcut } from '@/lib/keyboard/tab-number-shortcuts'
@@ -41,6 +42,9 @@ export function registerTabLifecycleIpcBridge(unsubs: (() => void)[]): void {
     window.api.ui.onCloseActiveTab((payload) => {
       // Why: main already consumed the guest's key, so drop it while a modal covers the tabs.
       if (isModalBackdropShown()) {
+        return
+      }
+      if (payload?.sourceId && closeOwnBrowserWindowOf(payload.sourceId)) {
         return
       }
       dispatchWorkspaceTabCommand({

@@ -8,7 +8,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { liveBrowserPageWidth } from '@/lib/browser/live-view/live-browser-page-width'
 import {
@@ -17,28 +16,13 @@ import {
   type LiveBrowserFloat
 } from '@/lib/browser/live-view/live-browser-windows'
 import { scaleBrowserPage } from '@/lib/browser/guest/browser-page-viewport'
-import { acquireWebviewsDragPassthrough } from '@/lib/browser/guest/webview-drag-passthrough'
-import { cn } from '@/lib/class-names'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
-import {
-  clampLiveBrowserGeometry,
-  defaultLiveBrowserGeometry,
-  readLiveBrowserGeometry,
-  resizeLiveBrowserGeometry,
-  saveLiveBrowserGeometry,
-  type LiveBrowserGeometry
-} from './live-browser-geometry'
+import { BrowserWindowButton } from './BrowserWindowButton'
+import { defaultLiveBrowserGeometry, LIVE_BROWSER_GEOMETRY_KEY } from './live-browser-geometry'
+import { isInsideWindow, useBrowserWindowGeometry } from './use-browser-window-geometry'
 import type { ChatLiveBrowserPage } from './use-chat-live-browser-pages'
 import { LiveBrowserDot } from './LiveBrowserDot'
 import { takeLiveBrowserFocusRequest } from './live-browser-window-focus'
-
-const KEY_STEP = 16
-const ARROWS: Record<string, readonly [number, number]> = {
-  ArrowLeft: [-KEY_STEP, 0],
-  ArrowRight: [KEY_STEP, 0],
-  ArrowUp: [0, -KEY_STEP],
-  ArrowDown: [0, KEY_STEP]
-}
 
 type Room = { width: number; height: number; dockHeight: number }
 
@@ -92,60 +76,6 @@ function useRoom(layer: React.RefObject<HTMLElement | null>): Room | null {
   return room
 }
 
-/** React also passes on what happens in the page menu, which is drawn outside the window. */
-function isInside(event: React.SyntheticEvent): boolean {
-  return event.target instanceof Node && event.currentTarget.contains(event.target)
-}
-
-type Move = { from: LiveBrowserGeometry; dx: number; dy: number; resize: boolean }
-
-/** Moves or resizes with the pointer. The page lets the pointer through meanwhile, or it would keep it. */
-function useGeometryDrag(
-  geometry: LiveBrowserGeometry | null,
-  move: (move: Move, done: boolean) => void
-) {
-  const drag = useRef<{
-    x: number
-    y: number
-    from: LiveBrowserGeometry
-    last: Move | null
-    release: () => void
-  } | null>(null)
-  useEffect(() => () => drag.current?.release(), [])
-  return (resize: boolean) => ({
-    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
-      if (event.button !== 0 || !geometry || !isInside(event)) {
-        return
-      }
-      event.currentTarget.setPointerCapture(event.pointerId)
-      drag.current = {
-        x: event.clientX,
-        y: event.clientY,
-        from: geometry,
-        last: null,
-        release: acquireWebviewsDragPassthrough()
-      }
-    },
-    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
-      const current = drag.current
-      if (current) {
-        const dx = event.clientX - current.x
-        const dy = event.clientY - current.y
-        current.last = { from: current.from, dx, dy, resize }
-        move(current.last, false)
-      }
-    },
-    onLostPointerCapture: () => {
-      const ended = drag.current
-      drag.current = null
-      ended?.release()
-      if (ended?.last) {
-        move(ended.last, true)
-      }
-    }
-  })
-}
-
 /** Floats over its chat with the live page in it. The page itself stays in its tab's own pane, which is
  *  drawn over the empty middle of this window, so it never loads again. */
 export function LiveBrowserWindow({
@@ -176,39 +106,11 @@ export function LiveBrowserWindow({
   const frame = useRef<HTMLDivElement>(null)
   const room = useRoom(layer)
   const titleId = useId()
-  const [wanted, setWanted] = useState(readLiveBrowserGeometry)
-  const [placed, setPlaced] = useState<LiveBrowserGeometry | null>(null)
-  if (room && !placed) {
-    setPlaced(wanted ?? defaultLiveBrowserGeometry(room))
-  }
-  // What was chosen is kept, so a chat that grows again gives the window its place back.
-  const geometry = room && placed ? clampLiveBrowserGeometry(wanted ?? placed, room) : null
-  const move = ({ from, dx, dy, resize }: Move, done: boolean): void => {
-    if (!room) {
-      return
-    }
-    const next = clampLiveBrowserGeometry(
-      resize
-        ? resizeLiveBrowserGeometry(from, dx, dy, room)
-        : { ...from, left: from.left + dx, top: from.top + dy },
-      room
-    )
-    setWanted(next)
-    if (done) {
-      saveLiveBrowserGeometry(next)
-    }
-  }
-  const dragHandlers = useGeometryDrag(geometry, move)
-  const moveWithKeys = (event: React.KeyboardEvent, resize: boolean): void => {
-    const step = ARROWS[event.key]
-    if (!step || !geometry) {
-      return
-    }
-    event.preventDefault()
-    event.stopPropagation()
-    const [dx, dy] = step
-    move({ from: geometry, dx, dy, resize }, true)
-  }
+  const { geometry, dragHandlers, moveWithKeys } = useBrowserWindowGeometry({
+    room,
+    first: defaultLiveBrowserGeometry,
+    storageKey: LIVE_BROWSER_GEOMETRY_KEY
+  })
 
   const { page } = shown
   const anchorName = `--live-browser-${useId().replace(/[^\w-]/g, '')}`
@@ -245,7 +147,7 @@ export function LiveBrowserWindow({
           onKeyDown={(event) => {
             if (
               event.key === 'Escape' &&
-              isInside(event) &&
+              isInsideWindow(event) &&
               !isImeOwnedKeyboardEvent(event.nativeEvent)
             ) {
               event.preventDefault()
@@ -310,7 +212,7 @@ export function LiveBrowserWindow({
               </span>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-1">
-              <WindowButton
+              <BrowserWindowButton
                 label={
                   canPutBeside
                     ? t('components.browserLiveView.beside', 'Put beside the chat')
@@ -323,19 +225,19 @@ export function LiveBrowserWindow({
                 onClick={onBeside}
               >
                 <Columns2 className="size-3.5" />
-              </WindowButton>
-              <WindowButton
+              </BrowserWindowButton>
+              <BrowserWindowButton
                 label={t('components.browserLiveView.small', 'Make small')}
                 onClick={() => onSmall(hasFocus())}
               >
                 <Minus className="size-3.5" />
-              </WindowButton>
-              <WindowButton
+              </BrowserWindowButton>
+              <BrowserWindowButton
                 label={t('components.browserLiveView.close', 'Close, the page stays open')}
                 onClick={() => onClose(hasFocus())}
               >
                 <X className="size-3.5" />
-              </WindowButton>
+              </BrowserWindowButton>
             </div>
           </div>
           <div className="relative mx-2 min-h-0 flex-1 rounded-md border border-border bg-background">
@@ -361,39 +263,5 @@ export function LiveBrowserWindow({
         </div>
       ) : null}
     </div>
-  )
-}
-
-function WindowButton({
-  label,
-  disabled = false,
-  onClick,
-  children
-}: {
-  label: string
-  disabled?: boolean
-  onClick: () => void
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={label}
-          // Not `disabled`: the tooltip says why.
-          aria-disabled={disabled}
-          className={cn(disabled && 'cursor-default hover:bg-transparent')}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={disabled ? undefined : onClick}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" sideOffset={4}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
   )
 }

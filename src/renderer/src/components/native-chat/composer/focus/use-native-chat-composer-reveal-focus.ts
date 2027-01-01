@@ -202,10 +202,12 @@ export function useNativeChatComposerRevealFocus({
         finish()
         return
       }
-      // The chat an item open brought forward leaves the item's keys (quick replies) where they are.
+      // The chat an item open or a pop out brought forward leaves the keys with the item or the page.
       if (
         !explicitRef.current &&
-        active?.closest('[data-bot-item-pane]') &&
+        active?.closest(
+          '[data-bot-item-pane], [data-own-browser-window], [data-live-browser-float="own"]'
+        ) &&
         isItemChatReveal(tabId)
       ) {
         finish()

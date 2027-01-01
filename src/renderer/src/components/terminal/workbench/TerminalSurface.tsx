@@ -1,6 +1,7 @@
 import { Suspense, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import EditorAutosaveController from '../../editor/autosave/EditorAutosaveController'
+import { useOwnBrowserWindowOpen } from '@/lib/browser/live-view/own-browser-window'
 import { useAnyBrowserGuestNeedsPaint } from '../../browser-pane/host-guest/retention/browser-guest-paint-retention'
 import { TerminalTitlebarTabs } from './TerminalTitlebarTabs'
 import { TerminalSplitWorkspaceSurfaces } from './TerminalSplitWorkspaceSurfaces'
@@ -24,6 +25,7 @@ export function TerminalSurface({
 }): React.JSX.Element {
   const { renderedActiveWorktreeId } = controller
   const retainBrowserGuestPaint = useAnyBrowserGuestNeedsPaint(!renderedActiveWorktreeId)
+  const drawsWindowPage = useOwnBrowserWindowOpen()
   const legacyLayoutFree =
     !controller.effectiveActiveLayout && !controller.anyMountedWorktreeHasLayout
   // Latch on the first layout-free active workspace: afterwards the legacy surface stays mounted
@@ -40,9 +42,11 @@ export function TerminalSurface({
       className={`relative flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden${
         renderedActiveWorktreeId
           ? ''
-          : retainBrowserGuestPaint
-            ? ' opacity-0 pointer-events-none'
-            : ' hidden'
+          : drawsWindowPage
+            ? ' own-browser-page-host'
+            : retainBrowserGuestPaint
+              ? ' opacity-0 pointer-events-none'
+              : ' hidden'
       }`}
       data-rendered-active-worktree-id={renderedActiveWorktreeId ?? undefined}
     >

@@ -8,6 +8,7 @@ type TabCreateMenuOptionKind =
   | 'choose-simulator-device'
   | 'go-to-simulator'
   | 'new-browser'
+  | 'new-browser-window'
   | 'new-markdown'
   | 'new-simulator'
   | 'new-terminal'
@@ -37,6 +38,7 @@ export type TabCreateMenuOption = {
 
 export type TabCreateMenuOptionsContext = {
   hasNewBrowser: boolean
+  hasBrowserWindow?: boolean
   hasNewMarkdown: boolean
   hasOpenMarkdown: boolean
   hasSimulator: boolean
@@ -133,6 +135,18 @@ export function buildTabCreateMenuOptions(
         t('auto.components.tab.bar.tab.create.menu.options.6d0e6a4b7a', 'new browser'),
         t('auto.components.tab.bar.tab.create.menu.options.c87ad57785', 'browser tab'),
         t('auto.components.tab.bar.tab.create.menu.options.cce7ef1d2c', 'web')
+      ]
+    })
+  }
+
+  if (context.hasBrowserWindow) {
+    options.push({
+      id: 'new-browser-window',
+      kind: 'new-browser-window',
+      label: t('components.ownBrowserWindow.open', 'Browser in a window'),
+      keywords: [
+        t('components.ownBrowserWindow.keywordWindow', 'browser window'),
+        t('components.ownBrowserWindow.keywordFloat', 'floating browser')
       ]
     })
   }

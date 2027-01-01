@@ -28000,6 +28000,17 @@
         "work": "Working on the page"
       },
       "stopFailed": "The agent could not be stopped."
+    },
+    "ownBrowserWindow": {
+      "popOut": "Pop out",
+      "open": "Browser in a window",
+      "openDescription": "Open a page in a window you can move over the whole app.",
+      "keywordWindow": "browser window",
+      "keywordFloat": "floating browser",
+      "besideElsewhere": "Go to the chat this page belongs to, to put it beside that chat",
+      "backToTab": "Back to its tab",
+      "shownInWindow": "This page is in its own window.",
+      "goToWindow": "Go to the window"
     }
   },
   "dashboardPopout": {

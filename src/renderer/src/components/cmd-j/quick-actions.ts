@@ -10,6 +10,7 @@ import {
   FolderPlus,
   Globe,
   Columns2,
+  PictureInPicture2,
   Play,
   SquareTerminal,
   Trash2
@@ -25,6 +26,7 @@ import { returnToTerminalView } from '@/components/app-rail/app-rail-navigation'
 import { leaveSettingsThen } from '@/components/settings/page/settings-leave-guard'
 import { isModalShownBehindPalette } from '@/lib/overlay-interaction/visible-overlay'
 import { useAppStore } from '@/store'
+import { openBrowserInWindow } from '@/components/tab-bar/own-browser-window/own-browser-window-placement'
 import { translate } from '@/i18n/i18n'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getAppQuickActions } from './app-quick-actions'
@@ -191,6 +193,23 @@ export const getCmdJQuickActions = createLocalizedCatalog((): CmdJQuickAction[] 
     isAvailable: getBrowserWorkspaceActionAvailability,
     run: (ctx) =>
       runBrowserWorkspaceAction(ctx, (groupId) => ctx.openNewBrowserTab(groupId, 'right'))
+  },
+  {
+    id: 'browser-in-window',
+    kind: 'action',
+    title: translate('components.ownBrowserWindow.open', 'Browser in a window'),
+    description: translate(
+      'components.ownBrowserWindow.openDescription',
+      'Open a page in a window you can move over the whole app.'
+    ),
+    icon: PictureInPicture2,
+    verbKeywords: [
+      translate('components.ownBrowserWindow.keywordWindow', 'browser window'),
+      translate('components.ownBrowserWindow.keywordFloat', 'floating browser'),
+      translate('components.ownBrowserWindow.popOut', 'Pop out')
+    ],
+    isAvailable: getBrowserWorkspaceActionAvailability,
+    run: (ctx) => runBrowserWorkspaceAction(ctx, openBrowserInWindow)
   },
   {
     id: 'new-markdown-file',
