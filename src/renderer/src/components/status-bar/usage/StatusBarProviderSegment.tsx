@@ -35,8 +35,6 @@ import {
 import { getTightestUsageSection, getUsageHeadlineSection } from './usage-headline-sections'
 import { formatBareUsagePercentage } from './usage-percentage-label'
 import { getEarlierReadingLabel } from '../../../../../shared/agent-usage/status-copy/earlier-reading-copy'
-import { formatUsageChipReading } from './usage-chip-title'
-import { UsageReadingTooltip } from './UsageReadingTooltip'
 import { ApiSpendChip } from './ApiSpendChip'
 import {
   formatBalanceOnlyLabel,
@@ -227,29 +225,14 @@ type ProviderSegmentProps = {
   measuring?: boolean
 }
 
-/** A chip in the clipping status bar row, with its hover text: clipped chips stop their countdown wakes. */
-export function ClippedRowProviderSegment({
-  hostLabel,
-  ...props
-}: ProviderSegmentProps & {
-  p: ProviderRateLimits
-  /** Remote host the readings come from. */
-  hostLabel?: string
-}): React.JSX.Element {
-  const t = useTranslate()
-  const intlLocale = useIntlLocale()
+/** A chip in the clipping status bar row: clipped chips stop their countdown wakes. */
+export function ClippedRowProviderSegment(props: ProviderSegmentProps): React.JSX.Element {
   const [ref, onScreen] = useSectionOnScreen('viewport')
-  const { p, display, mode } = props
-  const read = (): string =>
-    [formatUsageChipReading(p, display, t, intlLocale, { groups: mode === 'verbose' }), hostLabel]
-      .filter(Boolean)
-      .join('\n')
-  const line = (
+  return (
     <span ref={ref} className="inline-flex items-center">
       <ProviderSegment {...props} countdownActive={onScreen} />
     </span>
   )
-  return <UsageReadingTooltip read={read}>{line}</UsageReadingTooltip>
 }
 
 export function ProviderSegment({

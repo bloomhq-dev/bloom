@@ -13,6 +13,7 @@ The identity is **monochrome and quiet**: neutral grays carry the chrome, color 
 These rules come from the owner using Bloom. Where another rule in this guide or its deep dives says something else, these win. A new wish of the owner wins over both: then update this section in the same change.
 
 1. **Calm first.** Show a thing once: what is in the top bar is not repeated in the sidebar. No control without a use, and no two controls for one thing.
+   - A label under the pointer never repeats what already stands there, and never stands over an open pop-up. Only a sign without words has one, and not while its own pop-up is open.
 2. **Leave the rest alone.** Do not move or restyle what was not asked for. The top bar stays as it is.
 3. **Do not take over the screen.** Confirm in a small popover beside the thing itself, without dimming the window (`bots/core/BotDeletePopover.tsx`). Never take the focus from where the person works, and never move content under the pointer.
 4. **Align.** In a list, texts share one left edge, and times, counts, check marks and arrows share one right edge. Measure it.

@@ -75,6 +75,8 @@ export function CaffeinateStatusSegment(): React.JSX.Element | null {
     )
   )
   const updateSettings = appStoreActions.updateSettings
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [tooltipOpen, setTooltipOpen] = useState(false)
   const [serviceStatus, setServiceStatus] = useState<ComputerAwakeStatus>(INACTIVE_STATUS)
 
   useEffect(() => {
@@ -118,8 +120,8 @@ export function CaffeinateStatusSegment(): React.JSX.Element | null {
   }
 
   return (
-    <DropdownMenu modal={false}>
-      <Tooltip>
+    <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
+      <Tooltip open={tooltipOpen && !menuOpen} onOpenChange={setTooltipOpen}>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <button

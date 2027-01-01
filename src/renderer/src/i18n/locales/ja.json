@@ -6703,7 +6703,6 @@
             "codexSignInSuccessOnRuntime": "{{runtime}} で Codex にサインインしました",
             "codexSignInFailedOnRuntime": "{{runtime}} で Codex のサインインに失敗しました。",
             "cursorUsageMenu": "Cursor 使用量",
-            "hiddenUsageProviders": "ほかに: {{value0}}",
             "zcodeUsageMenu": "ZCode 使用量",
             "rateLimitResetsUnsupportedWsl_other": "レート制限リセットが {{count}} 回利用可能 · WSL では未対応",
             "rateLimitResetsAvailable_other": "レート制限リセットが {{count}} 回利用可能",

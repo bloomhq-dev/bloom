@@ -8015,7 +8015,6 @@
             "codexSignInSuccessOnRuntime": "Codex'te {{runtime}} üzerinde oturum açıldı",
             "codexSignInFailedOnRuntime": "Codex'te {{runtime}} üzerinde oturum açılamadı.",
             "cursorUsageMenu": "Cursor Kullanımı",
-            "hiddenUsageProviders": "Ayrıca: {{value0}}",
             "zcodeUsageMenu": "ZCode Kullanımı",
             "rateLimitResetsAvailable_other": "{{count}} hız sınırı sıfırlama hakkı kullanılabilir",
             "rateLimitResetsAvailable_one": "{{count}} hız sınırı sıfırlama hakkı kullanılabilir",

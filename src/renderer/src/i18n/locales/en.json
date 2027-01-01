@@ -8065,7 +8065,6 @@
             "codexSignInSuccessOnRuntime": "Signed in to Codex on {{runtime}}",
             "codexSignInFailedOnRuntime": "Codex sign-in failed on {{runtime}}.",
             "cursorUsageMenu": "Cursor Usage",
-            "hiddenUsageProviders": "Also: {{value0}}",
             "zcodeUsageMenu": "ZCode Usage",
             "rateLimitResetsUnsupportedAntigravity_one": "{{count}} reset available · claim in Antigravity",
             "rateLimitResetsUnsupportedAntigravity_other": "{{count}} resets available · claim in Antigravity",

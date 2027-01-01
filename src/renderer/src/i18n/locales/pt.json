@@ -6901,7 +6901,6 @@
             "a95969101f_many": "{{value0}} créditos",
             "a95969101f_other": "{{value0}} créditos",
             "cursorUsageMenu": "Uso do Cursor",
-            "hiddenUsageProviders": "Também: {{value0}}",
             "zcodeUsageMenu": "Uso do ZCode",
             "rateLimitResetsUnsupportedWsl_one": "{{count}} redefinição disponível · ainda não no WSL",
             "rateLimitResetsUnsupportedWsl_other": "{{count}} redefinições disponíveis · ainda não no WSL",

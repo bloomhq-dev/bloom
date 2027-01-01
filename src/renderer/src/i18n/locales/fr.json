@@ -7586,7 +7586,6 @@
             "codexSignInSuccessOnRuntime": "Connecté à Codex sur {{runtime}}",
             "codexSignInFailedOnRuntime": "Échec de la connexion à Codex sur {{runtime}}.",
             "cursorUsageMenu": "Utilisation Cursor",
-            "hiddenUsageProviders": "Aussi : {{value0}}",
             "zcodeUsageMenu": "Utilisation ZCode",
             "rateLimitResetsUnsupportedWsl_one": "{{count}} réinitialisation disponible · pas encore dans WSL",
             "rateLimitResetsUnsupportedWsl_other": "{{count}} réinitialisations disponibles · pas encore dans WSL",

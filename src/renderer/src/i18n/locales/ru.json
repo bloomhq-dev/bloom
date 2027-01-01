@@ -8338,7 +8338,6 @@
             "codexSignInSuccessOnRuntime": "Вход в Codex выполнен ({{runtime}})",
             "codexSignInFailedOnRuntime": "Не удалось войти в Codex ({{runtime}}).",
             "cursorUsageMenu": "Использование Cursor",
-            "hiddenUsageProviders": "Также: {{value0}}",
             "zcodeUsageMenu": "Использование ZCode",
             "rateLimitResetsUnsupportedWsl_one": "Доступен {{count}} сброс лимита · в WSL пока не поддерживается",
             "rateLimitResetsUnsupportedWsl_other": "Доступно {{count}} сброса лимита · в WSL пока не поддерживается",

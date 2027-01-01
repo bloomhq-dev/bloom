@@ -6813,7 +6813,6 @@
             "codexSignInSuccessOnRuntime": "Sesión iniciada en Codex en {{runtime}}",
             "codexSignInFailedOnRuntime": "No se pudo iniciar sesión en Codex en {{runtime}}.",
             "cursorUsageMenu": "Uso de Cursor",
-            "hiddenUsageProviders": "También: {{value0}}",
             "zcodeUsageMenu": "Uso de ZCode",
             "rateLimitResetsUnsupportedWsl_one": "{{count}} reinicio disponible · aún no en WSL",
             "rateLimitResetsUnsupportedWsl_other": "{{count}} reinicios disponibles · aún no en WSL",

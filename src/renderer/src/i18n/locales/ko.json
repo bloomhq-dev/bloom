@@ -6706,7 +6706,6 @@
             "codexSignInSuccessOnRuntime": "{{runtime}}에서 Codex에 로그인했습니다",
             "codexSignInFailedOnRuntime": "{{runtime}}에서 Codex 로그인에 실패했습니다.",
             "cursorUsageMenu": "Cursor 사용량",
-            "hiddenUsageProviders": "그 외: {{value0}}",
             "zcodeUsageMenu": "ZCode 사용량",
             "rateLimitResetsUnsupportedWsl_one": "재설정 {{count}}회 사용 가능 · WSL에서는 아직 지원되지 않음",
             "rateLimitResetsUnsupportedWsl_other": "재설정 {{count}}회 사용 가능 · WSL에서는 아직 지원되지 않음",

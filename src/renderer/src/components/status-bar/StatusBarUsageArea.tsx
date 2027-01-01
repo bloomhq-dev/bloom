@@ -179,9 +179,7 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
   const usageMode = levelMode(usageLayout.level)
   const usageCompact = USAGE_ROW_LEVELS[usageLayout.level]?.compact ?? false
   const shownProviders = rosterProviders.filter((p) => !usageLayout.collapsed.includes(p.provider))
-  const hiddenProviders = rosterProviders.filter((p) => usageLayout.collapsed.includes(p.provider))
   const shownWaiting = waiting.filter((row) => !usageLayout.collapsed.includes(row.provider))
-  const hiddenWaiting = waiting.filter((row) => usageLayout.collapsed.includes(row.provider))
   const showUnitLabel =
     shownProviders.some((p) => usageChipShowsPercentage(p, usageMode, t)) ||
     shownWaiting.some((row) => row.chip.percentage[usageLayout.level])
@@ -193,11 +191,11 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
     .join('. ')
   const readingsId = useId()
   const [readingsSpoken, setReadingsSpoken] = useState(false)
-  // Why on focus: the hover tooltips sit on the chips, which keyboard and screen reader focus never enter.
+  // Why on focus: keyboard and screen reader focus never enters the chips.
   const describeReadings = (): string =>
     rosterProviders
       .filter((p) => !getUsageChipDescription(p, t))
-      .map((p) => formatUsageChipReading(p, usagePercentageDisplay, t, intlLocale, { named: true }))
+      .map((p) => formatUsageChipReading(p, usagePercentageDisplay, t, intlLocale))
       .join('. ')
   // Why the setting, not usageMode: the measured gap and label must not depend on the layout choice.
   const compactBar = statusBarUsageMode === 'compact'
@@ -206,6 +204,7 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
   const menuContentRef = useRef<HTMLDivElement>(null)
   const menuOpen = menu?.usageMenuOpen ?? false
   const [menuPinned, setMenuPinned] = useState(false)
+  const [refreshTooltipOpen, setRefreshTooltipOpen] = useState(false)
   const pinMenu = (pinned: boolean): void => {
     if (pinned && !(menuOpen && menuPinned)) {
       menu?.recordFeatureInteraction('usage-tracking')
@@ -292,14 +291,10 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
                     .filter(Boolean)
                     .join('. ')}
                 </span>
-                {showUnitLabel ? (
-                  <span className="inline-flex" title={remoteOwner?.label}>
-                    <UsageUnitLabel display={usagePercentageDisplay} />
-                  </span>
-                ) : null}
+                {showUnitLabel ? <UsageUnitLabel display={usagePercentageDisplay} /> : null}
                 {/* A picked machine with no usage still needs something to click. */}
                 {allChips.length === 0 ? (
-                  <span className="text-muted-foreground" title={remoteOwner?.label}>
+                  <span className="text-muted-foreground">
                     {t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
                   </span>
                 ) : null}
@@ -311,7 +306,6 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
                     display={usagePercentageDisplay}
                     mode={usageMode}
                     barMode={statusBarUsageMode}
-                    hostLabel={remoteOwner?.label}
                   />
                 ))}
                 {shownWaiting.map((row) => (
@@ -324,11 +318,8 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
                 ))}
                 {usageLayout.collapsed.length > 0 ? (
                   <UsageOverflowChip
-                    hidden={hiddenProviders}
-                    waitingNames={hiddenWaiting.map((row) => row.name)}
+                    hiddenCount={usageLayout.collapsed.length}
                     providerCount={allChips.length}
-                    display={usagePercentageDisplay}
-                    hostLabel={remoteOwner?.label}
                   />
                 ) : null}
               </button>
@@ -411,7 +402,7 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
           </DropdownMenu>
         ) : null}
         {anyVisible && !isEmptyUsageState && (
-          <Tooltip>
+          <Tooltip open={refreshTooltipOpen && !menuOpen} onOpenChange={setRefreshTooltipOpen}>
             <TooltipTrigger asChild>
               <button
                 data-usage-refresh=""
@@ -469,11 +460,7 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
             ))
           )}
           <span data-measure-more="" className="inline-flex">
-            <UsageOverflowChip
-              hidden={[]}
-              providerCount={allChips.length}
-              display={usagePercentageDisplay}
-            />
+            <UsageOverflowChip hiddenCount={0} providerCount={allChips.length} />
           </span>
         </div>
       ) : null}
