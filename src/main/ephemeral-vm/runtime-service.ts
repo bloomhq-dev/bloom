@@ -9,7 +9,7 @@ import type {
   EphemeralVmRecipeStartFailure,
   EphemeralVmRecipeStartSuccess
 } from '../../shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipe-runner'
-import { ShellRecipeDriver } from '../environment-providers/shell-recipe-driver'
+import { recipeStepsFor } from '../environment-providers/recipe-steps'
 import {
   beginEphemeralVmProvisioning,
   endEphemeralVmProvisioning,
@@ -100,7 +100,7 @@ export async function provisionEphemeralVmRuntime(
 ): Promise<ProvisionEphemeralVmRuntimeResult> {
   const writeAhead = beginEphemeralVmProvisioning(args)
   try {
-    const start = await new ShellRecipeDriver(args.recipe, args.repoPath).runCreate({
+    const start = await recipeStepsFor(args.recipe, args.repoPath, args).runCreate({
       context: {
         projectId: args.projectId,
         workspaceId: args.workspaceId,
@@ -176,7 +176,7 @@ async function cleanupEphemeralVmRuntimeOnce(
     cleanupLastError: null,
     updatedAt: now
   })
-  const cleanup = await new ShellRecipeDriver(args.recipe, args.repoPath)
+  const cleanup = await recipeStepsFor(args.recipe, args.repoPath, args)
     .runDestroy({
       context: contextFromRuntime(args.repoPath, running),
       recipeResult: running.recipeResult,
@@ -220,7 +220,7 @@ export async function suspendEphemeralVmRuntime(
   if (!existing.recipeResult) {
     throw new Error(`Ephemeral VM runtime never finished provisioning: ${args.runtimeId}`)
   }
-  const suspend = await new ShellRecipeDriver(args.recipe, args.repoPath).runSuspend({
+  const suspend = await recipeStepsFor(args.recipe, args.repoPath, args).runSuspend({
     context: contextFromRuntime(args.repoPath, existing),
     recipeResult: existing.recipeResult,
     signal: args.signal,
@@ -256,7 +256,7 @@ export async function resumeEphemeralVmRuntime(
   if (!existing.recipeResult) {
     throw new Error(`Ephemeral VM runtime never finished provisioning: ${args.runtimeId}`)
   }
-  const resume = await new ShellRecipeDriver(args.recipe, args.repoPath).runResume({
+  const resume = await recipeStepsFor(args.recipe, args.repoPath, args).runResume({
     context: contextFromRuntime(args.repoPath, existing),
     recipeResult: existing.recipeResult,
     signal: args.signal,
