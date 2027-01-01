@@ -100,6 +100,8 @@ const ALLOWED = [
 
 const user = userInfo().username
 const fullName = run('/usr/bin/id', '-F', user).trim()
+// A rented Mac, as at GitHub: its user is called "runner", a word that stands in every program.
+const ofNobody = process.env.BLOOM_MAC_OF_NOBODY === '1'
 const person = [
   user,
   basename(userInfo().homedir),
@@ -113,6 +115,14 @@ const person = [
   ),
   ...(process.env.BLOOM_ALSO_PRIVATE ?? '').split(',')
 ]
+if (ofNobody) {
+  person.splice(0, person.length, ...(process.env.BLOOM_ALSO_PRIVATE ?? '').split(','))
+  if (isMainThread) {
+    console.log(
+      'on a Mac of nobody: looks for every kind of private thing, but for no names of a person'
+    )
+  }
+}
 for (const home of new Set([userInfo().homedir, homedir()])) {
   try {
     const { oauthAccount } = JSON.parse(readFileSync(join(home, '.claude.json'), 'utf8'))
@@ -122,7 +132,7 @@ for (const home of new Set([userInfo().homedir, homedir()])) {
   }
 }
 const names = [...new Set(person.map((each) => each.trim()).filter((each) => each.length > 3))]
-if (names.length < 2) {
+if (names.length < 2 && !ofNobody) {
   throw new Error('the names of this user and Mac could not be read')
 }
 // One plain search for each, because hundreds of megabytes go through them.

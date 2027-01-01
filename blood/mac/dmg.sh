@@ -4,6 +4,7 @@
 #   blood/mac/dmg.sh --sign    the same, signed and notarized; see README.md for what that needs
 # It builds in a copy at /Users/Shared/bloom-build, so that no name or folder of the maker gets into the app.
 # Bloom, Bloom Dev and an installed Orca are not touched. BLOOM_BUILD_KEEP=1 keeps the copy for a quicker next time.
+# BLOOM_VERSION=2027.1.2 gives it that version instead of today's date.
 set -euo pipefail
 
 node_version=24.24.0
@@ -43,8 +44,9 @@ commit=$(git -C "$code" rev-parse HEAD)
 # The version is the date. A second one for the same day takes the next free day, so it always sorts after the last.
 published=$(cat "$here/dmg/published.txt")
 [[ $published =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "blood/mac/dmg/published.txt has to hold the last version that went out, like 2026.12.31."
-version=$(date +%Y.%-m.%-d)
-if [ "$(printf '%s\n' "$version" "$published" | sort -V | tail -n 1)" = "$published" ]; then
+version=${BLOOM_VERSION:-$(date +%Y.%-m.%-d)}
+[[ $version =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || stop "a version is a date, like 2027.1.2; this is $version."
+if [ -z "${BLOOM_VERSION:-}" ] && [ "$(printf '%s\n' "$version" "$published" | sort -V | tail -n 1)" = "$published" ]; then
   version=$(date -j -v+1d -f %Y.%m.%d "$published" +%Y.%-m.%-d)
 fi
 case "$work/" in *" "* | "$real"/*) stop "the build folder may not have a space in it, nor be in your home folder: $work" ;; esac
@@ -155,7 +157,7 @@ if [ -n "$signed" ]; then
 fi
 # As the person who makes it, so that it knows whose names to look for.
 quiet hdiutil verify "$dmg"
-env -i HOME="$real" PATH=/usr/bin:/bin "$work/tools/node/bin/node" "$here/dmg/check-private.mjs" "$dmg" "$work/code" 2>&1 | tee "$into/private-check.txt" | tee -a "$log"
+env -i HOME="$real" PATH=/usr/bin:/bin BLOOM_ALSO_PRIVATE="${BLOOM_ALSO_PRIVATE:-}" BLOOM_MAC_OF_NOBODY="${BLOOM_MAC_OF_NOBODY:-}" "$work/tools/node/bin/node" "$here/dmg/check-private.mjs" "$dmg" "$work/code" 2>&1 | tee "$into/private-check.txt" | tee -a "$log"
 
 say "7/7 Putting it in $into"
 step="copying the DMG"
