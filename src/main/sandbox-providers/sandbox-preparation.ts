@@ -14,18 +14,23 @@ const SETUP_TIMEOUT_MS = 30 * 60_000
 /** Long enough for a slow install, short enough that a crash costs cents. */
 const PREPARING_DELETE_AFTER_SECONDS = 2 * 60 * 60
 
-const TOOLS_COMMAND = [
-  'set -e',
-  'missing=""',
-  'command -v git >/dev/null || missing="$missing git"',
-  '{ command -v sshd >/dev/null || [ -x /usr/sbin/sshd ]; } || missing="$missing openssh-server"',
-  'command -v ssh-keygen >/dev/null || missing="$missing openssh-client"',
-  'if [ -n "$missing" ]; then',
-  '  export DEBIAN_FRONTEND=noninteractive',
-  '  sudo -n apt-get update -qq >/dev/null && sudo -n apt-get install -y -qq $missing >/dev/null',
-  'fi',
-  'cd && pwd'
-].join('\n')
+const toolsCommand = (needsSshd: boolean): string =>
+  [
+    'set -e',
+    'missing=""',
+    'command -v git >/dev/null || missing="$missing git"',
+    ...(needsSshd
+      ? [
+          '{ command -v sshd >/dev/null || [ -x /usr/sbin/sshd ]; } || missing="$missing openssh-server"',
+          'command -v ssh-keygen >/dev/null || missing="$missing openssh-client"'
+        ]
+      : []),
+    'if [ -n "$missing" ]; then',
+    '  export DEBIAN_FRONTEND=noninteractive',
+    '  sudo -n apt-get update -qq >/dev/null && sudo -n apt-get install -y -qq $missing >/dev/null',
+    'fi',
+    'cd && pwd'
+  ].join('\n')
 
 // Copies of the machine must not share a sign-in, a pairing key or a door key. Removing comes right
 // before looking, and looking decides: a sign-in that is put back at once stops the save.
@@ -55,6 +60,10 @@ export async function prepareSandboxBase(args: {
   repoPath: string
   originUrl: string | null
   accountAccess: boolean
+  /** The three below are for a test that has to be cheap and leave nothing behind. */
+  smallest?: boolean
+  deleteAfterSeconds?: number
+  baseName?: string
   /** The project's own setup script, already approved by the person. */
   setupScript?: string
   signal?: AbortSignal
@@ -77,6 +86,7 @@ export async function prepareSandboxBase(args: {
 
   args.onStep?.('machine')
   let machineId: string | null = null
+  let keepsMachine = false
   try {
     const machine = await provider.create(
       {
@@ -84,15 +94,19 @@ export async function prepareSandboxBase(args: {
         from: null,
         labels: sandboxMachineLabels(installId, name, 'prepare'),
         accountAccess: args.accountAccess,
-        deleteAfterSeconds: PREPARING_DELETE_AFTER_SECONDS,
-        sleepAfterIdleSeconds: PREPARING_DELETE_AFTER_SECONDS
+        deleteAfterSeconds: args.deleteAfterSeconds ?? PREPARING_DELETE_AFTER_SECONDS,
+        sleepAfterIdleSeconds: PREPARING_DELETE_AFTER_SECONDS,
+        ...(args.smallest ? { smallest: true } : {})
       },
       args.signal
     )
     machineId = machine.id
 
     args.onStep?.('tools')
-    const home = (await run(machine.id, TOOLS_COMMAND, 5 * 60_000)).split('\n').at(-1) ?? ''
+    const home =
+      (await run(machine.id, toolsCommand(provider.capabilities.needsSshd), 5 * 60_000))
+        .split('\n')
+        .at(-1) ?? ''
     if (!/^\/[\w./-]+$/.test(home)) {
       throw new Error('The machine has no usable home folder.')
     }
@@ -123,7 +137,11 @@ export async function prepareSandboxBase(args: {
 
     args.onStep?.('save')
     const previous = await store.find(provider.id, args.repoId)
-    const saved = await provider.saveBase(machine.id, `bloom-${name.slice(-12)}`)
+    const saved = await provider.saveBase(
+      machine.id,
+      args.baseName ?? `bloom-${name.slice(-12)}`,
+      args.signal
+    )
     const base: PreparedBase = {
       provider: provider.id,
       repoId: args.repoId,
@@ -136,7 +154,7 @@ export async function prepareSandboxBase(args: {
     await store.save(base)
     if (saved.ref.includes(machine.id)) {
       // This provider copies from the machine itself, so it has to stay, asleep.
-      machineId = null
+      keepsMachine = true
     }
     if (previous && previous.ref !== base.ref) {
       await provider.removeBase({ ref: previous.ref }).catch(() => undefined)
@@ -144,8 +162,12 @@ export async function prepareSandboxBase(args: {
     return base
   } finally {
     await doors.forget(name)
-    if (machineId) {
-      await provider.remove(machineId).catch(() => undefined)
+    if (!keepsMachine) {
+      // A create that failed or got no answer can have made the machine all the same.
+      const made = machineId ?? (await provider.find(name).catch(() => null))?.id
+      if (made) {
+        await provider.remove(made).catch(() => undefined)
+      }
     }
   }
 }

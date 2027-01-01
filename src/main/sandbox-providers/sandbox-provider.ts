@@ -13,6 +13,8 @@ export type SandboxCapabilities = Readonly<{
   sleepingKeptDays: number | null
   /** The provider can say what each machine has cost. */
   spend: boolean
+  /** SSH ends inside the machine, so sshd has to be on it; else the provider's own gateway ends it. */
+  needsSshd: boolean
 }>
 
 export type SandboxMachineState = 'starting' | 'running' | 'asleep' | 'failed'
@@ -38,6 +40,8 @@ export type SandboxCreateSpec = {
   /** Deletes a half-made machine when Bloom stops before the create is finished. */
   deleteAfterSeconds: number
   sleepAfterIdleSeconds: number
+  /** The cheapest size of the plan instead of the usual one; a copy keeps the size of its base. */
+  smallest?: boolean
 }
 
 export type SandboxCommandResult = { stdout: string; stderr: string; exitCode: number }
@@ -46,6 +50,8 @@ export type SandboxSshAccess = {
   username: string
   /** The host's public key when the provider tells it over its own API; null means trust on first use. */
   hostKey: string | null
+  /** When the provider tells only the fingerprint: `SHA256:...`. Another key is then refused. */
+  hostKeyFingerprint?: string
 } & (
   | { kind: 'address'; host: string; port: number }
   /** The provider has no address for a key of ours: SSH runs inside its command channel. */
@@ -57,6 +63,17 @@ export type SandboxSpend = {
   /** Machine id to amount, in whole units of the currency. */
   byMachine: ReadonlyMap<string, number>
   total: number
+}
+
+/** What the plan of this key has room for, asked before anything is made. */
+export type SandboxRoom = {
+  /** Every machine there, also the person's own. */
+  machines: number
+  /** Null when the plan has no limit. */
+  maxMachines: number | null
+  /** Creates and wakes together; null when it is too high to matter. */
+  startsPerMinute: number | null
+  smallest: { vcpus: number; memoryGiB: number; perHour: number; currency: 'EUR' | 'USD' }
 }
 
 export type SandboxProvider = {
@@ -81,8 +98,12 @@ export type SandboxProvider = {
   sleep(id: string): Promise<void>
   wake(id: string): Promise<void>
   /** Keeps the state of a running machine under a name; the same name again replaces it. */
-  saveBase(id: string, name: string): Promise<SandboxBase>
+  saveBase(id: string, name: string, signal?: AbortSignal): Promise<SandboxBase>
   removeBase(base: SandboxBase): Promise<void>
+  /** By the name it was saved under, also when the save got no answer; null when there is none. */
+  findBase(name: string): Promise<SandboxBase | null>
+
+  room?(): Promise<SandboxRoom>
 
   /** Present when `capabilities.deleteTimer`; null clears the timer. */
   setDeleteTimer?(id: string, seconds: number | null): Promise<void>

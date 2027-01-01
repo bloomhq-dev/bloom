@@ -101,7 +101,13 @@ export function createBoatProvider(key: string, fetchImpl?: typeof fetch): Sandb
 
   return {
     id: 'boat',
-    capabilities: { sleepKeeps: 'disk', deleteTimer: false, sleepingKeptDays: 14, spend: true },
+    capabilities: {
+      sleepKeeps: 'disk',
+      deleteTimer: false,
+      sleepingKeptDays: 14,
+      spend: true,
+      needsSshd: false
+    },
     account: async () => {
       const { user } = await call<{ user: { login?: string; email?: string | null; id: string } }>({
         method: 'GET',
@@ -205,6 +211,10 @@ export function createBoatProvider(key: string, fetchImpl?: typeof fetch): Sandb
         ? removeSandbox(ref)
         : api({ method: 'DELETE', path: `/saved-snapshots/${ref}`, missingIsNull: true }))
     },
+    findBase: async (name) =>
+      (await api({ method: 'GET', path: `/saved-snapshots/${name}`, missingIsNull: true }))
+        ? { ref: `${SAVED_SNAPSHOT}${name}` }
+        : null,
     spend: async () => {
       // Always this calendar month; boat has no other window on this call.
       const costs = await call<{

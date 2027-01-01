@@ -87,7 +87,8 @@ export function createBoxdProvider(apiKey: string, baseURL?: string): SandboxPro
       sleepKeeps: 'programs',
       deleteTimer: true,
       sleepingKeptDays: null,
-      spend: true
+      spend: true,
+      needsSshd: true
     },
 
     account: () =>
@@ -199,6 +200,19 @@ export function createBoxdProvider(apiKey: string, baseURL?: string): SandboxPro
           if (!(error instanceof NotFoundError)) {
             throw error
           }
+        }
+      }),
+
+    findBase: (name) =>
+      translated(async () => {
+        try {
+          await boxd.snapshots.get(name)
+          return { ref: name }
+        } catch (error) {
+          if (error instanceof NotFoundError) {
+            return null
+          }
+          throw error
         }
       }),
 

@@ -5,6 +5,29 @@ import {
 
 const REQUEST_TIMEOUT_MS = 60_000
 
+type ReadError = {
+  code: string
+  message: string
+  retryable?: boolean
+  retryAfterSeconds?: number
+  operationId?: string
+}
+
+/** The provider answered and said no, so the request did nothing. Without an answer nobody knows. */
+export class SandboxRefusal extends EnvironmentProviderError {
+  readonly retryable: boolean
+  readonly retryAfterSeconds: number | null
+  /** What is still going on there, when that is why. */
+  readonly operationId: string | null
+
+  constructor(code: EnvironmentProviderErrorCode, read: ReadError) {
+    super(code, read.message, read.code)
+    this.retryable = read.retryable ?? false
+    this.retryAfterSeconds = read.retryAfterSeconds ?? null
+    this.operationId = read.operationId ?? null
+  }
+}
+
 export type SandboxJsonRequest = {
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   path: string
@@ -13,6 +36,7 @@ export type SandboxJsonRequest = {
   timeoutMs?: number
   /** Answers 404 with null instead of an error. */
   missingIsNull?: boolean
+  signal?: AbortSignal
 }
 
 export type SandboxJsonApi = <T>(request: SandboxJsonRequest) => Promise<T | null>
@@ -21,12 +45,14 @@ export type SandboxJsonApi = <T>(request: SandboxJsonRequest) => Promise<T | nul
 export function createSandboxJsonApi(options: {
   baseUrl: string
   key: string
-  readError: (body: unknown) => { code: string; message: string }
+  readError: (body: unknown) => ReadError
   fetchImpl?: typeof fetch
 }): SandboxJsonApi {
   const send = options.fetchImpl ?? fetch
   return async <T>(request: SandboxJsonRequest): Promise<T | null> => {
     let response: Response
+    let text = ''
+    const timeout = AbortSignal.timeout(request.timeoutMs ?? REQUEST_TIMEOUT_MS)
     try {
       response = await send(`${options.baseUrl}${request.path}`, {
         method: request.method,
@@ -36,9 +62,11 @@ export function createSandboxJsonApi(options: {
           ...request.headers
         },
         ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
-        signal: AbortSignal.timeout(request.timeoutMs ?? REQUEST_TIMEOUT_MS)
+        signal: request.signal ? AbortSignal.any([request.signal, timeout]) : timeout
       })
+      text = await response.text()
     } catch (error) {
+      request.signal?.throwIfAborted()
       const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
       throw new EnvironmentProviderError(
         timedOut ? 'timeout' : 'unavailable',
@@ -48,7 +76,6 @@ export function createSandboxJsonApi(options: {
     if (response.status === 404 && request.missingIsNull) {
       return null
     }
-    const text = await response.text()
     let body: unknown = null
     try {
       body = text ? JSON.parse(text) : null
@@ -59,8 +86,12 @@ export function createSandboxJsonApi(options: {
       )
     }
     if (!response.ok) {
-      const { code, message } = options.readError(body)
-      throw new EnvironmentProviderError(codeForStatus(response.status), message, code)
+      const read = options.readError(body)
+      const after = Number(response.headers.get('retry-after'))
+      throw new SandboxRefusal(codeForStatus(response.status), {
+        ...read,
+        retryAfterSeconds: read.retryAfterSeconds ?? (after > 0 ? after : undefined)
+      })
     }
     return body as T
   }
@@ -83,16 +114,25 @@ function codeForStatus(status: number): EnvironmentProviderErrorCode {
   return status >= 500 ? 'unavailable' : 'invalid_request'
 }
 
-export function readNestedError(body: unknown): { code: string; message: string } {
-  const error =
+export function readNestedError(body: unknown): ReadError {
+  const nested =
     typeof body === 'object' && body !== null && 'error' in body
       ? (body as { error: unknown }).error
       : null
+  const error = typeof nested === 'object' && nested !== null ? nested : null
   const read = (key: string, fallback: string): string => {
-    const value = typeof error === 'object' && error !== null ? Reflect.get(error, key) : null
+    const value = error ? Reflect.get(error, key) : null
     return typeof value === 'string' && value ? value : fallback
   }
-  return { code: read('code', 'unknown'), message: read('message', 'The provider refused this.') }
+  const after = error ? Reflect.get(error, 'retryAfterSeconds') : null
+  const operationId = read('operationId', '')
+  return {
+    code: read('code', 'unknown'),
+    message: read('message', 'The provider refused this.'),
+    retryable: error ? Reflect.get(error, 'retryable') === true : false,
+    ...(typeof after === 'number' ? { retryAfterSeconds: after } : {}),
+    ...(operationId ? { operationId } : {})
+  }
 }
 
 export async function pollUntil<T>(

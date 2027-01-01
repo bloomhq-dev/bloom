@@ -61,7 +61,12 @@ export class SandboxDoors {
         ? { host: access.host, port: access.port }
         : { host: machineName, port: STREAM_PORT }
     const proxyCommand = socket ? proxyCommandFor(socket) : undefined
-    await writeFile(knownHosts, access.hostKey ? `${DOOR_HOST_ALIAS} ${access.hostKey}\n` : '', {
+    const hostKey =
+      access.hostKey ??
+      (access.kind === 'address' && access.hostKeyFingerprint
+        ? await hostKeyWithFingerprint(access.host, access.port, access.hostKeyFingerprint)
+        : null)
+    await writeFile(knownHosts, hostKey ? `${DOOR_HOST_ALIAS} ${hostKey}\n` : '', {
       mode: 0o600
     })
     await writeFile(
@@ -76,7 +81,7 @@ export class SandboxDoors {
         '  IdentitiesOnly yes',
         `  UserKnownHostsFile "${knownHosts}"`,
         '  GlobalKnownHostsFile /dev/null',
-        `  StrictHostKeyChecking ${access.hostKey ? 'yes' : 'accept-new'}`,
+        `  StrictHostKeyChecking ${hostKey ? 'yes' : 'accept-new'}`,
         '  BatchMode yes',
         '  ConnectTimeout 20',
         '  LogLevel ERROR',
@@ -148,6 +153,48 @@ export class SandboxDoors {
     const short = createHash('sha256').update(machineName).digest('hex').slice(0, 12)
     return join(this.directory, `${short}.${kind}`)
   }
+}
+
+const gatewayKeys = new Map<string, string>()
+
+/** A gateway's user name can be the secret itself, so an unknown host must never get to see it. */
+async function hostKeyWithFingerprint(
+  host: string,
+  port: number,
+  fingerprint: string
+): Promise<string> {
+  const plain = fingerprint.replace(/^SHA256:/, '').replace(/=+$/, '')
+  const known = gatewayKeys.get(`${host}:${port}:${plain}`)
+  if (known) {
+    return known
+  }
+  const scan = await runProcess({
+    program: 'ssh-keyscan',
+    args: ['-T', '15', '-p', String(port), host],
+    env: process.env,
+    timeoutMs: 40_000
+  })
+  const keys = scan.stdout.split('\n').flatMap((line) => {
+    const [name, type, blob] = line.split(' ')
+    return name && !name.startsWith('#') && type && blob ? [{ type, blob }] : []
+  })
+  const match = keys.find(
+    ({ blob }) =>
+      createHash('sha256')
+        .update(Buffer.from(blob, 'base64'))
+        .digest('base64')
+        .replace(/=+$/, '') === plain
+  )
+  if (!match) {
+    throw new Error(
+      keys.length === 0
+        ? `The SSH address ${host} did not answer.`
+        : `The SSH address ${host} has another key than the provider says, so Bloom did not connect.`
+    )
+  }
+  const key = `${match.type} ${match.blob}`
+  gatewayKeys.set(`${host}:${port}:${plain}`, key)
+  return key
 }
 
 const proxyCommandFor = (socket: string): string => `/usr/bin/nc -U '${socket}'`
