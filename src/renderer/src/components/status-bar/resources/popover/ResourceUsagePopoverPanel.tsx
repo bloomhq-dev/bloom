@@ -15,13 +15,17 @@ import { OrphanTerminalsBanner, ResourceUsageCleanupPanel } from './resource-usa
 import { HostRecoveryBlock } from './resource-usage-host-notice-row'
 import { LocalOnlyGate } from './resource-usage-machine-scope'
 import { LOOK_APP_NAME } from '@/components/looks/look-app-name'
-import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import { ComputerVitalsSection } from '../computer/ComputerVitalsSection'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import { formatTerminalSessionCount } from './resource-manager-terminal-copy'
-import { OpenedMachineBar, ResourceMachines } from '../machines/ResourceMachines'
+import { OpenedMachineBar } from '../machines/ResourceMachines'
+import { ComputersList } from '../computers/ComputersList'
+import type { UsePlace } from '../computers/uses-most'
 import { UsageMachineSwitcher } from '../../usage/UsageMachineSwitcher'
 
 export { ResourceUsageDialogs } from './ResourceUsageDialogs'
+
+// A narrow popover has room for the words and the menu only.
+const TAB_ICON = 'hidden size-3 @min-[20rem]/tabs:block'
 
 /** The Resource Manager popover's tabs, loaded on first hover, focus or open of the status-bar trigger. */
 export function ResourceUsagePopoverPanel({
@@ -72,25 +76,25 @@ export function ResourceUsagePopoverPanel({
     openSpaceResults
   } = controller
   const listShown = controller.machineListShown
-  const { navigated, showMachine, selectTab } = useMachineNavigation(controller)
+  const { navigated, leftHostId, showMachine, selectTab } = useMachineNavigation(controller)
 
   return (
     <Tabs value={controller.selectedTab} onValueChange={selectTab} className="min-h-0 flex-1">
       {/* Why: one child, so the header row sits flush on the content; the tabs are the header, with no separate title bar. */}
       <div className="flex min-h-0 flex-1 flex-col" {...heightHold}>
-        <div className="flex h-10 shrink-0 items-stretch justify-between gap-2 border-b border-border px-3">
+        <div className="@container/tabs flex h-10 shrink-0 items-stretch justify-between gap-2 border-b border-border px-3">
           <TabsList
             variant="line"
             size="header"
             aria-label={t('auto.components.status.bar.StatusBar.d1e1a7a6bf', 'Resource Manager')}
           >
             <TabsTrigger value="resources">
-              <Activity aria-hidden="true" className="size-3" />
-              {t('resourceManager.resources', 'Resources')}
+              <Activity aria-hidden="true" className={TAB_ICON} />
+              {t('resourceManager.resources', 'Computers')}
             </TabsTrigger>
             <TabsTrigger value="ptys">
-              <Terminal aria-hidden="true" className="size-3" />
-              {t('resourceManager.ptys', 'PTYs')}
+              <Terminal aria-hidden="true" className={TAB_ICON} />
+              {t('resourceManager.ptys', 'Terminals')}
               {!serverEnvironmentId && controller.localPtyInventory.observedAt !== null && (
                 <span className="font-normal text-muted-foreground tabular-nums">
                   {controller.localPtyInventory.sessionInventory.count}
@@ -98,8 +102,8 @@ export function ResourceUsagePopoverPanel({
               )}
             </TabsTrigger>
             <TabsTrigger value="cleanup">
-              <BrushCleaning aria-hidden="true" className="size-3" />
-              {t('resourceManager.cleanup.tab', 'Cleanup')}
+              <BrushCleaning aria-hidden="true" className={TAB_ICON} />
+              {t('resourceManager.cleanup.tab', 'Clean up')}
               {orphanCount > 0 ? (
                 <span className="rounded-full bg-status-warning-background px-1.5 py-0.5 text-[10px] leading-none font-semibold text-status-warning-text tabular-nums">
                   {orphanCount}
@@ -150,8 +154,8 @@ export function ResourceUsagePopoverPanel({
           {controller.showsMachineList ? (
             <MachineListView
               controller={controller}
-              focusShown={navigated}
-              onOpenMachine={() => showMachine(true)}
+              focusHostId={leftHostId}
+              onOpenMachine={showMachine}
             />
           ) : (
             // A low window has no room for a list of its own, so there the whole tab scrolls.
@@ -160,7 +164,7 @@ export function ResourceUsagePopoverPanel({
                 <OpenedMachineBar
                   label={controller.machine.shownLabel ?? serverEnvironmentId ?? ''}
                   autoFocus={navigated}
-                  onBack={() => showMachine(false)}
+                  onBack={() => showMachine(null)}
                 />
               )}
               {controller.actionError && (
@@ -169,7 +173,6 @@ export function ResourceUsagePopoverPanel({
                 </p>
               )}
               {daemonUnreachable && renderDaemonUnreachableBanner({ daemonActions }, t)}
-              {!isPairedWebClientWindow() && <ComputerVitalsSection />}
               <div className="flex shrink-0 items-baseline justify-between gap-3 px-3 pt-2.5 text-2xs text-muted-foreground">
                 <h3 className="min-w-0 truncate">
                   {serverEnvironmentId
@@ -292,19 +295,24 @@ export function ResourceUsagePopoverPanel({
 type Controller = ReturnType<typeof useResourceUsageStatusController>
 
 function useMachineNavigation({
-  setMachineOpened,
+  openedHostId,
+  setOpenedHostId,
   setSelectedTab
-}: Pick<Controller, 'setMachineOpened' | 'setSelectedTab'>) {
+}: Pick<Controller, 'openedHostId' | 'setOpenedHostId' | 'setSelectedTab'>) {
   // Focus follows a move between the list and a machine, but never the popover's opening or a tab change.
   const [navigated, setNavigated] = useState(false)
+  const [leftHostId, setLeftHostId] = useState<ExecutionHostId | null>(null)
   return {
     navigated,
-    showMachine: (opened: boolean): void => {
+    leftHostId,
+    showMachine: (hostId: ExecutionHostId | null): void => {
       setNavigated(true)
-      setMachineOpened(opened)
+      setLeftHostId(openedHostId)
+      setOpenedHostId(hostId)
     },
     selectTab: (tab: string): void => {
       setNavigated(false)
+      setLeftHostId(null)
       setSelectedTab(tab)
     }
   }
@@ -312,25 +320,34 @@ function useMachineNavigation({
 
 function MachineListView({
   controller,
-  focusShown,
+  focusHostId,
   onOpenMachine
 }: {
   controller: Controller
-  focusShown: boolean
-  onOpenMachine: () => void
+  /** Coming back from everything of this server. */
+  focusHostId: ExecutionHostId | null
+  onOpenMachine: (hostId: ExecutionHostId) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { daemonActions, daemonUnreachable, machine } = controller
+  const { daemonActions, daemonUnreachable, machine, setOpen } = controller
+  const go = (place: UsePlace): void => {
+    if (place.to === 'chat') {
+      controller.openChat(place.worktreeId, place.sessionId, place.runtimeHostId)
+    } else if (place.to === 'terminal') {
+      controller.openTerminal(place.tabId, place.paneKey)
+    } else {
+      onOpenMachine(place.hostId)
+    }
+  }
   return (
     <>
       {daemonUnreachable && renderDaemonUnreachableBanner({ daemonActions }, t)}
-      <ResourceMachines
+      <ComputersList
         active={controller.resourceViewActive}
-        shownHostId={machine.shownHostId}
-        followedHostId={controller.followedMachineHostId}
-        followedLabel={machine.followLabel}
-        focusShown={focusShown}
-        onOpenMachine={onOpenMachine}
+        followed={{ hostId: controller.followedMachineHostId, label: machine.followLabel }}
+        focusHostId={focusHostId}
+        onGo={go}
+        onLeave={() => setOpen(false)}
       />
     </>
   )
