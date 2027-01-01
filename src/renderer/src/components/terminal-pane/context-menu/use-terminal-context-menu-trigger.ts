@@ -4,6 +4,7 @@ import type { PaneManager } from '@/lib/pane-manager/pane-manager'
 import type { TerminalPasteSource } from '../input/paste/terminal-paste-model'
 import { copyTerminalSelection } from '../clipboard/terminal-selection-copy'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
+import { findHttpLinkAtTerminalPoint } from '../links/http/terminal-url-link-hit-testing'
 import { createTerminalRightClickPasteCapture } from '../input/paste/create-terminal-right-click-paste-capture'
 
 type UseTerminalContextMenuTriggerDeps = {
@@ -20,6 +21,8 @@ type TerminalContextMenuTrigger = {
   open: boolean
   setOpen: React.Dispatch<React.SetStateAction<boolean>>
   point: { x: number; y: number }
+  /** The web link that was right-clicked. */
+  linkUrl: string | null
   menuOpenedAtRef: React.RefObject<number>
   onContextMenuCapture: (event: React.MouseEvent<HTMLDivElement>) => void
   onMouseDownCapture: (event: React.MouseEvent<HTMLDivElement>) => void
@@ -36,6 +39,7 @@ export function useTerminalContextMenuTrigger({
   const menuOpenedAtRef = useRef(0)
   const [open, setOpen] = useState(false)
   const [point, setPoint] = useState({ x: 0, y: 0 })
+  const [linkUrl, setLinkUrl] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) {
@@ -92,6 +96,11 @@ export function useTerminalContextMenuTrigger({
     menuOpenedAtRef.current = Date.now()
     const bounds = boundsElement.getBoundingClientRect()
     setPoint({ x: event.clientX - bounds.left, y: event.clientY - bounds.top })
+    setLinkUrl(
+      clickedPane?.container.contains(event.target as Node)
+        ? findHttpLinkAtTerminalPoint(clickedPane.terminal, event.nativeEvent)
+        : null
+    )
     setOpen(true)
   }
 
@@ -131,6 +140,7 @@ export function useTerminalContextMenuTrigger({
     open,
     setOpen,
     point,
+    linkUrl,
     menuOpenedAtRef,
     onContextMenuCapture,
     onMouseDownCapture,

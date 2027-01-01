@@ -18,6 +18,8 @@ export type LinkActionRequest = {
   alternate?: LinkAction
   /** Rows after primary/alternate that have no click shortcut. */
   secondaryActions?: readonly LinkAction[]
+  /** What a click that shows no menu does, when that is not the first row. */
+  openDirectly?: () => void | Promise<void>
   /** Hands focus back to the surface that owned the click (terminal, chat transcript). */
   restoreFocus: () => void
 }

@@ -1,4 +1,5 @@
 import { requestBrowserFocus } from '@/lib/browser/navigation/browser-focus'
+import { opensLinksInWindow } from './link-own-window'
 import { findVisibleBrowserLinkTarget } from './visible-browser-link-target'
 import { isFloatingWorkspaceId } from '#shared/workspace/identity/floating-workspace-worktree'
 import { resolveLinkOpenSidePlacement } from '../../links/placement/adjacent-link-open-group'
@@ -88,6 +89,9 @@ export function prepareRemoteHttpLinkTab(
   worktreeId: string
 ): HttpLinkBrowserRequestFields {
   const placement = resolveHttpLinkBrowserPlacement(state, worktreeId)
+  if (!isHttpLinkBackgroundOpen(state) && opensLinksInWindow(state.settings, worktreeId)) {
+    return placement ?? {}
+  }
   if (isHttpLinkBackgroundOpen(state)) {
     return { ...placement, focusOnCreate: false, selectWorktree: false }
   }

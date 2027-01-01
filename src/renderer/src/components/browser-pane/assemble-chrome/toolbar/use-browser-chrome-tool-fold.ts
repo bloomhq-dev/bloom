@@ -3,6 +3,7 @@ import { BROWSER_CHROME_ADDRESS_SLOT_ATTRIBUTE } from '../address-bar/browser-ch
 
 /** Compaction stages run in priority order (lowest priority folds first) so the address bar keeps room. */
 export type BrowserChromeFoldStage =
+  | 'popOutLabel'
   | 'extensions'
   | 'annotate'
   | 'popOut'

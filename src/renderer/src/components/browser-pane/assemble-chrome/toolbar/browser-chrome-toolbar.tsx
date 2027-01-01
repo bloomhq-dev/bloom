@@ -20,6 +20,7 @@ import {
   type BrowserChromeNoteActions
 } from './browser-annotate-tool-button'
 import { BrowserPopOutContext } from '../browser-pop-out-context'
+import { noteBrowserPopOutUsed, useBrowserPopOutUsed } from './browser-pop-out-used'
 import { MarkupDrawButton } from '../../annotate/markup-tools/MarkupDrawButton'
 
 const BASE_FOLD_STAGES: readonly BrowserChromeFoldStage[] = [
@@ -34,6 +35,28 @@ const withPopOut = (stages: readonly BrowserChromeFoldStage[]): readonly Browser
   stages.flatMap((stage) => (stage === 'annotate' ? [stage, 'popOut' as const] : [stage]))
 const BASE_FOLD_STAGES_WITH_POP_OUT = withPopOut(BASE_FOLD_STAGES)
 const EXTENSION_FOLD_STAGES_WITH_POP_OUT = withPopOut(EXTENSION_FOLD_STAGES)
+// Its name goes before any control does.
+const BASE_FOLD_STAGES_WITH_NAMED_POP_OUT = [
+  'popOutLabel' as const,
+  ...BASE_FOLD_STAGES_WITH_POP_OUT
+]
+const EXTENSION_FOLD_STAGES_WITH_NAMED_POP_OUT = [
+  'popOutLabel' as const,
+  ...EXTENSION_FOLD_STAGES_WITH_POP_OUT
+]
+
+function foldStages(
+  extensions: boolean,
+  popOut: 'none' | 'sign' | 'named'
+): readonly BrowserChromeFoldStage[] {
+  if (popOut === 'none') {
+    return extensions ? EXTENSION_FOLD_STAGES : BASE_FOLD_STAGES
+  }
+  if (popOut === 'sign') {
+    return extensions ? EXTENSION_FOLD_STAGES_WITH_POP_OUT : BASE_FOLD_STAGES_WITH_POP_OUT
+  }
+  return extensions ? EXTENSION_FOLD_STAGES_WITH_NAMED_POP_OUT : BASE_FOLD_STAGES_WITH_NAMED_POP_OUT
+}
 
 export type BrowserChromeOverflowMenuProps = {
   triggerRef: React.RefObject<HTMLButtonElement | null>
@@ -92,16 +115,21 @@ export function BrowserChromeToolbar({
   const t = useTranslate()
   const rowRef = useRef<HTMLDivElement>(null)
   const overflowTriggerRef = useRef<HTMLButtonElement>(null)
-  const popOut = useContext(BrowserPopOutContext)
-  const stages = popOut
-    ? extensionActions == null
-      ? BASE_FOLD_STAGES_WITH_POP_OUT
-      : EXTENSION_FOLD_STAGES_WITH_POP_OUT
-    : extensionActions == null
-      ? BASE_FOLD_STAGES
-      : EXTENSION_FOLD_STAGES
+  const popOutPage = useContext(BrowserPopOutContext)
+  const popOutUsed = useBrowserPopOutUsed()
+  const popOut = popOutPage
+    ? () => {
+        noteBrowserPopOutUsed()
+        popOutPage()
+      }
+    : null
+  const stages = foldStages(
+    extensionActions != null,
+    popOut ? (popOutUsed ? 'sign' : 'named') : 'none'
+  )
   const folded = useBrowserChromeToolFold(rowRef, stages)
   const popOutFolded = folded.has('popOut')
+  const popOutNamed = !popOutUsed && !folded.has('popOutLabel')
   const popOutLabel = t('components.ownBrowserWindow.popOut', 'Pop out')
   const backFolded = folded.has('back')
   const forwardFolded = folded.has('forward')
@@ -196,12 +224,13 @@ export function BrowserChromeToolbar({
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
-              size="icon-xs"
-              variant="muted-field-icon"
+              size={popOutNamed ? 'xs' : 'icon-xs'}
+              variant={popOutNamed ? 'outline' : 'muted-field-icon'}
               aria-label={popOutLabel}
               onClick={popOut}
             >
               <PictureInPicture2 className="size-3.5" />
+              {popOutNamed ? popOutLabel : null}
             </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={4}>

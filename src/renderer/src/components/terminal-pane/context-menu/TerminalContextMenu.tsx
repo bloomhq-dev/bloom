@@ -25,6 +25,8 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { LinkActionIcon } from '@/components/link-actions/LinkActionIcon'
+import type { LinkAction } from '@/components/link-actions/link-action-request'
 import { shouldIgnoreTerminalMenuPointerDownOutside } from './terminal-context-menu-dismiss'
 import type { TerminalQuickCommand } from '../../../../../shared/terminal/quick-commands/terminal-quick-command-types'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
@@ -53,6 +55,8 @@ type TerminalContextMenuProps = {
   closePaneLabel: string
   canExpandPane: boolean
   menuPaneIsExpanded: boolean
+  /** Where the right-clicked web link can open; empty beside a link. */
+  linkActions?: readonly LinkAction[]
   onCopy: () => void
   /** The selection to add and the workspace whose chats can take it; null with no selection. */
   addToChat: { worktreeId: string; quote: string } | null
@@ -165,6 +169,7 @@ function TerminalContextMenuItems({
   closePaneLabel,
   canExpandPane,
   menuPaneIsExpanded,
+  linkActions,
   onCopy,
   addToChat,
   onSelectAll,
@@ -219,6 +224,13 @@ function TerminalContextMenuItems({
   )
   return (
     <>
+      {linkActions?.map((action) => (
+        <DropdownMenuItem key={action.label} onSelect={() => void action.run()}>
+          <LinkActionIcon action={action} />
+          {action.label}
+        </DropdownMenuItem>
+      ))}
+      {linkActions?.length ? <DropdownMenuSeparator /> : null}
       <DropdownMenuItem onSelect={onCopy}>
         <Copy />
         {t('auto.components.terminal.pane.TerminalContextMenu.f3eeb1de13', 'Copy')}

@@ -223,6 +223,11 @@ const PORTABLE_SETTINGS = {
   tabAutoGenerateTitle: setting('tab.autoName', bool),
   openLinksInApp: setting('links.openInOrca', bool),
   openLinksInAppInBackground: setting('links.openInBackground', bool),
+  openLinksInAppPlacement: setting(
+    'links.place',
+    oneOf('openLinksInAppPlacement')('window', 'split', 'tab')
+  ),
+  askWhereLinksOpen: setting('links.askWhere', bool),
   openLinksInAppModifierInverts: setting('links.invertWithShift', bool),
   skipDeleteWorktreeConfirm: setting('confirm.deleteWorkspace', bool, INVERTED),
   skipDeleteThreadConfirm: setting('confirm.deleteThread', bool, INVERTED),

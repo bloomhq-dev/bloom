@@ -14209,7 +14209,6 @@
         },
         "BrowserLinkPlacementSetting": {
           "title": "링크 열기 방식",
-          "description": "분할은 현재 창 옆에 엽니다. 탭은 현재 창 안에 엽니다.",
           "split": "분할",
           "tab": "탭"
         },
@@ -26402,6 +26401,24 @@
     "paneHeader": {
       "split": "분할",
       "buttons": "헤더 버튼"
+    },
+    "linkPlace": {
+      "window": "창에서 열기",
+      "beside": "채팅 옆에서 열기",
+      "tab": "탭에서 열기",
+      "windowShort": "창",
+      "chosenWindow": "이제 링크가 창에서 열립니다",
+      "chosenBeside": "이제 링크가 채팅 옆에서 열립니다",
+      "chosenTab": "이제 링크가 탭에서 열립니다",
+      "chosenSystem": "이제 링크가 시스템 브라우저에서 열립니다",
+      "chosenHint": "다른 위치는 링크를 마우스 오른쪽 버튼으로 클릭하세요.",
+      "settingDescription": "창은 앱 전체 위에 떠 있습니다. 분할은 현재 창 옆에, 탭은 그 안에 엽니다.",
+      "askTitle": "웹 링크를 열 위치 묻기",
+      "askDescription": "끄면 클릭할 때 마지막으로 선택한 위치에서 링크가 열립니다. 다른 위치는 마우스 오른쪽 버튼으로 클릭하세요."
+    },
+    "ownBrowserWindow": {
+      "replaced": "창에 있던 페이지는 이제 해당 탭에 있습니다",
+      "showReplaced": "다시 표시"
     }
   },
   "dashboardPopout": {

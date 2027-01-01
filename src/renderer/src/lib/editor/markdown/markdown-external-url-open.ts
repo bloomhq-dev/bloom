@@ -14,13 +14,15 @@ export function openMarkdownExternalUrl(
     worktreeId,
     sourceOwner,
     destination,
-    modifierHeld
+    modifierHeld,
+    systemBrowserClick
   }: {
     state: AppState
     worktreeId: string | null
     sourceOwner: HttpLinkSourceOwner
     destination?: 'system'
     modifierHeld?: boolean
+    systemBrowserClick?: boolean
   }
 ): void {
   if (isMailtoHref(url)) {
@@ -55,6 +57,7 @@ export function openMarkdownExternalUrl(
     allowRemoteInApp: true,
     worktreeId,
     sourceOwner,
-    ...(modifierHeld ? { modifierHeld: true } : {})
+    ...(modifierHeld ? { modifierHeld: true } : {}),
+    ...(systemBrowserClick ? { systemBrowserClick: true } : {})
   })
 }

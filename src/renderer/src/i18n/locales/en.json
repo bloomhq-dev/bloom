@@ -15655,7 +15655,6 @@
         },
         "BrowserLinkPlacementSetting": {
           "title": "Open links as",
-          "description": "Split opens beside the current pane. Tab opens inside it.",
           "split": "Split",
           "tab": "Tab"
         },
@@ -28016,7 +28015,23 @@
       "besideElsewhere": "Go to the chat this page belongs to, to put it beside that chat",
       "backToTab": "Back to its tab",
       "shownInWindow": "This page is in its own window.",
-      "goToWindow": "Go to the window"
+      "goToWindow": "Go to the window",
+      "replaced": "The page that was in the window is in its tab now",
+      "showReplaced": "Show it again"
+    },
+    "linkPlace": {
+      "window": "In a window",
+      "beside": "Beside the chat",
+      "tab": "In a tab",
+      "windowShort": "Window",
+      "chosenWindow": "Links now open in a window",
+      "chosenBeside": "Links now open beside the chat",
+      "chosenTab": "Links now open in a tab",
+      "chosenSystem": "Links now open in the system browser",
+      "chosenHint": "Right-click a link for the other places.",
+      "settingDescription": "Window floats over the whole app. Split opens beside the current pane. Tab opens inside it.",
+      "askTitle": "Ask where to open web links",
+      "askDescription": "Off: a click opens the link in the place you chose last. Right-click it for the other places."
     }
   },
   "dashboardPopout": {
