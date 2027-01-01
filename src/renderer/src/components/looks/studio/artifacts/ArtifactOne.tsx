@@ -132,34 +132,36 @@ export function ArtifactOne({
           </div>
         </div>
         {strip.length > 1 ? (
-          <div
-            ref={row}
-            data-studio-artifact-strip=""
-            role="group"
-            aria-label={t('studio.artifacts.earlier', 'Earlier ones')}
-            className="relative -mx-1 mt-2 -mb-1 flex shrink-0 gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]"
-          >
-            {strip.map((artifact) => {
-              const key = nativeChatArtifactKey(artifact)
-              const active = key === shownKey
-              const name = artifactTitle(artifact, t)
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-label={name}
-                  aria-pressed={active}
-                  title={name}
-                  className={cn(
-                    'h-11 w-[calc((100%-18px)/4)] shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    active && 'ring-2 ring-primary'
-                  )}
-                  onClick={() => onShow(artifact)}
-                >
-                  <ArtifactThumb chat={chat} artifact={artifact} />
-                </button>
-              )
-            })}
+          <div data-studio-artifact-rows="" className="mt-2 -mb-1 shrink-0">
+            <div
+              ref={row}
+              data-studio-artifact-strip=""
+              role="group"
+              aria-label={t('studio.artifacts.earlier', 'Earlier ones')}
+              className="relative -mx-1 flex gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]"
+            >
+              {strip.map((artifact) => {
+                const key = nativeChatArtifactKey(artifact)
+                const active = key === shownKey
+                const name = artifactTitle(artifact, t)
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-label={name}
+                    aria-pressed={active}
+                    title={name}
+                    className={cn(
+                      'h-11 w-[calc((100%-18px)/4)] shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      active && 'ring-2 ring-primary'
+                    )}
+                    onClick={() => onShow(artifact)}
+                  >
+                    <ArtifactThumb chat={chat} artifact={artifact} />
+                  </button>
+                )
+              })}
+            </div>
           </div>
         ) : null}
       </div>
