@@ -91,7 +91,7 @@ function sumWords(sum: JobCostSum, limits: string, t: Translate): string {
   }
   const rest = sum.amounts.flatMap((amount) =>
     amount.kind === 'money'
-      ? [formatApiSpendUsd(amount.usd)]
+      ? [formatApiSpendUsd(amount.usd, getIntlLocale())]
       : amount.kind === 'tokens'
         ? [
             t('jobCosts.tokens', '{{tokens}} tokens', {

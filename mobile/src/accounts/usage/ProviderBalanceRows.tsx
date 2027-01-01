@@ -65,7 +65,8 @@ export function ProviderBalanceRows({ balance }: { balance: PrepaidAccountBalanc
 export function PlanCreditRows({ credit, now }: { credit: PlanCredit; now: number }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const left = credit.total === null ? planCreditAmounts(credit).left : null
+  const intlLocale = intlLocaleFor(useMobileUiLocale())
+  const left = credit.total === null ? planCreditAmounts(credit, intlLocale).left : null
   if (left === null) {
     return null
   }

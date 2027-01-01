@@ -162,6 +162,6 @@ export function buildUsageFormatValues(
     .join(' · ')
   values.balance = p.prepaidBalance
     ? formatPrepaidBalanceSummary(p.prepaidBalance, options.locale)
-    : ((p.planCredit && planCreditAmounts(p.planCredit).left) ?? '')
+    : ((p.planCredit && planCreditAmounts(p.planCredit, options.locale).left) ?? '')
   return values
 }

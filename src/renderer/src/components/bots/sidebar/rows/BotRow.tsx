@@ -44,7 +44,14 @@ type BotRowFold = {
 
 type BotRowSubject = Pick<
   BotRowProps,
-  'bot' | 'home' | 'isActive' | 'fold' | 'windowMarkerKey' | 'windowMarkerCounts' | 'asks'
+  | 'bot'
+  | 'home'
+  | 'isActive'
+  | 'fold'
+  | 'windowMarkerKey'
+  | 'windowMarkerCounts'
+  | 'asks'
+  | 'elsewhere'
 >
 
 type BotRowProps = {

@@ -46,7 +46,7 @@ export function formatCompactExtraUsage(
 
 /** "$12.34 left" for a plan of unknown size; blank when a known size gives it a percentage. */
 export function formatPlanCreditLeft(credit: PlanCredit | null | undefined, t: Translate): string {
-  const left = credit && credit.total === null ? planCreditAmounts(credit).left : null
+  const left = credit && credit.total === null ? planCreditAmounts(credit, getIntlLocale()).left : null
   return left === null
     ? ''
     : t('auto.components.status.bar.planCredit.left', '{{amount}} left', { amount: left })

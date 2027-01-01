@@ -12,7 +12,6 @@ import { MediaViewerDock } from '@/components/editor/document-images/MediaViewer
 import { MediaViewerName } from '@/components/editor/document-images/MediaViewerName'
 import type { PanZoomViewport } from '@/components/editor/viewer-viewport/use-pan-zoom-viewport'
 import { NativeChatMediaViewerFileActions } from './NativeChatMediaViewerFileActions'
-import { MEDIA_VIEWER_PAN_INSETS } from './native-chat-media-viewer-insets'
 import type { NativeChatMediaViewerStep } from './native-chat-media-viewport-keys'
 
 /** Floating dock anchored below the image (clamped to the stage bottom): step, zoom, Annotate/Done, Notes, Copy, and Download. */

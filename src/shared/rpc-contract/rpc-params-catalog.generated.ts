@@ -458,6 +458,7 @@ import {
   ScreencastUnsubscribe
 } from './browser/browser-screencast-params'
 import { BrowserOpenUrlParams, BrowserTabCreateParams } from './browser/browser-tab-create-params'
+import { CareDialGetParams, CareDialSetParams } from './care-dial/care-dial-params'
 import { ChatMoveCheckParams } from './chat-move/chat-move-check'
 import { ChatMoveStartParams, ChatMoveStep } from './chat-move/chat-move-start'
 import { ChatMoveTransferParams } from './chat-move/chat-move-transfer'
@@ -768,6 +769,11 @@ import {
 } from './jira/jira-params'
 import { JiraQuickFilterStateParam } from './jira/jira-quick-filter-params'
 import { JiraSavedFilterMutationParam } from './jira/jira-saved-filter-params'
+import {
+  JobCostsChatParams,
+  JobCostsItemParams,
+  JobCostsWorkerParams
+} from './job-costs/job-costs-params'
 import {
   AgentIssueContext,
   AgentSearchIssues,
@@ -1125,6 +1131,7 @@ import {
   SshTargetAdd,
   SshTargetUpdate
 } from './ssh/ssh-params'
+import { SessionArtifactsParams } from './structured-agent-session/agent-session-artifacts-params'
 import {
   AttachmentReadParams,
   AttachmentTextReadParams,
@@ -1421,6 +1428,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'accounts.selectData': SelectDataAccountParams,
   'accounts.setHostLaunchEnv': HostAccountLaunchEnvParams,
   'accounts.subscribe': null,
+  'accounts.tokenPassClearApiKey': null,
+  'accounts.tokenPassCredentialsStatus': null,
+  'accounts.tokenPassSaveApiKey': UsageCredentialApiKeyParams,
   'accounts.unsubscribe': AccountsUnsubscribeParams,
   'accounts.usageLimitedAgents': UsageLimitedAgentsParams,
   'accounts.useClaudeResetGrant': UseClaudeResetGrantParams,
@@ -1460,6 +1470,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.adoptCodexThreadNames': AdoptCodexThreadNamesParams,
   'agentSession.agents': AgentsParams,
   'agentSession.approveAutoReviewDenial': AutoReviewApprovalParams,
+  'agentSession.artifacts': SessionArtifactsParams,
   'agentSession.backgroundCommand': BackgroundCommandParams,
   'agentSession.cancel': CancelParams,
   'agentSession.cancelUsageLimitContinue': CancelUsageLimitContinueParams,
@@ -1920,6 +1931,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'browser.viewport': Viewport,
   'browser.wait': Wait,
   'browser.zoom': PageZoom,
+  'careDial.get': CareDialGetParams,
+  'careDial.set': CareDialSetParams,
   'chatMove.check': ChatMoveCheckParams,
   'chatMove.start': ChatMoveStartParams,
   'chatMove.step': ChatMoveStep,
@@ -2274,6 +2287,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'jira.status': null,
   'jira.testConnection': SiteSelection,
   'jira.updateIssue': IssueUpdate,
+  'jobCosts.chat': JobCostsChatParams,
+  'jobCosts.item': JobCostsItemParams,
+  'jobCosts.worker': JobCostsWorkerParams,
   'layout.apply': LayoutApplyParams,
   'layout.getRemoteSnapshots': null,
   'layout.reopenHeldPanes': LayoutReopenHeldPanesParams,
