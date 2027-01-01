@@ -26,12 +26,11 @@ it('gives Claude 400k for its 1M models, and the size the person chose', () => {
   expect(sizes(undefined, 'claude-opus-4-6')).not.toHaveProperty('claude-opus-4-6')
 })
 
-it('leaves a 1M model picked by hand alone, also over a size chosen on Team', () => {
+it('gives a 1M model picked by hand its 1M, also over a size chosen on Team', () => {
   for (const picked of ['claude-opus-5-6[1m]', 'opus[1m]']) {
     const given = sizes({ 'claude-opus-5-6': 200_000 }, picked)
-    expect(given).not.toHaveProperty('claude-opus-5-6')
-    expect(given).toHaveProperty('claude-sonnet-5-6')
-    expect(claudeTerminalContextSize({ teamRoles: {} }, picked)).toBeNull()
+    expect(given).toMatchObject({ 'claude-opus-5-6': 1_000_000, 'claude-sonnet-5-6': 400_000 })
+    expect(claudeTerminalContextSize({ teamRoles: {} }, picked)).toBe(1_000_000)
   }
 })
 

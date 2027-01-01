@@ -14,7 +14,9 @@ it('gives a Claude terminal the size of the model it starts on, unless the perso
   expect(claude("claude --resume x '--model=sonnet'")).toBeDefined()
   expect(claude('claude')).toEqual({ CLAUDE_CODE_AUTO_COMPACT_WINDOW: '400000' })
   expect(claude('claude --autocompact 1m')).toBeUndefined()
-  expect(claude("claude --model 'claude-opus-5-6[1m]'")).toBeUndefined()
+  expect(claude("claude --model 'claude-opus-5-6[1m]'")).toEqual({
+    CLAUDE_CODE_AUTO_COMPACT_WINDOW: '1000000'
+  })
   const own = { CLAUDE_CODE_AUTO_COMPACT_WINDOW: '900000' }
   expect(claude('claude', own)).toEqual(own)
 })

@@ -11,6 +11,8 @@ type ContextSettings = { teamRoles?: { context?: ContextChoices } } | null | und
 
 /** Anthropic recommends `auto`, "400K" on these models: code.claude.com/docs/en/model-config. */
 const CLAUDE_RECOMMENDED = 400_000
+/** Said outright for a model picked by hand with `[1m]`: some sign-ins get 400k for that one too. */
+const CLAUDE_BY_HAND = 1_000_000
 /** Every Claude start gets these, so a chat that switches models keeps each model's own size. */
 const CLAUDE_MODELS = [
   'claude-opus-5-6',
@@ -89,7 +91,7 @@ const claudeFamily = (model: string): string =>
     .replace(/^claude-/, '')
     .split('-')[0]!
 
-/** Claude's own per-model setting, for this start only. A 1M model picked by hand (`[1m]`) keeps its 1M. */
+/** Claude's own per-model setting, for this start only. A 1M model picked by hand (`[1m]`) gets its 1M. */
 export function claudeContextSettings(
   settings: ContextSettings,
   picked: string | undefined
@@ -104,7 +106,10 @@ export function claudeContextSettings(
   return {
     modelSettings: Object.fromEntries(
       [...models].flatMap((model) => {
-        const size = claudeFamily(model) === byHand ? null : contextSizeOf(choices, 'claude', model)
+        const size =
+          claudeFamily(model) === byHand && isLargeClaudeModel(model)
+            ? CLAUDE_BY_HAND
+            : contextSizeOf(choices, 'claude', model)
         return size === null ? [] : [[model, { autoCompactWindow: size }]]
       })
     )
@@ -123,11 +128,11 @@ export function claudeTerminalContextSize(
   settings: ContextSettings,
   model: string | undefined
 ): number | null {
-  if (model !== undefined && hasWindowSuffix(model)) {
-    return null
-  }
   // An alias (`opus`), or the account's own default, stands for the newest of them.
-  const id = model ?? 'opus'
+  const id = model === undefined ? 'opus' : baseModelId(model)
   const known = CLAUDE_MODELS.find((each) => claudeFamily(each) === id) ?? id
+  if (model !== undefined && hasWindowSuffix(model)) {
+    return isLargeClaudeModel(known) ? CLAUDE_BY_HAND : null
+  }
   return contextSizeOf(settings?.teamRoles?.context, 'claude', known)
 }
