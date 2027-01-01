@@ -8637,7 +8637,7 @@
             "balance": "Balance",
             "spent": "Spent from balance so far",
             "keySpent": "Spent with this key",
-            "perMinute": "At most per minute",
+            "perMinute": "Key allows per minute",
             "leftThisMinute": "Requests left this minute",
             "models": "Per model, last {{days}} days",
             "sourceModels": "Counted by OpenCode on the shown computer only, {{time}}. These requests are part of the numbers of RouterPlus, not extra.",

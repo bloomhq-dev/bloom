@@ -184,7 +184,7 @@ function AccountGroup({
               value: money(account.keySpentUsd)
             },
             {
-              label: t('auto.components.status.bar.routerPlus.perMinute', 'At most per minute'),
+              label: t('auto.components.status.bar.routerPlus.perMinute', 'Key allows per minute'),
               value: rateLimitText(account.rateLimit)
             },
             {
