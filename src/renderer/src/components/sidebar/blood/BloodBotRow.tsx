@@ -88,6 +88,7 @@ export function BloodBotRow({
     bot: entry.bot,
     home: entry.home,
     asks: list.permissions.get(botRefKey(entry.bot))?.length ?? 0,
+    elsewhere: list.elsewhere.get(entry.id),
     isActive,
     onOpen: nothing,
     ...rename

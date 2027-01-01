@@ -78,12 +78,17 @@ export const BotFacts = memo(function BotFacts({
   book,
   entry: { id, bot, home },
   isActive,
-  asks
-}: Base & { entry: EntryOf<'bot'>; asks: number }): React.JSX.Element | null {
+  asks,
+  elsewhere
+}: Base & {
+  entry: EntryOf<'bot'>
+  asks: number
+  elsewhere: ReturnType<BotList['elsewhere']['get']>
+}): React.JSX.Element | null {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const art = useBotArt(bot)
-  const entry = useBotSidebarEntryFacts({ bot, home })
+  const entry = useBotSidebarEntryFacts({ bot, home, elsewhere })
   const [frontRowShown, setFrontRowShown] = useState(false)
   const facts = useBotRowFacts({
     bot,
@@ -92,7 +97,8 @@ export const BotFacts = memo(function BotFacts({
     fold: entry.fold,
     windowMarkerKey: entry.windowMarkerKey,
     windowMarkerCounts: entry.liveCounts,
-    asks
+    asks,
+    elsewhere
   })
   const { details, ageAt, stopTip } = facts
   useBotPurposeSaid(bot, facts.isMarker, details.description)
