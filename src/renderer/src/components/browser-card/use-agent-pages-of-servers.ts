@@ -6,15 +6,21 @@ import { useBrowserCardWorkspace } from '@/lib/browser/card/use-shown-browser-ca
 import { resolveBrowserWorkspaceOwner } from '@/lib/browser/workspace/browser-workspace-source-resolution'
 import { useAppStore } from '@/store'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
+import type { BrowserWorkspace } from '#shared/browser/workspaces/browser-workspace-types'
 
 /** An agent uses its new page soon; an older tab is the person's, and stays where it is. */
 const NEW_FOR_MS = 60_000
+/** One list, so a workspace without pages does not look changed at each draw. */
+const NO_TABS: readonly BrowserWorkspace[] = []
 
 /** A server does not say who opened a page, so a new tab out of sight that an agent works in counts as the agent's. */
 export function useAgentPagesOfServers(): void {
   const worktreeId = useBrowserCardWorkspace()
-  const tabs = useAppStoreFields(['browserTabsByWorktree'], (state) =>
-    worktreeId ? state.browserTabsByWorktree[worktreeId] : undefined
+  // Without a list yet there are no pages, so the first one that comes is new.
+  const tabs = useAppStoreFields(['browserTabsByWorktree', 'workspaceSessionReady'], (state) =>
+    worktreeId && state.workspaceSessionReady
+      ? (state.browserTabsByWorktree[worktreeId] ?? NO_TABS)
+      : undefined
   )
   // Its chat may have claimed the page, so this asks the pages themselves; the newest stands last.
   const pageId = useDrivenBrowserPageId(
