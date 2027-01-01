@@ -11,13 +11,16 @@ const YES_MS = 15 * 60_000
 const OPEN_MS = 24 * 60 * 60_000
 const SESSION_YES_MS = 12 * 60 * 60_000
 const MAX_OPEN = 20
-const FIELD_CHARS = 20_000
+/** More than this nobody reads before a yes, so it is refused and never asked in part. */
+export const MAX_SHOWN_CHARS = 100_000
 
 export type ServiceAnswer = 'once' | 'session' | 'no'
 export type ServiceAsk = {
   botId: string
   key: string
   serviceName: string
+  /** Where it goes, without secrets: two services can have names that look alike. */
+  address: string
   tool: string
   toolTitle?: string
   kind: ServiceToolKind
@@ -36,16 +39,30 @@ type Kept = {
 const fieldText = (value: unknown): string =>
   typeof value === 'string' ? value : (JSON.stringify(value, null, 2) ?? '')
 
-export function serviceQuestionFields(args: unknown): { name: string; value: string }[] {
-  const fields = isPlainRecord(args) ? Object.entries(args) : [['', args] as const]
-  return fields.map(([name, value]) => {
-    const whole = fieldText(value)
-    const left = whole.length - FIELD_CHARS
-    return {
-      name,
-      value: left > 0 ? `${whole.slice(0, FIELD_CHARS)}\n… ${left} more characters` : whole
-    }
+const HIDDEN = /[\p{Cc}\p{Cf}\p{DI}\p{Zl}\p{Zp}]/gu
+/** What these belong to: an emoji of several parts, or a digit in a box. */
+const BEFORE_JOINER = /[\p{ExtPict}\p{Emoji}]\uFE0F?$/u
+
+/** Signs nobody sees, or that turn the text around, by their number: the owner reads what is sent. */
+export const withHiddenSigns = (text: string): string =>
+  text.replace(HIDDEN, (sign, at: number) => {
+    const isPlain =
+      sign === '\n' ||
+      sign === '\t' ||
+      (sign === '\uFE0F' && /\p{Emoji}$/u.test(text.slice(Math.max(0, at - 2), at))) ||
+      (sign === '\u200D' && BEFORE_JOINER.test(text.slice(Math.max(0, at - 3), at)))
+    return isPlain
+      ? sign
+      : `‹U+${sign.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}›`
   })
+
+/** Every field whole; null when it is too much to read before a yes. */
+export function serviceQuestionFields(args: unknown): { name: string; value: string }[] | null {
+  const fields = (isPlainRecord(args) ? Object.entries(args) : [['', args] as const]).map(
+    ([name, value]) => ({ name: withHiddenSigns(name), value: withHiddenSigns(fieldText(value)) })
+  )
+  const size = fields.reduce((sum, { name, value }) => sum + name.length + value.length, 0)
+  return size > MAX_SHOWN_CHARS ? null : fields
 }
 
 export class ServiceQuestions {
@@ -59,7 +76,10 @@ export class ServiceQuestions {
   ) {}
 
   /** `waiting`: nobody answered yet; the same call again takes the answer up. */
-  async ask(ask: ServiceAsk, signal: AbortSignal): Promise<'yes' | 'no' | 'waiting' | 'too-many'> {
+  async ask(
+    ask: ServiceAsk,
+    signal: AbortSignal
+  ): Promise<'yes' | 'no' | 'waiting' | 'too-many' | 'too-long'> {
     this.sweep()
     if (ask.session && ask.kind === 'change' && this.sessions.has(sessionKey(ask))) {
       return 'yes'
@@ -78,6 +98,10 @@ export class ServiceQuestions {
     }
     let question = same.find((each) => !each.waiter)
     if (!question) {
+      const fields = serviceQuestionFields(ask.args)
+      if (!fields) {
+        return 'too-long'
+      }
       if (
         [...this.kept.values()].filter((e) => e.ask.botId === ask.botId && !e.answered).length >=
         MAX_OPEN
@@ -93,10 +117,11 @@ export class ServiceQuestions {
           id: randomUUID(),
           service: ask.key,
           serviceName: ask.serviceName,
-          tool: ask.tool,
+          address: ask.address,
+          tool: withHiddenSigns(ask.tool),
           ...(ask.toolTitle ? { toolTitle: ask.toolTitle } : {}),
           kind: ask.kind,
-          fields: serviceQuestionFields(ask.args),
+          fields,
           at: this.now(),
           ...(ask.session && ask.kind === 'change' ? { wider: true as const } : {})
         }

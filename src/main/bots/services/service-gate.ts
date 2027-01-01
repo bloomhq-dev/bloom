@@ -15,6 +15,7 @@ import { isPlainRecord } from '#shared/validation/plain-record'
 import type { McpCommandServer } from '../../mcp-servers/mcp-shared-process-servers'
 import { fetchOverNodeHttp } from '../tool-relay/bot-tool-relay-loopback-fetch'
 import { header, readBody, RelayRefusal } from '../tool-relay/bot-tool-relay-requests'
+import { redactedBotToolDetail } from '../tools/bot-tool-redaction'
 import {
   botServiceList,
   catalogAppOf,
@@ -191,9 +192,10 @@ export class ServiceGate {
       await passMessagesOn(res, answer, (message) => this.toAgent(message, reached, call), signal)
       return
     }
-    const message = parseMessage(await readBody(req))
+    let message = parseMessage(await readBody(req))
     const method = message.method
     if (method === 'tools/call' && level() !== 'before') {
+      message = onlyJudged(message)
       const refused = await this.judge(message, reached, call)
       if (refused !== null) {
         answerInWords(res, message, refused)
@@ -278,6 +280,7 @@ export class ServiceGate {
         botId: bot.id,
         key: service.key,
         serviceName: title,
+        address: redactedBotToolDetail(service.server),
         tool: name,
         ...(pin.title ? { toolTitle: pin.title } : {}),
         kind,
@@ -292,6 +295,10 @@ export class ServiceGate {
     }
     if (answer === 'too-many') {
       return 'Too many of your calls wait for your owner already. Nothing was sent.'
+    }
+    if (answer === 'too-long') {
+      this.note(reached, name, 'refused')
+      return 'This is too long for your owner to read before a yes, so nothing was sent. Send it in smaller parts.'
     }
     // They can have taken the service back, or looked at a changed tool, while this waited.
     const after = serviceDecision(asChoice(this.levelNow(reached)), kind)
@@ -475,6 +482,23 @@ function parseMessage(body: Buffer): RpcMessage {
       ([, value]) => value !== undefined
     )
   )
+}
+
+/** Only what the gate looks at and the owner sees goes on; a call can carry more than its arguments. */
+function onlyJudged({ jsonrpc, id, method, params }: RpcMessage): RpcMessage {
+  const { name, arguments: args, _meta } = isPlainRecord(params) ? params : {}
+  const token = isPlainRecord(_meta) ? _meta.progressToken : undefined
+  const isToken = typeof token === 'number' || (typeof token === 'string' && token.length <= 64)
+  return {
+    jsonrpc,
+    ...(id === undefined ? {} : { id }),
+    method,
+    params: {
+      name,
+      ...(args === undefined ? {} : { arguments: args }),
+      ...(isToken ? { _meta: { progressToken: token } } : {})
+    }
+  }
 }
 
 const idOf = ({ id }: RpcMessage) => (typeof id === 'string' || typeof id === 'number' ? id : null)

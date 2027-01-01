@@ -10,27 +10,36 @@ import type { BotServiceQuestion } from '#shared/bots/services/bot-services'
 import { questionWords } from './services-words'
 
 const SHORT_LINES = 6
+const SHORT_CHARS = 600
 
-function Field({ name, value }: { name: string; value: string }): React.JSX.Element {
+const isLong = (value: string): boolean =>
+  value.length > SHORT_CHARS || value.split('\n').length > SHORT_LINES
+
+function Field({
+  name,
+  value,
+  whole,
+  showWhole
+}: {
+  name: string
+  value: string
+  whole: boolean
+  showWhole: () => void
+}): React.JSX.Element {
   const t = useTranslate()
-  const [whole, setWhole] = useState(false)
-  const lines = value.split('\n')
-  const isLong = lines.length > SHORT_LINES || value.length > 600
-  const shown = whole || !isLong ? value : lines.slice(0, SHORT_LINES).join('\n').slice(0, 600)
+  const isCut = !whole && isLong(value)
+  const shown = isCut
+    ? value.split('\n').slice(0, SHORT_LINES).join('\n').slice(0, SHORT_CHARS)
+    : value
   return (
     <div>
       {name ? <dt className="text-2xs text-muted-foreground wrap-anywhere">{name}</dt> : null}
       <dd className="text-xs whitespace-pre-wrap wrap-anywhere">
         {shown}
-        {isLong && !whole ? (
+        {isCut ? (
           <>
             {'… '}
-            <Button
-              variant="link"
-              size="inlineText"
-              className="text-xs"
-              onClick={() => setWhole(true)}
-            >
+            <Button variant="link" size="inlineText" className="text-xs" onClick={showWhole}>
               {t('services.question.showAll', 'Show all of it')}
             </Button>
           </>
@@ -53,6 +62,8 @@ export function ServiceQuestionCard({
 }): React.JSX.Element {
   const t = useTranslate()
   const [busy, setBusy] = useState(false)
+  const [whole, setWhole] = useState<ReadonlySet<string>>(() => new Set())
+  const isFolded = question.fields.some(({ name, value }) => !whole.has(name) && isLong(value))
   const say = (what: 'once' | 'session' | 'no') => (): void => {
     setBusy(true)
     void answer(what)
@@ -77,12 +88,22 @@ export function ServiceQuestionCard({
                 })
               : t('services.question.tool', 'With its tool “{{tool}}”', { tool: question.tool })}
           </p>
+          {question.address ? (
+            <p className="text-xs text-muted-foreground wrap-anywhere">
+              {t('services.question.address', 'Goes to {{address}}', { address: question.address })}
+            </p>
+          ) : null}
         </div>
       </div>
       {question.fields.length > 0 ? (
         <dl className="scrollbar-sleek flex max-h-60 flex-col gap-1.5 overflow-y-auto rounded-md bg-muted px-3 py-2">
           {question.fields.map((field) => (
-            <Field key={field.name} {...field} />
+            <Field
+              key={field.name}
+              {...field}
+              whole={whole.has(field.name)}
+              showWhole={() => setWhole((shown) => new Set([...shown, field.name]))}
+            />
           ))}
         </dl>
       ) : null}
@@ -100,13 +121,18 @@ export function ServiceQuestionCard({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
+        {question.fields.length === 0
+          ? t('services.question.empty', 'Nothing more goes with it.')
+          : isFolded
+            ? t('services.question.folded', 'Not all of what is sent shows above yet.')
+            : t('services.question.exact', 'The text above is exactly what is sent.')}{' '}
         {question.parked
           ? t(
               'services.question.parked',
               '{{bot}} went on without an answer. After a yes it can try this again within 15 minutes.',
               { bot: botName }
             )
-          : t('services.question.exact', 'The text above is exactly what is sent.')}
+          : null}
       </p>
     </section>
   )

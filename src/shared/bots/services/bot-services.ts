@@ -77,6 +77,8 @@ export type BotServiceQuestion = {
   id: string
   service: string
   serviceName: string
+  /** Where it goes, without secrets; absent from an older Bloom. */
+  address?: string
   tool: string
   toolTitle?: string
   kind: ServiceToolKind
