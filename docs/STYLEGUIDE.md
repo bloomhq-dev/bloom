@@ -65,11 +65,15 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - What is inside uses the room: a larger picture and more small ones, more lines in the terminal. A shell hears its new size once, at the end.
     - Arrows move 16px, with Shift 64px; Home and End go to the least and the most.
 
-22. **Where you left off.** A chat follows its end only while the person is there. Away is another app in front, another chat, tab or page, a hidden window or dark screen, a server out of reach, or 2 minutes without pointer, key or scroll. A chat beside the one they work in counts as seen.
-    - What comes then first fills the free room. After that the chat stands still under the line "You left here, 9:12", also when rows above it change height. In an answer that was being written the line stands between its paragraphs.
-    - One button goes to the end: "8 new below" counts messages and cards, not the steps of a card; "1 question below" when one waits there.
-    - The chat is read, and its bot no longer bold, when the end was looked at, not when the chat shows. The line goes 4 seconds later. The person's own message ends it at once.
-    - It is kept per chat on each device, in Bloom's own storage (`attention/chat-left-off.ts`), and never sent to a server: another Mac has its own place. Terminal tabs have none.
+22. **Where you were.** A chat always goes on at its end, and a pin keeps the person's place. Their place is where they last did something in that chat: scrolled, typed, clicked, sent, or moved the pointer over it. No clock decides that somebody is away.
+    - While the first new thing since then is still in view, each touch moves the place on. Once it left the top of the view, which is when more than a screen came, the place stands still and the pin comes. So who reads along and touches the chat now and then sees none.
+    - The pin stands at the top right of the chat: a bookmark in coral, "You were here, 9:12" and "8 new", which counts messages and cards, not the steps of a card. In a narrow chat only the sign and the count. It does not blink, says itself once to a screen reader, and takes no focus.
+    - A click goes to the line "You left here, 9:12" above the first new thing, and the view stands there until they scroll. In an answer that was being written the line stands between its paragraphs.
+    - The pin goes when they read from the line to the end, or close it with its cross. Not after a time, not because the end was on screen, not by moving the mouse or sending a message. Who jumps to the end half way finds it again, at what was on top when they jumped.
+    - The line stays in the text, in grey once all was read, until the next pin. It is only put in or taken away out of view, so nothing jumps.
+    - One button goes to the end: "8 new below" while something new stands below, "1 question below" when one waits there.
+    - The chat is read, and its bot no longer bold, when the end was looked at by somebody present, not when the chat shows. Present is: Bloom in front on a lit screen, and used in the last 2 minutes. That is apart from the pin.
+    - It is kept per chat on each device, in Bloom's own storage (`attention/chat-left-off.ts`), over a restart, and never sent to a server: another Mac has its own place. Terminal tabs have none.
 
 ### Signs for states
 

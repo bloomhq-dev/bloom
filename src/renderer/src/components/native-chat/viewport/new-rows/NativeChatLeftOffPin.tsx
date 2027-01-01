@@ -21,7 +21,7 @@ export function NativeChatLeftOffPin({
   onGo,
   onClose
 }: {
-  /** When they last did something here. */
+  /** When they last did something here; 0 without a place. */
   at: number
   shown: boolean
   /** Older rows are read to get there. */
@@ -49,55 +49,57 @@ export function NativeChatLeftOffPin({
       <div aria-live="polite" className="sr-only">
         {shown ? said?.words : null}
       </div>
-      <div className="pointer-events-none absolute top-2 right-3 z-20 max-w-[calc(100%-1.5rem)]">
-        <div
-          data-left-off-pin=""
-          data-shown={shown}
-          inert={!shown}
-          aria-hidden={!shown || undefined}
-          className={cn(
-            NATIVE_CHAT_FLOATING_BUTTON_CLASS,
-            'text-xs whitespace-nowrap tabular-nums data-[shown=false]:top-0 data-[shown=false]:right-0 data-[shown=false]:-translate-y-1'
-          )}
-        >
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={count > 0 ? `${words}. ${fresh}. ${back}` : `${words}. ${back}`}
-                aria-busy={going || undefined}
-                onMouseDown={keepFocusOnPress}
-                onClick={onGo}
-                className={cn(PART_CLASS, 'min-w-0 gap-1.5 pr-1 pl-2.5')}
-              >
-                <Bookmark
-                  className={cn(
-                    'size-3.5 shrink-0 fill-current text-chat-unread',
-                    going && 'motion-safe:animate-pulse'
-                  )}
-                />
-                <span className="truncate [@container(width<30rem)]:hidden">{words}</span>
-                {count > 0 ? <span className="font-medium text-chat-unread">{fresh}</span> : null}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={4}>
-              {back}
-            </TooltipContent>
-          </Tooltip>
-          <button
-            type="button"
-            aria-label={close}
-            onMouseDown={keepFocusOnPress}
-            onClick={onClose}
+      {at > 0 ? (
+        <div className="pointer-events-none absolute top-2 right-3 z-20 max-w-[calc(100%-1.5rem)]">
+          <div
+            data-left-off-pin=""
+            data-shown={shown}
+            inert={!shown}
+            aria-hidden={!shown || undefined}
             className={cn(
-              PART_CLASS,
-              'w-7 shrink-0 justify-center text-muted-foreground hover:text-foreground'
+              NATIVE_CHAT_FLOATING_BUTTON_CLASS,
+              'text-xs whitespace-nowrap motion-safe:starting:opacity-0 tabular-nums data-[shown=false]:top-0 data-[shown=false]:right-0 data-[shown=false]:-translate-y-1'
             )}
           >
-            <X className="size-3.5" />
-          </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={count > 0 ? `${words}. ${fresh}. ${back}` : `${words}. ${back}`}
+                  aria-busy={going || undefined}
+                  onMouseDown={keepFocusOnPress}
+                  onClick={onGo}
+                  className={cn(PART_CLASS, 'min-w-0 gap-1.5 pr-1 pl-2.5')}
+                >
+                  <Bookmark
+                    className={cn(
+                      'size-3.5 shrink-0 fill-current text-chat-unread',
+                      going && 'motion-safe:animate-pulse'
+                    )}
+                  />
+                  <span className="truncate [@container(width<30rem)]:hidden">{words}</span>
+                  {count > 0 ? <span className="font-medium text-chat-unread">{fresh}</span> : null}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={4}>
+                {back}
+              </TooltipContent>
+            </Tooltip>
+            <button
+              type="button"
+              aria-label={close}
+              onMouseDown={keepFocusOnPress}
+              onClick={onClose}
+              className={cn(
+                PART_CLASS,
+                'w-7 shrink-0 justify-center text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
         </div>
-      </div>
+      ) : null}
     </>
   )
 }

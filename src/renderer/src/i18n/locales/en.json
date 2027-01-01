@@ -26671,7 +26671,7 @@
         "scrollToLatestOnSendCopy": "Follow the reply when you send a message, even if you’ve scrolled up.",
         "scrollToLatestOnSendSearchPosition": "position",
         "markNewMessagesTitle": "Mark where you left off",
-        "markNewMessagesCopy": "Keep your place when you leave a chat: a line shows where you left, and a button how much is new below.",
+        "markNewMessagesCopy": "Keep your place in a chat that goes on: a pin at the top right takes you back to where you were.",
         "markNewMessagesSearchUnread": "unread",
         "inlineVisualsTitle": "Inline visuals",
         "inlineVisualsCopy": "Let agents include charts, diagrams and mockups in new chats.",
