@@ -455,7 +455,7 @@ export function toolKind(pin: PinnedTool, name: string, service: BotService): Se
 
 const callKind = (pin: PinnedTool, name: string, service: BotService, args: unknown) => {
   const kind = toolKind(pin, name, service)
-  return kind !== 'any' && argumentsDelete(args) ? 'delete' : kind
+  return kind !== 'any' && argumentsDelete(args, kind === 'look') ? 'delete' : kind
 }
 
 function parseMessage(body: Buffer): RpcMessage {

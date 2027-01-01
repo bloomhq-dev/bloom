@@ -440,7 +440,7 @@ export function ServicesPageBody({ bots }: { bots: readonly Bot[] }): React.JSX.
       <p className="pt-2.5 text-xs text-muted-foreground">
         {t(
           'services.explain',
-          'Read only looks things up. Ask me first waits for your yes before it changes or sends. Deleting always asks. A new bot starts with nothing.'
+          'Read only looks things up. Ask me first waits for your yes before it changes or sends. What Bloom knows to delete always asks. A new bot starts with none of the services here.'
         )}
       </p>
       <Lately reads={reads} />
