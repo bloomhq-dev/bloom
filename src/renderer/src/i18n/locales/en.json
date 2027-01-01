@@ -26257,7 +26257,11 @@
       "visualPictureHint": "Click a picture to enlarge it",
       "leftOff": {
         "line": "You left here, {{time}}",
-        "came": "{{count}} new since then",
+        "pin": "You were here, {{time}}",
+        "fresh": "{{count}} new",
+        "freshAtLeast": "{{count}}+ new",
+        "back": "Back to where you were",
+        "close": "Close",
         "questionsBelow_one": "{{count}} question below",
         "questionsBelow_other": "{{count}} questions below",
         "newBelow": "{{count}} new below",

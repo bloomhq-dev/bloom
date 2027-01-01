@@ -192,7 +192,7 @@ export function useBotTranscriptFollow({
     isFollowingEnd: scroll.isFollowingEnd,
     readerAtEnd: scroll.readerAtEnd,
     leaveEnd: scroll.readerLeavesEnd,
-    standAtLine: scroll.standAtLine,
+    goToLine: scroll.goToLine,
     forwardedGesture: reader.forwardedGesture,
     transcriptRef,
     scrollMessageToTop,

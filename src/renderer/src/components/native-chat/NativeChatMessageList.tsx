@@ -3,7 +3,7 @@ import { NativeChatComposerDetailsSlot } from './composer/controls/composer-deta
 import { NativeChatTranscriptViewport } from './NativeChatTranscriptViewport'
 import { useNativeChatToolRunScroll as useToolRunScroll } from './viewport/scroll/native-chat-transcript-scroll-context'
 import { NativeChatTranscriptColumn } from './NativeChatTranscriptColumn'
-import { NativeChatLeftOffOverlay } from './viewport/new-rows/NativeChatNewRowsMarker'
+import { NativeChatLeftOffPin } from './viewport/new-rows/NativeChatLeftOffPin'
 import { useNativeChatLeftOff } from './viewport/new-rows/use-native-chat-left-off'
 import { useNativeChatLeftOffList } from './viewport/new-rows/use-native-chat-left-off-list'
 import { NativeChatLeftOffCutContext } from './viewport/new-rows/left-off-cut-context'
@@ -390,7 +390,6 @@ export function NativeChatMessageList({
     readerAtEnd,
     navigation,
     scrollToBottom,
-    onSent: newRows.dismiss,
     revealFindMatch: readerInput.revealFindMatch,
     slots: transcript.slots
   })
@@ -453,7 +452,7 @@ export function NativeChatMessageList({
                   />
                 ) : null}
                 {subagentId === null ? <NativeChatComposerDetailsSlot /> : null}
-                <NativeChatLeftOffOverlay {...newRows.overlay} scrollRef={scrollRef} />
+                <NativeChatLeftOffPin {...newRows.pin} />
               </>
             }
           >

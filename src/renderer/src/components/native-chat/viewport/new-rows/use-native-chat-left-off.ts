@@ -1,5 +1,6 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { keptChatPlace } from '@/attention/chat-left-off'
 import { nativeChatMarksNewMessages } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import type { AgentJournalRenderItem } from '#shared/agent-session/journal/agent-session-journal-types'
 import type { NativeChatOlderPageResult } from '@/runtime/native-chat/session-read/native-chat-pagination'
@@ -7,11 +8,19 @@ import type { NativeChatLiveSession } from '../../session/terminal/read/native-c
 import { nativeChatSlotIndexOf } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import type { NativeChatReadingPosition } from '../navigation/use-native-chat-reading-position'
-import { leftOffBlocksIn, leftOffLineOffset } from './left-off-line-element'
+import type { PlaceInView } from './chat-place-keeper'
+import {
+  leftOffBlock,
+  leftOffBlocksIn,
+  leftOffLineOffset,
+  leftOffLinePlace,
+  placeInView
+} from './left-off-line-element'
 import {
   nativeChatNews,
   nativeChatSeenAll,
   nativeChatSeenTo,
+  nativeChatWritingRow,
   readNativeChatSeen,
   type NativeChatNews,
   type NativeChatNewRowsMarkerPlacement,
@@ -20,24 +29,27 @@ import {
 import { useChatLeftOffMark, useChatLeftOffReader, type ChatLeftOffMark } from './use-chat-left-off'
 
 export type NativeChatNewRowsMarkerState = NativeChatNewRowsMarkerPlacement & {
-  /** When they left. */
+  /** When they were there last. */
   at: number
-  /** On its way out. */
-  leaving?: boolean
+  /** All that came was read: the line is only a memory. */
+  done?: boolean
 }
 
 type NativeChatLeftOff = {
   state: ChatLeftOffMark
   chat: string | null
   journal: string
-  seen: NativeChatSeen | null
-  /** All rows in drawn order, the waiting ones last. */
+  /** All rows in drawn order, the waiting ones last, and how many of them wait. */
   rows: readonly NativeChatTranscriptSlot[]
+  waiting: number
   news: NativeChatNews | null
   /** The slot drawing the line, or -1. */
   index: number
   holdLine: () => number | null
-  reaches: boolean
+  reachesTo: (seen: NativeChatSeen) => boolean
+  isLive: boolean
+  isVisible: boolean
+  scrollRef: React.RefObject<HTMLDivElement | null>
   /** For the navigation, which goes back to a kept place. */
   navigation: {
     keptPlace: () => NativeChatReadingPosition | undefined
@@ -45,7 +57,7 @@ type NativeChatLeftOff = {
   }
 }
 
-/** Where the reader left this chat, and what came since. */
+/** The place this chat is marked at, and what came since. */
 export function useNativeChatLeftOff({
   session,
   journalItems,
@@ -72,57 +84,70 @@ export function useNativeChatLeftOff({
   const journal = session.journalEpoch ?? ''
   // Only a host's journal gives rows a place that holds after a restart and on another computer.
   const chat = enabled && isMain && journal && journalItems ? session.sessionId : null
-  // Out of reach, or in an older window, the newest rows are out of sight like behind another tab.
-  const state = useChatLeftOffMark(
-    chat,
-    isVisible && session.returnToLive === undefined && session.hostReachable !== false
-  )
+  // In an older window the newest rows are out of sight like behind another tab.
+  const isLive = session.returnToLive === undefined
+  const state = useChatLeftOffMark(chat, isVisible && isLive && session.hostReachable !== false)
   const { holds } = state
-  const stored = state.mark?.seen
+  const stored = state.entry?.mark.seen
   const seen = useMemo(() => readNativeChatSeen(stored, journal), [stored, journal])
   const rows = useMemo(
     () => (waitingSlots.length ? [...slots, ...waitingSlots] : slots),
     [slots, waitingSlots]
   )
   const oldest = journalItems?.[0]?.sequence
-  const reaches =
-    seen === null || !session.hasMore || (oldest !== undefined && oldest <= seen.position.sequence)
+  const { hasMore } = session
+  const reachesTo = ({ position }: NativeChatSeen): boolean =>
+    !hasMore || (oldest !== undefined && oldest <= position.sequence)
+  const news = isLive ? nativeChatNews(rows, seen) : null
   // Until the rows go back that far, the first loaded one only looks like the first new one.
-  const news = reaches && session.returnToLive === undefined ? nativeChatNews(rows, seen) : null
-  const hasLine = news !== null
+  const hasLine = news !== null && seen !== null && reachesTo(seen)
   const [, settled] = useState(0)
   return {
     navigation: {
-      keptPlace: () => state.mark?.place,
+      keptPlace: () => (chat === null ? undefined : keptChatPlace(chat)?.place),
       // Draws once more then: only now is it known how far down they were.
       onPlaceSettled: useCallback(() => settled((count) => count + 1), [])
     },
     state,
     chat,
     journal,
-    seen,
     rows,
+    waiting: waitingSlots.length,
     news,
-    index: nativeChatSlotIndexOf(slots, news?.marker.key),
+    index: hasLine ? nativeChatSlotIndexOf(slots, news.marker.key) : -1,
     holdLine: useCallback(
       () => (hasLine && holds() ? leftOffLineOffset(scrollRef.current) : null),
       [hasLine, holds, scrollRef]
     ),
-    reaches
+    reachesTo,
+    isLive,
+    isVisible,
+    scrollRef
   }
 }
 
-/** Keeps the reader's place as they come and go; called after the scroller and the navigation it uses. */
+/** Keeps the person's place as they come and go; called after the scroller and the navigation it uses. */
 export function useNativeChatLeftOffReader(
-  { state, chat, journal, seen, rows, news, reaches }: NativeChatLeftOff,
+  {
+    state,
+    chat,
+    journal,
+    rows,
+    waiting,
+    news,
+    index,
+    reachesTo,
+    isLive,
+    isVisible,
+    scrollRef
+  }: NativeChatLeftOff,
   {
     session,
     firstShown,
     lastShown,
     showJump,
-    standAtLine,
+    goToLine,
     letGo,
-    follow,
     contentRef,
     isRestoring,
     readPlace,
@@ -135,9 +160,8 @@ export function useNativeChatLeftOffReader(
     lastShown: number | undefined
     /** There is more below than the reader sees. */
     showJump: boolean
-    standAtLine: () => boolean
+    goToLine: () => void
     letGo: () => void
-    follow: () => void
     contentRef: React.RefObject<HTMLElement | null>
     isRestoring: () => boolean
     readPlace: () => NativeChatReadingPosition | null
@@ -148,37 +172,66 @@ export function useNativeChatLeftOffReader(
   marker: NativeChatNewRowsMarkerState | undefined
   /** New messages and cards from the view's top on. */
   newBelow: number
-  /** All that came. */
-  came: number
+  /** All that came; `more` when it began before the loaded rows. */
+  came: { count: number; more: boolean }
+  pinShown: boolean
+  going: boolean
+  goToMark: () => void
+  closeMark: () => void
   noteReaderScroll: () => void
-  dismiss: () => void
 } {
-  const { mark, unseen, here } = state
-  const atEnd = !showJump
-  const seenAll = (): NativeChatSeen =>
-    nativeChatSeenAll(rows, journal, (messageId) => leftOffBlocksIn(contentRef.current, messageId))
-  // How far they came while the end was out of view; whole rows only, so what stands above the line was read.
-  const soFar = useRef<(() => NativeChatSeen) | null>(null)
+  const { entry, waits } = state
+  const inText = rows.length - waiting
+  const rowElement = (at: number): Element | null =>
+    scrollRef.current?.querySelector(
+      at < inText
+        ? `[data-native-chat-window] > [data-index="${at}"]`
+        : `[data-native-chat-waiting-index="${at - inText}"]`
+    ) ?? null
+  const firstNew = (seen: NativeChatSeen): PlaceInView | null => {
+    const found = nativeChatNews(rows, seen)
+    if (!found) {
+      return null
+    }
+    if (!reachesTo(seen)) {
+      return 'above'
+    }
+    const { first, cut } = found
+    const block = cut && leftOffBlock(contentRef.current, cut.messageId, cut.blocks)
+    return (
+      (block
+        ? placeInView(scrollRef.current, block)
+        : placeInView(scrollRef.current, rowElement(first.index), first.height)) ??
+      // Not drawn: far over the view, or far under it.
+      (first.index < (firstShown ?? 0) ? 'above' : 'below')
+    )
+  }
   const lastWhole = lastShown === undefined ? undefined : rows[lastShown - 1]
-  useLayoutEffect(() => {
-    if (!here) {
-      soFar.current = null
-      return
-    }
-    if (atEnd && !unseen) {
-      // Worked out only when they scroll up: at the end it changes with every row.
-      soFar.current = () => nativeChatSeenAll(rows, journal)
-      return
-    }
-    const before = soFar.current?.() ?? seen ?? nativeChatSeenAll(rows, journal)
-    const now = nativeChatSeenTo({ journal, position: before.position }, lastWhole)
-    soFar.current = () => now
-  }, [atEnd, here, journal, lastWhole, unseen, rows, seen])
   const reader = useChatLeftOffReader<NativeChatSeen>(state, {
     chat,
-    hasNews: news !== null,
-    ready: session.readCurrent === true && session.readPhase === 'ready' && !isRestoring(),
-    reaches,
+    isVisible,
+    scrollRef,
+    contentRef,
+    ready:
+      isLive && session.readCurrent === true && session.readPhase === 'ready' && !isRestoring(),
+    atEnd: !showJump,
+    readSeen: (stored) => readNativeChatSeen(stored, journal),
+    seenAll: () => {
+      // The page tells this now only; the rest is worked out when it is asked for.
+      const at = nativeChatWritingRow(rows)
+      const row = rows[at]
+      const drawn = {
+        height: rowElement(at)?.getBoundingClientRect().height,
+        blocks: row?.kind === 'message' ? leftOffBlocksIn(contentRef.current, row.message.id) : 0
+      }
+      return () => nativeChatSeenAll(rows, journal, drawn)
+    },
+    seenOn: (seen) => nativeChatSeenTo(seen, lastWhole),
+    seenAbove: (seen) => nativeChatSeenTo(seen, firstShown ? rows[firstShown - 1] : undefined),
+    firstNew,
+    line: () => leftOffLinePlace(scrollRef.current),
+    place: readPlace,
+    reaches: index !== -1,
     loadEarlier: session.hasMore
       ? async () => {
           holdHistory()
@@ -186,32 +239,23 @@ export function useNativeChatLeftOffReader(
           return result === 'applied' || result === 'superseded'
         }
       : null,
-    atEnd,
-    seenAll,
-    seenSoFar: () => soFar.current?.() ?? seenAll(),
-    place: () => readPlace(),
-    stand: () => {
-      const stands = standAtLine()
-      if (stands) {
-        // Rows trimmed from a chat that follows would take the line with them.
-        holdHistory()
-      }
-      return stands
+    goToLine: () => {
+      // Rows trimmed from a chat that follows would take the line with them.
+      holdHistory()
+      goToLine()
     },
-    letGo,
-    follow
+    letGo
   })
-  const placement = news?.marker
-  const at = mark?.at ?? 0
+  const placement = index === -1 ? undefined : news?.marker
+  const at = entry?.mark.at ?? 0
   const marker = useMemo(
-    () => placement && { ...placement, at, leaving: reader.leaving },
-    [placement, at, reader.leaving]
+    () => placement && { ...placement, at, done: !waits },
+    [placement, at, waits]
   )
   return {
+    ...reader,
     marker,
-    newBelow: !unseen ? 0 : (news?.left[Math.min(firstShown ?? 0, news.left.length - 1)] ?? 0),
-    came: news?.left[0] ?? 0,
-    noteReaderScroll: reader.noteReaderScroll,
-    dismiss: reader.dismiss
+    newBelow: waits ? (news?.left[Math.min(firstShown ?? 0, news.left.length - 1)] ?? 0) : 0,
+    came: { count: news?.left[0] ?? 0, more: index === -1 }
   }
 }
