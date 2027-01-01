@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useLastBrowserAgentPageId } from '@/lib/browser/agent-activity/browser-agent-activity-state'
+import { useDrivenBrowserPageId } from '@/lib/browser/agent-activity/browser-agent-activity-state'
 import { hasBrowserCard, isInBrowserCard } from '@/lib/browser/card/browser-card'
 import { showAgentPageInBrowserCard } from '@/lib/browser/card/browser-card-placement'
 import { useBrowserCardWorkspace } from '@/lib/browser/card/use-shown-browser-card'
@@ -7,8 +7,8 @@ import { resolveBrowserWorkspaceOwner } from '@/lib/browser/workspace/browser-wo
 import { useAppStore } from '@/store'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 
-/** An agent uses its new page at once; an older tab is the person's, and stays where it is. */
-const NEW_FOR_MS = 20_000
+/** An agent uses its new page soon; an older tab is the person's, and stays where it is. */
+const NEW_FOR_MS = 60_000
 
 /** A server does not say who opened a page, so a new tab out of sight that an agent works in counts as the agent's. */
 export function useAgentPagesOfServers(): void {
@@ -16,7 +16,13 @@ export function useAgentPagesOfServers(): void {
   const tabs = useAppStoreFields(['browserTabsByWorktree'], (state) =>
     worktreeId ? state.browserTabsByWorktree[worktreeId] : undefined
   )
-  const pageId = useLastBrowserAgentPageId(worktreeId, null)
+  // Its chat may have claimed the page, so this asks the pages themselves; the newest stands last.
+  const pageId = useDrivenBrowserPageId(
+    (tabs ?? [])
+      .filter(({ id }) => !isInBrowserCard(id))
+      .map(({ activePageId }) => activePageId)
+      .toReversed()
+  )
   const since = useRef<{ worktreeId: string; tabs: Map<string, number> } | null>(null)
   useEffect(() => {
     if (!worktreeId || !tabs) {
