@@ -32,11 +32,18 @@ import {
 import { agentOnServer, taskTitleOfDispatch } from './job-dispatch-reads'
 import { billingNow, readLimitRates } from './job-limit-rates'
 import { jobIdOfForeignDispatch } from './job-turn-ownership'
+import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
+import { invokeHostUsageAnalytics } from '../usage/host-usage-analytics'
+import { readAgentRequests } from './agent-request-reader'
+import { readOpenCodeSessionTokens } from './opencode-session-tokens'
+import { RunningTokens, type TokensAsked } from './running-tokens'
 
 const LEDGER_FILE = 'job-costs.sqlite'
 const REMOTE_TIMEOUT_MS = 10_000
 /** Agents write a turn's last figures shortly after it ends; the second look catches the late ones. */
 const COUNT_AFTER_MS = [2_000, 15_000]
+/** Of work that still runs. */
+const COUNT_RUNNING_EVERY_MS = 60_000
 
 export type JobCostsRuntime = {
   ofChat: (sessionId: string) => Promise<ChatJobCosts>
@@ -44,6 +51,9 @@ export type JobCostsRuntime = {
   ofWorker: (dispatchId: string) => Promise<RemoteWorkerCost | null>
   /** For the day-book: what each turn was about, for every chat that worked since. */
   workSince: (since: number) => Promise<WorkedTurn[]>
+  /** Of work that still runs, in the order asked; answers at once, null where nothing is known. */
+  soFar: (asked: readonly TokensAsked[]) => (number | null)[]
+  countRunning: () => void
   forgetDeletedChats: (sessionIds?: readonly string[]) => void
   turnEnded: (sessionId: string) => void
 }
@@ -127,7 +137,35 @@ function createJobCosts(runtime: OrcaRuntimeService): JobCostsRuntime {
     }
   }
 
+  const running = new RunningTokens({
+    rows: () => agentHookServer.getStatusSnapshot(),
+    turnsOf: (sessionId) => ledger.turnsOfSession(sessionId),
+    countChat: async (sessionId) => {
+      if (readAgentSessionRecordStore()?.getRecord(sessionId)) {
+        await recorder.recount(sessionId)
+      }
+    },
+    openCodeIds: (sessionId) => {
+      const record = readAgentSessionRecordStore()?.getRecord(sessionId)
+      return record?.provider === 'opencode' || record?.provider === 'opencode2'
+        ? record.providerHandleChain.map(({ handle }) => handle.nativeId)
+        : null
+    },
+    readTerminal: async (provider, id) => {
+      const read = await readAgentRequests({ provider, nativeIds: [id], helperIds: [] }, new Set())
+      return read.complete ? read.requests : null
+    },
+    readOpenCode: async (ids) =>
+      (await isOpenCodeReadingOn()) ? readOpenCodeSessionTokens(ids) : null
+  })
+
   return {
+    soFar: (asked) => running.soFar(asked),
+    countRunning: () => {
+      if (!isHostShuttingDown()) {
+        void running.count()
+      }
+    },
     ofChat: async (sessionId) => {
       const { lineage } = resolveLineageRunningSession(readAgentSessionRecordStore(), sessionId)
       await recorder.record(sessionId)
@@ -244,6 +282,14 @@ function createJobCosts(runtime: OrcaRuntimeService): JobCostsRuntime {
   }
 }
 
+/** The one switch on the page of Stats & Usage. */
+async function isOpenCodeReadingOn(): Promise<boolean> {
+  const state = await invokeHostUsageAnalytics({ method: 'openCodeUsage:getScanState' }).catch(
+    () => null
+  )
+  return typeof state === 'object' && state !== null && 'enabled' in state && state.enabled === true
+}
+
 export function jobCostsOf(runtime: OrcaRuntimeService): JobCostsRuntime {
   let costs = runtimes.get(runtime)
   if (!costs) {
@@ -267,7 +313,10 @@ export function countJobCosts(runtime: OrcaRuntimeService): void {
       const costs = jobCostsOf(runtime)
       costs.forgetDeletedChats()
       const records = readAgentSessionRecordStore()
+      const ticks = setInterval(costs.countRunning, COUNT_RUNNING_EVERY_MS)
+      ticks.unref?.()
       stops = [
+        () => clearInterval(ticks),
         host.subscribeTurnCompletions({
           id: 'job-costs',
           includeHeld: true,

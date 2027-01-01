@@ -69,6 +69,16 @@ export class JobCostRecorder {
     return run
   }
 
+  /** One chat alone, while it works: its workers are counted as chats of their own. */
+  recount(sessionId: string): Promise<void> {
+    const run = this.queue.then(async () => {
+      this.placing = new Map()
+      await this.recordChat(sessionId)
+    })
+    this.queue = run.catch(() => undefined)
+    return run
+  }
+
   /** Workers that ended without a word to the chat that started them. */
   refreshOpenDispatches(jobIds: ReadonlySet<string>): Promise<void> {
     const run = this.queue.then(async () => {

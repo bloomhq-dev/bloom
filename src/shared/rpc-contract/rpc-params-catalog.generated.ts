@@ -772,6 +772,7 @@ import { JiraSavedFilterMutationParam } from './jira/jira-saved-filter-params'
 import {
   JobCostsChatParams,
   JobCostsItemParams,
+  JobCostsSoFarParams,
   JobCostsWorkerParams
 } from './job-costs/job-costs-params'
 import {
@@ -2290,6 +2291,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'jira.updateIssue': IssueUpdate,
   'jobCosts.chat': JobCostsChatParams,
   'jobCosts.item': JobCostsItemParams,
+  'jobCosts.soFar': JobCostsSoFarParams,
   'jobCosts.worker': JobCostsWorkerParams,
   'layout.apply': LayoutApplyParams,
   'layout.getRemoteSnapshots': null,
