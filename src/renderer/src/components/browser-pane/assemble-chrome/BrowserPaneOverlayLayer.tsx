@@ -106,7 +106,8 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
   const windowAnchor = float && (own || !isActive) ? float.anchorName : null
   // Before its first frame too, or the page would jump back into its tab for a moment.
   const isInOwnWindow = useIsInOwnBrowserWindow(browserTab.id)
-  const isShown = isActive || windowAnchor !== null
+  // Also on its way to the window, or a silent video would stop for a moment.
+  const isShown = isActive || windowAnchor !== null || isInOwnWindow
   const live = useLiveBrowserPage(browserTab.activePageId ?? null)
   // In the window the person watches until they take over; then the agent's commands wait.
   const watchOnly = windowAnchor !== null && live?.live === true && !live.held

@@ -143,7 +143,9 @@ export function putBrowserBeside(place: OwnBrowserWindow): void {
   if (!pane || !tab) {
     return
   }
+  // The window goes last: without a place of its own the page would be hidden, and a silent video stop.
   const keepChat = (): void => {
+    setOwnBrowserWindow(null)
     useAppStore.getState().focusGroup(place.worktreeId, pane.id)
     leaveOwnBrowserWindow(null)
   }
@@ -168,7 +170,6 @@ export function putBrowserBeside(place: OwnBrowserWindow): void {
       keepChat()
     })
   }
-  setOwnBrowserWindow(null)
 }
 
 /** Opens a new page in the window; an open window only gets the keyboard, so its page is never lost. */

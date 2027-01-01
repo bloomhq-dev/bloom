@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Columns2, PanelTop, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { requestBrowserFocus } from '@/lib/browser/navigation/browser-focus'
@@ -48,7 +49,8 @@ import {
 
 // Only an agent of this computer names its chat, so its page is here too.
 const LOCAL: RuntimeClientTarget = { kind: 'local' }
-const AGENT_BAR = 36
+/** Its 36px, less the 8px of room under the page whose place it takes. */
+const AGENT_BAR = 28
 
 /** The person's own browser over the whole app. It stays while they go to other chats and pages. */
 export function OwnBrowserWindow(): React.JSX.Element | null {
@@ -247,6 +249,16 @@ function Window({ place, page }: { place: OwnWindow; page: BrowserPage }): React
           {...dragHandlers(true)}
         />
       </div>
+      {/* The tab rows under it move the app when dragged. macOS reads such areas in the order of the document, whatever
+          lies on top, so the one that says no has to come last. */}
+      {createPortal(
+        <div
+          aria-hidden
+          className="pointer-events-none fixed [-webkit-app-region:no-drag]"
+          style={box}
+        />,
+        document.body
+      )}
     </div>
   )
 }
