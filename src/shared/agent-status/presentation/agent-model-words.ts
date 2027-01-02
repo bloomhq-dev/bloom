@@ -1,5 +1,9 @@
-// "Claude · Opus 5.6", "OpenCode · DeepSeek V4.1 · RouterPlus": what runs, as far as the agent itself says.
-import { getProviderDisplayName } from '../../agent-usage/display/usage-provider-windows'
+// "Claude · Opus 5.6", "RouterPlus — DeepSeek V4.1": what runs, as far as the agent itself says.
+import {
+  inferenceProvider,
+  isRoutingRuntime,
+  type InferenceProvider
+} from '../../inference-providers/inference-providers'
 import { splitOpenCodeModel } from '../../agent-usage/rate-limits/routerplus-model-usage'
 import {
   unlistedModelLabel,
@@ -8,39 +12,16 @@ import {
 
 export type AgentModel = {
   model: string
-  /** The company that runs it, where the agent can use several. */
-  company: string | null
+  /** Who runs it, where the agent can use several. */
+  provider: InferenceProvider | null
+  /** The agent can use several and does not say which: an old record. */
+  providerNotKnown: boolean
 }
 
-/** These only ever run their own maker's models, so a slash in an id names no company. */
+/** These only ever run their own maker's models, so a slash in an id names no provider. */
 const ONE_COMPANY = new Set(['claude', 'claude-agent-teams', 'codex', 'grok', 'gemini', 'muse'])
 /** An agent's own word for "whatever is set", which names no model. */
 const NO_MODEL = new Set(['', 'default', 'auto', 'inherit'])
-const COMPANIES: Readonly<Record<string, string>> = {
-  opencode: 'OpenCode Zen',
-  'opencode-go': 'OpenCode Go',
-  openrouter: 'OpenRouter',
-  anthropic: 'Anthropic',
-  openai: 'OpenAI',
-  google: 'Google',
-  'google-vertex': 'Google Vertex',
-  'amazon-bedrock': 'Amazon Bedrock',
-  'github-copilot': 'GitHub Copilot',
-  xai: 'xAI',
-  zai: 'Z.AI',
-  lmstudio: 'LM Studio'
-}
-
-function companyName(id: string): string {
-  const key = id.toLowerCase()
-  if (key.startsWith('routerplus')) {
-    return 'RouterPlus'
-  }
-  const known = Object.hasOwn(COMPANIES, key) ? COMPANIES[key] : getProviderDisplayName(key)
-  // One the person set up themselves keeps the name they gave it.
-  return known === key ? id.charAt(0).toUpperCase() + id.slice(1) : known
-}
-
 /** Null when the agent names no model: that is left out, never guessed. */
 export function agentModel(
   agent: string | null | undefined,
@@ -56,6 +37,7 @@ export function agentModel(
   }
   return {
     model: unlistedModelLabel(/^claude/i.test(plain) ? 'claude' : 'codex', plain),
-    company: routed ? companyName(routed.providerId) : null
+    provider: routed ? inferenceProvider(routed.providerId) : null,
+    providerNotKnown: !routed && isRoutingRuntime(agent)
   }
 }

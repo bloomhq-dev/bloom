@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { AgentLaunchTextModelDefault } from './AgentLaunchTextModelDefault'
-import { piModelProviderDetail } from './agent-launch-model-label'
+import { pickerRowLabel, piModelProviderDetail, routedModelWords } from './agent-launch-model-label'
 import { AgentPickerModelRow } from './AgentPickerModelRow'
 import {
   agentLaunchSetupModelFilter,
@@ -211,11 +211,13 @@ export function AgentLaunchModelList(props: ModelListProps) {
   const renderModelRow = (model: (typeof modelRows.rows)[number]) => {
     const current =
       !browsing && (model.unlisted || (currentModel === model.id && !modelInArguments))
+    const routed = entry ? routedModelWords(entry.agent, model) : null
     return (
       <AgentPickerModelRow
         key={model.id}
         value={model.id}
-        label={model.label}
+        source={routed?.source}
+        label={routed ? pickerRowLabel(routed.name, routed.source) : model.label}
         detail={(entry && piModelProviderDetail(entry, model)) ?? modelRows.details.get(model.id)}
         legacy={Boolean(modelQuery.trim() && model.legacy)}
         current={current}

@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button'
 import { PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { ProviderLogo } from '@/components/inference-providers/ProviderLogo'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
@@ -17,6 +19,8 @@ export function NativeChatSessionOptionPickerTrigger({
   compactAgentIcon?: string | null
   /** Said before the model: that the person chose it themselves. */
   leadLabel?: string | null
+  /** Who runs the model, whose logo then stands for the agent's. */
+  source?: InferenceProvider
   modelLabel: string
   answeringModel?: string
   /** The options' values, shown after the model; empty when there are none to show. */
@@ -73,7 +77,9 @@ export function NativeChatSessionOptionPickerTrigger({
           >
             {/* Why: -mx-0.5 keeps the px-1.5 inset a direct svg child used to give xs buttons. */}
             <span data-composer-label className="-mx-0.5 flex min-w-0 items-center gap-1">
-              {props.agentIcon ? (
+              {props.source ? (
+                <ProviderLogo provider={props.source} size={12} />
+              ) : props.agentIcon ? (
                 <span
                   data-agent-icon={props.agentIcon}
                   aria-hidden
@@ -114,7 +120,9 @@ export function NativeChatSessionOptionPickerTrigger({
                 data-effort-nudge={effort?.step?.direction}
                 className="grid size-full place-items-center"
               >
-                {!props.compactAgentIcon ? (
+                {props.source ? (
+                  <ProviderLogo provider={props.source} size={14} />
+                ) : !props.compactAgentIcon ? (
                   <SlidersHorizontal className="size-3.5" />
                 ) : isTuiAgent(props.compactAgentIcon) ? (
                   <AgentVariantIcon agent={props.compactAgentIcon} size={14} className="size-3.5" />

@@ -101,3 +101,27 @@ export const narrow = card(
   { long: 123_400_000 },
   240
 )
+
+/** One model from four providers, and old work that names none. */
+export const providers = card(
+  [
+    worker('a', 'Baskets for tea', 12, {
+      agent: 'opencode',
+      model: 'relace/deepseek-ai/DeepSeek-V4.1-Flash-1214'
+    }),
+    worker('b', 'Review before the launch', 25, {
+      agent: 'opencode',
+      model: 'routerplus/deepseek-v4.1-flash-1214'
+    }),
+    worker('c', 'A new start screen', 48, {
+      agent: 'opencode',
+      model: 'vercel-token-pass/deepseek/deepseek-v4.1-flash-1214'
+    }),
+    worker('d', 'Found by search engines', 130, {
+      agent: 'opencode',
+      model: 'opencode-go/deepseek-v4.1-flash'
+    }),
+    worker('e', 'Colours of the label', 300, { agent: 'opencode', model: 'deepseek-v4.1-flash' })
+  ],
+  { a: 1_800_000, b: 6_400_000, c: 4_100_000, d: 3_000_000, e: 210_000 }
+)

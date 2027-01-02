@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import { CommandGroup, CommandItem } from '@/components/ui/command'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { ProviderLogo } from '@/components/inference-providers/ProviderLogo'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 import type { AgentPickerChoice } from './agent-picker-search-rows'
 import type { AgentDedicatedChoices } from '#shared/agent-launch/choices/agent-launch-choices'
 import type { AgentPickerEntry } from '#shared/agent-launch/picker/agent-launch-picker'
@@ -12,6 +14,8 @@ import type { AgentModelJump } from './use-agent-model-rail'
 export type AgentModelPickerRow = {
   key: string
   icon?: ReactNode
+  /** Who runs its model, shown by its logo in place of the agent's. */
+  source?: InferenceProvider
   label: string
   detail?: string
   current?: boolean
@@ -118,6 +122,8 @@ export function AgentModelPickerSection({
             value={row.key}
             selection="palette"
             density="lane"
+            // Grows by a line where a provider and model do not fit on one.
+            className={row.source ? 'h-auto min-h-8 py-1' : undefined}
             disabled={disabled || row.disabled}
             data-jump={row.key}
             data-current={row.current}
@@ -127,7 +133,13 @@ export function AgentModelPickerSection({
             onMouseDown={(event) => event.preventDefault()}
             onSelect={() => onSelect(row)}
           >
-            {row.icon ?? (row.toggles === 'open' ? <ChevronUp /> : <ChevronDown />)}
+            {row.source ? (
+              <span aria-hidden className="grid size-4 shrink-0 place-items-center">
+                <ProviderLogo provider={row.source} size={14} />
+              </span>
+            ) : (
+              (row.icon ?? (row.toggles === 'open' ? <ChevronUp /> : <ChevronDown />))
+            )}
             <span
               className="flex min-w-0 flex-1 items-baseline justify-between gap-2"
               title={[row.label, section.title, row.detail].filter(Boolean).join(' · ')}
@@ -135,7 +147,9 @@ export function AgentModelPickerSection({
               {/* The source gives way first: variants of one model differ at the end of the name. */}
               <span
                 className={cn(
-                  'shrink-0 truncate',
+                  row.source
+                    ? 'line-clamp-2 min-w-0 shrink-0 whitespace-normal [overflow-wrap:anywhere]'
+                    : 'shrink-0 truncate',
                   row.detail ? 'max-w-4/5' : 'max-w-full',
                   row.toggles && !row.icon && 'text-muted-foreground'
                 )}

@@ -21,11 +21,11 @@ export type UsageWording = {
   now: number
 }
 
-export const subjectName = (subject: UsageSubject): string =>
+export const subjectName = (subject: UsageSubject, t: Translate): string =>
   subject.reading
     ? getUsageRowProviderName(subject.reading)
     : subject.provider === 'opencode'
-      ? 'OpenCode'
+      ? (subject.inference?.name ?? t('inferenceProviders.notKnown', 'Provider not known'))
       : getProviderDisplayName(subject.provider)
 
 const isMonthly = (subject: UsageSubject): boolean =>

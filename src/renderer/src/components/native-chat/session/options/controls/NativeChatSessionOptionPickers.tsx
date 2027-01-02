@@ -43,6 +43,7 @@ import {
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 import { isAgentSessionProviderSwitchReleased } from '../../../../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
 import { useNativeChatViewGuard } from '../../../pane/ownership/native-chat-view-memory'
+import { shownRoutedModel } from './native-chat-routed-model'
 import { chatCareDial } from '@/components/care-dial/chat-care-dial'
 import { CareDialBackRow } from '@/components/care-dial/CareDialBackRow'
 import { focusCarePage, keepFocusOnCarePage } from '@/components/care-dial/care-dial-page-focus'
@@ -174,10 +175,12 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
   const shownAgentLabel = shownAgent
     ? structuredAgentLabel(shownAgent)
     : fallbackAgent && formatAgentTypeLabel(fallbackAgent)
+  const routed = shownRoutedModel(shownAgent ?? props.agent, knownModel, harnessSwitch)
   const modelLabel =
     harnessSwitch?.targetModelLabel ??
     harnessSwitch?.pickedTargetSelection?.options?.model ??
     (pendingSwitch ? (pendingSwitch.model ?? shownAgentLabel) : null) ??
+    routed?.label ??
     nativeChatModelPillLabel(model, say, shownAgentLabel)
   const agentOnly = !knownModel && !pendingSwitch && modelLabel === shownAgentLabel
   const liveOptionsLabel = nativeChatOptionValuesLabel(options, say)
@@ -299,6 +302,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
         effort={step ? undefined : effortLabel}
         leadLabel={step ? null : shownName}
         agentIcon={shownAgent}
+        source={step ? undefined : routed?.source}
         compactAgentIcon={shownAgent ?? props.agent}
         modelLabel={step ? careStepName(step, t) : modelLabel}
         answeringModel={
@@ -419,6 +423,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
           <>
             {model.kind.type === 'select' && !model.action ? (
               <NativeChatModelCombobox
+                agent={props.agent}
                 choices={model.kind.choices}
                 currentValue={model.fallbackModel ?? model.kind.currentValue}
                 readOnly={!model.settable}

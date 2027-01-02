@@ -1,5 +1,6 @@
 import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
 import { formatPlanLabel } from '@/lib/provider-accounts/usage-roster-formatting'
+import { ProviderLogo } from '@/components/inference-providers/ProviderLogo'
 import { cn } from '@/lib/class-names'
 import { SettingsGroup } from '../settings/section-layout/SettingsGroup'
 import type { Translate } from '@/i18n/use-translate'
@@ -126,11 +127,15 @@ function LimitRow({
     >
       <span className="flex min-w-0 items-start gap-2.5">
         <span className="mt-0.5 flex shrink-0" aria-hidden>
-          <ProviderIcon provider={subject.provider} size={16} />
+          {subject.inference ? (
+            <ProviderLogo provider={subject.inference} size={16} />
+          ) : (
+            <ProviderIcon provider={subject.provider} size={16} />
+          )}
         </span>
         <span className="min-w-0">
           <span className="block font-semibold">
-            {subjectName(subject)}
+            {subjectName(subject, words.t)}
             {second ? (
               <span className="text-xs font-normal text-muted-foreground"> {second}</span>
             ) : null}
@@ -188,7 +193,8 @@ export function UsageLimitsCard({
   onSelect: (id: string) => void
   words: UsageWording
 }): React.JSX.Element {
-  const counts = Map.groupBy(subjects, (subject) => subject.provider)
+  const nameOf = (subject: UsageSubject): string => subjectName(subject, words.t)
+  const counts = Map.groupBy(subjects, nameOf)
   const limitsOf = new Map(
     subjects.map(({ id, reading }) => [
       id,
@@ -207,7 +213,7 @@ export function UsageLimitsCard({
           columns={columns}
           limits={limitsOf.get(subject.id) ?? new Map()}
           place={
-            (counts.get(subject.provider)?.length ?? 0) > 1
+            (counts.get(nameOf(subject))?.length ?? 0) > 1
               ? subject.computerIds.map((id) => computerNames[id] ?? id).join(', ')
               : null
           }

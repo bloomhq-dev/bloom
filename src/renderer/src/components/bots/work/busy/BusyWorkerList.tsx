@@ -1,9 +1,10 @@
 // The busy workers in a bot's card: what each does, which agent and model, how long, and its tokens.
 import { useState } from 'react'
-import { AgentIcon } from '@/components/agent/icons/AgentIcon'
+import { ModelSourceIcon } from '@/components/inference-providers/ProviderLogo'
 import { Button } from '@/components/ui/button'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { useNow } from '@/lib/window-activity/use-now'
 import { agentModel } from '#shared/agent-status/presentation/agent-model-words'
 import type { Bot } from '#shared/bot-types'
@@ -82,13 +83,13 @@ function BusyWorkerLine({
       onClick={onOpen}
     >
       <span aria-hidden className="flex h-4 w-4 shrink-0 items-center justify-center">
-        {agent ? <AgentIcon agent={agent} size={14} /> : null}
+        {agent ? <ModelSourceIcon agent={agent} model={worker.model} size={14} /> : null}
       </span>
       <span className="min-w-0 flex-1">
         <span title={title} className="block truncate font-medium text-foreground">
           {title}
         </span>
-        <span className="block [overflow-wrap:anywhere]">
+        <span title={agent && getAgentLabel(agent)} className="block [overflow-wrap:anywhere]">
           {agentAndModel(worker, t, saysUnknown)}
         </span>
         {quiet ? (

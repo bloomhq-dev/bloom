@@ -1,6 +1,8 @@
 import { botAgentLabel } from '@/components/bots/core/bot-presentation'
 import { isBotAgent } from '#shared/bot-types'
 import type { AgentSessionModelCatalogResult } from '#shared/agent-session/agent-session-wire'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
+import { pickerRowLabel } from '@/components/agent/agent-launch-model-label'
 import type { TeamStart } from './team-start'
 import { modelWords } from './use-model-words'
 
@@ -10,17 +12,21 @@ const configuredModel = (list: AgentSessionModelCatalogResult | undefined): stri
     ? list.models.find(({ isDefault }) => isDefault)?.id
     : undefined
 
-/** "DeepSeek V4.1" with "RouterPlus · high" after it; the agent's name while no model is known. */
+/** "RouterPlus — DeepSeek V4.1" with "high" after it; the agent's name while no model is known. */
 export function startWords(
   start: TeamStart,
   lists: Readonly<Record<string, AgentSessionModelCatalogResult>>
-): { label: string; detail?: string } {
+): { label: string; detail?: string; source?: InferenceProvider } {
   const { agent, effort } = start
   const list = lists[agent]
   const model = start.model ?? configuredModel(list)
   if (!model) {
     return { label: isBotAgent(agent) ? botAgentLabel(agent) : agent }
   }
-  const { name, provider } = modelWords(agent, model, list)
-  return { label: name, detail: [provider, effort].filter(Boolean).join(' · ') || undefined }
+  const { name, provider, source } = modelWords(agent, model, list)
+  return {
+    label: pickerRowLabel(name, source),
+    source,
+    detail: [source ? null : provider, effort].filter(Boolean).join(' · ') || undefined
+  }
 }

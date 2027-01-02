@@ -245,7 +245,7 @@ export function UsagePageView({
           shownView === 'agents'
             ? t('usagePage.chart.everyAgent', 'Tokens of every agent')
             : t('usagePage.chart.title', '{{name}}, {{period}}', {
-                name: subjectName(subject),
+                name: subjectName(subject, t),
                 period: periodWords(subject, period, words)
               })
         }

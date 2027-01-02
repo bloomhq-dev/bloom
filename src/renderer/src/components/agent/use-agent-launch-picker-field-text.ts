@@ -18,7 +18,16 @@ import {
   usePickedAgentModel
 } from './agent-launch-setup-state'
 
-type LaunchSummary = { model?: string; options: string[]; parts: string[] }
+import { pickerRowLabel, routedModelWords } from './agent-launch-model-label'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
+
+type LaunchSummary = {
+  model?: string
+  /** Who runs the model, where the agent leaves that open. */
+  source?: InferenceProvider
+  options: string[]
+  parts: string[]
+}
 
 type ShownPick = {
   agent: string | null
@@ -42,6 +51,7 @@ type FieldText = {
   surfaceAside?: AgentPickerSurface
   /** The chip opens a terminal, not a chat. */
   terminalPill: boolean
+  source?: InferenceProvider
 }
 
 function launchSummary(
@@ -80,7 +90,16 @@ function launchSummary(
   )
   const speed = fast || chip ? speedLabel : undefined
   const options = [level, speed].filter((part): part is string => Boolean(part))
-  return { model, options, parts: model ? [model, ...options] : options }
+  const routed =
+    model && state.currentModel
+      ? routedModelWords(entry.agent, { id: state.currentModel, label: model })
+      : null
+  return {
+    model: routed ? pickerRowLabel(routed.name, routed.source) : model,
+    source: routed?.source,
+    options,
+    parts: model ? [model, ...options] : options
+  }
 }
 
 function fieldText(
@@ -101,10 +120,12 @@ function fieldText(
           ? `${baseLabel} ${t('agentPicker.chatTag', '(Chat)')}`
           : baseLabel
   const terminalPill = chip && agent && labelOverride === undefined && surface === 'terminal'
-  const label = labelOverride ?? (terminalPill ? (summary.model ?? baseLabel) : agentLabel)
+  const routed = agent && labelOverride === undefined && summary.source ? summary.model : undefined
+  const label =
+    labelOverride ?? routed ?? (terminalPill ? (summary.model ?? baseLabel) : agentLabel)
   const detail = labelOverride
     ? overrideDetail
-    : terminalPill
+    : terminalPill || routed
       ? summary.options.join(' ')
       : agent
         ? summary.parts.join(' · ')
@@ -112,8 +133,15 @@ function fieldText(
   const spokenName =
     label === selectLabel
       ? selectLabel
-      : `${selectLabel}, ${[label, detail].filter(Boolean).join(' ')}${surfaceAside ? `, ${agentSurfaceName(surfaceAside, t)}` : terminalPill ? `, ${t('agentPicker.inTerminal', 'in terminal')}` : ''}`
-  return { label, detail, spokenName, surfaceAside, terminalPill: Boolean(terminalPill) }
+      : `${selectLabel}, ${[routed && baseLabel, label, detail].filter(Boolean).join(' ')}${surfaceAside ? `, ${agentSurfaceName(surfaceAside, t)}` : terminalPill ? `, ${t('agentPicker.inTerminal', 'in terminal')}` : ''}`
+  return {
+    label,
+    detail: detail || undefined,
+    spokenName,
+    surfaceAside,
+    terminalPill: Boolean(terminalPill),
+    source: routed ? summary.source : undefined
+  }
 }
 
 /** What the closed agent field says: its label, muted detail, spoken name and where the agent opens. */

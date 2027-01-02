@@ -141,11 +141,7 @@ export function TeamRoles({
               <BotAgentLaunchPicker
                 {...picker}
                 value={{ agent, launch: launchOfStart(start) }}
-                trigger={
-                  step
-                    ? { label: careStepName(step, t), detail: words.label }
-                    : { label: words.label, detail: words.detail }
-                }
+                trigger={step ? { label: careStepName(step, t), detail: words.label } : words}
                 care={{
                   stepName: null,
                   choices: stepChoices(agent, step, t, (next) => {
@@ -261,11 +257,7 @@ function SetupPicker({
       <BotAgentLaunchPicker
         {...picker}
         value={{ agent, launch: launchOfStart(start) }}
-        trigger={
-          step
-            ? { label: careStepName(step, t), detail: words.label }
-            : { label: words.label, detail: words.detail }
-        }
+        trigger={step ? { label: careStepName(step, t), detail: words.label } : words}
         care={{
           stepName: null,
           choices: stepChoices(agent, step, t, (next) => onChange({ agent, step: next }))

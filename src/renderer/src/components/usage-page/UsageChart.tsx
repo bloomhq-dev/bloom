@@ -155,7 +155,7 @@ function MeterChart({
         role="img"
         aria-label={[
           t('usagePage.chart.meterLabel', '{{name}}: {{percent}} of the limit used.', {
-            name: subjectName(subject),
+            name: subjectName(subject, t),
             percent: percentWords(last.percent, locale)
           }),
           goalText &&
@@ -319,8 +319,8 @@ function BarChart({
         role="img"
         aria-label={
           weekly
-            ? t('usagePage.chart.perWeek', '{{name}} per week', { name: subjectName(subject) })
-            : t('usagePage.chart.perDay', '{{name}} per day', { name: subjectName(subject) })
+            ? t('usagePage.chart.perWeek', '{{name}} per week', { name: subjectName(subject, t) })
+            : t('usagePage.chart.perDay', '{{name}} per day', { name: subjectName(subject, t) })
         }
         onPointerMove={(event) => {
           const at = event.clientX - event.currentTarget.getBoundingClientRect().left - LEFT

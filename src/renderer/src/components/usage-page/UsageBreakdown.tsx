@@ -9,13 +9,16 @@ import { formatTokens } from '../stats/usage-formatters'
 import {
   canBeWeighed,
   groupUsage,
+  listCost,
   USAGE_GROUPINGS,
   type UsageGroup,
   type UsageGrouping,
+  type UsageRowAt,
   type UsageSubject
 } from './usage-page-model'
 import { UsageTokenRow } from './UsageTokens'
 import {
+  dayWords,
   groupName,
   hasAny,
   percentWords,
@@ -120,6 +123,22 @@ function Shares({
   )
 }
 
+function costWords(rows: readonly UsageRowAt[], { t, locale }: UsageWording): string {
+  const cost = listCost(rows)
+  return cost
+    ? t('usagePage.list.costKnown', 'Cost: about {{cost}} at its list prices of {{day}}.', {
+        cost: new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(
+          cost.usd
+        ),
+        day: dayWords(Date.parse(`${cost.of}T12:00`), locale, {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        })
+      })
+    : t('usagePage.list.costUnknown', 'Cost: not available.')
+}
+
 /** What used the chosen agent, by bot, project, item, model or computer. */
 export function UsageBreakdown({
   subject,
@@ -148,7 +167,7 @@ export function UsageBreakdown({
   const ofLimit = period === 'now' && subject.weightPerPercent !== null
   const measure: Measure = canBeWeighed(subject) ? wanted : 'tokens'
   const groups = groupUsage(subject, rows, by, ofLimit)
-  const name = subjectName(subject)
+  const name = subjectName(subject, t)
   const about = periodWords(subject, period, words)
   const inTokens = (group: UsageGroup): string => formatTokens(bookTotal(group.tokens), locale)
   const valueOf = (group: UsageGroup): string =>
@@ -340,6 +359,7 @@ export function UsageBreakdown({
                     'Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more.',
                     { name, period: about }
                   )}
+            {subject.agent === 'opencode' ? ` ${costWords(rows, words)}` : null}
           </p>
         </>
       )}

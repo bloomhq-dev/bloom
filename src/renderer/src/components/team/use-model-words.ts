@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
-import { launchModelLabel, pickerModelName } from '@/components/agent/agent-launch-model-label'
+import {
+  launchModelLabel,
+  pickerModelName,
+  routedModelWords
+} from '@/components/agent/agent-launch-model-label'
 import { readModelMenuCatalog } from '@/runtime/native-chat/model-catalogs/model-menu-catalog-read'
 import type { AgentSessionModelCatalogResult } from '#shared/agent-session/agent-session-wire'
 import {
@@ -9,10 +13,11 @@ import {
 } from '#shared/agent-session/options/model-catalog/model-id-label'
 import { isPiModelOptionId } from '#shared/agent-session/options/catalog-providers/agent-session-option-catalog-pi'
 import { getProviderDisplayName } from '#shared/agent-usage/display/usage-provider-windows'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import type { TeamStart } from './team-start'
 
-export type ModelWords = { name: string; provider?: string }
+export type ModelWords = { name: string; provider?: string; source?: InferenceProvider }
 
 /** "gpt-6.2-sol" as Codex writes it in its own list: "GPT-6.2-Sol". */
 function codexName(id: string): string | undefined {
@@ -31,9 +36,13 @@ export function modelWords(
       ? (catalog.models.find((model) => model.id === id) ??
         catalog.models.find((model) => withoutWindowSuffix(model.id) === withoutWindowSuffix(id)))
       : undefined
-  // "routerplus/deepseek/deepseek-v4.1": Pi and OpenCode put the company in front.
+  const routed = routedModelWords(agent, listed ?? { id, label: id })
+  if (routed) {
+    return { name: routed.name, provider: routed.source.name, source: routed.source }
+  }
+  // "routerplus/deepseek/deepseek-v4.1": Pi puts the company in front too.
   const company =
-    (agent === 'pi' || agent === 'opencode') && isPiModelOptionId(id)
+    agent === 'pi' && isPiModelOptionId(id)
       ? getProviderDisplayName(id.slice(0, id.indexOf('/')))
       : undefined
   if (listed && catalog) {

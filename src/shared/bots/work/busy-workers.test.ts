@@ -2,17 +2,24 @@ import { expect, it } from 'vitest'
 import { agentModel } from '../../agent-status/presentation/agent-model-words'
 import { byAgentAndModel, orderBusyWorkers, quietSince, sumOfAll } from './busy-workers'
 
-it('names a model and its company only as far as the agent tells them', () => {
-  expect(agentModel('claude', 'claude-opus-5-6[1m]')).toEqual({ model: 'Opus 5.6', company: null })
-  expect(agentModel('opencode', 'routerplus/deepseek-v4.1')).toEqual({
-    model: 'DeepSeek V4.1',
-    company: 'RouterPlus'
-  })
-  expect(agentModel('opencode', 'opencode-go/deepseek-v4.1')?.company).toBe('OpenCode Go')
-  expect(agentModel('opencode', 'openrouter/deepseek/deepseek-v4.1:free')).toEqual({
-    model: 'DeepSeek V4.1',
-    company: 'OpenRouter'
-  })
+it('names a model and its provider only as far as the agent tells them', () => {
+  const told = (agent: string, id: string): (string | boolean | undefined)[] => {
+    const words = agentModel(agent, id)
+    return [words?.model, words?.provider?.name, words?.providerNotKnown]
+  }
+  expect(told('claude', 'claude-opus-5-6[1m]')).toEqual(['Opus 5.6', undefined, false])
+  expect(told('opencode', 'routerplus/deepseek-v4.1')).toEqual([
+    'DeepSeek V4.1',
+    'RouterPlus',
+    false
+  ])
+  expect(told('opencode', 'opencode-go/deepseek-v4.1')[1]).toBe('OpenCode Go')
+  expect(told('opencode', 'openrouter/deepseek/deepseek-v4.1:free')).toEqual([
+    'DeepSeek V4.1',
+    'OpenRouter',
+    false
+  ])
+  expect(told('opencode', 'deepseek-v4.1')).toEqual(['DeepSeek V4.1', undefined, true])
   expect(agentModel('claude', 'default')).toBeNull()
   expect(agentModel('opencode', undefined)).toBeNull()
 })

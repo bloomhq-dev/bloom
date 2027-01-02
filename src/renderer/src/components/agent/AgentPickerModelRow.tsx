@@ -1,6 +1,9 @@
 import { Check } from 'lucide-react'
+import { ProviderLogo } from '@/components/inference-providers/ProviderLogo'
 import { CommandItem } from '@/components/ui/command'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 
 /**
  * One model row in the agent picker, for every agent: the live chat's own list and every other
@@ -8,6 +11,7 @@ import { useTranslate } from '@/i18n/use-translate'
  */
 export function AgentPickerModelRow({
   value,
+  source,
   label,
   detail,
   legacy,
@@ -16,6 +20,8 @@ export function AgentPickerModelRow({
   onSelect
 }: {
   value: string
+  /** Who runs it, where that is not the agent. */
+  source?: InferenceProvider
   label: string
   /** Tells apart rows that share a name (one model from two providers). */
   detail?: string
@@ -31,6 +37,7 @@ export function AgentPickerModelRow({
       value={value}
       keywords={detail ? [label, detail] : [label]}
       selection="palette"
+      className={source ? 'h-auto min-h-8 py-1 leading-4' : undefined}
       disabled={disabled}
       data-current={current}
       aria-current={current || undefined}
@@ -38,11 +45,20 @@ export function AgentPickerModelRow({
       // Keep focus in search; a pick that leaves the picker open keeps typing and Shift+Tab working.
       onMouseDown={(event) => event.preventDefault()}
     >
+      {source ? <ProviderLogo provider={source} size={14} /> : null}
       <span
         className="flex min-w-0 flex-1 items-baseline gap-2"
         title={detail ? `${label} ${detail}` : label}
       >
-        <span className="min-w-0 truncate">{label}</span>
+        <span
+          className={cn(
+            'min-w-0',
+            // The model's end tells two providers' rows apart, so it never gives way.
+            source ? 'line-clamp-2 whitespace-normal [overflow-wrap:anywhere]' : 'truncate'
+          )}
+        >
+          {label}
+        </span>
         {/* The name gives way first, so long shared names keep their providers apart. */}
         {detail ? (
           <span className="min-w-0 shrink-[0.2] truncate text-xs text-muted-foreground">
