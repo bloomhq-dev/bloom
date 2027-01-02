@@ -14,6 +14,7 @@ import {
   providerAndModel
 } from '#shared/agent-session/options/model-catalog/model-origin'
 import { hasReachedAppVersion } from '#shared/app-lifecycle/identity/app-version'
+import { parseJsoncObject } from './opencode-config-text'
 import { readOpenCodeInlineConfig } from '../opencode-inline-config'
 import { readEnvironmentVariable } from '#shared/shell/launch/environment-overlay'
 import { readProviderKey } from '../../inference-providers/provider-key-store'
@@ -49,11 +50,19 @@ const noKeyRefusal = (provider: ManagedInferenceProvider): string =>
 function problemWords(provider: ManagedInferenceProvider, { file, why }: ConfigProblem): string {
   const where = file ? basename(file) : 'the OpenCode config in the environment'
   const at = file ? ` (${file})` : ''
-  return why === 'unreadable'
-    ? `${provider.name} was not started: Bloom could not read ${where}${at}, so it cannot promise that only ${provider.name} answers.`
-    : why === 'reshapes'
-      ? `${provider.name} was not started: ${where}${at} changes how ${provider.name} is asked. Remove “${provider.id}” there.`
-      : `${provider.name} was not started: ${where}${at} lets OpenCode use other providers. Remove that rule under “policies”.`
+  const start = `${provider.name} was not started: `
+  switch (why) {
+    case 'unreadable':
+      return `${start}Bloom could not read ${where}${at}, so it cannot promise that only ${provider.name} answers.`
+    case 'takes-key':
+      return `${start}${where}${at} asks for its key, which could then go to someone else. Remove “BLOOM_PROVIDER_KEY” there.`
+    case 'reshapes':
+      return `${start}${where}${at} changes how ${provider.name} is asked. Remove “${provider.id}” there.`
+    case 'allows-others':
+      return `${start}${where}${at} lets OpenCode use other providers. Remove that rule under “policies” or “enabled_providers”.`
+    case 'shuts':
+      return `${start}${where}${at} does not let OpenCode use it. Change “policies”, “enabled_providers” or “disabled_providers” there.`
+  }
 }
 
 const record = (value: unknown): Record<string, unknown> => (isPlainRecord(value) ? value : {})
@@ -193,9 +202,9 @@ export async function openCodeProviderStart(input: {
   const sources = await readOpenCodeConfigs(input)
   const asked = input.model ?? configuredModel(sources)
   const choice = managedChoice(agent, asked)
-  const inline = readOpenCodeInlineConfig(
-    readEnvironmentVariable(env, 'OPENCODE_CONFIG_CONTENT', process.platform)
-  )
+  const carried = readEnvironmentVariable(env, 'OPENCODE_CONFIG_CONTENT', process.platform)
+  // OpenCode takes comments there too; written out again they go, and nothing else does.
+  const inline = readOpenCodeInlineConfig(carried) ?? parseJsoncObject(carried ?? '')
   if (choice.kind === 'refused') {
     throw new ProviderStartRefusal(modelRefusal(choice.provider, choice.model))
   }

@@ -1,4 +1,7 @@
+import { realpath } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
 import { parse as parseJsonc, type ParseError } from 'jsonc-parser'
+import { readEnvironmentVariable } from '#shared/shell/launch/environment-overlay'
 import {
   openLocalRegularFile,
   readLocalFileBounded
@@ -40,4 +43,43 @@ export async function readConfigText(path: string): Promise<string | null> {
   } finally {
     await opened.handle.close().catch(() => undefined)
   }
+}
+
+const quoted = (value: string): string => JSON.stringify(value).slice(1, -1)
+
+/** What OpenCode reads once it filled in `{env:…}` and `{file:…}`; null where Bloom cannot tell. */
+export async function parseOpenCodeConfig(
+  text: string,
+  place: { file: string; env: Readonly<Record<string, string>>; homePath: string }
+): Promise<Record<string, unknown> | null> {
+  const withEnv = (escape: boolean): string =>
+    text.replace(/\{env:([^}]+)\}/g, (_all, name: string) => {
+      const value = readEnvironmentVariable(place.env, name, process.platform) ?? ''
+      return escape ? quoted(value) : value
+    })
+  // OpenCode puts a value in as it is, and quotes it only where that breaks the file.
+  for (const filled of new Set([withEnv(false), withEnv(true)])) {
+    let whole = ''
+    let from = 0
+    for (const { 0: reference, index } of filled.matchAll(/\{file:[^}]+\}/g)) {
+      const lineStart = filled.lastIndexOf('\n', index - 1) + 1
+      const commented = filled.slice(lineStart, index).trimStart().startsWith('//')
+      const named = reference.slice(6, -1)
+      const path = named.startsWith('~/')
+        ? join(place.homePath, named.slice(2))
+        : resolve(dirname(place.file), named)
+      // A process's own files hold its environment, and with it the key.
+      if (!commented && (await realpath(path).catch(() => path)).startsWith('/proc/')) {
+        return null
+      }
+      const value = commented ? reference : quoted(((await readConfigText(path)) ?? '').trim())
+      whole += filled.slice(from, index) + value
+      from = index + reference.length
+    }
+    const parsed = parseJsoncObject(whole + filled.slice(from))
+    if (parsed) {
+      return parsed
+    }
+  }
+  return null
 }
