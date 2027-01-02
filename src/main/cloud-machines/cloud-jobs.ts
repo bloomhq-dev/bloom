@@ -8,6 +8,7 @@ import {
   type CloudProviderId
 } from '#shared/cloud-machines/cloud-machines'
 import { errorMessage } from '#shared/errors/error-message'
+import { isAskedOnly } from './cloud-job-machine'
 import type { CloudJob, CloudSettings } from './cloud-settings'
 
 export type CloudJobSight = 'working' | 'asks' | 'done' | 'failed' | 'stopped' | 'unknown'
@@ -171,24 +172,29 @@ export class CloudJobs {
       return
     }
     // A job that already has its machine needs no room, only to go on.
-    for (const job of waiting.filter((each) => each.runtimeId !== null)) {
+    for (const job of waiting.filter((each) => each.machine !== 'none')) {
       this.launch(job)
     }
-    const fresh = waiting.filter((job) => job.runtimeId === null)
-    if (fresh.length === 0) {
+    const without = waiting.filter((job) => job.machine === 'none')
+    if (without.length === 0) {
       return
     }
     let room: { free: number; startsPerMinute: number }
     try {
       room = await this.work.room(provider)
     } catch (error) {
-      await Promise.all(fresh.map((job) => this.note(job.id, { why: errorMessage(error) })))
+      await Promise.all(without.map((job) => this.note(job.id, { why: errorMessage(error) })))
       return
     }
+    // The machine these asked for may be the very one that takes the last place.
+    for (const job of without.filter(isAskedOnly)) {
+      this.launch(job)
+    }
+    const fresh = without.filter((job) => !isAskedOnly(job))
     // Machines on their way are not in the provider's count until it has made them.
     const onTheWay = [...this.running.keys()].filter((id) => {
       const job = this.settings.job(id)
-      return job?.provider === provider && job.runtimeId === null
+      return job?.provider === provider && job.machine === 'none'
     }).length
     let free = room.free - onTheWay
     this.makeRoom(provider, fresh.length - free)
@@ -275,7 +281,8 @@ export class CloudJobs {
 
   /** A half-started machine goes, unless it cannot be checked. Returns whether it is still there. */
   private async dropMachine(job: CloudJob): Promise<boolean> {
-    if (job.runtimeId === null) {
+    // One that was only asked for is looked up by the next start, once the provider answers.
+    if (job.runtimeId === null || isAskedOnly(job)) {
       return false
     }
     try {

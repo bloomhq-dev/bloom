@@ -31,6 +31,8 @@ export type ProvisionEphemeralVmRuntimeArgs = {
   userDataPath: string
   repoPath: string
   recipe: OrcaVmRecipe
+  /** For a caller that wrote the id down before it asked. */
+  instanceId?: string
   repoId?: string
   projectId?: string
   workspaceId?: string

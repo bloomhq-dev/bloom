@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { CloudJobFinalError, CloudJobs, type CloudJobSight, type CloudJobWork } from './cloud-jobs'
+import { giveJobItsMachine } from './cloud-job-machine'
 import { CLOUD_MACHINES_FILE, CloudSettings, type CloudJob } from './cloud-settings'
 
 const MINUTE = 60_000
@@ -30,8 +31,13 @@ function standIn() {
     roomError: null as string | null,
     homeError: null as string | null,
     removeError: null as string | null,
+    ids: 0,
     made: 0,
     prepared: 0,
+    /** Bloom is gone once the provider made the machine: nothing after that reaches the job. */
+    crash: false,
+    /** What the machine records say is finished, which is on the disk before the job knows. */
+    onRecord: new Set<string>(),
     agents: [] as string[],
     atOnce: 0,
     mostAtOnce: 0,
@@ -52,12 +58,23 @@ function standIn() {
       state.atOnce += 1
       state.mostAtOnce = Math.max(state.mostAtOnce, state.atOnce)
       try {
-        if (!job.runtimeId) {
-          const id = `m${(state.made += 1)}`
-          state.machines.add(id)
-          state.awake.add(id)
-          await note({ runtimeId: id, machineId: id, machine: 'awake' })
-        }
+        await giveJobItsMachine(job, note, {
+          newId: () => `m${(state.ids += 1)}`,
+          finished: (id) => (state.onRecord.has(id) ? { machineId: id } : null),
+          clear: async (id) => {
+            state.machines.delete(id)
+            state.awake.delete(id)
+          },
+          make: async (id) => {
+            state.made += 1
+            state.machines.add(id)
+            state.awake.add(id)
+            if (state.crash) {
+              await new Promise(() => undefined)
+            }
+            return { machineId: id }
+          }
+        })
         await new Promise((resolve) => setTimeout(resolve, state.startMs))
         signal.throwIfAborted()
         const left = state.failStarts.get(job.title) ?? 0
@@ -178,6 +195,33 @@ it('goes on after Bloom closed halfway, on the machine that was made already', a
   expect(cloud.state.made).toBe(1)
   expect(cloud.state.agents).toEqual(['a'])
 })
+
+it.each([
+  { record: 'finished', made: 1, left: ['m1'] },
+  { record: 'not finished', made: 2, left: ['m2'] }
+])(
+  'pays for one machine when Bloom is killed before the job knows of it, $record on record',
+  async ({ record, made, left }) => {
+    cloud.state.most = 1
+    cloud.state.crash = true
+    await add('a')
+    await until(() => cloud.state.made === 1)
+    if (record === 'finished') {
+      cloud.state.onRecord.add('m1')
+    }
+
+    cloud.state.crash = false
+    jobs = await open()
+    await jobs.recover()
+    cloud.state.roomError = 'offline'
+    await until(() => settings.jobs[0]?.why === 'offline')
+    expect(titlesIn('waiting')).toEqual(['a'])
+    cloud.state.roomError = null
+    await until(() => titlesIn('working').length === 1)
+    expect(cloud.state.made).toBe(made)
+    expect([...cloud.state.machines]).toEqual(left)
+  }
+)
 
 it('sleeps after fifteen quiet minutes, never while an agent works or nobody knows', async () => {
   const job = await add('a')

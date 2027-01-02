@@ -12,6 +12,7 @@ import {
   provisionEphemeralVmRuntime,
   suspendEphemeralVmRuntime
 } from '../ephemeral-vm/runtime-service'
+import { newEphemeralVmInstanceId } from '../ephemeral-vm/runtime-provisioning-persistence'
 import {
   connectRuntimeOwnedSshTarget,
   disconnectRuntimeOwnedSshTarget
@@ -48,6 +49,7 @@ import { machineRows, statesOf } from './cloud-workspace-sleep'
 import { inTurn, setBranchHome } from './cloud-branch-home'
 import { CloudJobFinalError, type CloudJobSight, type CloudJobWork } from './cloud-jobs'
 import type { CloudJob, CloudSettings } from './cloud-settings'
+import { giveJobItsMachine, isAskedOnly } from './cloud-job-machine'
 import { tellCoordinator } from './cloud-job-mail'
 
 /** boxd does not say how fast it takes new machines. */
@@ -78,8 +80,10 @@ export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
     }
     return repo
   }
+  const findRecord = (runtimeId: string | null) =>
+    listEphemeralVmRuntimes(userDataPath).find(({ id }) => id === runtimeId)
   const recordOf = (job: CloudJob): EphemeralVmRuntimeRecord => {
-    const record = listEphemeralVmRuntimes(userDataPath).find(({ id }) => id === job.runtimeId)
+    const record = findRecord(job.runtimeId)
     if (!record) {
       throw new Error('Bloom has no record of the machine of this job.')
     }
@@ -139,6 +143,24 @@ export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
         orchestrationCaller: caller,
         orchestrationCompatibilityEvidence: request.orchestrationCompatibilityEvidence
       }
+    }
+  }
+
+  const removeRecorded = async (runtimeId: string): Promise<void> => {
+    const left = await cleanupOwnedEphemeralVmRuntime(storeOf(), userDataPath, runtimeId)
+    if (left.cleanupStatus !== 'succeeded') {
+      throw new Error(left.cleanupLastError ?? 'The machine could not be deleted.')
+    }
+  }
+  /** For a machine no agent worked on yet. Without a record the provider still knows its name. */
+  const removeMachine = async (from: CloudJob['provider'], runtimeId: string): Promise<void> => {
+    if (findRecord(runtimeId)) {
+      return removeRecorded(runtimeId)
+    }
+    const { provider } = await getSandboxServices(from, userDataPath)
+    const machine = await provider.find(sandboxMachineName(runtimeId))
+    if (machine) {
+      await provider.remove(machine.id)
     }
   }
 
@@ -212,27 +234,31 @@ export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
         await note(patch)
       }
       const repo = repoOf(job)
-      if (!job.runtimeId) {
-        const made = await provisionEphemeralVmRuntime({
-          userDataPath,
-          repoPath: repo.path,
-          repoId: repo.id,
-          recipe: toSandboxRecipe(getSandboxProviderEntry(job.provider)),
-          workspaceName: job.title,
-          ref: job.startSha,
-          branch: job.branch,
-          signal
-        })
-        if (!made.ok) {
-          throw new Error(made.start.error)
+      await giveJobItsMachine(job, noted, {
+        newId: newEphemeralVmInstanceId,
+        finished: (id) => {
+          const record = findRecord(id)
+          return record?.status === 'running' && record.recipeResult ? machineIn(record) : null
+        },
+        clear: (id) => removeMachine(job.provider, id),
+        make: async (instanceId) => {
+          const made = await provisionEphemeralVmRuntime({
+            userDataPath,
+            repoPath: repo.path,
+            repoId: repo.id,
+            recipe: toSandboxRecipe(getSandboxProviderEntry(job.provider)),
+            instanceId,
+            workspaceName: job.title,
+            ref: job.startSha,
+            branch: job.branch,
+            signal
+          })
+          if (!made.ok) {
+            throw new Error(made.start.error)
+          }
+          return machineIn(made.runtime)
         }
-        const machineId = made.runtime.recipeResult?.userData?.machineId
-        await noted({
-          runtimeId: made.runtime.id,
-          machineId: typeof machineId === 'string' ? machineId : null,
-          machine: 'awake'
-        })
-      }
+      })
       const record = recordOf(job)
       const root = projectRootOf(record)
 
@@ -358,17 +384,20 @@ export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
     },
 
     remove: async (job) => {
-      if (!job.runtimeId) {
-        return
-      }
-      const left = await cleanupOwnedEphemeralVmRuntime(storeOf(), userDataPath, job.runtimeId)
-      if (left.cleanupStatus !== 'succeeded') {
-        throw new Error(left.cleanupLastError ?? 'The machine could not be deleted.')
+      if (isAskedOnly(job) && job.runtimeId) {
+        await removeMachine(job.provider, job.runtimeId)
+      } else if (job.runtimeId) {
+        await removeRecorded(job.runtimeId)
       }
     },
 
     tell: (job, what) => tellCoordinator(runtime, job, what)
   }
+}
+
+function machineIn(record: EphemeralVmRuntimeRecord): { machineId: string | null } {
+  const id = record.recipeResult?.userData?.machineId
+  return { machineId: typeof id === 'string' ? id : null }
 }
 
 /** Where a worker goes is the machine's business here; the rest of what was asked stays. */
