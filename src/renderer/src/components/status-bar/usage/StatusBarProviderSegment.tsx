@@ -13,7 +13,7 @@ import type {
   ProviderRateLimits,
   RateLimitWindow
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import { modelLimitsOf } from '../../../../../shared/agent-usage/rate-limits/model-limits'
+import { modelLimitsOf } from '#shared/agent-usage/rate-limits/model-limits'
 import {
   type UsagePercentageDisplay,
   clampUsedPercent,

@@ -21,7 +21,7 @@ import {
 import { isGroupedUsagePool } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { clampUsedPercent } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { USAGE_WARNING_PERCENT } from '../usage/usage-health-tone'
-import { modelLimitsOf } from '../../../../../shared/agent-usage/rate-limits/model-limits'
+import { modelLimitsOf } from '#shared/agent-usage/rate-limits/model-limits'
 import { overageCarriesTurns } from '../../../../../shared/agent-usage/rate-limits/rate-limit-spent-windows'
 
 export type StatusBarUsageSection = {

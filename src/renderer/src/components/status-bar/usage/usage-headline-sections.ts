@@ -15,7 +15,7 @@ import type {
   RateLimitWindow
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { clampUsedPercent } from '../../../../../shared/agent-usage/display/usage-percentage-display'
-import { modelLimitsOf } from '../../../../../shared/agent-usage/rate-limits/model-limits'
+import { modelLimitsOf } from '#shared/agent-usage/rate-limits/model-limits'
 import { validResetAt } from '../../../../../shared/agent-usage/rate-limits/rate-limit-reset-format'
 import {
   isGroupedUsagePool,

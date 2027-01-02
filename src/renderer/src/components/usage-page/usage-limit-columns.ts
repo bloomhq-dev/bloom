@@ -43,7 +43,7 @@ export function decidingLimit(reading: ProviderRateLimits, words: UsageWording):
   return null
 }
 
-export type LimitLine = { limit: UsageLimit; words: string; early: boolean }
+type LimitLine = { limit: UsageLimit; words: string; early: boolean }
 
 /** What a row says of its limits: the agent's own, and each model that runs out before it may. */
 export function limitLines(reading: ProviderRateLimits, words: UsageWording): LimitLine[] {
@@ -65,7 +65,7 @@ export function limitLines(reading: ProviderRateLimits, words: UsageWording): Li
         limit,
         early,
         words: named
-          ? words.t('usagePage.limits.named', '{{limit}}: {{words}}', {
+          ? words.t('usagePage.answer.limitSays', '{{limit}}: {{words}}', {
               limit: limit.label,
               words: limit.forecast.words
             })

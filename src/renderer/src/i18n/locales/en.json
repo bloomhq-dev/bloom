@@ -8064,7 +8064,6 @@
             "c35af53b73": "Sign in",
             "f19a63e7cd": "Sign in to see usage",
             "5c938d39ac": "wk",
-            "54e8d6bb2d": "Fable",
             "a79c64f87e": "Fable",
             "11e2354daf": "Claude usage runtime",
             "3dd7ddfae1": "Open Claude details and account switcher",
@@ -38561,10 +38560,8 @@
       "plenty": "plenty left"
     },
     "description": "How far your limits are, how long they last, and what used them.",
-    "limits": {
-      "named": "{{limit}}: {{words}}"
-    },
     "answer": {
+      "limitSays": "{{limit}}: {{words}}",
       "limitOf": "{{name}} ({{limit}})",
       "full": "{{name}} is used up until it resets.",
       "several": "At this pace these are used up before they reset: {{names}}.",
