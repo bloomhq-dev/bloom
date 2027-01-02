@@ -11,7 +11,9 @@ describe('stripInheritedAgentSessionEnv host credential boundary', () => {
       ORCA_AZURE_DEVOPS_ACCESS_TOKEN: 'secret-3',
       ORCA_GITEA_TOKEN: 'secret-4',
       ORCA_BITBUCKET_ACCESS_TOKEN: 'secret-5',
-      ORCA_BITBUCKET_API_TOKEN: 'secret-6'
+      ORCA_BITBUCKET_API_TOKEN: 'secret-6',
+      BLOOM_PROVIDER_KEY_RELACE: 'secret-7',
+      BLOOM_PROVIDER_KEY_VERCEL_TOKEN_PASS: 'secret-8'
     }
     stripInheritedAgentSessionEnv(posixEnv, { platform: 'linux' })
     expect(posixEnv).toEqual({
