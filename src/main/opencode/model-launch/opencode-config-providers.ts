@@ -1,11 +1,15 @@
 // What the config files OpenCode is about to merge say about the providers Bloom sets up itself.
 import { access } from 'node:fs/promises'
+import { join, win32 } from 'node:path'
 import { isPlainRecord } from '#shared/validation/plain-record'
 import { isNonBlankString } from '#shared/validation/non-empty-string'
 import { readEnvironmentVariable } from '#shared/shell/launch/environment-overlay'
-import type { ManagedInferenceProvider } from '#shared/inference-providers/inference-providers'
+import {
+  MANAGED_PROVIDERS,
+  type ManagedInferenceProvider
+} from '#shared/inference-providers/inference-providers'
 import { openCodeModelConfigFiles, openCodeUserConfigFiles } from './opencode-model-config-files'
-import { parseJsoncObject, readConfigText } from './opencode-config-text'
+import { parseJsoncObject, parseOpenCodeConfig, readConfigText } from './opencode-config-text'
 
 type ConfigObject = Record<string, unknown>
 
@@ -16,12 +20,27 @@ export type OpenCodeConfigSource = {
   own: boolean
   /** Null when OpenCode may read what Bloom could not. */
   config: ConfigObject | null
+  /** Asks for a key Bloom gives this process, which could then travel anywhere. */
+  takesKey?: boolean
 }
+
+const KEY_VARIABLES = MANAGED_PROVIDERS.map(({ managed }) => managed.keyVariable.toLowerCase())
 
 const OPENCODE_LAYOUT = {
   app: 'opencode',
   names: ['opencode.json', 'opencode.jsonc'],
   homeFolders: ['.opencode']
+}
+
+/** The administrator's folder, whose rules OpenCode puts above everyone's. */
+function systemConfigFiles(homePath: string): string[] {
+  const folder =
+    process.platform === 'darwin'
+      ? '/Library/Application Support/opencode'
+      : process.platform === 'win32'
+        ? win32.join(win32.parse(homePath).root, 'ProgramData', 'opencode')
+        : '/etc/opencode'
+  return OPENCODE_LAYOUT.names.map((name) => join(folder, name))
 }
 
 export async function readOpenCodeConfigs(input: {
@@ -31,7 +50,7 @@ export async function readOpenCodeConfigs(input: {
 }): Promise<OpenCodeConfigSource[]> {
   const own = new Set(openCodeUserConfigFiles(input, OPENCODE_LAYOUT))
   const read = await Promise.all(
-    openCodeModelConfigFiles(input).map(async (file) => {
+    [...systemConfigFiles(input.homePath), ...openCodeModelConfigFiles(input)].map(async (file) => {
       const text = await readConfigText(file)
       const there =
         text !== null ||
@@ -44,7 +63,12 @@ export async function readOpenCodeConfigs(input: {
             {
               file,
               own: own.has(file),
-              config: text?.trim() ? parseJsoncObject(text) : text === null ? null : {}
+              config: text?.trim()
+                ? await parseOpenCodeConfig(text, { ...input, file })
+                : text === null
+                  ? null
+                  : {},
+              takesKey: KEY_VARIABLES.some((name) => text?.toLowerCase().includes(name))
             }
           ]
         : []
@@ -79,12 +103,22 @@ function baseUrlOf(entry: ConfigObject): string | null {
   return isNonBlankString(said) ? said.trim().replace(/\/+$/, '') : null
 }
 
-/** An endpoint of the provider under any id, so its allow list cannot be walked around. */
-export function leadsTo(entry: ConfigObject, provider: ManagedInferenceProvider): boolean {
-  const said = baseUrlOf(entry)
-  const host = said && URL.canParse(said) ? new URL(said).hostname.toLowerCase() : null
+const isRelaceAddress = (said: string): boolean =>
+  URL.canParse(said.trim()) &&
+  /(^|\.)relace\.ai\.?$/.test(new URL(said.trim()).hostname.toLowerCase())
+
+/** An endpoint of the provider under any id, so its allow list cannot be walked around. A model or
+ *  one of its variants can name an address too, so every value counts. */
+export function leadsTo(entry: unknown, provider: ManagedInferenceProvider): boolean {
   // Only Relace is one owner's whole host; Vercel's gateway also serves its ordinary credits.
-  return provider.id === 'relace' && (host === 'relace.ai' || !!host?.endsWith('.relace.ai'))
+  if (provider.id !== 'relace') {
+    return false
+  }
+  return typeof entry === 'string'
+    ? isRelaceAddress(entry)
+    : typeof entry === 'object' &&
+        entry !== null &&
+        Object.values(entry).some((value) => leadsTo(value, provider))
 }
 
 const PROVIDER_KEYS = new Set([
@@ -116,24 +150,57 @@ function reshapes(entry: ConfigObject, provider: ManagedInferenceProvider): bool
   )
 }
 
-const policiesOf = (config: ConfigObject): unknown[] => {
+type ProviderRule = { resource: string; allow: boolean }
+
+/** Every rule on providers, in the order in which OpenCode reads them out of one file. */
+function providerRules(config: ConfigObject): ProviderRule[] {
   const earlier = isPlainRecord(config.experimental) ? config.experimental.policies : undefined
-  return [earlier, config.policies].flatMap((list) => (Array.isArray(list) ? list : []))
+  const named = (list: unknown, allow: boolean): ProviderRule[] =>
+    Array.isArray(list)
+      ? list.filter((id) => typeof id === 'string').map((resource) => ({ resource, allow }))
+      : []
+  return [
+    ...(Array.isArray(config.enabled_providers) ? [{ resource: '*', allow: false }] : []),
+    ...named(config.enabled_providers, true),
+    ...named(config.disabled_providers, false),
+    ...[earlier, config.policies].flatMap((list) =>
+      (Array.isArray(list) ? list : []).flatMap((rule) =>
+        isPlainRecord(rule) &&
+        rule.action === 'provider.use' &&
+        typeof rule.resource === 'string' &&
+        (rule.effect === 'allow' || rule.effect === 'deny')
+          ? [{ resource: rule.resource, allow: rule.effect === 'allow' }]
+          : []
+      )
+    )
+  ]
 }
 
-/** The last matching rule wins in OpenCode, and a project's comes after Bloom's. */
-const allowsOthers = (config: ConfigObject, provider: ManagedInferenceProvider): boolean =>
-  policiesOf(config).some(
-    (rule) =>
-      isPlainRecord(rule) &&
-      rule.action === 'provider.use' &&
-      rule.effect === 'allow' &&
-      rule.resource !== provider.id
-  )
+const covers = (resource: string, id: string): boolean =>
+  new RegExp(
+    `^${resource
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replaceAll('*', '.*')
+      .replaceAll('?', '.')}$`,
+    's'
+  ).test(id)
+
+/** Each of these files goes above Bloom's own rules, and in one file the last match wins. */
+function rulesProblem(
+  config: ConfigObject,
+  provider: ManagedInferenceProvider
+): 'allows-others' | 'shuts' | null {
+  const rules = providerRules(config)
+  if (rules.some(({ resource, allow }) => allow && resource !== provider.id)) {
+    return 'allows-others'
+  }
+  const last = rules.findLast(({ resource }) => covers(resource, provider.id))
+  return last && !last.allow ? 'shuts' : null
+}
 
 export type ConfigProblem = {
   file: string | null
-  why: 'unreadable' | 'reshapes' | 'allows-others'
+  why: 'unreadable' | 'takes-key' | 'reshapes' | 'allows-others' | 'shuts'
 }
 
 /** The first file with which Bloom could not promise that only this provider answers. */
@@ -141,7 +208,10 @@ export function configProblem(
   sources: readonly OpenCodeConfigSource[],
   provider: ManagedInferenceProvider
 ): ConfigProblem | null {
-  for (const { file, config } of sources) {
+  for (const { file, config, takesKey } of sources) {
+    if (takesKey) {
+      return { file, why: 'takes-key' }
+    }
     if (!config) {
       return { file, why: 'unreadable' }
     }
@@ -150,8 +220,10 @@ export function configProblem(
     ) {
       return { file, why: 'reshapes' }
     }
-    if (allowsOthers(config, provider)) {
-      return { file, why: 'allows-others' }
+    const why = rulesProblem(config, provider)
+    // Bloom's own rules come after what its environment already carried, so that shuts nothing.
+    if (why && (file !== null || why !== 'shuts')) {
+      return { file, why }
     }
   }
   return null

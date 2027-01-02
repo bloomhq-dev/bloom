@@ -4011,7 +4011,7 @@
         "none": "No key",
         "unreadable": "Cannot open its key. Enter it again",
         "older": "Needs a newer version of Bloom",
-        "away": "Not connected",
+        "away": "Not connected. A key it has stays there until you take it out",
         "cannotSeal": "Cannot keep a key safely, so it does not get one",
         "reading": "Looking…"
       },

@@ -17,7 +17,11 @@ import { isTuiAgent } from '../../../../../../../../shared/agent-launch/catalog/
 import type { RuntimeHostPart } from '../../../../../../construction/runtime-host-part'
 import type { AgentMailPart } from '../../../../../../orchestration/mailbox/agent-mail-part'
 import type { AgentMessageSender } from '../../../../../../../../shared/agent-session/journal/agent-session-message-source'
-import { terminalRefusal } from '../../../../../../../opencode/model-launch/opencode-provider-start'
+import {
+  modelRefusal,
+  terminalRefusal
+} from '../../../../../../../opencode/model-launch/opencode-provider-start'
+import { INFERENCE_PROVIDERS_RUNTIME_CAPABILITY } from '#shared/remote-runtime/protocol/account-runtime-capabilities'
 import { managedChoice } from '#shared/agent-session/options/model-catalog/model-origin'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 import { structuredWorkerSession } from '../../../../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
@@ -33,6 +37,28 @@ export function assertProviderKept(
     throw new OrchestrationError(
       'capability_unsupported',
       `${choice.provider.name} was not started, and nothing else took its place: ${reason}`
+    )
+  }
+}
+
+/** A Bloom from before these rules would start whatever its OpenCode finds under that name. */
+function assertProviderRulesThere(
+  agent: string | null,
+  model: string | undefined,
+  capabilities: readonly string[] | undefined,
+  serverName: string
+): void {
+  const choice = managedChoice(agent, model)
+  if (choice.kind === 'refused') {
+    throw new OrchestrationError('invalid_argument', modelRefusal(choice.provider, choice.model))
+  }
+  if (
+    choice.kind === 'allowed' &&
+    !capabilities?.includes(INFERENCE_PROVIDERS_RUNTIME_CAPABILITY)
+  ) {
+    throw new OrchestrationError(
+      'capability_unsupported',
+      `${choice.provider.name} needs a newer version of Bloom on ${serverName}. Nothing was started there.`
     )
   }
 }
@@ -282,6 +308,7 @@ export function resolveFederatedWorkerLaunchPreferences(args: {
   let { model, effort } = params
   let warning: string | undefined
   const tuiAgent = isTuiAgent(params.agent) ? params.agent : null
+  assertProviderRulesThere(tuiAgent, model, capabilities, serverName)
   if ((model || effort) && tuiAgent && (tuiAgent !== 'opencode' || createsWorktree)) {
     const checked = checkAgentLaunchModelPreferences({
       agent: tuiAgent,

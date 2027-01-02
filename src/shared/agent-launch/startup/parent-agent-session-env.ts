@@ -1,3 +1,4 @@
+import { MANAGED_PROVIDERS } from '../../inference-providers/inference-providers'
 import { CLAUDE_ENTRYPOINT_ENV } from './claude-chat-entrypoint'
 import { stripAutoAppliedWindowsCompatLayers } from './windows-compat-layer-env'
 
@@ -36,7 +37,9 @@ export const ORCA_HOST_CREDENTIAL_ENV_KEYS = [
   'ORCA_AZURE_DEVOPS_ACCESS_TOKEN',
   'ORCA_GITEA_TOKEN',
   'ORCA_BITBUCKET_ACCESS_TOKEN',
-  'ORCA_BITBUCKET_API_TOKEN'
+  'ORCA_BITBUCKET_API_TOKEN',
+  // A Bloom started from a chat has that chat's key, which belongs to no other agent or terminal.
+  ...MANAGED_PROVIDERS.map(({ managed }) => managed.keyVariable)
 ] as const
 
 // Each agent forces these on its shell tool; any other value, or no such parent, is the user's own choice.
