@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useRequiredField } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { ManagedInferenceProvider } from '#shared/inference-providers/inference-providers'
 import { ProviderHead, ProviderModels, ProviderRow } from './ProviderHead'
@@ -77,9 +78,8 @@ export function ProviderKeyCard({
       await work()
     } catch (error) {
       setFailure(error instanceof Error ? error.message : String(error))
-    } finally {
-      setBusy(null)
     }
+    setBusy(null)
   }
   const save = (): Promise<void> =>
     run('key', async () => {
@@ -171,7 +171,7 @@ export function ProviderKeyCard({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => void window.api.shell.openUrl(managed.keyPage)}
+            onClick={() => openAppHttpLink(managed.keyPage, { destination: 'system' })}
           >
             <ExternalLink className="size-3.5" />
             {t('settings.providers.getKey', 'Make a key at {{name}}', { name })}

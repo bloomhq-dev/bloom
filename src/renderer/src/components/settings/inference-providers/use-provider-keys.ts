@@ -4,6 +4,8 @@ import {
   useComputers,
   type Computer
 } from '@/components/status-bar/resources/computers/use-computers'
+import { forgetHostModelCatalogSnapshots } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
+import { ROUTING_RUNTIMES } from '#shared/inference-providers/inference-providers'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
 import type { ProviderKeysStatus } from '#shared/inference-providers/provider-keys'
@@ -79,17 +81,23 @@ export function useProviderKeys(): {
     (id: string, answer: Answer) => setAnswers((known) => ({ ...known, [id]: answer })),
     []
   )
-  const asked = places.map(({ id, environmentId, on }) => `${id}:${environmentId}:${on}`).join('|')
+  // `places` is made anew each time the list is; only what it says asks again.
+  const asked = JSON.stringify(places)
   useEffect(() => {
     let current = true
-    for (const place of places) {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: written one line above.
+    for (const place of JSON.parse(asked) as Place[]) {
       void readPlace(place).then((answer) => current && note(place.id, answer))
     }
     return () => {
       current = false
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `asked` names everything a read depends on.
   }, [asked, note])
+  /** The models follow the key, so the lists of that computer are read again. */
+  const noteChange = (place: Place, answer: Answer): void => {
+    note(place.id, answer)
+    forgetHostModelCatalogSnapshots(targetOf(place), ROUTING_RUNTIMES, { refreshChats: true })
+  }
 
   const actionsOf = (providerId: string): ProviderKeyActions => {
     const at = (id: string): Place => {
@@ -105,8 +113,8 @@ export function useProviderKeys(): {
         for (const place of ids.map(at)) {
           try {
             const params = { providerId, key }
-            note(
-              place.id,
+            noteChange(
+              place,
               await callRuntimeRpc(targetOf(place), 'inferenceProviders.saveKey', params, WAIT)
             )
           } catch (error) {
@@ -118,16 +126,17 @@ export function useProviderKeys(): {
         }
       },
       give: async (id) => {
-        const { environmentId } = at(id)
+        const place = at(id)
+        const { environmentId } = place
         if (environmentId !== null) {
           // This computer sends its own key, so no window ever holds it.
           const params = { providerId, environmentId }
-          note(id, await callRuntimeRpc(LOCAL, 'inferenceProviders.giveKey', params, WAIT))
+          noteChange(place, await callRuntimeRpc(LOCAL, 'inferenceProviders.giveKey', params, WAIT))
         }
       },
       takeOut: async (id) =>
-        note(
-          id,
+        noteChange(
+          at(id),
           await callRuntimeRpc(
             targetOf(at(id)),
             'inferenceProviders.forgetKey',

@@ -4031,7 +4031,8 @@
       },
       "reach": "A key is kept sealed on each computer you turn on. While an agent works with a provider, its OpenCode holds that key, and a command the agent runs could read it. Use a key with a spending limit.",
       "about": "Who runs the model; OpenCode is the program that asks. When one fails or is out of credit, the work stops and says so. Bloom never goes on with another.",
-      "title": "Providers"
+      "title": "Providers",
+      "apiKey": "API key"
     }
   },
   "menu": {

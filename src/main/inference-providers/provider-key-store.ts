@@ -24,12 +24,6 @@ const stores = new Map(
 
 /** Read without waiting by the model lists; every look at the files renews it. */
 const present = new Set<string>()
-const changed = new Set<() => void>()
-
-export const onProviderKeysChanged = (listener: () => void): (() => void) => {
-  changed.add(listener)
-  return () => changed.delete(listener)
-}
 
 function storeOf(providerId: string) {
   const provider = managedProvider(providerId)
@@ -41,13 +35,10 @@ function storeOf(providerId: string) {
 }
 
 function note(providerId: string, has: boolean): void {
-  if (present.has(providerId) !== has) {
-    if (has) {
-      present.add(providerId)
-    } else {
-      present.delete(providerId)
-    }
-    changed.forEach((listener) => listener())
+  if (has) {
+    present.add(providerId)
+  } else {
+    present.delete(providerId)
   }
 }
 

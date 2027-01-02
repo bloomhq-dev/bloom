@@ -1,4 +1,4 @@
-import { INFERENCE_PROVIDERS } from '#shared/inference-providers/inference-providers'
+import { INFERENCE_PROVIDERS, RELACE } from '#shared/inference-providers/inference-providers'
 import { providersDescription } from '../inference-providers/providers-words'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
@@ -110,9 +110,8 @@ export function buildCapabilitySettingsSections(
                 description: providersDescription(t),
                 keywords: [
                   ...INFERENCE_PROVIDERS.slice(0, 4).map(({ name }) => name),
-                  'OpenCode',
-                  'API key',
-                  'DeepSeek'
+                  ...RELACE.managed.models.map(({ name }) => name),
+                  t('settings.providers.apiKey', 'API key')
                 ]
               }
             ],
