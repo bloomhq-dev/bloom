@@ -29,6 +29,7 @@ function noCopyText(): null {
 export function useBotTranscriptFollow({
   rows,
   revealRow,
+  cancelRestoreRef,
   onReaderScroll = noop,
   preserveReaderOnViewportResize = false,
   disableReaderAnchor = false,
@@ -48,11 +49,13 @@ export function useBotTranscriptFollow({
   rows?: BotGroupTranscriptRows
   /** Goes to a loaded message whose row is not drawn. */
   revealRow?: RefObject<((messageId: string) => boolean) | null>
+  cancelRestoreRef?: RefObject<(() => void) | null>
   onReaderScroll?: () => void
 }) {
   const ownScrollRef = useRef<HTMLDivElement>(null)
   const scrollRef = givenScrollRef ?? ownScrollRef
   const contentRef = useRef<HTMLDivElement>(null)
+  const pendingApplicationGeometryRef = useRef<ScrollGeometry | null>(null)
   const [marks] = useState(createProgrammaticScrollMarks)
   const scrollTo = useCallback(
     (offset: number) => {
@@ -67,6 +70,14 @@ export function useBotTranscriptFollow({
     },
     [marks, scrollRef]
   )
+  const recordApplicationGeometry = useCallback((geometry: ScrollGeometry) => {
+    pendingApplicationGeometryRef.current = geometry
+  }, [])
+  const takePendingApplicationGeometry = useCallback(() => {
+    const geometry = pendingApplicationGeometryRef.current
+    pendingApplicationGeometryRef.current = null
+    return geometry
+  }, [])
   const scroll = useNativeChatTranscriptScroll({
     scrollRef,
     contentRef,
@@ -78,6 +89,7 @@ export function useBotTranscriptFollow({
         if (!scroller) {
           return
         }
+        cancelRestoreRef?.current?.()
         const scrollerRect = scroller.getBoundingClientRect()
         // Unscale rect deltas when an ancestor animates with transform: scale() (e.g. popover zoom-in-95).
         const scale = scroller.offsetHeight > 0 ? scrollerRect.height / scroller.offsetHeight : 1
@@ -93,7 +105,7 @@ export function useBotTranscriptFollow({
         const stickyTop = Number.parseFloat(scroller.style.scrollPaddingTop) || 0
         scrollTo(Math.max(0, rowTop - stickyTop - inset))
       },
-      [scrollRef, scrollTo]
+      [scrollRef, cancelRestoreRef, scrollTo]
     ),
     isAlignPending: useCallback(() => false, []),
     scrollToEnd: useCallback(
@@ -101,6 +113,7 @@ export function useBotTranscriptFollow({
       [scrollRef, scrollTo]
     ),
     restoreScrollOffset: scrollTo,
+    takePendingApplicationGeometry,
     consumeProgrammaticScroll: useCallback(
       (event: Event, previous: ScrollGeometry | null) => {
         const element = scrollRef.current
@@ -113,17 +126,26 @@ export function useBotTranscriptFollow({
           geometry.scrollTop,
           Math.max(0, geometry.scrollHeight - geometry.clientHeight)
         )
+        if (marked || !previous || geometry.scrollTop === previous.scrollTop) {
+          return marked
+        }
+        // Tabbing and drag selection can move the reader in either direction without a wheel gesture.
+        if (
+          event.isTrusted &&
+          previous.scrollHeight === geometry.scrollHeight &&
+          previous.clientHeight === geometry.clientHeight
+        ) {
+          cancelRestoreRef?.current?.()
+        }
         // Growing the viewport can clamp it to the tail without any reader input.
         return (
-          marked ||
-          (preserveReaderOnViewportResize &&
-            previous !== null &&
-            geometry.clientHeight > previous.clientHeight &&
-            geometry.scrollTop < previous.scrollTop &&
-            isNearBottom(geometry, NATIVE_CHAT_FOLLOW_REARM_PX))
+          geometry.scrollTop < previous.scrollTop &&
+          preserveReaderOnViewportResize &&
+          geometry.clientHeight > previous.clientHeight &&
+          isNearBottom(geometry, NATIVE_CHAT_FOLLOW_REARM_PX)
         )
       },
-      [marks, preserveReaderOnViewportResize, scrollRef]
+      [scrollRef, cancelRestoreRef, marks, preserveReaderOnViewportResize]
     ),
     reconcileReaderScroll: noop
   })
@@ -150,6 +172,18 @@ export function useBotTranscriptFollow({
   )
   const reader = useNativeChatReaderScrollInput(scrollRef, {
     onReaderScroll,
+    // Scroll keys go through onReaderScroll. Only a key activating content takes over here.
+    onReaderAct: useCallback(
+      (event?: React.KeyboardEvent<HTMLDivElement>) => {
+        if (
+          !event ||
+          (event.target !== event.currentTarget && (event.key === 'Enter' || event.key === ' '))
+        ) {
+          cancelRestoreRef?.current?.()
+        }
+      },
+      [cancelRestoreRef]
+    ),
     onLeaveEnd: scroll.readerLeavesEnd,
     onScrollGesture: scroll.forwardedGesture
   })
@@ -194,6 +228,7 @@ export function useBotTranscriptFollow({
     readerAtEnd: scroll.readerAtEnd,
     leaveEnd: scroll.readerLeavesEnd,
     goToLine: scroll.goToLine,
+    recordApplicationGeometry,
     forwardedGesture: reader.forwardedGesture,
     transcriptRef,
     scrollMessageToTop,

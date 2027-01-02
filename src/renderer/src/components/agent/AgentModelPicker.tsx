@@ -1,35 +1,46 @@
+import { careSection, choiceRows, NO_CHOICES, LEAVE_MS } from './agent-picker-choice-rows'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { Command, CommandInput, CommandList } from '@/components/ui/command'
-import { careDialTitle } from '@/components/care-dial/care-dial-words'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import {
+  modelJumpTarget,
   AgentModelPickerSearchTrailing,
   AgentModelPickerSection,
   AgentModelPickerSkeleton,
   type AgentModelPickerSectionContent as Section,
   type AgentModelPickerRow as Row
 } from './AgentModelPickerSection'
-import { agentModelCard, agentModelCardRow } from './AgentModelPickerCard'
-import { AgentModelPickerRail } from './AgentModelPickerRail'
-import { AgentModelPickerSetupDock } from './AgentModelPickerSetupDock'
-import { AgentPickerRowIcon } from './AgentPickerRowIcon'
-import { usePointerHeadedToSetup, useSetupFitsBeside } from './agent-model-setup-beside'
-import { agentPickBlocked } from './AgentLaunchOpenIn'
-import { ownDraft, rememberDraft } from './agent-model-own-draft'
+import { agentModelCard, agentModelCardRow } from './model-picker/AgentModelPickerCard'
+import { AgentModelPickerRail } from './model-picker/AgentModelPickerRail'
+import { AgentModelPickerSetupDock } from './model-picker/AgentModelPickerSetupDock'
+import { AgentPickerRowIcon } from './model-picker/AgentPickerRowIcon'
+import {
+  usePointerHeadedToSetup,
+  useSetupFitsBeside
+} from './model-picker/agent-model-setup-beside'
+import { agentPickBlocked } from './launch-setup/AgentLaunchOpenIn'
+import { ownDraft, rememberDraft } from './model-picker/agent-model-own-draft'
 import { agentModelHomeSections, type AgentModelIdentity } from './agent-model-home-sections'
-import { agentModelSearchSections } from './agent-model-search-rows'
+import {
+  customChatSections,
+  splitCustomChatChoices
+} from './model-picker/agent-model-custom-chat-sections'
+import { agentModelSearchSections } from './model-picker/agent-model-search-rows'
 import { agentStartDetail } from './agent-model-start-detail'
 import { agentLaunchSetupState } from './agent-launch-setup-state'
 import { AGENT_SETTINGS_CHOICE, type AgentPickerChoice } from './agent-picker-search-rows'
-import { tabThroughModelPicker, useDismissModelPickerOutside } from './agent-model-picker-focus'
-import { useAgentModelListScroll } from './use-agent-model-list-scroll'
+import {
+  tabThroughModelPicker,
+  useDismissModelPickerOutside
+} from './model-picker/agent-model-picker-focus'
+import { useAgentModelListScroll } from './model-picker/use-agent-model-list-scroll'
 import type { AgentModelJump } from './use-agent-model-rail'
-import { isTypedCharacterKey } from './use-agent-launch-picker-typed-query'
+import { isTypedCharacterKey } from './launch-picker/use-agent-launch-picker-typed-query'
 import { movesHighlight, usePickerHighlight } from './use-picker-highlight'
-import { useGroupedAgents } from './use-picker-grouped-agents'
-import { agentPickerRowDraft, usePickerRowDraft } from './use-picker-row-draft'
+import { useGroupedAgents } from './model-picker/use-picker-grouped-agents'
+import { agentPickerRowDraft, usePickerRowDraft } from './model-picker/use-picker-row-draft'
 import type { AgentLaunchPickerDropdownPick } from './AgentLaunchPickerDropdown'
 import {
   agentPickerListsModels,
@@ -46,29 +57,6 @@ import {
 } from '#shared/agent-launch/picker/agent-launch-picker'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import type { AgentDedicatedChoices } from '#shared/agent-launch/choices/agent-launch-choices'
-
-const NO_CHOICES: readonly AgentPickerChoice[] = []
-/** Long enough to cross the gap between the list and the setup card. */
-const LEAVE_MS = 200
-
-/** What leads the list: the steps of the dial, which set a model and its level in one pick. */
-const careSection = (steps: readonly AgentPickerChoice[], t: Translate): Section[] =>
-  steps.length === 0
-    ? []
-    : [
-        {
-          key: 'care',
-          title: careDialTitle(t),
-          rows: steps.map(({ id, label, icon, detail, checked, onSelect }) => ({
-            key: id,
-            icon: icon ?? <span aria-hidden className="size-4 shrink-0" />,
-            label,
-            detail,
-            current: checked,
-            onSelect
-          }))
-        }
-      ]
 
 /** One search over the user's bots and every agent's models, grouped by agent. */
 export function AgentModelPicker({
@@ -183,15 +171,7 @@ export function AgentModelPicker({
     current: row.agent === entry?.agent,
     onSelect: () => pick(row)
   })
-  const choiceRow = (choice: AgentPickerChoice, detail?: string): Row => ({
-    key: choice.id,
-    icon: choice.icon,
-    label: choice.label,
-    detail,
-    bot: choice.bot,
-    current: choice.checked ?? choice.id === currentKey,
-    onSelect: choice.onSelect
-  })
+  const choiceRow = choiceRows(currentKey)
   const toggle = (group: string, firstNew?: string): void => {
     const next = new Set(expanded)
     if (!next.delete(group)) {
@@ -203,14 +183,15 @@ export function AgentModelPicker({
     setExpanded(next)
     highlight.move(firstNew)
   }
-  const sections = searching
+  const { customChoices, plainChoices } = useMemo(() => splitCustomChatChoices(choices), [choices])
+  const baseSections = searching
     ? agentModelSearchSections({
         entries,
         query,
         currentKey,
         currentEffort: entry && draft && agentPickerEffectiveChoices(entry, draft).options?.effort,
         edited,
-        choices,
+        choices: plainChoices,
         blankTerminal,
         agentRow,
         choiceRow,
@@ -228,7 +209,7 @@ export function AgentModelPicker({
             kept: keptFrom ?? current,
             startModels,
             expanded,
-            choices,
+            choices: plainChoices,
             blankTerminal,
             agentRow,
             choiceRow: (choice) => choiceRow(choice),
@@ -238,6 +219,17 @@ export function AgentModelPicker({
           })
         ]
       : []
+  const sections = customChatSections({
+    baseSections,
+    openedOn: groups?.openedOn,
+    // Shown before the groups settle, they would drop once those land above them.
+    customChoices: searching || groups ? customChoices : [],
+    search: query,
+    expanded,
+    onToggle: toggle,
+    onClose,
+    t
+  })
   const rows = sections.flatMap((section) => section.rows)
   const highlight = usePickerHighlight(
     rows.flatMap((row) => (row.disabled ? [] : [row.key])),
@@ -281,7 +273,6 @@ export function AgentModelPicker({
     )
   const focusSearch = (): void =>
     root.current?.querySelector<HTMLElement>('[cmdk-input]')?.focus({ preventScroll: true })
-
   const scroll = useAgentModelListScroll(
     list,
     searching,
@@ -308,7 +299,14 @@ export function AgentModelPicker({
   const jump = useLatestHandler((to: AgentModelJump) => {
     clearTimeout(leaving.current)
     scroll.browse()
-    highlight.move(to.isRow ? to.key : undefined)
+    const line = modelJumpTarget(sections, to)
+    const key = line?.opened ?? line?.key
+    if (to.isRow && line?.toggles === 'closed') {
+      line.onSelect(false)
+    } else {
+      highlight.move(key)
+    }
+    return key
   })
   const fold = ({ key, onFold }: Section): void => {
     scroll.backToHeading(key)
@@ -381,7 +379,7 @@ export function AgentModelPicker({
     }
   }
   const settings = choices.find((choice) => choice.id === AGENT_SETTINGS_CHOICE)
-  const searchLabel = choices.some((choice) => choice.id !== AGENT_SETTINGS_CHOICE)
+  const searchLabel = plainChoices.some((choice) => choice.id !== AGENT_SETTINGS_CHOICE)
     ? t('agentPicker.searchBotsAndModels', 'Search bots and models')
     : t('agentPicker.searchModels', 'Search models')
 

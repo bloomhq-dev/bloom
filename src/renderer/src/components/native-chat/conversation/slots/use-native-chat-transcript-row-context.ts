@@ -1,5 +1,8 @@
 import { useMemo } from 'react'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
+import { recomputeOn } from '@/lib/recompute-on'
+import { useHostStructuredAgentsVersion } from '@/runtime/native-chat/agent-catalogs/use-host-structured-agent'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { agentHostName } from '#shared/agent-launch/catalog/agent-host-name'
 import { useNativeChatStepsView } from '../../turn-cards/use-native-chat-turn-cards'
 import type { NativeChatLiveSession } from '../../session/terminal/read/native-chat-live-session-contract'
@@ -23,6 +26,7 @@ type NativeChatTranscriptRowContextInput = Omit<
 
 export function useNativeChatTranscriptRowContext({
   session: { agent, sessionId },
+  executionHostId,
   turnBot,
   hostWork,
   approvalCardText,
@@ -40,15 +44,22 @@ export function useNativeChatTranscriptRowContext({
   onScrollMessageToTop,
   onRevealDiff
 }: NativeChatTranscriptRowContextInput): NativeChatTranscriptRowContext {
+  const agentsVersion = useHostStructuredAgentsVersion()
   const actionablePromptIds = hostWork?.actionablePromptIds
   const stepsView = useNativeChatStepsView()
+  const resolvedExecutionHostId =
+    executionHostId ?? (runtimeContext ? getRuntimeTargetHostId(runtimeContext.target) : undefined)
+  const agentName = recomputeOn([agentsVersion], () =>
+    structuredAgentLabel(agent, resolvedExecutionHostId)
+  )
   return useMemo<NativeChatTranscriptRowContext>(
     () => ({
       turnBot,
       agent,
       stepsView,
-      agentName: structuredAgentLabel(agent),
+      agentName,
       hostAgentName: agentHostName(agent),
+      executionHostId: resolvedExecutionHostId,
       heldTextSession: sessionId ?? undefined,
       savesAsRepliesGrow: agent === 'claude' || agent === 'codex',
       actionablePromptIds,
@@ -70,6 +81,8 @@ export function useNativeChatTranscriptRowContext({
     [
       agent,
       stepsView,
+      agentName,
+      resolvedExecutionHostId,
       sessionId,
       turnBot,
       actionablePromptIds,

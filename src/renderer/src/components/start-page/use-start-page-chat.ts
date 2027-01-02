@@ -16,7 +16,6 @@ import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktre
 import { useAppStateViewActive } from '@/store/retained-views/app-state-view'
 import type { StartPageComposerProps } from '@/lib/workspace/creation/start-page-composer-props'
 import { isCareAgent } from '#shared/care-dial/care-dial'
-import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import { structuredAgentAcceptsImages } from '#shared/agent-session/options/structured-agent-image-support'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { parseStructuredLaunchSeedOptions } from '#shared/native-chat/input/session-options/structured-launch-seed-options'
@@ -32,7 +31,7 @@ type LaunchSeed = ReturnType<typeof parseStructuredLaunchSeedOptions>
 function useHostLaunchSeed(
   target: RuntimeClientTarget | null,
   selector: string | undefined,
-  agent: TuiAgent | null
+  agent: string | null
 ): { seed: LaunchSeed; unknown: boolean } {
   const shown = useAppStateViewActive()
   // The answer is the server's for every place on it, so another place does not clear it.
@@ -81,12 +80,16 @@ export function useStartPageChat({
   repoPath
 }: {
   scope: string | undefined
-  agent: TuiAgent | null
+  agent: string | null
   choice: AgentLaunchChoice | undefined
   readPickerInputs: StartPagePlacementArgs['readPickerInputs']
   worktreeId: string | undefined
   repoPath: string | undefined
-}): Pick<StartPageComposerProps, 'modelPill'> & { takesImages: boolean } {
+}): Pick<StartPageComposerProps, 'modelPill'> & {
+  takesImages: boolean
+  /** Picked here or the current default; undefined while no model is named. */
+  chatModel: string | undefined
+} {
   useUiLanguageRevision(!!scope)
   const t = useTranslate()
   const chatAgent = scope && choice?.route === 'structured-native-chat' ? agent : null
@@ -124,6 +127,7 @@ export function useStartPageChat({
   // Until that server answers, only what was picked here is known.
   const seedUnknown = host.unknown && picks?.model === undefined
   return {
+    chatModel: chosenModel,
     takesImages: chatAgent !== null && structuredAgentAcceptsImages(hostAgent, chatAgent),
     modelPill:
       !chatAgent || (!hasModel && !status)

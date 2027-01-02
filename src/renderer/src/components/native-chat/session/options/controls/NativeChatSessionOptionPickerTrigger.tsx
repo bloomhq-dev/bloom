@@ -17,6 +17,7 @@ export function NativeChatSessionOptionPickerTrigger({
   compactAgentIcon?: string | null
   /** Said before the model: that the person chose it themselves. */
   leadLabel?: string | null
+  executionHostId?: string
   modelLabel: string
   answeringModel?: string
   /** The options' values, shown after the model; empty when there are none to show. */
@@ -79,7 +80,11 @@ export function NativeChatSessionOptionPickerTrigger({
                   aria-hidden
                   className="inline-flex shrink-0"
                 >
-                  <AgentVariantIcon agent={props.agentIcon} size={12} />
+                  <AgentVariantIcon
+                    agent={props.agentIcon}
+                    executionHostId={props.executionHostId}
+                    size={12}
+                  />
                 </span>
               ) : null}
               {props.leadLabel ? <span className="shrink-0">{props.leadLabel}</span> : null}
@@ -117,10 +122,16 @@ export function NativeChatSessionOptionPickerTrigger({
                 {!props.compactAgentIcon ? (
                   <SlidersHorizontal className="size-3.5" />
                 ) : isTuiAgent(props.compactAgentIcon) ? (
-                  <AgentVariantIcon agent={props.compactAgentIcon} size={14} className="size-3.5" />
+                  <AgentVariantIcon
+                    agent={props.compactAgentIcon}
+                    executionHostId={props.executionHostId}
+                    size={14}
+                    className="size-3.5"
+                  />
                 ) : (
                   <AgentTypeIcon
                     agentType={props.compactAgentIcon}
+                    executionHostId={props.executionHostId}
                     size={14}
                     className="size-3.5"
                   />

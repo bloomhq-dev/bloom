@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { TabGroupLayoutNode } from '../../../../shared/workspace-layout/tab-groups/tab-types'
+import { useExpandedTabGroup } from './expanded-tab-group'
 import TabGroupPanel from './TabGroupPanel'
 import {
   ALL_OUTER_EDGES,
@@ -23,6 +24,7 @@ const STRIP_FLOOR_WIDTH = 160
 function SplitNode({
   node,
   nodePath,
+  expandedGroupId,
   worktreeId,
   focusedGroupId,
   isWorktreeActive,
@@ -36,6 +38,7 @@ function SplitNode({
   hoveredTabInsertion
 }: {
   node: TabGroupLayoutNode
+  expandedGroupId?: string
   nodePath: string
   worktreeId: string
   focusedGroupId?: string
@@ -52,7 +55,10 @@ function SplitNode({
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
 
   if (node.type === 'leaf') {
-    const edges = edgesByGroupId.get(node.groupId) ?? ALL_OUTER_EDGES
+    const edges =
+      expandedGroupId === node.groupId
+        ? ALL_OUTER_EDGES
+        : (edgesByGroupId.get(node.groupId) ?? ALL_OUTER_EDGES)
     // A host drawing its own window chrome sits away from the app's sidebars; a teammate's workspace reserves in its viewing row.
     const reserveAppChrome =
       reservedTopRightWidth === undefined && !isPersonWorkspaceKey(worktreeId)
@@ -79,6 +85,8 @@ function SplitNode({
     )
   }
 
+  const showFirst = !expandedGroupId || resolveTabGroupEdgesById(node.first).has(expandedGroupId)
+  const showSecond = !expandedGroupId || resolveTabGroupEdgesById(node.second).has(expandedGroupId)
   const isHorizontal = node.direction === 'horizontal'
   const ratio = node.ratio ?? 0.5
   const first = layoutInView(node.first, hiddenGroupIds)
@@ -99,9 +107,13 @@ function SplitNode({
       {first ? (
         <div
           className="flex min-w-0 min-h-0 overflow-hidden"
-          style={{ flex: `${both ? ratio : 1} 1 0%` }}
+          style={{
+            display: showFirst ? undefined : 'none',
+            flex: `${both && !expandedGroupId ? ratio : 1} 1 0%`
+          }}
         >
           <SplitNode
+            expandedGroupId={expandedGroupId}
             node={node.first}
             nodePath={nodePath.length > 0 ? `${nodePath}.first` : 'first'}
             worktreeId={worktreeId}
@@ -118,7 +130,7 @@ function SplitNode({
           />
         </div>
       ) : null}
-      {both ? (
+      {both && !expandedGroupId ? (
         <ResizeHandle
           direction={node.direction}
           ratio={ratio}
@@ -138,7 +150,7 @@ function SplitNode({
           layoutKey={node.second}
           onResizeStart={() => recordFeatureInteraction('terminal-panes')}
           onRatioChange={(nextRatio) =>
-            setGroupRatioThroughLayoutOwner(worktreeId, nodePath, nextRatio)
+            setGroupRatioThroughLayoutOwner(worktreeId, node, nodePath, nextRatio)
           }
         />
       ) : null}
@@ -146,7 +158,8 @@ function SplitNode({
         <div
           className="flex min-w-0 min-h-0 overflow-hidden"
           style={{
-            flex: `${both ? 1 - ratio : 1} 1 0%`,
+            display: showSecond ? undefined : 'none',
+            flex: `${both && !expandedGroupId ? 1 - ratio : 1} 1 0%`,
             minWidth:
               secondPaneMinWidth === undefined
                 ? undefined
@@ -154,6 +167,7 @@ function SplitNode({
           }}
         >
           <SplitNode
+            expandedGroupId={expandedGroupId}
             node={node.second}
             nodePath={nodePath.length > 0 ? `${nodePath}.second` : 'second'}
             worktreeId={worktreeId}
@@ -196,6 +210,7 @@ export function TabGroupSplitNodeTree({
   /** Off for scratch workspaces (the floating panel) whose markdown is not a review surface. */
   markdownAnnotationsEnabled?: boolean
 }): React.JSX.Element {
+  const expandedGroupId = useExpandedTabGroup(worktreeId)
   const outside = useTabsOutsidePanes()
   const hiddenKey = useAppStoreFields(['groupsByWorktree', 'unifiedTabsByWorktree'], (state) =>
     [
@@ -208,10 +223,11 @@ export function TabGroupSplitNodeTree({
   )
   const hiddenGroupIds = useMemo(() => new Set(hiddenKey ? hiddenKey.split('\n') : []), [hiddenKey])
   const drawn = layoutInView(layout, hiddenGroupIds) ?? layout
-  const hasSplitGroups = drawn.type === 'split'
+  const hasSplitGroups = !expandedGroupId && drawn.type === 'split'
   const edgesByGroupId = resolveTabGroupEdgesById(drawn)
   return (
     <SplitNode
+      expandedGroupId={expandedGroupId}
       node={layout}
       nodePath=""
       worktreeId={worktreeId}

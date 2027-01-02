@@ -6,6 +6,7 @@ import { NativeChatThreadGoalBanner } from '../../../session/goals/NativeChatThr
 import { NativeChatFindBar } from '../../../viewport/find/NativeChatFindBar'
 import { NativeChatBackgroundTasksStatus } from '../NativeChatBackgroundTasksStatus'
 import type { WorkerDockRowView } from './WorkerDockRow'
+import type { NativeChatComposerNotice } from '@/components/native-chat/composer/controls/native-chat-composer-notice'
 import { NativeChatComposerField } from '../../../composer/editor/NativeChatComposerField'
 
 // Dev-only: the worker tray, goal banner and find bar the dock stack fixtures share.
@@ -137,10 +138,17 @@ export function FindBar({
 }
 
 const noop = () => {}
+const noNotices: NativeChatComposerNotice[] = []
 const ime = { isComposing: () => false, ownsKeyDown: () => false, reset: noop, setComposing: noop }
 
 /** The real message box, so row edges are measured against what a chat draws. */
-export function RealComposer({ escapeStopArmed = false }: { escapeStopArmed?: boolean }) {
+export function RealComposer({
+  escapeStopArmed = false,
+  notices = noNotices
+}: {
+  escapeStopArmed?: boolean
+  notices?: NativeChatComposerNotice[]
+}) {
   return (
     <div data-native-chat-composer-scope="fixture:dock-alignment">
       <NativeChatComposerDetailsPortal>
@@ -156,7 +164,7 @@ export function RealComposer({ escapeStopArmed = false }: { escapeStopArmed?: bo
         autocomplete={{ mode: 'none' }}
         mentionFiles={{ files: [], loading: false, failed: false }}
         activeSuggestion={0}
-        notices={[]}
+        notices={notices}
         imageAttachments={[]}
         sendButtonDisabled={false}
         isWorking={escapeStopArmed}

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Columns2, Ellipsis, Rows2, X } from 'lucide-react'
+import { PaneMenuEndItems, type PaneExpansion } from '@/components/pane-header/PaneExpandAndClose'
+import { Columns2, Rows2, Ellipsis } from 'lucide-react'
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger
@@ -25,6 +26,7 @@ import { useTabWindowMenuModel } from '../../tab-bar/pane-actions/tab-window-men
 
 type TabGroupPaneActionsMenuProps = {
   isFocused: boolean
+  expansion?: PaneExpansion
   onCloseGroup?: () => void
   hasQuickCommandsTarget?: boolean
   open?: boolean
@@ -38,12 +40,14 @@ type TabGroupPaneActionsMenuProps = {
 /** Mounted only while the menu is open, so the window-move model is read once per open. */
 function PaneActionsMenuBody({
   offersSplits,
+  expansion,
   quickCommandsMenu,
   worktreeId,
   groupId,
   onCloseGroup
 }: {
   offersSplits: boolean
+  expansion?: PaneExpansion
   quickCommandsMenu: React.ReactNode
   worktreeId: string
   groupId: string
@@ -69,15 +73,21 @@ function PaneActionsMenuBody({
           <TabWindowMenuItems model={windowModel} menuKind="dropdown" />
         </>
       ) : null}
-      {onCloseGroup ? (
-        <>
-          {hasQuickCommands || hasWindowItems ? <DropdownMenuSeparator /> : null}
-          <DropdownMenuItem variant="destructive" onSelect={() => onCloseGroup()}>
-            <X className="size-4" />
-            {t('auto.components.tab.group.TabGroupPanel.closePaneColumn', 'Close split pane')}
-          </DropdownMenuItem>
-        </>
-      ) : null}
+      <PaneMenuEndItems
+        expansion={expansion}
+        leadingSeparator={hasQuickCommands || hasWindowItems}
+        close={
+          onCloseGroup
+            ? {
+                label: t(
+                  'auto.components.tab.group.TabGroupPanel.closePaneColumn',
+                  'Close split pane'
+                ),
+                run: onCloseGroup
+              }
+            : undefined
+        }
+      />
     </>
   )
 }
@@ -147,6 +157,7 @@ function isSlotHidden(slot: HTMLElement | null): boolean {
 
 export function TabGroupPaneActionsMenu({
   isFocused,
+  expansion,
   onCloseGroup,
   hasQuickCommandsTarget = true,
   open: controlledOpen,
@@ -164,6 +175,7 @@ export function TabGroupPaneActionsMenu({
   const [offerQuickCommandsSubmenu, setOfferQuickCommandsSubmenu] = useState(false)
   const [offersSplits, setOffersSplits] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const returningToPane = useRef(false)
   const quickCommands = useNativeChatQuickCommandsMenu(
     hasQuickCommandsTarget ? { worktreeId, groupId } : undefined,
     () => setOpen(false),
@@ -244,13 +256,27 @@ export function TabGroupPaneActionsMenu({
             side="bottom"
             sideOffset={4}
             onCloseAutoFocus={(event) => {
-              if (!isFocused || triggerRef.current?.checkVisibility?.() === false) {
+              if (
+                returningToPane.current ||
+                !isFocused ||
+                triggerRef.current?.checkVisibility?.() === false
+              ) {
                 event.preventDefault()
               }
+              returningToPane.current = false
             }}
           >
             <PaneActionsMenuBody
               offersSplits={offersSplits}
+              expansion={
+                expansion && {
+                  expanded: expansion.expanded,
+                  toggle: () => {
+                    returningToPane.current = true
+                    expansion.toggle()
+                  }
+                }
+              }
               quickCommandsMenu={open ? quickCommands.menu : null}
               worktreeId={worktreeId}
               groupId={groupId}

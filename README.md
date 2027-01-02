@@ -235,7 +235,7 @@ The script works in seven steps. If one fails, it stops and says why, and you ca
 | The cards in a chat            | [`src/renderer/src/components/native-chat/turn-cards`](src/renderer/src/components/native-chat/turn-cards)                                    |
 | The scripts for the Mac        | [`blood/mac`](blood/mac)                                                                                                                      |
 
-You do not need Blood to build Bloom, because the compiled sidebar is in the repository. [`docs/STYLEGUIDE.md`](docs/STYLEGUIDE.md) has the design rules, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the rest of the app. Bloom started from Orca commit [`ca29e57d`](https://github.com/stablyai/orca/commit/ca29e57d62ad4ac470577784a5315ece5840b32c) of 27 December 2026, and now contains Orca 1.4.329.
+You do not need Blood to build Bloom, because the compiled sidebar is in the repository. [`docs/STYLEGUIDE.md`](docs/STYLEGUIDE.md) has the design rules, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the rest of the app. Bloom started from Orca commit [`ca29e57d`](https://github.com/stablyai/orca/commit/ca29e57d62ad4ac470577784a5315ece5840b32c) of 27 December 2026, and now contains Orca 1.4.330.
 
 ## Good to know
 

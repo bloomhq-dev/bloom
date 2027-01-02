@@ -32,6 +32,7 @@ import { useBotItemChipPreview } from './bot-item-live-read'
 import { useNativeChatItemBot } from './native-chat-item-bot'
 import {
   botItemNoteLines,
+  botItemNoteLineText,
   botItemNoteRunLine,
   type BotItemNoteLine,
   type BotItemNoteLineChat,
@@ -223,16 +224,7 @@ function LineWords({
 
 /** The words as plain text, for the row button's name. */
 function lineLabel(line: BotItemNoteLine & { kind: 'line' }, ownerLabel?: string): string {
-  const base = [
-    line.lead,
-    line.chat && [line.chat.name, line.chat.after].filter(Boolean).join(' '),
-    line.link && [line.link.name, line.link.after].filter(Boolean).join(' '),
-    line.items.map((item) => item.title).join(', '),
-    line.tail
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .concat(line.detail ? `: ${line.detail}` : '')
+  const base = botItemNoteLineText(line).concat(line.detail ? `: ${line.detail}` : '')
   return ownerLabel ? `${base} · ${ownerLabel}` : base
 }
 

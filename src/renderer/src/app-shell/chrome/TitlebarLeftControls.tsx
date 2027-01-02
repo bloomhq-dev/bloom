@@ -21,7 +21,7 @@ import type { AppChromeLayout } from './use-app-chrome-layout'
 import {
   registerTitlebarSidebarToggle,
   unregisterTitlebarSidebarToggle
-} from './titlebar-sidebar-toggle-ref'
+} from '@/components/app-rail/titlebar-sidebar-toggle-ref'
 import { useLatchedOpen } from '@/hooks/use-latched-open'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { useMoveBackAction, useMoveBackDestinationLabel } from './window-move-back-action'

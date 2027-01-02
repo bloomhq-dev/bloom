@@ -1,4 +1,5 @@
-import { memo, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { useEffortShortcut, type SessionOptionPopoverProps } from './use-effort-shortcut'
+import { memo, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent } from '@/components/ui/popover'
@@ -9,7 +10,6 @@ import { sortNativeChatSessionOptions } from '../../../../../../../shared/native
 import {
   sessionOptionDispatchUnconfirmed,
   type SessionOptionDescriptor,
-  type SessionOptionsCliUpdate,
   type SessionOptionsSurface,
   type SessionOptionValue
 } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
@@ -26,7 +26,6 @@ import { sayNativeChatSessionOptionTranslated as say } from './native-chat-sessi
 import type { NativeChatOptionPickerRequest } from './native-chat-option-picker-request'
 import { withPendingValue, type PendingPick } from './native-chat-session-option-pending-pick'
 import { runSessionOptionSurfaceCall } from './native-chat-session-option-surface-call'
-import { steppedEffortLevel } from '#shared/native-chat/input/session-options/native-chat-effort-levels'
 import { useEffortLabel } from './NativeChatEffortLabel'
 import { NativeChatModelCombobox } from './NativeChatModelCombobox'
 import { useNativeChatPickerFocusReturn } from '../../../composer/focus/native-chat-picker-focus-return'
@@ -34,6 +33,9 @@ import { NativeChatSessionOptionRows } from './NativeChatSessionOptionRows'
 import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWriteGroup'
 import { NativeChatSessionOptionPickerTrigger } from './NativeChatSessionOptionPickerTrigger'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
+import { recomputeOn } from '@/lib/recompute-on'
+import { useHostAgentCatalogRevision } from '@/runtime/native-chat/agent-catalogs/use-host-structured-agent'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { NativeChatHarnessSwitcherPopover } from './NativeChatHarnessSwitcherPopover'
 import { pendingSwitchWords } from './HarnessPendingSwitchNotice'
 import {
@@ -65,66 +67,23 @@ export type NativeChatSessionOptionPickersProps = {
   agent?: string
   /** Light, Balanced, Thorough; absent on a host without them, which leaves the model's own button. */
   careDial?: (CareDialControl & { here: boolean }) | null
+  /** Execution host owning the chat's custom agent catalog. */
+  executionHostId?: string
   /** Fixtures only: open the popover on initial mount. */
   defaultOpen?: boolean
 }
 
 const NO_PENDING_PICKS: ReadonlyMap<string, PendingPick> = new Map()
 
-type SessionOptionPopoverProps = {
-  stepEffortRef?: NativeChatSessionOptionPickersProps['stepEffortRef']
-  demandModelCatalog?: () => void
-  checkCliUpdate?: () => void
-  cliUpdate?: SessionOptionsCliUpdate
-  model: SessionOptionDescriptor
-  options: readonly SessionOptionDescriptor[]
-  isWorking: boolean
-  /** Only the descriptor being saved holds its write controls. */
-  pendingIds: ReadonlySet<string>
-  request: NativeChatOptionPickerRequest | null
-  onSet: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void
-  onAction: (descriptor: SessionOptionDescriptor) => void
-  focusComposer?: () => void
-  harnessSwitch?: NativeChatHarnessSwitchControl | null
-  agent?: string
-  careDial?: NativeChatSessionOptionPickersProps['careDial']
-  defaultOpen?: boolean
-}
-
-function useEffortShortcut(
-  { stepEffortRef, model, pendingIds, isWorking, onSet }: SessionOptionPopoverProps,
-  effort: SessionOptionDescriptor | undefined,
-  harnessSwitch: SessionOptionPopoverProps['harnessSwitch'],
-  open: boolean
-): void {
-  useImperativeHandle(stepEffortRef, () => (direction: 1 | -1) => {
-    if (
-      open ||
-      harnessSwitch?.pendingSwitch ||
-      harnessSwitch?.queuedSwitch ||
-      harnessSwitch?.switching ||
-      !effort ||
-      (isWorking && effort.transport !== 'agent-session')
-    ) {
-      return false
-    }
-    const next = steppedEffortLevel(effort, direction)
-    if (next === undefined) {
-      return false
-    }
-    if (next === null || pendingIds.has(effort.id) || pendingIds.has(model.id)) {
-      return true
-    }
-    onSet(effort, next)
-    return true
-  })
-}
-
 function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Element {
   const t = useTranslate()
   const { model, options, pendingIds, demandModelCatalog, checkCliUpdate } = props
   // Until released, the pill and picker stay as they were before switching: no agent icon or tabs.
-  const harnessSwitch = (isAgentSessionProviderSwitchReleased() && props.harnessSwitch) || null
+  const harnessSwitch = isAgentSessionProviderSwitchReleased() ? props.harnessSwitch : null
+  const executionHostId =
+    props.executionHostId ??
+    (props.harnessSwitch?.target ? getRuntimeTargetHostId(props.harnessSwitch.target) : undefined)
+  const { revision, statuses } = useHostAgentCatalogRevision(executionHostId)
   const canOpen =
     Boolean(harnessSwitch) ||
     [model, ...options].some(
@@ -171,9 +130,15 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
   const queuedSwitch = harnessSwitch?.queuedSwitch ?? null
   const shownAgent = harnessSwitch?.selectedAgent
   const fallbackAgent = model.valueSource === 'unknown' ? (props.agent ?? null) : null
-  const shownAgentLabel = shownAgent
-    ? structuredAgentLabel(shownAgent)
-    : fallbackAgent && formatAgentTypeLabel(fallbackAgent)
+  const shownAgentLabel = recomputeOn([revision, statuses], () =>
+    shownAgent
+      ? structuredAgentLabel(shownAgent, executionHostId, statuses)
+      : fallbackAgent
+        ? executionHostId
+          ? structuredAgentLabel(fallbackAgent, executionHostId, statuses)
+          : formatAgentTypeLabel(fallbackAgent)
+        : null
+  )
   const modelLabel =
     harnessSwitch?.targetModelLabel ??
     harnessSwitch?.pickedTargetSelection?.options?.model ??
@@ -188,7 +153,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
     ? chatCareDial({
         dial: props.careDial,
         agent: props.agent,
-        harnessSwitch,
+        harnessSwitch: harnessSwitch ?? null,
         model,
         options,
         set: (descriptor, value) => set(descriptor, value, true)
@@ -207,17 +172,25 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
     pendingSwitch,
     optionsLabel
   })
-  const pendingSwitchHint = harnessSwitch?.hidePendingSwitchNotice
-    ? null
-    : pendingSwitch
-      ? pendingSwitchWords(t, { pendingSwitch, targetModelLabel: harnessSwitch?.targetModelLabel })
-      : queuedSwitch
-        ? t(
-            'components.native-chat.harnessSwitch.queuedMessageSwitchesTo',
-            'Queued message switches to {{agent}}',
-            { agent: structuredAgentLabel(queuedSwitch.agent) }
-          )
-        : null
+  const pendingSwitchHint = recomputeOn([revision, statuses], () =>
+    harnessSwitch?.hidePendingSwitchNotice
+      ? null
+      : pendingSwitch
+        ? pendingSwitchWords(t, {
+            pendingSwitch,
+            targetModelLabel: harnessSwitch?.targetModelLabel,
+            target: harnessSwitch?.target,
+            executionHostId,
+            statuses
+          })
+        : queuedSwitch
+          ? t(
+              'components.native-chat.harnessSwitch.queuedMessageSwitchesTo',
+              'Queued message switches to {{agent}}',
+              { agent: structuredAgentLabel(queuedSwitch.agent, executionHostId, statuses) }
+            )
+          : null
+  )
   const { accessibleName, tooltipLabel, ariaDescription } = sessionOptionTriggerCopy(
     Boolean(harnessSwitch),
     agentOnly ? modelTitle : modelLabel,
@@ -300,6 +273,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
         leadLabel={step ? null : shownName}
         agentIcon={shownAgent}
         compactAgentIcon={shownAgent ?? props.agent}
+        executionHostId={executionHostId}
         modelLabel={step ? careStepName(step, t) : modelLabel}
         answeringModel={
           pendingSwitch || harnessSwitch?.pickedTargetSelection || pendingIds.has(model.id)

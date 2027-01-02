@@ -20,7 +20,7 @@ Bloom stays as it is while you work on it. Changes go to **Bloom Dev**, a second
 
 ```sh
 git clone ~/Applications/OrcaBlood/code ~/bloom && cd ~/bloom && git remote remove origin && git checkout -b bloom-dev
-git fetch --depth 1 --no-tags https://github.com/stablyai/orca.git 5295be1d143c49f3fa2756b27820b05b69a9fdff   # the Orca in it, which `dev` compares with
+git fetch --depth 1 --no-tags https://github.com/stablyai/orca.git 7ab6a84d2861e2ce12952b36a4c42b488b8d8674   # the Orca in it, which `dev` compares with
 python3 ~/bloom/blood/mac/bloom.py setup      # makes the commands in ~/.local/bin, and lets nothing be pushed from ~/bloom
 ```
 
@@ -177,11 +177,11 @@ The part for a README of a repository.
 
 The public repository has an [Orca review workflow and conflict guide](../upstream/README.md). The commands below describe the separate shallow Mac checkout.
 
-Bloom holds Orca 1.4.329 (`5295be1d1`). A release stands on a side branch of Orca's main, and this checkout has no history before it, so git needs the shared base by name. Fetch the new release by its commit, without a remote or tags, and merge it with the last Orca commit Bloom took in as the base:
+Bloom holds Orca 1.4.330 (`7ab6a84d2`). A release stands on a side branch of Orca's main, and this checkout has no history before it, so git needs the shared base by name. Fetch the new release by its commit, without a remote or tags, and merge it with the last Orca commit Bloom took in as the base:
 
 ```sh
 git fetch --depth 1 --no-tags https://github.com/stablyai/orca.git NEW_COMMIT
-git merge-tree --write-tree --merge-base=5295be1d143c49f3fa2756b27820b05b69a9fdff HEAD NEW_COMMIT   # says what clashes, changes nothing
+git merge-tree --write-tree --merge-base=7ab6a84d2861e2ce12952b36a4c42b488b8d8674 HEAD NEW_COMMIT   # says what clashes, changes nothing
 ```
 
 Then set `ORCA` in `blood/mac/bloom.py` and `orca_commit` in `blood/mac/dmg.sh` to the new commit: `dev` checks the files that differ from it.

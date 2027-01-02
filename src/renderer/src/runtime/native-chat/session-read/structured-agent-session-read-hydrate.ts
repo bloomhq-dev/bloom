@@ -2,7 +2,8 @@ import type { AgentJournalRenderItem } from '#shared/agent-session/journal/agent
 import type { AgentProviderSessionMetadata } from '#shared/agent-session/lifecycle/agent-session-resume'
 import {
   AGENT_SESSION_HISTORY_MAX_LIMIT,
-  AGENT_SESSION_INITIAL_HISTORY_LIMIT
+  AGENT_SESSION_INITIAL_HISTORY_LIMIT,
+  type AgentSessionHistoryRequest
 } from '#shared/agent-session/agent-session-wire'
 import {
   oldestStructuredAgentSessionCursor,
@@ -29,6 +30,13 @@ export function lacksRestOfFirstPage(state: StructuredAgentSessionState): boolea
 
 export function countsTowardInitialHistory(item: AgentJournalRenderItem): boolean {
   return item.body.kind !== 'status' || !item.body.providerFrame
+}
+
+/** What a chat asks for first; a launch confirmation asks the same, so its answer opens the chat. */
+export function structuredAgentSessionFirstPageRequest(
+  sessionId: string
+): AgentSessionHistoryRequest {
+  return { sessionId, direction: 'tail', limit: AGENT_SESSION_INITIAL_HISTORY_LIMIT }
 }
 
 export function createStructuredAgentSessionReadHydrate({

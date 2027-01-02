@@ -29,16 +29,28 @@ export function createStructuredAgentSessionOlderPageLoader({
   /** A page already on its way, which others asking for one then share. */
   share: (promise: Promise<NativeChatOlderPageResult>, shouldStop: () => boolean) => void
 } {
-  let olderPage: { shouldStop: () => boolean; promise: Promise<NativeChatOlderPageResult> } | null =
-    null
+  let olderPage: {
+    guard: () => boolean
+    hasUnguarded: boolean
+    callerStops: (() => boolean)[]
+    canceled: boolean
+    promise: Promise<NativeChatOlderPageResult>
+  } | null = null
   const share = (
     promise: Promise<NativeChatOlderPageResult>,
     shouldStop: () => boolean
   ): { shouldStop: () => boolean; promise: Promise<NativeChatOlderPageResult> } => {
     const page = { shouldStop, promise }
-    olderPage = page
+    const shared = {
+      ...page,
+      guard: shouldStop,
+      hasUnguarded: true,
+      callerStops: [],
+      canceled: false
+    }
+    olderPage = shared
     void promise.finally(() => {
-      if (olderPage !== page) {
+      if (olderPage !== shared) {
         return
       }
       olderPage = null
@@ -50,21 +62,44 @@ export function createStructuredAgentSessionOlderPageLoader({
     return page
   }
   const loadOlder: StructuredAgentSessionLoadOlder = (bound) => {
-    if (!target || (bound && bound.generation !== getSnapshot().olderHistoryGeneration)) {
+    if (
+      !target ||
+      (bound?.generation !== undefined && bound.generation !== getSnapshot().olderHistoryGeneration)
+    ) {
       return Promise.resolve('superseded')
     }
+    const callerStop = bound?.shouldStop
     // Share concurrent page requests so another caller’s refusal cannot look like exhaustion.
-    if (olderPage && !olderPage.shouldStop()) {
+    if (olderPage && !olderPage.guard() && !olderPage.canceled) {
+      if (callerStop) {
+        olderPage.callerStops.push(callerStop)
+      } else {
+        olderPage.hasUnguarded = true
+      }
       return olderPage.promise
     }
-    const shouldStop = captureHistoryReadGuard()
-    if (shouldStop()) {
+    const guard = captureHistoryReadGuard()
+    if (guard() || callerStop?.()) {
       return Promise.resolve('superseded')
     }
     if (!oldestStructuredAgentSessionCursor(getSnapshot().state) || !getSnapshot().state.hasOlder) {
       return Promise.resolve('exhausted')
     }
     setSnapshot({ ...getSnapshot(), loadingOlder: true })
+    const page = {
+      guard,
+      hasUnguarded: !callerStop,
+      callerStops: callerStop ? [callerStop] : [],
+      canceled: false,
+      promise: Promise.resolve<NativeChatOlderPageResult>('unchanged')
+    }
+    const shouldStop = (): boolean => {
+      const stopped = guard() || (!page.hasUnguarded && page.callerStops.every((stop) => stop()))
+      if (stopped) {
+        page.canceled = true
+      }
+      return stopped
+    }
     const promise = readStructuredAgentSessionOlderPage({
       target,
       sessionId,
@@ -73,7 +108,19 @@ export function createStructuredAgentSessionOlderPageLoader({
       apply,
       shouldStop
     })
-    return share(promise, shouldStop).promise
+    page.promise = promise
+    olderPage = page
+    void page.promise.finally(() => {
+      if (olderPage !== page) {
+        return
+      }
+      olderPage = null
+      // Cleared even when superseded: a replaced window must not keep this page's flag.
+      if (getSnapshot().loadingOlder) {
+        setSnapshot({ ...getSnapshot(), loadingOlder: false })
+      }
+    })
+    return page.promise
   }
   return { loadOlder, share }
 }

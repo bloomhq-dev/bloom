@@ -83,6 +83,8 @@ export type NativeChatComposerActionsProps = {
   contextUsage?: NativeChatContextUsageSummary | null
   /** The chat's agent, whose permission modes the picker describes. */
   agent?: string
+  /** Execution host owning the chat's custom agent catalog. */
+  executionHostId?: string
   /** A launch prompt: dictation is its only control, or the page's own row; launching is the panel's. */
   launchPrompt?: boolean | NativeChatLaunchToolbar
 }
@@ -122,6 +124,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   contextUsage,
   focusComposer,
   agent,
+  executionHostId,
   launchPrompt = false
 }: NativeChatComposerActionsProps): React.JSX.Element {
   const t = useTranslate()
@@ -343,6 +346,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
           harnessSwitch={harnessSwitch}
           careDial={careDial}
           {...(agent ? { agent } : {})}
+          {...(executionHostId ? { executionHostId } : {})}
           focusComposer={focusComposer}
         />
       )

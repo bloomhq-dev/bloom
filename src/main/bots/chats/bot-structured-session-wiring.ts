@@ -61,6 +61,7 @@ import {
   type BotProjectRuntimeEnvStore
 } from '../workspaces/bot-project-runtime-env'
 import { teamRules, type TeamSettings } from '#shared/team/team-roles'
+import type { BotOwnNames } from '#shared/bots/access/bot-own-names'
 import { getBotMcpWorkspaceKey } from '../workspaces/bot-project-session-context'
 import type { SessionPartyReader } from '../../runtime/orchestration/addressing/session-party-reader'
 
@@ -98,7 +99,7 @@ export function botStructuredSessionWiring(
     recentChats?: BotTurnNotes['recentChats']
     /** The every-fifth-turn note on questions an owner chat left unanswered; null on other turns. */
     unansweredQuestionNote?: BotTurnNoteRead
-    writerLines?: BotWriterLines
+    writerLines?: Pick<BotWriterLines, 'line' | 'forget'>
     /** A bot's chats on this host, each with whether it takes mail, as `sessionId` asks. */
     botChats?: (bot: Bot, sessionId: string) => Promise<readonly BotChatRow[]>
     /** The bots on these paired servers as last read, without waiting on the network. */
@@ -113,6 +114,8 @@ export function botStructuredSessionWiring(
     cloudHasTeams?: () => boolean
     /** Whether it hands a bot's post in Teams to the bots it names. */
     teamsBotsHear?: () => boolean
+    /** As whom a bot works in a chat, as last read; `sessionId` once the chat runs. */
+    ownNames?: (bot: Bot, chat: { agent: BotAgent; sessionId?: string }) => BotOwnNames | undefined
     /** The orchestration database, once one exists: it names the workers started in a bot's home. */
     orchestrationDb?: () => SessionPartyReader | null
   }
@@ -140,18 +143,19 @@ export function botStructuredSessionWiring(
 > {
   const lookup = createBotLookupIndex(() => deps.store().getBots())
   const botById = (botId: string) => lookup.byId(botId)
-  const withChoices = (bot: Bot) => {
+  const withChoices = (bot: Bot, sessionId?: string) => {
     const settings = deps.store().getSettings?.()
     return {
       ...bot,
       choices: botWorkChoices(bot, settings),
       team: teamRules(settings),
+      ownNames: (agent: BotAgent) => deps.ownNames?.(bot, { agent, sessionId }),
       teamsBotsHear: deps.teamsBotsHear?.()
     }
   }
-  const rulesOwner = (botId: string) => {
+  const rulesOwner = (botId: string, sessionId?: string) => {
     const bot = botById(botId)
-    return bot ? withChoices(bot) : null
+    return bot ? withChoices(bot, sessionId) : null
   }
   const botOfRecord = (r: Pick<AgentSessionRecord, 'location'>) =>
     lookup.byHome(r.location.workspaceId)
@@ -273,6 +277,7 @@ export function botStructuredSessionWiring(
   return {
     resolveSessionInstructions: (record, ...launch) => {
       deps.writerLines?.forget(record.sessionId)
+      turnContext.starting(record.sessionId)
       const bot = ownSkills.noteSession(record)
       return sessionInstructions(bot ? withChoices(bot) : null, record, ...launch)
     },

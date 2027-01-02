@@ -24,6 +24,7 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
+import { sharedBotEndedText } from '@/components/native-chat/host-access/use-native-chat-host-outage-notice'
 import { BotAvatar } from '../../avatars/BotAvatar'
 import { BotHoverNeedsYou } from '../../needs-you/BotHoverNeedsYou'
 import { BotHoverLatestLine, botHostDownText, useBotRowLine } from './BotRowActivityLine'
@@ -95,25 +96,28 @@ export function BotHoverDetails({
   const homeLabel = windowKey
     ? t('sidebar.windowMenu.showWindow', 'Show Window')
     : t('bots.hover.openHome', 'Open {{name}}’s Home', { name: bot.name })
-  const state = down
-    ? botHostDownText(t, down)
-    : bot.paused
-      ? t('bots.row.paused', 'Paused')
-      : busy > 0 && liveStatus !== 'permission'
-        ? [
-            hostLabel,
-            t('bots.row.workersBusy', '{{count}} workers busy', {
-              count: busy,
-              defaultValue_one: '{{count}} worker busy'
-            })
-          ]
-            .filter(Boolean)
-            .join(' · ')
-        : liveStatus === 'active'
-          ? t('bots.row.idle', 'Idle')
-          : liveStatus === 'permission'
-            ? t('bots.chats.needsYou', 'Needs you')
-            : (liveStatus === 'working' && action) || getWorktreeStatusLabel(liveStatus)
+  const ended = useSharedBotHostOf(bot.hostId)?.ended
+  const state = ended
+    ? sharedBotEndedText(t)
+    : down
+      ? botHostDownText(t, down)
+      : bot.paused
+        ? t('bots.row.paused', 'Paused')
+        : busy > 0 && liveStatus !== 'permission'
+          ? [
+              hostLabel,
+              t('bots.row.workersBusy', '{{count}} workers busy', {
+                count: busy,
+                defaultValue_one: '{{count}} worker busy'
+              })
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : liveStatus === 'active'
+            ? t('bots.row.idle', 'Idle')
+            : liveStatus === 'permission'
+              ? t('bots.chats.needsYou', 'Needs you')
+              : (liveStatus === 'working' && action) || getWorktreeStatusLabel(liveStatus)
   // Its last words are the question, which stands below.
   const asksInChat =
     status === 'permission' &&
@@ -156,7 +160,7 @@ export function BotHoverDetails({
                 ) : liveStatus === 'active' ? null : (
                   <StatusIndicator status={liveStatus} showTooltip={false} aria-hidden />
                 )}
-                <span className="min-w-0 truncate">{state}</span>
+                <span className={ended ? 'min-w-0 break-words' : 'min-w-0 truncate'}>{state}</span>
               </div>
             </TooltipTrigger>
             <TooltipContent side="top" className="max-w-80 break-words">

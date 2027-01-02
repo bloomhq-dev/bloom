@@ -112,6 +112,8 @@ export function WorktreeCardLineEnd({
       ? t('browserTab.pendingPrompt', 'Page is waiting for a response')
       : mark && getWorktreeStatusLabel(mark)
   const foldDescribedBy = [showCount && countId, mark && markId].filter(Boolean).join(' ')
+  const { vmState, offline } = status
+  const moved = Boolean(card.windowMarkerOwnerKey)
   if (card.windowMarkerOwnerKey && !mark) {
     return null
   }
@@ -159,18 +161,18 @@ export function WorktreeCardLineEnd({
               <BotRowMarkGlyph mark={mark === 'page-prompt' ? 'permission' : mark} />
             )}
           </span>
-        ) : status.vmState && status.showStatus ? (
+        ) : vmState ? (
           <WorktreeCardVmStateBadge
-            state={status.vmState}
+            state={vmState}
             failure={status.vmFailure}
             className="size-3.5 p-0"
           />
-        ) : status.offline ? (
+        ) : offline ? (
           <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
         ) : null}
       </span>
       {!stateShown && time ? <span className={slotClassName}>{time}</span> : null}
-      {!stateShown && !time && card.showDeleteQuickAction && !card.windowMarkerOwnerKey ? (
+      {!stateShown && !time && card.showDeleteQuickAction && !moved ? (
         // Keep the delete button's slot reserved so hover does not shift or re-truncate the title.
         <span aria-hidden="true" className="block w-5.5 shrink-0" />
       ) : null}
@@ -179,6 +181,7 @@ export function WorktreeCardLineEnd({
           <BotRowChevron
             fold={{ open: !lineageCollapsed, name: card.visibleCardTitle, onToggle: fold }}
             describedBy={foldDescribedBy || undefined}
+            besideBadge={moved}
           />
         </span>
       ) : null}

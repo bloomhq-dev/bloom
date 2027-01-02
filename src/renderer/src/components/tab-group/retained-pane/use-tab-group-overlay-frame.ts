@@ -1,6 +1,7 @@
 import { useTabsOutsidePanes } from '@/lib/browser/live-view/own-browser-window'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { workspaceLayoutInView } from '../panes-in-view'
+import { useExpandedTabGroup } from '../expanded-tab-group'
 import {
   ALL_OUTER_EDGES,
   resolveTabGroupEdgesById,
@@ -21,7 +22,8 @@ const HAS_SPLIT = 16
 export function useTabGroupOverlayFrame(
   worktreeId: string,
   groupId?: string
-): TabGroupPaneFrameAttributes & TabGroupOuterEdgeAttributes {
+): TabGroupPaneFrameAttributes & TabGroupOuterEdgeAttributes & { 'data-hidden-by-expansion'?: '' } {
+  const expanded = useExpandedTabGroup(worktreeId)
   // Pack into a single bitmask so Zustand compares by primitive equality and skips unrelated re-renders.
   const outside = useTabsOutsidePanes()
   const mask = useAppStoreFields(LAYOUT_FIELDS, (state) => {
@@ -38,6 +40,13 @@ export function useTabGroupOverlayFrame(
       (layout?.type === 'split' ? HAS_SPLIT : 0)
     )
   })
+  if (expanded) {
+    return {
+      ...tabGroupPaneFrameAttributes(false),
+      ...tabGroupOuterEdgeAttributes(ALL_OUTER_EDGES),
+      'data-hidden-by-expansion': expanded === groupId ? undefined : ''
+    }
+  }
   return {
     ...tabGroupPaneFrameAttributes((mask & HAS_SPLIT) !== 0),
     ...tabGroupOuterEdgeAttributes({

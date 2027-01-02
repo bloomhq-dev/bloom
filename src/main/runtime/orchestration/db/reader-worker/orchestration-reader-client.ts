@@ -75,12 +75,21 @@ const IN_PLACE: {
   dispatchesCreatedByAny: (connection, args) =>
     listDispatchesCreatedByAny(connection, args.creators, args.recentLimit),
   dispatchWorkerListing: (connection, args) => readDispatchWorkerListing(connection, args),
+  localConnectorWorkerCandidates: () => {
+    throw new Error('localConnectorWorkerCandidates needs an orchestration database file')
+  },
   dispatchWorkerRows: (connection, args) =>
     batchReadDispatchWorkerRows(connection, args.dispatchIds, {
       structuredHandlesToFetch: args.structuredHandles,
       compactTasks: true
     }),
   workerLineageRows: (connection, args) => readWorkerLineageRows(connection, args.dispatchIds),
+  followUpLineageIds: () => {
+    throw new Error('followUpLineageIds needs an orchestration database file')
+  },
+  unsettledDispatchChains: () => {
+    throw new Error('unsettledDispatchChains needs an orchestration database file')
+  },
   serverOwnedWorkerRows: (connection, args) =>
     readServerOwnedWorkerRows(connection, args.dispatchIds),
   workerAttentionInputs: (connection, args) =>
@@ -93,6 +102,9 @@ const IN_PLACE: {
   botItemCommentMail: () => {
     throw new Error('botItemCommentMail needs an orchestration database file')
   },
+  unreadReportDispatches: () => {
+    throw new Error('unreadReportDispatches needs an orchestration database file')
+  },
   inboxReply: readInboxReply,
   // Why: importing these queries here would load them on main; only the thread runs them.
   careClimb: () => {
@@ -103,6 +115,9 @@ const IN_PLACE: {
   },
   workerHandoffs: () => {
     throw new Error('workerHandoffs needs an orchestration database file')
+  },
+  remoteWorkPending: () => {
+    throw new Error('remoteWorkPending needs an orchestration database file')
   },
   mailboxesHoldingMail: () => {
     throw new Error('mailboxesHoldingMail needs an orchestration database file')

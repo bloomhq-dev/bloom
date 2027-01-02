@@ -101,6 +101,8 @@ export type NativeChatComposerFieldProps = {
   careDial?: NativeChatSessionOptionPickersProps['careDial']
   goalMode?: NativeChatComposerGoalMode
   agent?: string
+  /** Execution host owning the chat's custom agent catalog. */
+  executionHostId?: string
   launchPrompt?: { placeholder: string; toolbar?: NativeChatLaunchToolbar }
   /** Send opens `/btw` and `/side` drafts as side chats here. */
   sideChat?: boolean

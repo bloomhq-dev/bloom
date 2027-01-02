@@ -20,13 +20,19 @@ import {
   getRuntimeTargetHostId,
   runtimeTargetEnvironmentId
 } from '@/runtime/rpc/targets/runtime-client-target'
-import { NATIVE_CHAT_VISUAL_RESERVED_HEIGHT, NativeChatVisualFrame } from './NativeChatVisualFrame'
+import {
+  NATIVE_CHAT_VISUAL_HEADER_HEIGHT,
+  NATIVE_CHAT_VISUAL_RESERVED_HEIGHT,
+  NativeChatVisualFrame,
+  peekRememberedVisualHeight
+} from './NativeChatVisualFrame'
 import { NativeChatVisualPageDialog } from './NativeChatVisualPageDialog'
 import { nativeChatVisualOpenableImages } from './native-chat-visual-openable-images'
 import { observeTranscriptVisibility } from '../images/native-chat-image-visibility'
 import { NativeChatForwardedGestureContext } from '../../viewport/scroll/native-chat-reader-scroll-input'
 import { useNativeChatPaneVisible } from '../../pane/ownership/native-chat-pane-lifetime'
 import {
+  nativeChatVisualKey,
   peekCachedNativeChatVisual,
   readNativeChatVisualFile
 } from './native-chat-visual-read-client'
@@ -114,6 +120,7 @@ export function NativeChatInlineVisual({
   const pageRef = useRef<HTMLDivElement | null>(null)
   // The page's width while it is shown large; null otherwise.
   const [largeWidth, setLargeWidth] = useState<number | null>(null)
+  const visualKey = nativeChatVisualKey({ target: owner.target, sessionId: owner.sessionId, file })
   const [near, setNear] = useState(
     () =>
       peekCachedNativeChatVisual({
@@ -151,6 +158,11 @@ export function NativeChatInlineVisual({
   const enlarge = (): void => setLargeWidth(pageRef.current?.clientWidth ?? 0)
   const enlargeLabel = t('components.native-chat.visualEnlarge', 'Enlarge')
   const openLabel = t('components.native-chat.visualOpenInNewTab', 'Open in new tab')
+  const rememberedHeight = peekRememberedVisualHeight(visualKey)
+  const placeholderHeight =
+    rememberedHeight !== undefined
+      ? rememberedHeight + NATIVE_CHAT_VISUAL_HEADER_HEIGHT
+      : NATIVE_CHAT_VISUAL_RESERVED_HEIGHT
 
   return (
     <div
@@ -217,6 +229,7 @@ export function NativeChatInlineVisual({
               document={state.document}
               title={label}
               themeScope={boxRef}
+              heightMemoryKey={visualKey}
               onRetired={() => setRetired(true)}
               onReaderGesture={forwardGesture ?? undefined}
               onEnlarge={enlarge}
@@ -232,10 +245,11 @@ export function NativeChatInlineVisual({
         </>
       ) : (
         <div
+          data-native-chat-visual-loading=""
           role="status"
           aria-label={t('components.native-chat.visualLoading', 'Loading visualization')}
-          className="w-full animate-pulse bg-muted/30"
-          style={{ height: NATIVE_CHAT_VISUAL_RESERVED_HEIGHT }}
+          className="w-full animate-pulse rounded-lg bg-muted/30"
+          style={{ height: placeholderHeight }}
         />
       )}
     </div>
