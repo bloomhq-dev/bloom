@@ -75,11 +75,15 @@ keep=(HOME="$work/home" USER=bloom LOGNAME=bloom LANG=en_US.UTF-8 TMPDIR="$work/
   ORCA_MACOS_APP_NAME=Bloom ORCA_MACOS_BUNDLE_ID=blood.bloom.app ORCA_COMPUTER_MACOS_BUNDLE_ID=blood.bloom.app.computer-use
   ORCA_SOURCE_COMMIT=$orca_commit ORCA_BUILD_COMMIT=${commit:0:12} BLOOM_DMG_OUT="$work/dist" BLOOM_VERSION="$version"
   PATH="$work/tools/node/bin:$work/tools/pnpm/node_modules/.bin:$work/cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin")
+secret=()
 if [ -n "$signed" ]; then
-  keep+=(APPLE_ID="$APPLE_ID" APPLE_APP_SPECIFIC_PASSWORD="$APPLE_APP_SPECIFIC_PASSWORD" APPLE_TEAM_ID="$APPLE_TEAM_ID"
-    CSC_LINK="$CSC_LINK" CSC_KEY_PASSWORD="$CSC_KEY_PASSWORD" ORCA_MAC_RELEASE=1 BLOOM_MAC_TEAM_ID="$APPLE_TEAM_ID")
+  keep+=(ORCA_MAC_RELEASE=1 BLOOM_MAC_TEAM_ID="$APPLE_TEAM_ID")
+  secret=(APPLE_ID="$APPLE_ID" APPLE_APP_SPECIFIC_PASSWORD="$APPLE_APP_SPECIFIC_PASSWORD" APPLE_TEAM_ID="$APPLE_TEAM_ID"
+    CSC_LINK="$CSC_LINK" CSC_KEY_PASSWORD="$CSC_KEY_PASSWORD")
 fi
 run() { quiet env -i "${keep[@]}" "$@"; }
+# Only what signs gets the passwords: the packages run scripts of other people.
+run_signing() { quiet env -i "${keep[@]}" ${secret[@]+"${secret[@]}"} "$@"; }
 fetch() { # url sha256 file
   [ -f "$3" ] || { curl -fsSL -o "$3.part" "$1" && mv "$3.part" "$3"; }
   echo "$2  $3" | shasum -a 256 -c - > /dev/null 2>&1 || { rm -f "$3"; stop "wrong checksum for $1; nothing of it was used."; }
@@ -143,9 +147,13 @@ rm -rf "$work/dist"
 run env -C native cargo fetch --locked --manifest-path orca-sidecar/Cargo.toml
 run env -C native cargo fetch --locked --manifest-path orca-terminal-host/Cargo.toml
 run node blood/mac/dmg/notices.mjs "$work/cargo" "$work/tools/node"
-run pnpm exec electron-builder --config blood/mac/dmg/electron-builder.cjs --mac dmg --arm64 --publish never
+run_signing pnpm exec electron-builder --config blood/mac/dmg/electron-builder.cjs --mac dmg --arm64 --publish never
 app=$work/dist/mac-arm64/Bloom.app dmg=$work/dist/Bloom-$version-arm64.dmg
 [ -d "$app" ] && [ -f "$dmg" ] || stop "there is no app or DMG; see $log."
+if [ -n "$signed" ]; then
+  step="having Apple check the DMG"
+  run_signing node blood/mac/dmg/notarize-dmg.mjs "$dmg"
+fi
 
 say "6/7 Checking the app, and that nothing of you is in the DMG"
 step="checking the app"
@@ -154,6 +162,8 @@ run node blood/mac/dmg/check-services.mjs "$app" "$work/code"
 if [ -n "$signed" ]; then
   quiet xcrun stapler validate "$app"
   quiet spctl --assess --type execute --verbose "$app"
+  quiet xcrun stapler validate "$dmg"
+  quiet spctl --assess --type open --context context:primary-signature --verbose "$dmg"
 fi
 # As the person who makes it, so that it knows whose names to look for.
 quiet hdiutil verify "$dmg"

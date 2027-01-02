@@ -2,7 +2,16 @@
 // ones, archives and databases too. The names to look for are read from this Mac; none of them stands here.
 //   node blood/mac/dmg/check-private.mjs FILE.dmg CHECKOUT      (CHECKOUT is a built one, for reading an asar)
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, readlinkSync, rmdirSync } from 'node:fs'
+import { X509Certificate } from 'node:crypto'
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  rmdirSync,
+  rmSync
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir, userInfo } from 'node:os'
 import { basename, join, relative } from 'node:path'
@@ -22,7 +31,8 @@ const run = (program, ...args) => {
 
 /**
  * What may be there, and why. A case has to match what was found and the file it is in.
- * There is none for a name of this user or Mac, for a file or for a link: those always stop the build.
+ * There is none for a name of this user or Mac, for a file or for a link: those always stop the build. Only the
+ * certificate of a signed Bloom is left out, byte for byte: it names its owner in every program, and macOS needs it.
  */
 const RUNTIMES = /Electron Framework$|MacOS\/Orca Agents$/
 const EXAMPLE =
@@ -187,6 +197,30 @@ function* addressesIn(text) {
 const FILE =
   /\.map$|\.(?:sqlite3?|db|sqlite-wal|jsonl|p12|pem|key|keychain(?:-db)?|mobileprovision|bak|log)$|(?:^|\/)(?:\.git(?:config|-credentials)?|\.env(?:\..*)?|\.netrc|\.npmrc|\.ssh|\.claude(?:\.json)?|\.codex|\.orca|\.bloom|orca-data\.json|orca-[a-z0-9]+-keypair\.json|\.?credentials\.json|auth\.json|bot\.json|keybindings\.json|id_(?:rsa|ed25519)|\.zsh_history|\.bash_history)(?:\/|$)/i
 
+/** The certificate the app is signed with, or null for a Bloom without one. */
+function certificateOf(app) {
+  const place = mkdtempSync(join(tmpdir(), 'bloom-certificate-'))
+  try {
+    run('/usr/bin/codesign', '-d', `--extract-certificates=${join(place, 'it')}`, app)
+    const first = join(place, 'it0')
+    const certificate = existsSync(first) ? readFileSync(first) : null
+    const signer = certificate && new X509Certificate(certificate).subject
+    return signer?.includes('CN=Developer ID Application: ') ? certificate : null
+  } finally {
+    rmSync(place, { recursive: true })
+  }
+}
+let certificate = workerData?.certificate ? Buffer.from(workerData.certificate) : null
+let signedFiles = 0
+function withoutCertificate(bytes) {
+  let at = certificate ? bytes.indexOf(certificate) : -1
+  signedFiles += at >= 0 ? 1 : 0
+  for (; at >= 0; at = bytes.indexOf(certificate, at)) {
+    bytes.fill(0, at, at + certificate.length)
+  }
+  return bytes
+}
+
 const found = new Map()
 const allowed = new Map()
 let count = 0
@@ -297,7 +331,7 @@ function lookIn(root, share) {
         note('file', entry.name, where)
       }
     } else {
-      lookAt(readFileSync(file), where)
+      lookAt(withoutCertificate(readFileSync(file)), where)
       if (file.endsWith('.asar')) {
         // Its files stand one after another, so their text was read; what is packed once more has to be opened.
         for (const name of asar.listPackage(file)) {
@@ -317,6 +351,7 @@ if (!isMainThread) {
   lookIn(workerData.place, workerData.share)
   parentPort.postMessage({
     count,
+    signedFiles,
     found,
     allowed: [...allowed].map(([{ why }, seen]) => [why, seen])
   })
@@ -326,6 +361,7 @@ if (!isMainThread) {
   execFileSync('/usr/bin/hdiutil', attach)
   const reports = []
   try {
+    certificate = certificateOf(join(place, 'Bloom.app'))
     lookAt(
       Buffer.from(run('/usr/sbin/diskutil', 'info', place).replaceAll(place, '')),
       'the name of the disk image'
@@ -334,11 +370,16 @@ if (!isMainThread) {
       Buffer.from(run('/usr/bin/xattr', '-lr', place).replaceAll(place, '')),
       'the extra attributes of the files'
     )
-    reports.push({ count, found, allowed: [...allowed].map(([{ why }, seen]) => [why, seen]) })
+    reports.push({
+      count,
+      signedFiles,
+      found,
+      allowed: [...allowed].map(([{ why }, seen]) => [why, seen])
+    })
     const work = Array.from({ length: WORKERS }, (_, share) => {
       const worker = new Worker(new URL(import.meta.url), {
         argv: process.argv.slice(2),
-        workerData: { place, share }
+        workerData: { place, share, certificate }
       })
       return new Promise((done, fail) => worker.once('message', done).once('error', fail))
     })
@@ -366,6 +407,10 @@ function report(reports) {
   console.log(
     `${total} files read for ${names.length} names of this user and Mac, home folders, addresses, keys and files`
   )
+  const signed = reports.reduce((sum, each) => sum + each.signedFiles, 0)
+  if (signed > 0) {
+    console.log(`left out, in ${signed} files: the certificate, which names its owner`)
+  }
   for (const [why, { values, where }] of together(reports.map((each) => each.allowed))) {
     console.log(`allowed, in ${where.size} files: ${why}\n   ${[...values].slice(0, 8).join(', ')}`)
   }

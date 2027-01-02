@@ -136,6 +136,7 @@ module.exports = {
   },
   dmg: {
     ...orca.dmg,
+    sign: signed,
     title: `Bloom ${version}`,
     artifactName: `Bloom-${version}-\${arch}.\${ext}`,
     icon,

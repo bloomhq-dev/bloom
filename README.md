@@ -33,7 +33,7 @@ The pictures on this page show a made-up shop: a small stand-in program plays th
 
 **You need** a Mac with an Apple chip (M1 or newer) and macOS 13.5 or newer. For the agents: Claude Code, Codex or another one, with your own account.
 
-**[Download Bloom 2027.1.2][download]**: on that page, take `Bloom-2027.1.2-arm64.dmg`.
+**[Download Bloom 2027.1.3][download]**: on that page, take `Bloom-2027.1.3-arm64.dmg`.
 
 1. Open the DMG and drag Bloom to Applications. Then eject the disk image.
 2. Open Bloom. The first time, macOS asks whether you want to open an app from the internet. Click **Open**.
@@ -280,4 +280,4 @@ Orca is under the [MIT License](LICENSE), copyright (c) 2026 Lovecast Inc. That 
 
 <!-- DOWNLOAD ADDRESS: change the version here and under Install with every new DMG. The clone command under Build it yourself has the address of the project too. -->
 
-[download]: https://github.com/bloomhq-dev/bloom/releases/tag/bloom-v2027.1.2
+[download]: https://github.com/bloomhq-dev/bloom/releases/tag/bloom-v2027.1.3
