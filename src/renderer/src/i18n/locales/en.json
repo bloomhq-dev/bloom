@@ -4017,7 +4017,7 @@
       },
       "connect": "Connect",
       "keyOf": "Key of {{name}}",
-      "replaceKey": "Paste a new key to replace it",
+      "replaceKey": "Paste a new key",
       "enterKey": "Paste your key",
       "replace": "Replace",
       "getKey": "Make a key at {{name}}",
