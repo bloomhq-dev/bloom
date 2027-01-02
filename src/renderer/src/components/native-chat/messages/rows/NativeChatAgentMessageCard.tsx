@@ -265,7 +265,11 @@ function SingleAgentMessageCard({
               </>
             ) : null}
             {computer ? (
-              <span aria-hidden={!spoken || undefined} className="flex min-w-0 shrink-0 ps-1">
+              <span
+                data-agent-start-computer
+                aria-hidden={!spoken || undefined}
+                className="flex min-w-0 shrink-0 ps-1 @max-[400px]/agent-row:ps-0"
+              >
                 <WorkerComputerWord
                   shown={computer}
                   className="max-w-40 text-chat-foreground-faint"

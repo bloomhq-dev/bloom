@@ -69,7 +69,8 @@ it('lists a worker on a paired server for the chat that started it, and for no o
       agent: 'claude',
       state: 'running',
       hostEnvironmentId: 'env_server',
-      hostName: 'north-1'
+      hostName: 'north-1',
+      runsOn: { environmentId: 'env_server', name: 'north-1' }
     }
   ])
   expect(read(OTHER).identities).toEqual([])

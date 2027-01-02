@@ -2,7 +2,7 @@
 // Bloom, both servers, pairing, the starts and their answers. Not real: the agents.
 //   blood/where-it-runs/run.sh [PICTURES]
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   cliServeProfile,
@@ -23,7 +23,7 @@ writeFileSync(
   give,
   `#!/bin/sh
 title=$1; repo=$2; shift 2
-exec "\${ORCA_CLI_COMMAND:-orca}" orchestration worker-start --repo "$repo" --agent claude --more-workers --task-title "$title" --spec "$(printf 'Do this.\\nrun: sleep 917\\n')" --json "$@"
+exec "\${ORCA_CLI_COMMAND:-orca}" orchestration worker-start --repo "$repo" --agent claude --more-workers --task-title "$title" --spec "$(printf 'Do this.\\nrun: echo $$ >> ${work}/sleepers; exec sleep 917\\n')" --json "$@"
 `,
   { mode: 0o755 }
 )
@@ -148,6 +148,55 @@ async function report(what: string): Promise<void> {
   }
 }
 
+/** A worker stays named where it was put, also when "Workers on" says another computer by now. */
+async function menuSwitched(server: Server): Promise<void> {
+  const here = process.platform === 'darwin' ? 'this Mac' : 'this computer'
+  const environmentId = await page().evaluate(
+    async (name) =>
+      (await window.api.runtimeEnvironments.list()).find((entry) => entry.name === name)?.id ?? '',
+    server.name
+  )
+  const choose = (chat: string, on: string): Promise<unknown> =>
+    copy.rpc('cloudMachines.setWorkersOn', {
+      of: { sessionId: chats.get(chat)!.session },
+      on,
+      nextOnly: false
+    })
+
+  await chatOf('Basil', [line('Count the stock')])
+  await waitStrip((text) => text.includes('1 running') && text.includes(here))
+  await choose('Basil', `server:${environmentId}`)
+  await sleep(2500)
+  await report('2b here, menu elsewhere')
+  await shoot('2b-this-computer')
+  const started = await steps()
+  check(
+    `a worker here says ${here}, whatever the menu says since`,
+    (await stripText()).endsWith(here) && started.length === 1 && started[0]!.includes(here),
+    `${await stripText()} / ${started.join(' / ')}`
+  )
+  await openList()
+  await shoot('2b-this-computer-list')
+  await closeList()
+  await page().setViewportSize({ width: 760, height: 620 })
+  await sleep(900)
+  await shoot('2b-this-computer-narrow')
+  await page().setViewportSize({ width: 1440, height: 940 })
+
+  // The same chat, now with a worker the menu sends away, and the menu back again.
+  await stage.sendToBot(
+    chats.get('Basil')!.bot,
+    `And this.\nrun: give "Count the returns" ${server.repo} --worktree new-top-level`
+  )
+  await waitStrip((said) => said.includes('2 computers'))
+  await choose('Basil', 'here')
+  await sleep(2500)
+  await report('2b menu back')
+  check('the one the menu sent away keeps its server', (await openList()).includes(server.name))
+  await shoot('2b-two-computers-list')
+  await closeList()
+}
+
 async function run(): Promise<void> {
   await stage.open()
   if (process.env.ONLY === 'here') {
@@ -174,6 +223,10 @@ async function run(): Promise<void> {
   )
 
   const attic = await startServer('attic')
+  if (process.env.ONLY === 'menu') {
+    await menuSwitched(attic)
+    return
+  }
   await chatOf('Sorrel', [line('Returns form', attic), line('Gift cards', attic)])
   await waitStrip((text) => /2 running/.test(text) && text.includes('attic'))
   await sleep(3000)
@@ -205,6 +258,8 @@ async function run(): Promise<void> {
   await shoot('2-one-server-card')
   await page().mouse.move(5, 5)
   await closeList()
+
+  await menuSwitched(attic)
 
   const studio = await startServer('studio')
   await chatOf('Juniper', [
@@ -284,6 +339,22 @@ async function run(): Promise<void> {
   await closeList()
 }
 
+/** The pretend work, by the numbers it wrote down itself, and only while such a number still is that sleep. */
+function stopSleepers(): void {
+  const file = path.join(work, 'sleepers')
+  const numbers = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : []
+  for (const pid of numbers) {
+    try {
+      const command = execFileSync('ps', ['-p', pid, '-o', 'command='], { encoding: 'utf8' })
+      if (command.trim() === 'sleep 917') {
+        process.kill(Number(pid))
+      }
+    } catch {
+      // It has ended.
+    }
+  }
+}
+
 try {
   await run()
 } catch (error) {
@@ -296,11 +367,7 @@ try {
   for (const { serve } of servers) {
     await serve.stop().catch(() => undefined)
   }
-  try {
-    execFileSync('pkill', ['-f', '^sleep 917$'])
-  } catch {
-    // None were left.
-  }
+  stopSleepers()
   if (!process.env.KEEP) {
     rmSync(work, { recursive: true, force: true })
   }

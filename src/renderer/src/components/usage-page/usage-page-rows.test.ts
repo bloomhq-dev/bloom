@@ -79,6 +79,7 @@ it('says under 1 cent for a little, never about $0.00, and nothing of the sort f
 
 // Two rows become one only on proof of one key: the same name or another computer's is none.
 it('joins a kept RouterPlus account to the row only where its key is the same', () => {
+  const creditHints: (string | null | undefined)[] = []
   const joined = (sameKeyAs: string | undefined, onComputer: number): string[] => {
     const computers = madeUpEveryCase()
     const { accounts, rows } = computers[0].answer!
@@ -87,6 +88,10 @@ it('joins a kept RouterPlus account to the row only where its key is the same', 
     computers[onComputer].answer!.rows.push(
       ...(onComputer === 0 ? [] : rows.filter(({ model }) => model?.includes('--work01')))
     )
+    const subject = usageSubjects(computers, true).find(
+      ({ provider }) => provider === 'routerplus'
+    )!
+    creditHints.push(usageRow(subject, words).facts.find(({ id }) => id === 'credit')?.hint)
     return list(computers)
       .map(([name]) => name)
       .filter((name) => name.startsWith('RouterPlus'))
@@ -94,4 +99,6 @@ it('joins a kept RouterPlus account to the row only where its key is the same', 
   expect(joined('routerplus', 0)).toEqual(['RouterPlus'])
   expect(joined(undefined, 0)).toEqual(['RouterPlus', 'RouterPlus · Work'])
   expect(joined('another-setup', 0)).toEqual(['RouterPlus', 'RouterPlus · Work'])
+  // The note at the money counts both of the joined rows, and only then.
+  expect(creditHints).toEqual(['Used 28.7M tokens', null, null])
 })

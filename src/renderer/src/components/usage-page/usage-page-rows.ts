@@ -60,9 +60,11 @@ const fact = (
 
 /** RouterPlus's balance: what pays once its Pass is used up. */
 function routerPlusCredit(
+  subject: UsageSubject,
   reading: ProviderRateLimits,
-  { t, locale }: UsageWording
+  words: UsageWording
 ): UsageRowFact[] {
+  const { t, locale } = words
   const accounts = reading.routerPlus?.accounts ?? []
   const balance = accounts[0]?.balanceUsd ?? null
   if (balance === null) {
@@ -100,7 +102,11 @@ function routerPlusCredit(
       label: t('usagePage.row.credit', 'Credit'),
       value: formatCurrencyAmount(balance, 'USD', locale),
       note: notes.join(' · ') || null,
-      hint: tokens
+      // The reading counts only OpenCode's own setup; an account of Bloom joined to it is in the rows.
+      hint:
+        subject.accounts.length > 0
+          ? `${t('usagePage.row.used', 'Used')} ${usedWords(subject, words)}`
+          : tokens
     })
   ]
 }
@@ -265,7 +271,9 @@ export function usageRow(subject: UsageSubject, words: UsageWording): UsageRow {
     })
   if (reading) {
     facts.push(
-      ...(reading.routerPlus ? routerPlusCredit(reading, words) : prepaidFacts(reading, words))
+      ...(reading.routerPlus
+        ? routerPlusCredit(subject, reading, words)
+        : prepaidFacts(reading, words))
     )
     if (pass && !lines.some(({ limit }) => limit.window === reading.monthly)) {
       facts.push(
