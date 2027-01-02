@@ -29113,7 +29113,7 @@
       "switchSessions": {
         "title": "已切換至 {{account}}",
         "dontAskAgain": "不再詢問（自動重新啟動）",
-        "dontAskAgainHint": "可在「設定 → AI 供應商帳戶」中關閉此功能。",
+        "dontAskAgainHint": "可在「設定 → 帳戶」中關閉此功能。",
         "keep": "維持現狀",
         "restartOne": "重新啟動工作階段",
         "listLabel": "要重新啟動的 Claude 工作階段",
@@ -29307,6 +29307,7 @@
       "notChecked": "無法檢查是否有執行中的 {{agent}} 工作階段。仍在執行的工作階段會繼續使用先前的帳戶，直到你重新啟動它們。"
     },
     "directory": {
+      "title": "帳戶",
       "addProvider": "新增 {{provider}} 帳戶",
       "auto": "達到用量上限時嘗試下一個符合條件的帳戶。",
       "autoShort": "自動切換",

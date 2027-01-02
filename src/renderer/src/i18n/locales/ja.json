@@ -28856,7 +28856,7 @@
         },
         "settingAsk": "待機中のセッションを再起動",
         "title": "{{account}} に切り替えました",
-        "dontAskAgainHint": "これは、「設定」→「AI プロバイダーアカウント」でオフにできます。",
+        "dontAskAgainHint": "これは、「設定」→「アカウント」でオフにできます。",
         "dontAskAgain": "今後は確認しない（自動で再起動する）",
         "listLabel": "再起動する Claude セッション",
         "restartOne": "セッションを再起動",
@@ -29006,6 +29006,7 @@
       "notReadInactive": "このアカウントがアクティブなときに更新されます"
     },
     "directory": {
+      "title": "アカウント",
       "addProvider": "{{provider}} アカウントを追加",
       "auto": "使用量上限に達したら、次に利用可能なアカウントを試します。",
       "autoShort": "自動切替",

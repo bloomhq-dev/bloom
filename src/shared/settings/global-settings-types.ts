@@ -377,7 +377,7 @@ export type GlobalSettings = GlobalSettingsBase & {
   minimaxUsageModels: string
   /** MiniMax account region; defaults to overseas for existing users. */
   minimaxEndpoint: MiniMaxEndpoint
-  /** GLM Coding Plan site whose API key is saved in AI Provider Accounts; defaults to the international Z.AI console. */
+  /** GLM Coding Plan site whose API key is saved in Settings > Accounts; defaults to the international Z.AI console. */
   zcodePlanSite?: ZcodePlanSite
   /** Poll Claude usage with existing CLI credentials. Off uses live terminal readings only. */
   claudeOAuthUsageEnabled: boolean

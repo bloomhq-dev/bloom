@@ -29406,7 +29406,7 @@
         "settingAsk": "Redémarrer les sessions inactives",
         "keep": "Garder tel quel",
         "title": "Passé à {{account}}",
-        "dontAskAgainHint": "Vous pouvez désactiver cette option dans Paramètres → Comptes de fournisseurs d’IA.",
+        "dontAskAgainHint": "Vous pouvez désactiver cette option dans Paramètres → Comptes.",
         "dontAskAgain": "Ne plus demander (redémarrer automatiquement)",
         "restartOne": "Redémarrer la session",
         "session": "Session Claude",
@@ -29558,6 +29558,7 @@
       "notReadInactive": "Se met à jour lorsque ce compte est actif"
     },
     "directory": {
+      "title": "Comptes",
       "addProvider": "Ajouter un compte {{provider}}",
       "auto": "Essayer le compte éligible suivant lorsqu’une limite d’utilisation est atteinte.",
       "autoShort": "Basculement auto",

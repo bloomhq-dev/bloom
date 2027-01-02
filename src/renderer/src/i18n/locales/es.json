@@ -28397,7 +28397,7 @@
         "title": "Cambiado a {{account}}",
         "keep": "Mantener como está",
         "listLabel": "Sesiones de Claude que se reiniciarán",
-        "dontAskAgainHint": "Puedes desactivar esto en Configuración → Cuentas de proveedores de IA.",
+        "dontAskAgainHint": "Puedes desactivar esto en Configuración → Cuentas.",
         "session": "Sesión de Claude",
         "settingKeep": "Nunca reiniciar",
         "settingRestart": "Reiniciar siempre",
@@ -28546,6 +28546,7 @@
       "notReadInactive": "Se actualiza cuando esta cuenta está activa"
     },
     "directory": {
+      "title": "Cuentas",
       "addProvider": "Agregar cuenta de {{provider}}",
       "auto": "Probar la siguiente cuenta disponible al alcanzar un límite de uso.",
       "autoShort": "Cambio automático",

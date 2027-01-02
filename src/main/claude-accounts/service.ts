@@ -6,7 +6,10 @@ import type {
 } from '../../shared/agent-accounts/managed-account-types'
 import { ClaudeAccountRegistration } from './sign-in/claude-account-registration'
 import { claudeStateFileAsync, readClaudeFolderLoginAsync } from './sign-in/claude-account-folder'
-import { withClaudeSystemDefaultSignInStatus } from './selection/claude-system-default-sign-in'
+import {
+  hasNoClaudeSystemDefaultLogin,
+  withClaudeSystemDefaultSignInStatus
+} from './selection/claude-system-default-sign-in'
 import {
   ClaudeAccountSelection,
   type ClaudeAccountRuntime,
@@ -149,6 +152,37 @@ export class ClaudeAccountService {
     return this.mutations.person(() => operation().then(this.withSystemDefaultSignInStatus), kind)
   }
 
+  private addAccounts(
+    signIn: () => Promise<ClaudeRateLimitAccountsState>
+  ): Promise<ClaudeRateLimitAccountsState> {
+    return this.mutateAccounts(() => this.useFirstAccount(signIn))
+  }
+
+  /** As with Codex, a new account goes into use only when nothing was. */
+  private async useFirstAccount(
+    signIn: () => Promise<ClaudeRateLimitAccountsState>
+  ): Promise<ClaudeRateLimitAccountsState> {
+    const before = new Set(this.store.getSettings().claudeManagedAccounts.map(({ id }) => id))
+    const next = await signIn()
+    const added = next.accounts.find(({ id }) => !before.has(id))
+    if (
+      !added ||
+      added.managedAuthRuntime === 'wsl' ||
+      next.activeAccountId !== null ||
+      next.systemDefaultEmail
+    ) {
+      return next
+    }
+    try {
+      return (await hasNoClaudeSystemDefaultLogin(this.runtimeAuth.router))
+        ? await this.trackSelection(() => this.selection.select(added.id, { runtime: 'host' }))
+        : next
+    } catch (error) {
+      console.warn('[claude-accounts] A new account is saved but not in use:', error)
+      return this.selection.list()
+    }
+  }
+
   /** Adds a host account, or re-authenticates `accountId`, through a code pasted on another device. */
   signInWithPastedCode(
     channel: HostAccountSignInChannel,
@@ -156,7 +190,7 @@ export class ClaudeAccountService {
   ): Promise<ClaudeRateLimitAccountsState> {
     this.supersedePendingLogin(true)
     const req: ClaudeSignInRequest = accountId ? { accountId } : { runtime: 'host' }
-    return this.mutateAccounts(() => {
+    return this.addAccounts(() => {
       const done = this.registration.signIn(req, (f) =>
         runClaudePastedCodeLogin(f, this.runProxiedLoginCommand, channel, this.signIn.setCancel)
       )
@@ -184,7 +218,7 @@ export class ClaudeAccountService {
   finishSignIn(
     signIn: Omit<ClaudeAccountSignIn, 'configDir'>
   ): Promise<ClaudeRateLimitAccountsState> {
-    return this.mutateAccounts(() => this.registration.finish(signIn))
+    return this.addAccounts(() => this.registration.finish(signIn))
   }
 
   /** Preserve saved accounts when cancelling sign-in. */
@@ -330,7 +364,7 @@ export class ClaudeAccountService {
     // Expose the link promise before queueing so the renderer can request it immediately.
     const signInLink = copyLink ? Promise.withResolvers<string | null>() : null
     this.pendingSignInLink = signInLink?.promise ?? null
-    return this.mutateAccounts(async () => {
+    return this.addAccounts(async () => {
       try {
         const done = this.registration.signIn(request, (folder) =>
           runClaudeLoginSession(

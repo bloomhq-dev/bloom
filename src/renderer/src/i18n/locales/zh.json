@@ -28877,7 +28877,7 @@
         "keep": "保持不变",
         "restartOne": "重启会话",
         "title": "已切换到 {{account}}",
-        "dontAskAgainHint": "可在设置 → AI 服务商账户中关闭此选项",
+        "dontAskAgainHint": "可在设置 → 账户中关闭此选项",
         "listLabel": "待重启的 Claude 会话",
         "settingTitle": "运行中的 Claude 终端",
         "settingDescription": "空闲会话会在新账户上恢复。忙碌的会话可手动重启。",
@@ -29024,6 +29024,7 @@
       "notReadInactive": "此账号处于活跃状态时更新"
     },
     "directory": {
+      "title": "账户",
       "addProvider": "添加 {{provider}} 账户",
       "auto": "达到用量上限时尝试下一个可用账户。",
       "autoShort": "自动切换",

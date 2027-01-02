@@ -84,7 +84,11 @@ export function buildCapabilitySettingsSections(
       : []),
     {
       id: 'accounts',
-      title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
+      title: t('accounts.directory.title', 'Accounts'),
+      // Its name before; people still search for it.
+      searchKeywords: [
+        t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts')
+      ],
       description: t(
         'settings.navigation.accounts.description',
         'Switch AI accounts and track provider usage.'

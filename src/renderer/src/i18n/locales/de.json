@@ -29114,7 +29114,7 @@
       "switchSessions": {
         "title": "Zu {{account}} gewechselt",
         "dontAskAgain": "Nicht erneut fragen (automatisch neu starten)",
-        "dontAskAgainHint": "Dies lässt sich unter Einstellungen → Konten für KI-Anbieter deaktivieren.",
+        "dontAskAgainHint": "Dies lässt sich unter Einstellungen → Konten deaktivieren.",
         "keep": "Beibehalten",
         "restartOne": "Sitzung neu starten",
         "listLabel": "Neu zu startende Claude-Sitzungen",
@@ -29284,6 +29284,7 @@
       "notReadInactive": "Wird aktualisiert, wenn dieses Konto aktiv ist"
     },
     "directory": {
+      "title": "Konten",
       "addProvider": "{{provider}}-Konto hinzufügen",
       "auto": "Das nächste berechtigte Konto verwenden, wenn ein Nutzungslimit erreicht wird.",
       "autoShort": "Auto-Wechsel",

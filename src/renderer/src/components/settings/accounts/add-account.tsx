@@ -75,7 +75,7 @@ export function useAddAccount(
         ? window.api.codexAccounts.cancelPendingLogin()
         : window.api.claudeAccounts.cancelPendingLogin()
     )
-  /** With nothing in use yet, Codex starts using a new account by itself. Claude only saves it. */
+  /** With nothing in use yet, the host puts a new account in use itself; an older one only saves Claude's. */
   const putClaudeInUse = async (next: ClaudeRateLimitAccountsState) => {
     const added = next.accounts.filter(
       ({ id }) => !model.claudeAccounts.accounts.some((account) => account.id === id)

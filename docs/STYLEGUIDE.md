@@ -163,7 +163,7 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - Each limit has its own line: the week, then the weeks of single models, then the short limit, with the percent and the moment it starts again. Used up is raspberry and says when it is free again. The small window shows the short limit only from 85%.
     - Without a number it says what Bloom knows: "Not read yet", "Could not be read", "Needs a new sign-in". Never "not used yet", and no grey bar with a dash.
     - "Next in line" comes from the same decision that switches (`accounts.next`), and stands there only when it is sure.
-    - Adding an account that is here already adds nothing and says so. A new one is in use at once only when nothing was.
+    - Adding an account that is here already adds nothing and says so. A new one is in use at once only when nothing was; when Bloom cannot know that, it stays saved and the page says so.
     - The card is as high as its content, and the line between the columns runs on. Providers without an account stand behind one row, "More providers".
 
 33. **The search bar of a chat can keep to the person's own messages.** One button with a person, left of the count. Off it is a quiet sign; on it is a coral pill with the word "Mine", so nobody needs the tooltip to see that the search is limited. Each time the bar opens it is off.

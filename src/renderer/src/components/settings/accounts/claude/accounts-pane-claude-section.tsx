@@ -27,7 +27,8 @@ import { AccountSwitchingFoot } from '../account-switching-foot'
 import {
   claudeOwnLoginFacts,
   claudeWslLaneNote,
-  CopiedClaudeLoginNotice
+  CopiedClaudeLoginNotice,
+  UnreadableClaudeLoginNotice
 } from './claude-own-login-parts'
 import { claudeAccountRowCopy } from './claude-account-row-copy'
 import { getObservedAccountUsage } from '#shared/agent-usage/rate-limits/account-usage-observations'
@@ -370,6 +371,12 @@ function ClaudeAccounts({
                 }
               />
             )}
+            <UnreadableClaudeLoginNotice
+              model={model}
+              systemInUse={summary.systemActive}
+              ownLogin={ownLogin.inside}
+              t={t}
+            />
             <AccountSwitchingFoot
               agent="Claude"
               switchedOff={standing.switchedOff}

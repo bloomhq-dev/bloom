@@ -29665,7 +29665,7 @@
       "switchSessions": {
         "title": "Conta alterada para {{account}}",
         "dontAskAgain": "Não perguntar novamente (reiniciar automaticamente)",
-        "dontAskAgainHint": "Você pode desativar isso em Configurações → Contas de provedores de IA.",
+        "dontAskAgainHint": "Você pode desativar isso em Configurações → Contas.",
         "keep": "Manter como está",
         "restartOne": "Reiniciar sessão",
         "listLabel": "Sessões do Claude para reiniciar",
@@ -29843,6 +29843,7 @@
       "descriptionUnnamed": "O prompt dele pode ter texto não enviado."
     },
     "directory": {
+      "title": "Contas",
       "addProvider": "Adicionar conta {{provider}}",
       "auto": "Tentar a próxima conta elegível quando um limite de uso for atingido.",
       "autoShort": "Troca automática",

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { getObservedAccountUsage } from '#shared/agent-usage/rate-limits/account-usage-observations'
 import type { Translate } from '@/i18n/use-translate'
 import { Button } from '../../../ui/button'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
@@ -56,6 +57,37 @@ export function claudeWslLaneNote(
         'Switches the host only. WSL keeps its current Claude account.'
       )
     : undefined
+}
+
+/** Without knowing whether the computer has a login of its own, a new account is only saved. */
+export function UnreadableClaudeLoginNotice({
+  model,
+  systemInUse,
+  ownLogin,
+  t
+}: {
+  model: AccountsPaneSectionModel
+  systemInUse: boolean
+  ownLogin: string
+  t: Translate
+}): React.JSX.Element | null {
+  const reading = getObservedAccountUsage(model.claudeAccountUsage, {
+    accountId: null,
+    runtime: 'host',
+    wslDistro: null
+  })
+  return systemInUse &&
+    model.accountRuntime.runtime === 'host' &&
+    model.visibleClaudeAccounts.length > 0 &&
+    reading?.usageMetadata?.failureKind === 'keychain-unavailable' ? (
+    <p className="pt-2 pr-2 pl-[2.375rem] text-xs text-muted-foreground [overflow-wrap:anywhere]">
+      {t(
+        'accounts.ownLogin.unreadable',
+        'Bloom could not read {{ownLogin}}, so it did not put a saved account in use by itself. Choose one to use it.',
+        { ownLogin }
+      )}
+    </p>
+  ) : null
 }
 
 /** Warns only with copy evidence; saving one’s own login as an account is normal. */

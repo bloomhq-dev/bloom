@@ -29109,7 +29109,7 @@
       "switchSessions": {
         "title": "{{account}} hesabına geçildi",
         "dontAskAgain": "Bir daha sorma (otomatik yeniden başlat)",
-        "dontAskAgainHint": "Bunu Ayarlar → Yapay Zeka Sağlayıcı Hesapları bölümünden kapatabilirsiniz.",
+        "dontAskAgainHint": "Bunu Ayarlar → Hesaplar bölümünden kapatabilirsiniz.",
         "keep": "Olduğu gibi bırak",
         "restartOne": "Oturumu yeniden başlat",
         "listLabel": "Yeniden başlatılacak Claude oturumları",
@@ -29284,6 +29284,7 @@
       "descriptionUnnamed": "İsteminde gönderilmemiş metin olabilir."
     },
     "directory": {
+      "title": "Hesaplar",
       "addProvider": "{{provider}} hesabı ekle",
       "auto": "Kullanım sınırına ulaşıldığında sonraki uygun hesabı dene.",
       "autoShort": "Otomatik geçiş",
