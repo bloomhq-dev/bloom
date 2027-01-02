@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import {
-  nativeChatNews,
-  nativeChatSeenAll,
-  nativeChatSeenTo,
+  nativeChatBase,
+  nativeChatCount,
+  nativeChatIsFresh,
+  nativeChatLine,
+  nativeChatLineAt,
+  nativeChatThings,
   readNativeChatSeen
 } from './native-chat-news'
 
@@ -57,22 +60,34 @@ const step = (sequence: number): NativeChatTranscriptSlot => {
     : made
 }
 
-describe('what came since the reader left', () => {
+describe('the rows of a chat', () => {
   const before = [slot(1, 'Hi', { role: 'user' }), slot(2, 'Hello')]
 
-  it('starts at the first row after the place, and older pages do not move it', () => {
-    const seen = nativeChatSeenAll(before, 'j')
-    expect(nativeChatNews(before, seen)).toBeNull()
-    const after = [...before, slot(3, 'New'), slot(4, 'Newer')]
-    expect(nativeChatNews(after, seen)?.marker).toEqual({ key: 'm3', place: 'above-row' })
-    const paged = [slot(-1, 'Old'), slot(0, 'Older'), ...after]
-    expect(nativeChatNews(paged, seen)?.marker.key).toBe('m3')
+  it('tells what came after a place, and older pages are not new', () => {
+    const base = nativeChatBase(before, 'j')
+    const rows = [slot(-1, 'Old'), ...before, slot(3, 'New'), slot(4, 'Newer')]
+    const fresh = nativeChatThings(rows).filter(nativeChatIsFresh(rows, base))
+    expect(fresh.map(({ key }) => key)).toEqual(['m3', 'm4'])
+  })
+
+  it('finds the line again when older pages came over it', () => {
+    const rows = [...before, slot(3, 'New'), slot(4, 'Newer')]
+    const line = nativeChatLineAt(rows, 'j', 2, 0)
+    const paged = [slot(-1, 'Old'), slot(0, 'Older'), ...rows]
+    expect(nativeChatLine(paged, line, 'j')?.marker).toEqual({ key: 'm3', place: 'above-row' })
+    expect(nativeChatLine(paged, line, 'after a rewind')).toBeNull()
+  })
+
+  it('draws the line in an answer after the blocks that were seen', () => {
+    const rows = [...before, slot(3, 'One\n\nTwo\n\nThree')]
+    expect(nativeChatLine(rows, nativeChatLineAt(rows, 'j', 2, 1), 'j')).toMatchObject({
+      marker: { key: 'm3', place: 'in-text' },
+      cut: { messageId: 'm3', blocks: 1 }
+    })
   })
 
   it('counts messages and cards, not the steps of a card or the person’s own words', () => {
-    const seen = nativeChatSeenAll(before, 'j')
     const rows = [
-      ...before,
       step(3),
       step(4),
       slot(5, 'Between steps', { turnCardRow: cardRow }),
@@ -81,40 +96,17 @@ describe('what came since the reader left', () => {
       slot(8, 'Done', { turnDiff: { files: [], added: 1, removed: 0, truncated: false } })
     ]
     // The card, what was said in it, the answer and its changed files.
-    expect(nativeChatNews(rows, seen)?.left).toEqual([4, 4, 4, 4, 4, 3, 2, 2])
+    expect(nativeChatCount(rows)).toBe(4)
   })
 
-  it('cuts a growing answer after the blocks that stood complete', () => {
-    const writing = [...before, slot(3, 'One\n\nTw', { activeTurnIsWorking: true })]
-    const seen = nativeChatSeenAll(writing, 'j', { blocks: 1, height: 40 })
-    expect(nativeChatNews(writing, seen)).toBeNull()
-    const grown = [...before, slot(3, 'One\n\nTwo\n\nThree')]
-    expect(nativeChatNews(grown, seen)).toMatchObject({
-      marker: { key: 'm3', place: 'in-text' },
-      cut: { messageId: 'm3', blocks: 1 },
-      first: { index: 2, height: 40 }
+  it('reads a place from storage, also one of Bloom before this, but not of another journal', () => {
+    const base = nativeChatBase(before, 'j')
+    expect(readNativeChatSeen(JSON.parse(JSON.stringify({ base, open: [] })), 'j')).toEqual({
+      base,
+      open: []
     })
-    // Without a whole block on screen, all of the answer is new.
-    expect(nativeChatNews(grown, nativeChatSeenAll(writing, 'j'))?.marker).toEqual({
-      key: 'm3',
-      place: 'above-row'
-    })
-  })
-
-  it('moves on only as far as the reader came', () => {
-    const seen = nativeChatSeenAll(before, 'j')
-    const after = [...before, slot(3, 'a'), slot(4, 'b')]
-    expect(nativeChatNews(after, nativeChatSeenTo(seen, after[2]))?.marker.key).toBe('m4')
-    expect(nativeChatSeenTo(seen, after[0])).toBe(seen)
-  })
-
-  it('reads what was stored, but not for another journal or from broken storage', () => {
-    const seen = nativeChatSeenAll([...before, slot(3, 'x', { activeTurnIsWorking: true })], 'j', {
-      blocks: 2,
-      height: 40
-    })
-    expect(readNativeChatSeen(JSON.parse(JSON.stringify(seen)), 'j')).toEqual(seen)
-    expect(readNativeChatSeen(seen, 'after a rewind')).toBeNull()
+    expect(readNativeChatSeen(base, 'j')).toEqual({ base, open: [] })
+    expect(readNativeChatSeen({ base, open: [] }, 'after a rewind')).toBeNull()
     expect(readNativeChatSeen({ journal: 'j', position: 'no' }, 'j')).toBeNull()
   })
 })

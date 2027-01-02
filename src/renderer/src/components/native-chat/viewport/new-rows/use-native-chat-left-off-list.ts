@@ -46,14 +46,14 @@ export function useNativeChatLeftOffList(
     loadEarlier,
     holdHistory: leaveEnd
   })
-  const { marker, newBelow, noteReaderScroll } = reader
+  const { marker, below: newBelow, noteReaderScroll } = reader
   const [asks, setAsks] = useState<readonly NativeChatOpenQuestion[]>([])
   const { beginNavigation, jumpToLatest, revealQuestion } = navigation
   const { recordReaderScroll } = scroll
   const onShow = ({ questionId, uid, ownerBotId }: NativeChatOpenQuestion): void =>
     // Out of reach (the history that asked it is gone): its item still takes the answer.
     revealQuestion(questionId, () => openBotItemInHome(uid, ownerBotId))
-  const cutAt = leftOff.news?.cut
+  const cutAt = leftOff.line?.cut
   return {
     marker,
     cut: useMemo(
@@ -95,10 +95,8 @@ export function useNativeChatLeftOffList(
       onBelow: showJump && newBelow > 0 ? setAsks : null
     },
     pin: {
-      at: leftOff.state.entry?.mark.at ?? 0,
-      shown: reader.pinShown,
+      pin: reader.pin,
       going: reader.going,
-      came: reader.came,
       onGo: reader.goToMark,
       onClose: reader.closeMark
     }
