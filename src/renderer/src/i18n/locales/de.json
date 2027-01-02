@@ -24310,7 +24310,12 @@
         "previousMatch": "Vorherigen Treffer anzeigen",
         "nextMatch": "Nächsten Treffer anzeigen",
         "close": "Schließen",
-        "incomplete": "Chatsuche unvollständig"
+        "incomplete": "Chatsuche unvollständig",
+        "onlyMine": "Nur meine Nachrichten",
+        "labelMine": "In meinen Nachrichten suchen",
+        "mine": "Meine",
+        "noneOfMine": "Nichts in deinen Nachrichten",
+        "wholeChat": "Ganzer Chat ({{count}})"
       },
       "transcriptLabel": "Unterhaltung",
       "toggle": {
@@ -30791,6 +30796,7 @@
       "terminalEqualizePaneSizes": "Bereichsgrößen angleichen",
       "terminalExpandPane": "Bereich vergrößern / verkleinern",
       "chatFind": "Im Chat suchen",
+      "chatFindMine": "Im Chat suchen: nur meine Nachrichten",
       "chatIncreaseEffort": "Denkaufwand erhöhen",
       "chatDecreaseEffort": "Denkaufwand verringern",
       "terminalToggleNativeChat": "Zwischen Chat-Oberfläche und Terminal wechseln",

@@ -24557,7 +24557,12 @@
         "incomplete": "Chat search incomplete",
         "previousMatch": "Previous match",
         "nextMatch": "Next match",
-        "close": "Close"
+        "close": "Close",
+        "onlyMine": "Only my messages",
+        "labelMine": "Find in my messages",
+        "mine": "Mine",
+        "noneOfMine": "Nothing in your messages",
+        "wholeChat": "Whole chat ({{count}})"
       },
       "transcriptLabel": "Conversation",
       "toggle": {
@@ -31337,6 +31342,7 @@
       "terminalEqualizePaneSizes": "Equalize panes",
       "terminalExpandPane": "Expand / collapse pane",
       "chatFind": "Find in chat",
+      "chatFindMine": "Find in chat: only my messages",
       "terminalToggleNativeChat": "Switch between Chat UI and terminal",
       "terminalClosePane": "Close active pane",
       "terminalCopySessionId": "Copy Session ID",

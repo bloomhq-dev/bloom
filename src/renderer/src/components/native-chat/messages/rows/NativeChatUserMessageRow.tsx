@@ -24,6 +24,11 @@ import { nativeChatReplyQuotesOf } from '@/store/native-chat/replies/native-chat
 import { NativeChatMessageTimestamp } from './NativeChatMessageTimestamp'
 import { useFoldedIntoBotRequest } from '../../bot-request-folded-mail'
 import { NATIVE_CHAT_ROW_LANDING_RING } from './native-chat-row-landing-ring'
+import { isNativeChatPersonMessage } from '#shared/native-chat/find/native-chat-own-words'
+import {
+  nativeChatOwnMessageAttributes,
+  type NativeChatOwnWordsAttributes
+} from '../../viewport/find/native-chat-find-own-words'
 import { NativeChatBotFindUnfoldedContext } from '../../viewport/find/native-chat-find-query'
 import { NativeChatAgentMessageCard } from './NativeChatAgentMessageCard'
 import { NativeChatAgentMessageSenders } from '../agent-senders/NativeChatAgentMessageSenders'
@@ -96,7 +101,8 @@ function PendingUserBubbleContent({
   structuredAttachments,
   runtimeContext,
   pendingStagedScope,
-  onRefolded
+  onRefolded,
+  ownWords
 }: {
   messageId: string
   prose: ReturnType<typeof deriveNativeChatRowContent>['prose']
@@ -108,6 +114,7 @@ function PendingUserBubbleContent({
   runtimeContext?: RuntimeFileOperationArgs | null
   pendingStagedScope?: string
   onRefolded: () => void
+  ownWords?: NativeChatOwnWordsAttributes
 }): React.JSX.Element {
   const sessionId = useContext(NativeChatMarkdownImageOwnerContext)?.sessionId
   const stagedScope =
@@ -121,6 +128,7 @@ function PendingUserBubbleContent({
       runtimeContext={runtimeContext}
       stagedScope={stagedScope}
       onRefolded={onRefolded}
+      ownWords={ownWords}
       prose={prose}
       replyQuotes={replyQuotes.map((quote, at) => (
         <NativeChatReplyQuoteChip key={at} quote={quote} />
@@ -188,6 +196,10 @@ export function NativeChatUserMessageRow({
   const reply = from || message.asker ? null : nativeChatReplyQuotesOf(original)
   const replyQuotes = reply?.quotes ?? []
   const shownMarkdown = reply?.rest ?? original
+  const ownWords =
+    typist === undefined && isNativeChatPersonMessage(message)
+      ? nativeChatOwnMessageAttributes(shownMarkdown)
+      : undefined
   const rewindAction = rewind && !sending ? { itemId: message.id, surface: rewind } : undefined
   const showsMeta =
     !from &&
@@ -271,6 +283,7 @@ export function NativeChatUserMessageRow({
               runtimeContext={runtimeContext}
               pendingStagedScope={pendingStagedScope}
               onRefolded={onRefolded}
+              ownWords={ownWords}
             />
           ) : markdown ? (
             <NativeChatUserMessageBody
@@ -280,6 +293,7 @@ export function NativeChatUserMessageRow({
               structuredAttachments={structuredAttachments}
               runtimeContext={runtimeContext}
               onRefolded={onRefolded}
+              ownWords={ownWords}
               prose={prose}
               replyQuotes={replyQuotes.map((quote, at) => (
                 <NativeChatReplyQuoteLink key={at} quote={quote} messageId={message.id} />

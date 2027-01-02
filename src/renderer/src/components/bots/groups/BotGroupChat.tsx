@@ -55,6 +55,7 @@ import { useBotGroupReaders } from './use-bot-group-readers'
 import { BotGroupMessageList } from './BotGroupMessageList'
 import { botErrorText } from '../core/bot-presentation'
 import { BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
+import { isBotGroupPersonPost } from '#shared/bots/groups/bot-group-turn-takeovers'
 import { nativeChatFindQuery } from '../../native-chat/viewport/find/native-chat-find-query'
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
 import { BotGroupApprovalDock } from './BotGroupApprovalDock'
@@ -147,7 +148,8 @@ export function BotGroupChat({
                     blocks: botGroupOwnerMessageBlocks(message),
                     timestamp: message.createdAt,
                     source: 'transcript',
-                    ...(message.automationRun ? { automationRun: message.automationRun } : {})
+                    ...(message.automationRun ? { automationRun: message.automationRun } : {}),
+                    ...(isBotGroupPersonPost(message) ? {} : { notTyped: true as const })
                   }
                 ]
               ]

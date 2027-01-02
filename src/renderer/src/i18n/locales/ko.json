@@ -22850,7 +22850,12 @@
         "previousMatch": "이전 일치 항목",
         "nextMatch": "다음 일치 항목",
         "close": "닫기",
-        "incomplete": "채팅 검색이 완료되지 않음"
+        "incomplete": "채팅 검색이 완료되지 않음",
+        "onlyMine": "내 메시지만",
+        "labelMine": "내 메시지에서 찾기",
+        "mine": "내 것",
+        "noneOfMine": "내 메시지에는 없음",
+        "wholeChat": "전체 채팅({{count}})"
       },
       "transcriptLabel": "대화",
       "toggle": {
@@ -30253,6 +30258,7 @@
       "terminalEqualizePaneSizes": "창 크기 균등화",
       "terminalExpandPane": "창 확장/축소",
       "chatFind": "채팅에서 찾기",
+      "chatFindMine": "채팅에서 찾기: 내 메시지만",
       "terminalToggleNativeChat": "채팅 UI와 터미널 간 전환",
       "terminalClosePane": "활성 창 닫기",
       "terminalCopySessionId": "세션 ID 복사",

@@ -1,3 +1,12 @@
+import { useContext } from 'react'
+import { cn } from '@/lib/class-names'
+import { isNativeChatPersonAnswer } from '#shared/native-chat/find/native-chat-own-words'
+import { nativeChatOwnAnswerAttributes } from '../viewport/find/native-chat-find-own-words'
+import {
+  NativeChatFindFoldContext,
+  nativeChatFindHits,
+  useNativeChatFindQuery
+} from '../viewport/find/native-chat-find-query'
 import { NativeChatQuestionText } from './NativeChatQuestionText'
 import { NativeChatQuestionAttachmentChips } from './NativeChatQuestionAttachments'
 import { NativeChatImageAttachments } from '../media/images/NativeChatImageAttachments'
@@ -23,6 +32,47 @@ import {
   nativeChatReceiptSubject,
   type NativeChatResolvedPrompt
 } from '../../../../../shared/native-chat/input/questions/native-chat-resolution-receipt'
+
+/** An answer's words, whole while Find has a match in them. Of a plan's answer only the words the
+ *  person added are theirs (`said`); the choice before them is the button's. */
+function ReceiptAnswer({
+  words,
+  said,
+  itemId,
+  hidden,
+  children
+}: {
+  /** Null where no person gave them. */
+  words: string | null
+  said: string | undefined
+  itemId: string | undefined
+  hidden: boolean
+  children: React.ReactNode
+}): React.JSX.Element {
+  const found = nativeChatFindHits(
+    words ?? '',
+    useNativeChatFindQuery(),
+    useContext(NativeChatFindFoldContext)
+  )
+  const own = nativeChatOwnAnswerAttributes(itemId)
+  const choice = words && said ? words.slice(0, words.length - said.length) : null
+  return (
+    <p
+      hidden={hidden}
+      className={cn('whitespace-pre-wrap break-words', !found && 'line-clamp-3')}
+      {...(words && !said ? own : undefined)}
+    >
+      {choice !== null ? (
+        <>
+          {choice}
+          <span {...own}>{said}</span>
+        </>
+      ) : (
+        children
+      )}
+    </p>
+  )
+}
 
 export function NativeChatResolutionReceipt({
   body,
@@ -55,7 +105,14 @@ export function NativeChatResolutionReceipt({
   }
   // A plan review keeps its full receipt: the plan is what was answered.
   if (body.kind === 'approval' && !isPlanApprovalSubject(body.subject)) {
-    return <NativeChatApprovalRecord line={ownApprovalRecordLine(body, t)} />
+    return (
+      <NativeChatApprovalRecord
+        line={ownApprovalRecordLine(body, t)}
+        saidAttributes={
+          isNativeChatPersonAnswer(body) ? nativeChatOwnAnswerAttributes(disclosureId) : undefined
+        }
+      />
+    )
   }
   const { resolution } = body
   const device = nativeChatReceiptDevice(resolution, {
@@ -68,6 +125,7 @@ export function NativeChatResolutionReceipt({
       ? (body.displayName ?? approvalJournalTitle(body, sayNativeChatApprovalTranslated))
       : body.question
   // Non-empty only once resolved, and then each question is listed with its answer.
+  const person = isNativeChatPersonAnswer(body)
   const answers = nativeChatReceiptAnswers(body, sayNativeChatApprovalTranslated)
   return (
     <div
@@ -92,9 +150,11 @@ export function NativeChatResolutionReceipt({
         return (
           <div key={answer.key}>
             {heading ? <NativeChatQuestionText content={heading} /> : null}
-            <p
+            <ReceiptAnswer
               hidden={answer.answer === '' && answer.attachments !== undefined}
-              className="line-clamp-3 whitespace-pre-wrap break-words"
+              words={person ? answer.answer : null}
+              said={body.kind === 'approval' ? body.resolution.feedback : undefined}
+              itemId={disclosureId}
             >
               {answer.answer === ''
                 ? t(
@@ -106,7 +166,7 @@ export function NativeChatResolutionReceipt({
                     'components.native-chat.receipt.unavailable',
                     NATIVE_CHAT_RECEIPT_COPY.unavailable
                   ))}
-            </p>
+            </ReceiptAnswer>
             {answer.attachments ? (
               <>
                 <NativeChatImageAttachments

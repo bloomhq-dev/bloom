@@ -11,6 +11,12 @@ export type NativeChatFindInput = {
   firstOnly?: true
   /** `true` keeps legacy locale casing. Both modes fold quote variants and final sigma. */
   foldSearchVariants?: true | 'turkish-i'
+  /** Also search the person's words outside messages: answers to questions and comments on items. */
+  answers?: true
+  /** Only what this viewer wrote; every other row counts 0. `accountId` tells them from others. */
+  mine?: { accountId?: string }
+  /** The match nearest the anchor, instead of the first from there on. */
+  nearest?: true
 }
 
 export type NativeChatFindEntry = {

@@ -120,6 +120,8 @@ export function FindBar({
       isVisible
       find={{
         isOpen: true,
+        mine: false,
+        setMine: () => {},
         query: 'worker',
         setQuery: () => {},
         close: () => {},

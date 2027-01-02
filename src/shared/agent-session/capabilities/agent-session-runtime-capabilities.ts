@@ -38,6 +38,8 @@ export const AGENT_SESSION_FIND_SEARCH_VARIANTS_RUNTIME_CAPABILITY =
   'agent-session.find-search-variants.v1' as const
 export const AGENT_SESSION_FIND_TURKISH_I_RUNTIME_CAPABILITY =
   'agent-session.find-turkish-i.v1' as const
+/** Find can keep to the viewer's own messages and answers; older strict schemas reject the fields. */
+export const AGENT_SESSION_FIND_MINE_RUNTIME_CAPABILITY = 'agent-session.find-mine.v1' as const
 export const AGENT_SESSION_OMP_RESUME_PATH_RUNTIME_CAPABILITY =
   'agent-session.omp-resume-path.v1' as const
 // Gate journal/lifecycle/destructive tab mutations by client capability. Mobile may receive metadata-only placeholders for these non-PTY sessions.
@@ -220,6 +222,7 @@ export const AGENT_SESSION_RUNTIME_CAPABILITIES = /* @__PURE__ */ (() =>
     AGENT_SESSION_OMP_RESUME_PATH_RUNTIME_CAPABILITY,
     AGENT_SESSION_FIND_SEARCH_VARIANTS_RUNTIME_CAPABILITY,
     AGENT_SESSION_FIND_TURKISH_I_RUNTIME_CAPABILITY,
+    AGENT_SESSION_FIND_MINE_RUNTIME_CAPABILITY,
     AGENT_SESSION_KEYBOARD_RUNTIME_CAPABILITY,
     AGENT_SESSION_THEME_PARAMS_RUNTIME_CAPABILITY,
     AGENT_SESSION_TRUST_WORKTREE_RUNTIME_CAPABILITY,

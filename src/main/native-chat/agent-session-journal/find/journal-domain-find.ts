@@ -17,10 +17,15 @@ export const JOURNAL_FIND_SEARCHABLE = `hidden=0 AND kind='message' AND root=1 A
   AND message_role IN ('user','assistant')
   AND COALESCE(lifecycle_state,'') NOT IN ('running','pending') AND live_work=0`
 
+/** Those messages, and the rows that can hold a person's answer or comment. */
+export const JOURNAL_FIND_SEARCHABLE_WITH_ANSWERS = `((${JOURNAL_FIND_SEARCHABLE})
+  OR (hidden=0 AND root=1 AND subagent_row=0 AND (kind='bot-item-note'
+    OR (kind IN ('question','approval') AND lifecycle_state='resolved'))))`
+
 /** One keyset page of searchable rows since the latest /clear, where the transcript starts. */
 export function readJournalFindRows(
   { db, prefix, epoch }: JournalSqlScope,
-  { after }: JournalFindRowsRead
+  { after, answers }: JournalFindRowsRead
 ): JournalFindRowsResult {
   const head = db
     .prepare('SELECT last_sequence FROM journal_chat_state WHERE session_id=? AND epoch=?')
@@ -43,7 +48,7 @@ export function readJournalFindRows(
       `SELECT item_id, sequence, sequence_index, ordinal, revision
        FROM journal_items INDEXED BY journal_items_root_position
        WHERE session_id=? AND epoch=? AND (sequence, sequence_index, ordinal) > (?, ?, ?)
-         AND ${JOURNAL_FIND_SEARCHABLE}
+         AND ${answers ? JOURNAL_FIND_SEARCHABLE_WITH_ANSWERS : JOURNAL_FIND_SEARCHABLE}
        ORDER BY sequence, sequence_index, ordinal LIMIT ?`
     )
     // One tuple bound, so each page seeks past the last instead of rescanning from the /clear.

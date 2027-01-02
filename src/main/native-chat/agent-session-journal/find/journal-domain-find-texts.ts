@@ -5,16 +5,25 @@ import {
   nativeChatFindSource,
   nativeChatFindText
 } from '../../../../shared/native-chat/find/native-chat-find-text'
+import {
+  nativeChatOwnAnswerText,
+  nativeChatOwnFindText
+} from '#shared/native-chat/find/native-chat-own-find-text'
+import { isNativeChatOwnMessage } from '#shared/native-chat/find/native-chat-own-words'
 import { scanNativeChatFindMatches } from '../../../../shared/native-chat/find/native-chat-find-match-count'
 import { hasJournalTextTailTable, hydrateJournalTextTail } from '../text-tail/journal-text-tail'
 import type { JournalSqlScope } from '../chat-reads/journal-sql-scope'
 import { JOURNAL_READER_REPLY_BYTE_LIMIT } from '../sql-reader/journal-sql-reader-reply-limit'
 import {
   JOURNAL_FIND_TEXTS_PAGE,
+  type JournalFindScope,
   type JournalFindTextsRead,
   type JournalFindTextsResult
 } from './journal-find-reads'
-import { JOURNAL_FIND_SEARCHABLE } from './journal-domain-find'
+import {
+  JOURNAL_FIND_SEARCHABLE,
+  JOURNAL_FIND_SEARCHABLE_WITH_ANSWERS
+} from './journal-domain-find'
 
 const FIND_PAGE_SOURCE_BYTES = 8 * 2 ** 20
 const FIND_PAGE_REPLY_BYTES = JOURNAL_READER_REPLY_BYTE_LIMIT / 4
@@ -25,10 +34,10 @@ const FIND_SINGLE_REPLY_BYTES = (3 * JOURNAL_READER_REPLY_BYTE_LIMIT) / 4
 /** Each row's drawn prose text, parsed here on the reader rather than on main. */
 export function readJournalFindTexts(
   scope: JournalSqlScope,
-  { itemIds, foldedQuery, foldSearchVariants }: JournalFindTextsRead
+  { itemIds, foldedQuery, foldSearchVariants, scope: search = {} }: JournalFindTextsRead
 ): JournalFindTextsResult {
   const { prefix, epoch } = scope
-  const size = findTextSizeStatement(scope)
+  const size = findTextSizeStatement(scope, search)
   const payload = findTextPayloadStatement(scope)
   const texts: JournalFindTextsResult['texts'] = []
   let consumed = 0
@@ -40,7 +49,9 @@ export function readJournalFindTexts(
       consumed++
       continue
     }
-    const bytes = Number(header.bytes)
+    // An agent's row holds none of the viewer's words; its text need not be read.
+    const skipped = search.mine !== undefined && header.message_role === 'assistant'
+    const bytes = skipped ? 0 : Number(header.bytes)
     const entryBytes = 2 * itemId.length + 128
     // Isolate a large row so projections that still fit the text cache can be reused across queries.
     const large = bytes > FIND_PAGE_SOURCE_BYTES
@@ -58,9 +69,15 @@ export function readJournalFindTexts(
       break
     }
     const revision = Number(header.revision)
-    const text =
-      bytes <= FIND_SINGLE_SOURCE_BYTES
-        ? foldFindText(scope, payload.get(...prefix, itemId)?.payload_json, foldSearchVariants)
+    const text = skipped
+      ? ''
+      : bytes <= FIND_SINGLE_SOURCE_BYTES
+        ? foldFindText(
+            scope,
+            payload.get(...prefix, itemId)?.payload_json,
+            foldSearchVariants,
+            search
+          )
         : null
     sourceBytes += bytes
     replyBytes += entryBytes
@@ -80,14 +97,15 @@ export function readJournalFindTexts(
   return { kind: 'find-texts', epoch, consumed, texts }
 }
 
-function findTextSizeStatement({ db }: JournalSqlScope) {
+function findTextSizeStatement({ db }: JournalSqlScope, { answers }: JournalFindScope) {
   const tailBytes = hasJournalTextTailTable(db)
     ? `+ COALESCE((SELECT SUM(octet_length(text)) FROM journal_text_tail AS tail
        WHERE tail.session_id=item.session_id AND tail.epoch=item.epoch
        AND tail.item_id=item.item_id), 0)`
     : ''
-  return db.prepare(`SELECT revision, octet_length(payload_json) ${tailBytes} AS bytes
-    FROM journal_items AS item WHERE session_id=? AND epoch=? AND item_id=? AND ${JOURNAL_FIND_SEARCHABLE}`)
+  return db.prepare(`SELECT revision, message_role, octet_length(payload_json) ${tailBytes} AS bytes
+    FROM journal_items AS item WHERE session_id=? AND epoch=? AND item_id=?
+    AND ${answers ? JOURNAL_FIND_SEARCHABLE_WITH_ANSWERS : JOURNAL_FIND_SEARCHABLE}`)
 }
 
 function findTextPayloadStatement({ db }: JournalSqlScope) {
@@ -99,16 +117,22 @@ function findTextPayloadStatement({ db }: JournalSqlScope) {
 function foldFindText(
   { db, prefix }: JournalSqlScope,
   payload: unknown,
-  foldSearchVariants: FindFoldMode
+  foldSearchVariants: FindFoldMode,
+  { answers, mine }: JournalFindScope
 ): string {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the admitted payload holds the stored render item.
   const item = JSON.parse(String(payload)) as AgentJournalRenderItem
+  if (answers && item.body.kind !== 'message') {
+    return findFoldedText(nativeChatOwnAnswerText(item.body) ?? '', foldSearchVariants)
+  }
   const message = projectStructuredItemToNativeChat(hydrateJournalTextTail(db, prefix, item))
-  const source = message && nativeChatFindSource(message)
-  return source
-    ? findFoldedText(
-        nativeChatFindText(source, message.drawnMarkdown !== undefined),
-        foldSearchVariants
-      )
-    : ''
+  if (!message || (mine && !isNativeChatOwnMessage(message, mine.accountId))) {
+    return ''
+  }
+  const source = nativeChatFindSource(message)
+  if (!source) {
+    return ''
+  }
+  const text = nativeChatFindText(source, message.drawnMarkdown !== undefined)
+  return findFoldedText(mine ? nativeChatOwnFindText(source, text) : text, foldSearchVariants)
 }

@@ -13,9 +13,11 @@ import { callStructuredAgentSession } from '@/runtime/native-chat/requests/struc
 import { unwrapRuntimeRpcResult } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
 import {
+  AGENT_SESSION_FIND_MINE_RUNTIME_CAPABILITY,
   AGENT_SESSION_FIND_SEARCH_VARIANTS_RUNTIME_CAPABILITY,
   AGENT_SESSION_FIND_TURKISH_I_RUNTIME_CAPABILITY
 } from '#shared/agent-session/capabilities/agent-session-runtime-capabilities'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { NativeChatFind } from './use-native-chat-find'
 import { nativeChatFindIsSettled, type NativeChatHostFind } from './native-chat-host-find'
 
@@ -69,6 +71,13 @@ export function useStructuredNativeChatHostFind(
     AGENT_SESSION_FIND_TURKISH_I_RUNTIME_CAPABILITY,
     true
   )
+  const ownWords = useStructuredAgentSessionHostCapabilityState(
+    host,
+    AGENT_SESSION_FIND_MINE_RUNTIME_CAPABILITY,
+    true
+  )
+  const findsOwnWords = ownWords === 'unknown' ? null : ownWords === 'supported'
+  const viewerAccountId = useAppStoreKey('orcaProfileAuthStatus', (status) => status?.cloud?.userId)
   // Verification of an older host must retry the search, even if both requests omit the flag.
   const unknown = isFindOpen && variants === 'unknown' && turkishI === 'unknown'
   const foldSearchVariants: NativeChatFindInput['foldSearchVariants'] | false | null = unknown
@@ -78,7 +87,12 @@ export function useStructuredNativeChatHostFind(
       : variants === 'supported'
   const search = useCallback(
     (input: NativeChatFindInput, signal: AbortSignal): Promise<NativeChatFindResult> => {
-      const params = { sessionId, ...input, ...(foldSearchVariants && { foldSearchVariants }) }
+      const params = {
+        sessionId,
+        ...input,
+        ...(foldSearchVariants && { foldSearchVariants }),
+        ...(findsOwnWords && { answers: true as const })
+      }
       return target.kind === 'local'
         ? findLocally(params, signal)
         : waitForPromiseWithSignal(
@@ -88,7 +102,7 @@ export function useStructuredNativeChatHostFind(
             signal
           )
     },
-    [foldSearchVariants, sessionId, target]
+    [findsOwnWords, foldSearchVariants, sessionId, target]
   )
   const [response, setResponse] = useState<{
     search: typeof search
@@ -117,6 +131,8 @@ export function useStructuredNativeChatHostFind(
     () => ({
       search,
       localFallback,
+      findsOwnWords,
+      viewerAccountId,
       setHostAvailable,
       foldSearchVariants: drawnMode,
       items,
@@ -129,6 +145,7 @@ export function useStructuredNativeChatHostFind(
     [
       drawnMode,
       endIsFixed,
+      findsOwnWords,
       items,
       liveItems,
       localFallback,
@@ -136,7 +153,8 @@ export function useStructuredNativeChatHostFind(
       returnToLive,
       search,
       setHostAvailable,
-      shown
+      shown,
+      viewerAccountId
     ]
   )
 }
