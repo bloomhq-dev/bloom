@@ -27651,7 +27651,6 @@
       "settingDescriptionSidebar": "La fenêtre flotte au-dessus de toute l’app. La barre latérale ouvre la carte Navigateur à droite. L’onglet s’ouvre à côté des autres."
     },
     "ownBrowserWindow": {
-      "backIntoBloom": "Remettre dans Bloom",
       "replaced": "La page qui était dans la fenêtre est maintenant dans son onglet",
       "showReplaced": "La réafficher",
       "replacedInCard": "La page qui était dans la fenêtre est maintenant dans la barre latérale"

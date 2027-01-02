@@ -26425,7 +26425,6 @@
       "settingDescriptionSidebar": "窗口悬浮在整个应用之上。侧边栏在右侧的浏览器卡片中打开。标签页在其他标签页旁打开。"
     },
     "ownBrowserWindow": {
-      "backIntoBloom": "放回 Bloom",
       "replaced": "原先在窗口中的页面现在位于它的标签页中",
       "showReplaced": "再次显示",
       "replacedInCard": "窗口中的页面现在在侧边栏中"

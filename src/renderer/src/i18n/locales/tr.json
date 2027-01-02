@@ -27733,7 +27733,6 @@
       "settingDescriptionSidebar": "Pencere tüm uygulamanın üzerinde durur. Kenar çubuğu sağdaki Tarayıcı kartında açar. Sekme diğer sekmelerin yanında açılır."
     },
     "ownBrowserWindow": {
-      "backIntoBloom": "Bloom’a geri koy",
       "replaced": "Penceredeki sayfa artık kendi sekmesinde",
       "showReplaced": "Yeniden göster",
       "replacedInCard": "Penceredeki sayfa artık kenar çubuğunda"

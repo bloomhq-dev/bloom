@@ -27733,7 +27733,6 @@
       "settingDescriptionSidebar": "Das Fenster schwebt über der ganzen App. Die Seitenleiste zeigt die Seite rechts in der Browser-Karte. Der Tab öffnet sich neben den anderen Tabs."
     },
     "ownBrowserWindow": {
-      "backIntoBloom": "Zurück in Bloom",
       "replaced": "Die Seite aus dem Fenster ist jetzt in ihrem Tab",
       "showReplaced": "Wieder zeigen",
       "replacedInCard": "Die Seite aus dem Fenster ist jetzt in der Seitenleiste"

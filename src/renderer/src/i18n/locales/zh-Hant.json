@@ -27732,7 +27732,6 @@
       "settingDescriptionSidebar": "視窗浮在整個應用程式之上。側邊欄在右側的瀏覽器卡片中開啟。分頁在其他分頁旁開啟。"
     },
     "ownBrowserWindow": {
-      "backIntoBloom": "放回 Bloom",
       "replaced": "原本在視窗中的頁面現在位於它的分頁中",
       "showReplaced": "再次顯示",
       "replacedInCard": "視窗中的頁面現在在側邊欄中"

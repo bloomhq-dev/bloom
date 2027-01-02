@@ -26867,7 +26867,6 @@
       "settingDescriptionSidebar": "La ventana flota sobre toda la app. La barra lateral abre la tarjeta Navegador a la derecha. La pestaña se abre junto a las demás."
     },
     "ownBrowserWindow": {
-      "backIntoBloom": "Volver a Bloom",
       "replaced": "La página que estaba en la ventana está ahora en su pestaña",
       "showReplaced": "Mostrarla de nuevo",
       "replacedInCard": "La página que estaba en la ventana está ahora en la barra lateral"

@@ -26418,7 +26418,6 @@
       "settingDescriptionSidebar": "ウィンドウはアプリ全体の上に浮かびます。サイドバーは右側のブラウザカードで開きます。タブはほかのタブの横に開きます。"
     },
     "ownBrowserWindow": {
-      "backIntoBloom": "Bloom に戻す",
       "replaced": "ウィンドウにあったページはタブに戻りました",
       "showReplaced": "もう一度表示",
       "replacedInCard": "ウィンドウにあったページはサイドバーに移りました"

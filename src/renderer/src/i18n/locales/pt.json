@@ -29111,7 +29111,6 @@
       "settingDescriptionSidebar": "A janela flutua sobre todo o app. A barra lateral abre o cartão Navegador à direita. A aba abre ao lado das outras."
     },
     "ownBrowserWindow": {
-      "backIntoBloom": "Voltar para o Bloom",
       "replaced": "A página que estava na janela agora está na aba dela",
       "showReplaced": "Mostrar de novo",
       "replacedInCard": "A página que estava na janela agora está na barra lateral"
