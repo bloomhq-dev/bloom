@@ -15,15 +15,15 @@ const PLENTY_AT_RESET_PERCENT = 50
 export type LimitOutlook = {
   kind: 'used' | 'plenty' | LimitForecast['kind']
   words: string
-  /** When it is used up, or for one that is, when it resets. */
+  /** When it runs out, or for one that is used up, when it resets. */
   at: number | null
 }
 
 /** As exact as an estimate can be: a time today for a short limit, else a part of a day, else a date. */
-function usedUpWords(at: number, clock: UsageClock, windowMinutes: number, t: Translate): string {
+function runsOutWords(at: number, clock: UsageClock, windowMinutes: number, t: Translate): string {
   const { now, locale, hourCycle } = clock
   if (windowMinutes < 24 * 60) {
-    return t('usagePage.forecast.usedUpAt', 'used up around {{time}}', {
+    return t('usagePage.forecast.runsOutAt', 'runs out around {{time}}', {
       time: new Intl.DateTimeFormat(locale, {
         hour: 'numeric',
         minute: '2-digit',
@@ -36,25 +36,25 @@ function usedUpWords(at: number, clock: UsageClock, windowMinutes: number, t: Tr
   const spoken = hour < 6 ? at - 6 * 60 * 60_000 : at
   const days = dayOf(spoken) - dayOf(now)
   if (days >= WEEK_DAYS) {
-    return t('usagePage.forecast.usedUpOn', 'used up {{date}}', {
+    return t('usagePage.forecast.runsOutOn', 'runs out {{date}}', {
       date: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(at)
     })
   }
   if (days <= 0) {
     return hour >= 6 && hour < 18
-      ? t('usagePage.forecast.today', 'used up today')
-      : t('usagePage.forecast.tonight', 'used up tonight')
+      ? t('usagePage.forecast.today', 'runs out today')
+      : t('usagePage.forecast.tonight', 'runs out tonight')
   }
   const day = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(spoken)
   if (hour < 6) {
-    return t('usagePage.forecast.night', 'used up {{day}} night', { day })
+    return t('usagePage.forecast.night', 'runs out {{day}} night', { day })
   }
   if (hour < 12) {
-    return t('usagePage.forecast.morning', 'used up {{day}} morning', { day })
+    return t('usagePage.forecast.morning', 'runs out {{day}} morning', { day })
   }
   return hour < 18
-    ? t('usagePage.forecast.afternoon', 'used up {{day}} afternoon', { day })
-    : t('usagePage.forecast.evening', 'used up {{day}} evening', { day })
+    ? t('usagePage.forecast.afternoon', 'runs out {{day}} afternoon', { day })
+    : t('usagePage.forecast.evening', 'runs out {{day}} evening', { day })
 }
 
 export function forecastWords(
@@ -65,7 +65,7 @@ export function forecastWords(
 ): string {
   switch (forecast.kind) {
     case 'used-up':
-      return usedUpWords(forecast.at, clock, windowMinutes, t)
+      return runsOutWords(forecast.at, clock, windowMinutes, t)
     case 'just-lasts':
       return t('usagePage.forecast.justLasts', 'just lasts')
     case 'lasts':

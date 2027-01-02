@@ -77,7 +77,7 @@ export function decidingLimit(reading: ProviderRateLimits, words: UsageWording):
 
 export type LimitState = 'used' | 'ending' | 'ok'
 
-/** Used up, used up before its reset at this pace, or neither. */
+/** Used up, runs out before its reset at this pace, or neither. */
 export const limitState = ({ usedPercent, forecast }: UsageLimit): LimitState =>
   (usedPercent ?? 0) >= 100 ? 'used' : forecast?.kind === 'used-up' ? 'ending' : 'ok'
 

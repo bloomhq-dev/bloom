@@ -62,13 +62,11 @@ export function UsageAnswer({
         name: list.format(full)
       }),
     ending.length > 1
-      ? t(
-          'usagePage.answer.several',
-          'At this pace these are used up before they reset: {{names}}.',
-          { names: list.format(ending) }
-        )
+      ? t('usagePage.answer.several', 'At this pace these run out before they reset: {{names}}.', {
+          names: list.format(ending)
+        })
       : first &&
-        t('usagePage.answer.one', 'At this pace {{name}} is {{words}}, before it resets.', {
+        t('usagePage.answer.one', 'At this pace {{name}} {{words}}, before it resets.', {
           name: first.name,
           words: first.limit.forecast?.words ?? ''
         })
