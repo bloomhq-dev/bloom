@@ -17,8 +17,25 @@ import { isTuiAgent } from '../../../../../../../../shared/agent-launch/catalog/
 import type { RuntimeHostPart } from '../../../../../../construction/runtime-host-part'
 import type { AgentMailPart } from '../../../../../../orchestration/mailbox/agent-mail-part'
 import type { AgentMessageSender } from '../../../../../../../../shared/agent-session/journal/agent-session-message-source'
+import { terminalRefusal } from '../../../../../../../inference-providers/opencode-provider-start'
+import { managedChoice } from '#shared/inference-providers/model-origin'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 import { structuredWorkerSession } from '../../../../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
+
+/** A worker on a provider Bloom sets up never goes on without it: another one would answer. */
+export function assertProviderKept(
+  agent: string | null | undefined,
+  model: string | undefined,
+  reason: string
+): void {
+  const choice = managedChoice(agent, model)
+  if (choice.kind !== 'unmanaged') {
+    throw new OrchestrationError(
+      'capability_unsupported',
+      `${choice.provider.name} was not started, and nothing else took its place: ${reason}`
+    )
+  }
+}
 
 export type OrchestrationWorkerLaunchSelection = {
   agent: TuiAgent | null
@@ -138,6 +155,10 @@ export function settleWorkerLaunchPreferencesForMode(
     (!launch.preferences?.model && !launch.preferences?.effort)
   ) {
     return { launch, warning }
+  }
+  const managed = managedChoice(agent, launch.preferences.model)
+  if (managed.kind !== 'unmanaged') {
+    throw new OrchestrationError('capability_unsupported', terminalRefusal(managed.provider))
   }
   const message =
     launch.terminalRefusal ??
@@ -274,6 +295,7 @@ export function resolveFederatedWorkerLaunchPreferences(args: {
       if (!params.inheritedLaunchPreferences) {
         throw new OrchestrationError(checked.refusal.code, checked.refusal.message)
       }
+      assertProviderKept(tuiAgent, model, checked.refusal.message)
       warning = formatDroppedInheritedLaunchWarning({ model, effort }, checked.refusal.message)
       model = undefined
       effort = undefined
@@ -286,6 +308,11 @@ export function resolveFederatedWorkerLaunchPreferences(args: {
     if (!params.inheritedLaunchPreferences) {
       assertWorkerLaunchPreferencesRuntimeSupported({ model, effort, capabilities, serverName })
     }
+    assertProviderKept(
+      tuiAgent,
+      model,
+      `connected server ${serverName} does not take a model for a worker.`
+    )
     warning = formatDroppedInheritedLaunchWarning(
       { model, effort },
       `Connected server ${serverName} does not support worker model or effort overrides.`

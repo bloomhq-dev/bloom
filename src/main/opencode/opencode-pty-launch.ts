@@ -1,6 +1,7 @@
 import { addWslEnvKeys } from '#shared/shell/wsl/wsl-env'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import { randomUUID, createHash } from 'node:crypto'
+import { homedir } from 'node:os'
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import {
   tokenizeStartupCommand,
@@ -31,6 +32,8 @@ import { reserveOpenCodeStartupPrompt } from './startup-prompts/opencode-startup
 import { installOpenCodeStartupPromptForLaunch } from './startup-prompts/opencode-startup-prompt-installer'
 import { needsOpenCodePrivateServer, withOpenCodeStandaloneServer } from './opencode-private-server'
 import { applyOpenCodeRootModelOverlay } from './model-launch/opencode-root-model-launch'
+import { modelInOpenCodeCommand } from './model-launch/opencode-root-model-overlay'
+import { openCodeProviderStart } from '../inference-providers/opencode-provider-start'
 
 export async function prepareOpenCodePtyLaunch(options: {
   command: string | undefined
@@ -157,6 +160,29 @@ export async function prepareOpenCodePtyLaunch(options: {
     const standalone = withOpenCodeStandaloneServer(command, options.shell)
     if (standalone !== command && needsOpenCodePrivateServer(probeEnv)) {
       command = standalone
+    }
+  }
+  if (!options.wsl && command) {
+    const rules = await openCodeProviderStart({
+      agent: 'opencode',
+      model: options.shell ? modelInOpenCodeCommand(command, options.shell) : null,
+      version: capabilities.version,
+      env: { ...probeEnv, ...launchEnv },
+      homePath: homedir(),
+      directory: options.cwd ?? homedir(),
+      surface: 'terminal'
+    })
+    if (rules.env.OPENCODE_CONFIG_CONTENT) {
+      Object.assign(launchEnv, rules.env)
+      const deletion = options.envToDelete.indexOf('OPENCODE_CONFIG_CONTENT')
+      if (deletion !== -1) {
+        options.envToDelete.splice(deletion, 1)
+      }
+      // A shared server would never read this start's rules.
+      command =
+        capabilities.pluginApi === 'v2' && options.shell
+          ? withOpenCodeStandaloneServer(command, options.shell)
+          : command
     }
   }
   if (options.wsl) {

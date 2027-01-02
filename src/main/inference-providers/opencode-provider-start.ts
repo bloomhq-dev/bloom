@@ -40,6 +40,9 @@ export const modelRefusal = (provider: ManagedInferenceProvider, model: string):
     ? `${provider.name} only runs ${provider.managed.models[0].name} in Bloom, so “${model}” was not started.`
     : `${provider.name} does not run “${model}”. Choose one of its models in the list.`
 
+export const terminalRefusal = (provider: ManagedInferenceProvider): string =>
+  `${provider.name} works in chats, not in a terminal. Start this one as a chat.`
+
 export const noKeyRefusal = (provider: ManagedInferenceProvider): string =>
   `This computer has no key of ${provider.name}. Add it in Settings, Providers.`
 
@@ -180,6 +183,7 @@ export async function openCodeProviderStart(input: {
   env: Readonly<Record<string, string>>
   homePath: string
   directory: string
+  surface?: 'chat' | 'terminal'
   readKey?: typeof readProviderKey
 }): Promise<ProviderStart> {
   const { agent, version, env } = input
@@ -209,6 +213,9 @@ export async function openCodeProviderStart(input: {
     return { providerId: null, env: { OPENCODE_CONFIG_CONTENT: JSON.stringify(shut) } }
   }
   const { provider, model } = choice
+  if (input.surface === 'terminal') {
+    throw new ProviderStartRefusal(terminalRefusal(provider))
+  }
   if (!version || !hasReachedAppVersion(version, RULES_SINCE)) {
     throw new ProviderStartRefusal(
       `${provider.name} needs OpenCode ${RULES_SINCE} or newer on this computer. ${providerAndModel(provider.name, model.name)} was not started.`
@@ -235,6 +242,28 @@ export async function openCodeProviderStart(input: {
       ...(key ? { [provider.managed.keyVariable]: key } : {})
     }
   }
+}
+
+/** Asked before a worker gets a workspace: may this model start here, and is there a key for it? */
+export async function providerRefusalHere(
+  agent: string | undefined,
+  model: string | undefined,
+  place: { env: Readonly<Record<string, string>>; homePath: string },
+  readKey: typeof readProviderKey = readProviderKey
+): Promise<string | null> {
+  const choice = managedChoice(agent, model)
+  if (choice.kind !== 'allowed') {
+    return choice.kind === 'refused' ? modelRefusal(choice.provider, choice.model) : null
+  }
+  const { provider } = choice
+  const key = await readKey(provider.id).catch((error: Error) => error)
+  if (key instanceof Error) {
+    return key.message
+  }
+  return key ||
+    ownKeyInOpenCode(await readOpenCodeConfigs({ ...place, directory: place.homePath }), provider)
+    ? null
+    : noKeyRefusal(provider)
 }
 
 /** The variables a process of another provider, or of another program, must never inherit. */
