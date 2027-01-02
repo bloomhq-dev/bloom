@@ -64,7 +64,7 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     // Why: global and tab chords run before the chat sees the key.
     conflictGroups: ['global', 'tabs', 'chat'],
     searchKeywords: ['shortcut', 'chat', 'find', 'search', 'mine', 'own', 'prompt', 'message'],
-    defaultBindings: platformBindings(['Mod+Shift+P'])
+    defaultBindings: platformBindings(['Mod+Shift+L'])
   },
   {
     id: 'chat.reply',
