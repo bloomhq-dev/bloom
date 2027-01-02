@@ -86,7 +86,8 @@ export function getClaudeAccountSettings(
     activeClaudeManagedAccountId: settings.activeClaudeManagedAccountId,
     activeClaudeManagedAccountIdsByRuntime: settings.activeClaudeManagedAccountIdsByRuntime,
     // Only Claude's names, so a Codex rename leaves Claude consumers untouched.
-    managedAccountDisplayNames: { claude: settings.managedAccountDisplayNames?.claude }
+    managedAccountDisplayNames: { claude: settings.managedAccountDisplayNames?.claude },
+    providerAccountOrder: { claude: settings.providerAccountOrder?.claude }
   }
   const stable =
     previousClaudeProjection !== null && sameProviderAccountData(previousClaudeProjection, next)
@@ -123,6 +124,7 @@ export function getCodexSwitcherSettings(
     activeCodexManagedAccountId: settings.activeCodexManagedAccountId,
     activeCodexManagedAccountIdsByRuntime: settings.activeCodexManagedAccountIdsByRuntime,
     managedAccountDisplayNames: { codex: settings.managedAccountDisplayNames?.codex },
+    providerAccountOrder: { codex: settings.providerAccountOrder?.codex },
     localAccountRuntime: settings.localAccountRuntime,
     localAccountWslDistro: settings.localAccountWslDistro,
     localWindowsRuntimeDefault: settings.localWindowsRuntimeDefault

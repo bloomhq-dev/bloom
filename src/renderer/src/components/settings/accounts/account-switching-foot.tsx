@@ -8,7 +8,7 @@ import {
 import type { NextInLine } from '../../provider-accounts/account-standing'
 import { formatUsageTime } from '../../status-bar/usage/limits/usage-limits'
 import { getAccountUsageWindow } from '../../status-bar/usage/usage-headline-sections'
-import { useUsageClock } from './account-limit-lines'
+import { useUsageClock } from '../../status-bar/usage/limits/account-limits'
 
 /** Under the accounts: who goes on when the one in use is used up, or why nobody can. */
 export function AccountSwitchingFoot({

@@ -14,12 +14,8 @@ import { getUsageRosterRowState } from '../../status-bar/usage/usage-roster-row-
 import { ProviderPanel } from '../../status-bar/usage/provider-usage-panel'
 import { UsageUnitLabel } from '../../status-bar/usage/usage-unit-label'
 import { useResetExpiryClock } from '../../status-bar/usage/useResetCountdownClock'
-import {
-  AccountLimitLines,
-  AccountUsageNote,
-  accountLimits,
-  useUsageClock
-} from './account-limit-lines'
+import { AccountLimitLines, AccountUsageNote } from './account-limit-lines'
+import { accountLimits, useUsageClock } from '../../status-bar/usage/limits/account-limits'
 
 export type AccountCardResetAction = {
   canRedeem: boolean

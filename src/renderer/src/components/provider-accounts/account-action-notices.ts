@@ -2,10 +2,7 @@ import { toast } from 'sonner'
 import { INLINE_ACTION_CLASS_NAMES } from '@/components/ui/sonner'
 import { translate } from '@/i18n/i18n'
 import type { OwnLoginTwin } from '#shared/agent-accounts/own-login-twin'
-import {
-  accountSentenceName,
-  type NamedAccountRow
-} from '../../provider-accounts/account-sentence-names'
+import { accountSentenceName, type NamedAccountRow } from './account-sentence-names'
 
 type Provider = 'claude' | 'codex'
 

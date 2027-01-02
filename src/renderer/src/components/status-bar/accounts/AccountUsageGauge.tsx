@@ -42,11 +42,8 @@ import type { ClaudeStatusSwitchTarget } from './status-bar-runtime-targets'
 export function AccountUsageReading(): React.JSX.Element {
   const t = useTranslate()
   return (
-    <span
-      data-usage-reading
-      className="flex min-h-7 items-center justify-end text-[11px] text-muted-foreground"
-    >
-      {t('accounts.usageRead.reading', 'Reading usage…')}
+    <span data-usage-reading className="flex min-h-7 items-center text-xs text-muted-foreground">
+      {t('accounts.limits.reading', 'Reading…')}
     </span>
   )
 }
@@ -58,9 +55,9 @@ export function AccountUsageUnavailable({ reason }: { reason?: string }): React.
   const line = (
     <span
       data-usage-unavailable
-      className="flex min-h-7 items-center justify-end text-[11px] text-muted-foreground"
+      className="flex min-h-7 items-center text-xs text-muted-foreground"
     >
-      {t('auto.components.status.bar.tooltip.f8b8dbed85', 'Usage unavailable')}
+      {t('accounts.switcher.notReadable', 'Could not be read')}
     </span>
   )
   return (
@@ -87,9 +84,9 @@ export function AccountUsageNotChecked({
   const line = (
     <span
       data-usage-not-checked
-      className="flex min-h-7 items-center justify-end text-[11px] text-muted-foreground"
+      className="flex min-h-7 items-center text-xs text-muted-foreground"
     >
-      {t('auto.components.status.bar.UsageRosterPanel.notChecked', 'No reading yet')}
+      {t('accounts.switcher.notRead', 'Not read yet')}
     </span>
   )
   return (
@@ -143,14 +140,7 @@ export function AccountUsageGauge({
       return <AccountUsageNotChecked provider={limits.provider} />
     }
     if (isClaudeAccountNotChecked(limits)) {
-      return (
-        <AccountUsageUnavailable
-          reason={t(
-            'auto.components.status.bar.tooltip.claude.waiting.label',
-            'Updates when Claude runs'
-          )}
-        />
-      )
+      return <AccountUsageNotChecked provider={limits.provider} />
     }
     if (limits.status !== 'error') {
       return null
@@ -275,7 +265,7 @@ function matchesClaudeReadingAccount(
   ) {
     return false
   }
-  if (reading.accountId === null && target.runsOnSystemDefault) {
+  if (reading.accountId === null && (target.runsOnSystemDefault || target.alsoOwnLogin)) {
     return true
   }
   return reading.accountId === target.id || reading.accountId === target.usageAccountId

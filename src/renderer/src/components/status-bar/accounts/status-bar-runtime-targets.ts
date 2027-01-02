@@ -11,6 +11,7 @@ import { resolveLocalAccountRuntimeTarget } from '#shared/agent-accounts/local-a
 import { claudeInactiveUsageId } from '#shared/agent-accounts/claude/claude-system-default-usage'
 import { getRendererAppPlatform } from '../../../app-shell/platform/renderer-app-platform'
 import { translate } from '@/i18n/i18n'
+import type { AccountRowFacts } from './account-row-words'
 import { getHostRuntimeLabel } from '../../../lib/provider-accounts/account-runtime-label'
 
 export type CodexStatusRuntimeTarget = {
@@ -18,13 +19,12 @@ export type CodexStatusRuntimeTarget = {
   wslDistro: string | null
 }
 
-export type CodexStatusSwitchTarget = {
+export type CodexStatusSwitchTarget = AccountRowFacts & {
   id: string | null
   /** Full one-line label, e.g. for the details header. */
   label: string
-  /** Row title and its secondary line; `detail` holds the workspace or disambiguating ID. */
+  /** Row title; `facts` hold the workspace or disambiguating ID. */
   name: string
-  detail: string | null
   active: boolean
   runtimeTarget: CodexStatusRuntimeTarget
 }
@@ -36,7 +36,7 @@ export type CodexStatusSwitchGroup = {
   targets: CodexStatusSwitchTarget[]
 }
 
-export type ClaudeStatusSwitchTarget = {
+export type ClaudeStatusSwitchTarget = AccountRowFacts & {
   /** Every saved record of this login; the row stands for all of them. */
   identityIds?: string[]
   usageAccountId?: string
@@ -52,6 +52,11 @@ export type ClaudeStatusSwitchTarget = {
   /** Its folder holds no login yet; the switcher offers Sign in on it. */
   needsSignIn?: boolean
   hint?: string | null
+}
+
+/** The account a row's live slot holds: a row in use through the computer's own login has none. */
+export function rowSlotId(target: { id: string | null; ownLoginInUse?: boolean }): string | null {
+  return target.ownLoginInUse ? null : target.id
 }
 
 /** Inactive-usage key: a saved row reads its usable duplicate; System default reads the host login. */
@@ -73,7 +78,8 @@ export function findLiveUsage<T extends CodexStatusSwitchTarget | ClaudeStatusSw
     slot
       ? names(target, target.id) ||
         ('identityIds' in target && target.identityIds?.some((id) => names(target, id))) ||
-        ('runsOnSystemDefault' in target && target.runsOnSystemDefault && names(target, null))
+        ('runsOnSystemDefault' in target && target.runsOnSystemDefault && names(target, null)) ||
+        (target.alsoOwnLogin !== undefined && names(target, null))
       : target.active
   )
   const target = live.usageMetadata?.unverifiableOwner

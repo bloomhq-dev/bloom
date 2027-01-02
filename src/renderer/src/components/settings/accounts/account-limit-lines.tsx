@@ -1,59 +1,17 @@
 import type { ReactNode } from 'react'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { validResetAt } from '#shared/agent-usage/rate-limits/rate-limit-reset-format'
-import { modelLimitsOf } from '#shared/agent-usage/rate-limits/model-limits'
-import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
-import { useSystemHourCycle } from '@/i18n/use-system-hour-cycle'
 import {
   formatUsageTime,
-  readingLimits,
-  type ReadingLimits,
   type UsageClock,
   type UsageLimit
 } from '../../status-bar/usage/limits/usage-limits'
+import { isUsedUp, LimitBar } from '../../status-bar/usage/limits/account-limits'
 import { usePercentText } from '../../status-bar/usage/limits/use-percent-text'
 import { normalizeUsagePercentageDisplay } from '#shared/agent-usage/display/usage-percentage-display'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { AccountLink } from './account-link'
-import { useResetCountdownClock } from '../../status-bar/usage/useResetCountdownClock'
-import { usageResetTimes } from '#shared/agent-usage/rate-limits/without-reset-windows'
-
-const NO_RESETS: readonly number[] = []
-
-export function useUsageClock(reading: ProviderRateLimits | null): UsageClock {
-  const locale = useIntlLocale()
-  const hourCycle = useSystemHourCycle()
-  const now = useResetCountdownClock(reading ? usageResetTimes(reading) : NO_RESETS, true, true)
-  return { now, locale, hourCycle }
-}
-
-/** The week first, then the weeks of single models, then the short limit: the longest wait comes first. */
-function inReadingOrder(reading: ProviderRateLimits, limits: readonly UsageLimit[]): UsageLimit[] {
-  const models = modelLimitsOf(reading)
-  const rank = ({ window }: UsageLimit): number =>
-    window === reading.weekly ? 0 : models.includes(window) ? 1 : window === reading.session ? 2 : 3
-  return [...limits].sort((a, b) => rank(a) - rank(b))
-}
-
-/** One source for the lines of an account here and in the small window. */
-export function accountLimits(
-  reading: ProviderRateLimits,
-  clock: UsageClock,
-  t: Translate
-): ReadingLimits {
-  const { note, limits } = readingLimits(
-    reading,
-    clock,
-    t,
-    // Antigravity has a pool per model; its details name them all.
-    reading.provider !== 'antigravity'
-  )
-  return { note, limits: inReadingOrder(reading, limits) }
-}
-
-export const isUsedUp = (limit: UsageLimit): boolean =>
-  limit.usedPercent !== null && limit.usedPercent >= 100
 
 /** When a limit is free or counts from zero again; null while that is not known. */
 export function limitResetWords(limit: UsageLimit, clock: UsageClock, t: Translate): string | null {
@@ -79,29 +37,6 @@ export function useUsedText(): (usedPercent: number) => string {
     display === 'used'
       ? t('accounts.limits.used', '{{percent}} used', { percent: percentText(usedPercent) })
       : percentText(usedPercent)
-}
-
-export function LimitBar({
-  limit,
-  className
-}: {
-  limit: UsageLimit
-  className?: string
-}): React.JSX.Element {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn('block h-1.5 min-w-0 overflow-hidden rounded-full bg-foreground/12', className)}
-    >
-      <span
-        className={cn(
-          'block h-full rounded-full',
-          isUsedUp(limit) ? 'bg-destructive' : 'bg-muted-foreground'
-        )}
-        style={{ width: `${limit.usedPercent ?? 0}%` }}
-      />
-    </span>
-  )
 }
 
 /** Each limit on a line of its own: what it is, how much is used, and when it starts again. */

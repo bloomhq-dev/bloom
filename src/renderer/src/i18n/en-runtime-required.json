@@ -12,11 +12,19 @@
         "reviewBody_other": "{{count}} Antigravity sessions weren't moved to {{next}}."
       }
     },
+    "automaticSwitch": {
+      "offForMany": "Off for {{value0}} providers",
+      "offForOne": "Off for {{value0}}",
+      "offForTwo": "Off for {{value0}} and {{value1}}"
+    },
     "automaticSwitchReason": {
       "allCoolingDownModel": "All saved {{agent}} accounts are out of {{model}} usage. This chat will continue once one resets.",
       "allCoolingDownUnnamedModel": "All saved {{agent}} accounts are out of this model's usage. This chat will continue once one resets."
     },
     "claude": {
+      "added": "Account added. Select it to use it for the next Claude you start.",
+      "nextLaunch": "{{value0}} → {{value1}}. The next Claude terminal you start uses it. Running Claude terminals keep their account.",
+      "personalOrganization": "Personal",
       "switchSessions": {
         "body_one": "{{count}} Claude session is still running on {{previous}}. Restarting continues the conversation on {{next}}. Busy sessions stop their current work and restart now.",
         "body_other": "{{count}} Claude sessions are still running on {{previous}}. Restarting continues each conversation on {{next}}. Busy sessions stop their current work and restart now.",
@@ -24,7 +32,27 @@
         "restartCount_other": "Restart {{count}} sessions",
         "reviewBody_one": "{{count}} Claude session wasn't moved to {{next}}.",
         "reviewBody_other": "{{count}} Claude sessions weren't moved to {{next}}."
-      }
+      },
+      "systemDefaultIsSaved": "The Claude CLI login is signed in as {{value0}}, which is also a saved account. An earlier Orca version may have copied that login there. If it is not your own login, select Claude CLI login and run claude /login."
+    },
+    "cliLogin": {
+      "add": "Add to Orca",
+      "addHint": "Sign in once more so automatic switching can use this account.",
+      "here": "This machine's login, not saved in Orca",
+      "hereOnly": "This machine's login",
+      "hereSaved": "This machine's login, also saved in Orca",
+      "hereSignedOut": "This machine's login, signed out",
+      "onHost": "Login on {{host}}, not saved in Orca",
+      "onHostOnly": "Login on {{host}}",
+      "onHostSaved": "Login on {{host}}, also saved in Orca",
+      "onHostSignedOut": "Login on {{host}}, signed out",
+      "signIn": "Sign in"
+    },
+    "directory": {
+      "active": "Active",
+      "loadError": "Could not load accounts",
+      "switch": "Switch",
+      "usageOnly": "Usage only"
     },
     "hostSignIn": {
       "errors": {
@@ -32,6 +60,18 @@
         "ownerSilent": "The device that started this sign-in stopped answering.",
         "superseded": "An account change on this host stopped the sign-in. Start it again."
       }
+    },
+    "managedData": {
+      "cancel": "Cancel",
+      "removeTitle": "Remove managed account?"
+    },
+    "order": {
+      "handle": "Reorder {{account}}"
+    },
+    "pause": {
+      "badge": "Paused",
+      "badgeTooltip": "Paused from automatic switching",
+      "inUse": "In use, paused from automatic switching"
     }
   },
   "activityInbox": {
@@ -749,6 +789,12 @@
         }
       },
       "settings": {
+        "AccountsPane": {
+          "0d47394635": "Remove Codex Account?",
+          "63843e37e2": "Remove Claude Account?",
+          "94d351af4a": "AI Accounts",
+          "f921d32606": "Claude account updated."
+        },
         "ComputerUsePane": {
           "07bbe4c4cb": "Screenshots",
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
@@ -1495,6 +1541,7 @@
             "moreSshHosts_other": "Find among {{count}} more SSH hosts…"
           },
           "StatusBar": {
+            "75ded02687": "Manage Accounts…",
             "a95969101f_one": "{{value0}} credit",
             "a95969101f_other": "{{value0}} credits",
             "codexSignInError": "Codex sign-in failed. Please try again.",
@@ -3843,6 +3890,7 @@
     "moreRefs_other": "{{count}} more branches and tags"
   },
   "hostCopy": {
+    "accountAlreadyAdded": "{{login}} is already here, so nothing was added.",
     "antigravityIdentifyUnreachable": "Could not reach Google to identify the Antigravity account; nothing was saved.",
     "antigravityKeychainDenied": "Orca was denied access to agy's login in the keychain. Allow it when asked to show or switch accounts.",
     "antigravityKeychainUnanswered": "The keychain didn't answer. Unlock it and try again.",
@@ -4139,6 +4187,10 @@
     }
   },
   "settings": {
+    "accounts": {
+      "claudeRemoveProfile": "Orca deletes this account's own Claude folder and the sign-in saved in it on {{host}}. Your Claude CLI login and chat history shared with it stay. If it is selected, the next Claude you start uses the Claude CLI login.",
+      "codexRemoveHome": "Orca deletes this account's Codex folder on {{host}}, including its sign-in and MCP logins. This cannot be undone. If it is selected, the next Codex you start uses the Codex CLI login."
+    },
     "agents": {
       "defaultSurfaceKeptChat_one": "{{agents}} stays as a chat, as you set.",
       "defaultSurfaceKeptChat_other": "{{agents}} stay as chats, as you set.",

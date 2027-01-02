@@ -4,6 +4,7 @@ import {
   MANAGED_PROVIDERS
 } from '#shared/inference-providers/inference-providers'
 import { SettingsGroupHeader } from '../section-layout/SettingsGroup'
+import { SettingsPageLink } from '../accounts/settings-page-link'
 import { ProviderHead } from './ProviderHead'
 import { ProviderCard } from './ProviderCard'
 import type {
@@ -77,6 +78,14 @@ export function ProvidersView({
           'A key is kept sealed on each computer you turn on. Bloom itself adds it to each request, so an agent never holds it. Chats on these providers do not read the OpenCode settings of a project. When an account is used up, the work stops and says so.'
         )}
       </p>
+      <SettingsPageLink
+        pane="accounts"
+        text={t(
+          'settings.providers.toAccounts',
+          'These are keys for OpenCode. Sign-ins with a subscription, such as Claude and Codex, have a page of their own.'
+        )}
+        link={t('accounts.directory.title', 'Accounts')}
+      />
     </div>
   )
 }

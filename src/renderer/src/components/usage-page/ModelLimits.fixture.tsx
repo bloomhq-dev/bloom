@@ -86,8 +86,8 @@ const accounts = (claude: ProviderRateLimits, width = 440) =>
     render: () => (
       <div className="p-4">
         <Menu className="w-[392px] max-w-[calc(100vw-2rem)]">
-          <ProviderUsageHeader p={claude} onRefresh={noop} isRefreshing={false} />
-          <AccountUsageList readings={[claude]} display="used" listed>
+          <ProviderUsageHeader p={claude} onRefresh={noop} isRefreshing={false} overAccounts />
+          <AccountUsageList display="used" listed>
             <AccountSwitchRowItem label="sam@example.com" detail="Personal (Ultra)" active>
               <LiveAccountUsage limits={claude} />
             </AccountSwitchRowItem>

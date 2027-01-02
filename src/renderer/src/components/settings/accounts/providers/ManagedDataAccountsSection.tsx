@@ -1,3 +1,4 @@
+// @protected-copy
 import { offersOpenCodeProviders } from '#shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { useState } from 'react'
 import { Copy, RefreshCw } from 'lucide-react'

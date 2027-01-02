@@ -13,7 +13,11 @@ import { usePercentText } from '../../status-bar/usage/limits/use-percent-text'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { AccountSignInTransition } from './sign-in/AccountSignInTransition'
 import { AccountUsageSummary } from './account-card-usage'
-import { accountLimits, isUsedUp, useUsageClock } from './account-limit-lines'
+import {
+  accountLimits,
+  isUsedUp,
+  useUsageClock
+} from '../../status-bar/usage/limits/account-limits'
 import { ProviderName, useAccountFilter } from './account-filter'
 import { AccountActionPlace, accountActionPlace } from './account-action-telemetry'
 import { ProviderDirectory } from './provider-directory-context'

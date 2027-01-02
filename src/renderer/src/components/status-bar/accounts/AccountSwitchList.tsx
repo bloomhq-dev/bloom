@@ -40,27 +40,17 @@ export function AccountSwitchList({
   )
 }
 
-/** Groups accounts that need a sign-in below the usable ones. */
-export function AccountSwitchSignedOutHeading(): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <DropdownMenuLabel className="mt-1">
-      {t('auto.components.status.bar.StatusBar.signedOutAccounts', 'Signed out')}
-    </DropdownMenuLabel>
-  )
-}
-
 /** The accounts plus a settings link; the account popover also shows the live reading and every limit. */
 export function AccountSwitchSection({
-  readings,
+  withLimits = false,
   unlisted,
   rosterKnown,
   onlyActiveAccount,
   onOpenSettings,
   children
 }: {
-  /** What the account popover's rows show; chat's picker leaves it out and keeps its short list. */
-  readings?: React.ComponentProps<typeof AccountUsageList>['readings']
+  /** The account popover's rows; chat's picker leaves it out and keeps its short list. */
+  withLimits?: boolean
   /** The live reading when no listed account can hold it. */
   unlisted?: React.ReactNode
   /** Until the host lists its accounts, the empty roster's only row would claim "System default". */
@@ -73,8 +63,8 @@ export function AccountSwitchSection({
   const display = normalizeUsagePercentageDisplay(useAppStoreKey('usagePercentageDisplay'))
   return (
     <>
-      {readings ? (
-        <AccountUsageList readings={readings} display={display} listed={rosterKnown}>
+      {withLimits ? (
+        <AccountUsageList display={display} listed={rosterKnown}>
           {unlisted}
           {rosterKnown ? children : null}
         </AccountUsageList>
@@ -88,11 +78,14 @@ export function AccountSwitchSection({
       {rosterKnown ? (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={onOpenSettings}>
+          <DropdownMenuItem
+            className={withLimits && !onlyActiveAccount ? 'pl-[34px]' : undefined}
+            onSelect={onOpenSettings}
+          >
             {onlyActiveAccount ? <UserPlus className="size-3.5" /> : null}
             {onlyActiveAccount
               ? t('auto.components.status.bar.StatusBar.addAnotherAccount', 'Add another account…')
-              : t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}
+              : t('auto.components.status.bar.StatusBar.75ded02687', 'Manage accounts…')}
           </DropdownMenuItem>
         </>
       ) : null}

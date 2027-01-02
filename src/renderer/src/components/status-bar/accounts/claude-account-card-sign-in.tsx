@@ -6,6 +6,7 @@ import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-li
 import { InlineUsageSignInAction } from '../usage/InlineProviderUsage'
 import { TriangleAlert } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { appStoreActions } from '@/store/actions'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
@@ -99,7 +100,7 @@ export function claudeAccountCardSignIn({
     return compact && target?.needsSignIn ? <AccountSignedOutNote /> : undefined
   }
   return (
-    <ClaudeAccountCardSignedOut
+    <AccountNeedsSignIn
       compact={compact}
       accountLabel={target.label}
       isSigningIn={signingInId === accountId}
@@ -112,20 +113,21 @@ export function claudeAccountCardSignIn({
 export function AccountSignedOutNote(): React.JSX.Element {
   const t = useTranslate()
   return (
-    <span role="status" className="text-right text-2xs text-muted-foreground">
-      {t('auto.components.status.bar.StatusBar.signedOutAccounts', 'Signed out')}
+    <span role="status" className="text-xs text-muted-foreground">
+      {t('accounts.switcher.needsSignIn', 'Needs a new sign-in')}
     </span>
   )
 }
 
-function ClaudeAccountCardSignedOut({
-  compact,
+/** What is wrong and the button against it; compact stands where a row's limits would. */
+export function AccountNeedsSignIn({
+  compact = false,
   accountLabel,
   isSigningIn,
   disabled,
   onSignIn
 }: {
-  compact: boolean
+  compact?: boolean
   accountLabel: string
   isSigningIn: boolean
   disabled: boolean
@@ -137,14 +139,22 @@ function ClaudeAccountCardSignedOut({
     'This account needs you to sign in again.'
   )
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div
+      className={cn('flex items-center justify-between gap-2', compact && 'w-[240px] max-w-full')}
+    >
       <div role="status" className="flex min-w-0 items-center gap-1.5" title={message}>
         {!compact && (
           <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-status-warning-text" />
         )}
-        <span className="truncate text-[13px] font-medium">
-          {t('auto.components.status.bar.StatusBar.signedOutAccounts', 'Signed out')}
-        </span>
+        {compact ? (
+          <span className="truncate text-xs text-muted-foreground">
+            {t('accounts.switcher.needsSignIn', 'Needs a new sign-in')}
+          </span>
+        ) : (
+          <span className="truncate text-[13px] font-medium">
+            {t('auto.components.status.bar.StatusBar.signedOutAccounts', 'Signed out')}
+          </span>
+        )}
         <span className="sr-only">{message}</span>
       </div>
       <InlineUsageSignInAction
@@ -152,7 +162,7 @@ function ClaudeAccountCardSignedOut({
         isSigningIn={isSigningIn}
         disabled={disabled}
         onSignIn={onSignIn}
-        showBusyLabel
+        showBusyLabel={!compact}
         filled={!compact}
       />
     </div>

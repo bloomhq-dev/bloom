@@ -7,7 +7,7 @@ import {
 import { nextInLine, type NextInLine } from '../../provider-accounts/account-standing'
 import type { AccountRowStanding } from './account-row-standing'
 import type { AccountsPaneSectionModel } from './accounts-pane-types'
-import { useNextAccount } from './use-next-account'
+import { useNextAccount } from '../../provider-accounts/use-next-account'
 
 /** What stands beside each account of Claude or Codex: joined, next in line, and how to name it. */
 export function useAccountListStanding({

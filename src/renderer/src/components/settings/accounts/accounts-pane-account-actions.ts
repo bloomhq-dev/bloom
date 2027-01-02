@@ -44,7 +44,7 @@ import {
   showAddedNotice,
   showAlreadyHereNotice,
   showSwitchedNotice
-} from './account-action-notices'
+} from '../../provider-accounts/account-action-notices'
 import { handleRunningClaudeSessionsAfterSwitch } from '@/lib/provider-accounts/claude-account-switch-sessions'
 import { createAccountRenameRunner, type AccountRenameContext } from './account-rename-runner'
 import { PartialAccountUpdateError, toRuntimeList } from './accounts-pane-partial-update'
