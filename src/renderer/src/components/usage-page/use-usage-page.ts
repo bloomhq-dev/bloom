@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { rememberAccountNames } from '#shared/inference-providers/inference-providers'
 import { isRefusedByHost } from '#shared/older-versions/hosts-before'
 import type { RateLimitState } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
@@ -48,6 +49,8 @@ async function hear(id: string, period: UsagePagePeriod): Promise<Heard> {
       { period },
       { background: true }
     )
+    // After a start nothing else has told this window the names of the accounts yet.
+    rememberAccountNames(answer.accounts ?? [])
     return { state: 'ready', answer }
   } catch (error) {
     return { state: isRefusedByHost(error) ? 'older' : 'away', answer: null }
