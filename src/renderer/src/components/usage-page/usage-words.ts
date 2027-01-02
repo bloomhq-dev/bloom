@@ -45,13 +45,13 @@ export function usedWords(subject: UsageSubject, { t, locale }: UsageWording): s
   const { rows } = subject
   const tokens = formatTokens(bookTotal(sumTokens(rows)), locale)
   const reported = reportedCost(subject)
-  if (reported !== null) {
+  if (reported?.all) {
     return t('usagePage.limits.usedAndReported', '{{tokens}} tokens, {{cost}}', {
       tokens,
-      cost: moneyWords(reported, locale)
+      cost: moneyWords(reported.usd, locale)
     })
   }
-  const cost = listCost(rows)
+  const cost = listCost(rows) ?? (reported?.usd ? reported : null)
   return cost
     ? t('usagePage.limits.usedAndCost', '{{tokens}} tokens, about {{cost}}', {
         tokens,

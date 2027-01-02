@@ -127,13 +127,20 @@ function Shares({
 function costWords(subject: UsageSubject, words: UsageWording): string {
   const { t, locale } = words
   const reported = reportedCost(subject)
-  if (reported !== null) {
+  if (reported?.all) {
     return t('usagePage.list.costReported', 'Cost: {{cost}}, as {{name}} told it.', {
-      cost: moneyWords(reported, locale),
+      cost: moneyWords(reported.usd, locale),
       name: subjectName(subject, t)
     })
   }
   const cost = listCost(subject.rows)
+  if (!cost && reported?.usd) {
+    return t(
+      'usagePage.list.costAtLeast',
+      'Cost: at least {{cost}}, as {{name}} told it. Some answers were broken off.',
+      { cost: moneyWords(reported.usd, locale), name: subjectName(subject, t) }
+    )
+  }
   return cost
     ? t('usagePage.list.costKnown', 'Cost: about {{cost}} at its list prices of {{day}}.', {
         cost: moneyWords(cost.usd, locale),

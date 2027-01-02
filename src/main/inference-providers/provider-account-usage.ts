@@ -21,18 +21,21 @@ export async function accountsUsage(
   )
   return Promise.all(
     accounts.map(async ({ accountId, name }) => {
-      const costs = inPeriod.flatMap((answer) =>
-        answer.accountId === accountId ? (usedCost(answer) ?? []) : []
+      // A refusal costs nothing; one that was broken off may, though nobody says how much.
+      const asked = inPeriod.filter(
+        (answer) =>
+          answer.accountId === accountId && (answer.status === 200 || answer.status === null)
       )
+      const costs = asked.map(usedCost)
       const check = (await lastCheck(accountId))?.limits ?? null
       const minute = answerLimits(accountId, now)
       const limits = [...(check?.limits ?? []), ...minute]
       return {
         accountId,
         name,
-        usd: costs.reduce((sum, { usd }) => sum + usd, 0),
-        requests: costs.length,
-        reported: costs.length > 0 && costs.every(({ reported }) => reported),
+        usd: costs.reduce((sum, cost) => sum + (cost?.usd ?? 0), 0),
+        requests: asked.reduce((sum, { requests }) => sum + (requests ?? 1), 0),
+        reported: costs.length > 0 && costs.every((cost) => cost?.reported === true),
         limits: limits.length > 0 ? { at: check?.at ?? now, limits } : null
       }
     })

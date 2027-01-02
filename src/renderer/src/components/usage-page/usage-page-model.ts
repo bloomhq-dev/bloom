@@ -440,12 +440,19 @@ export function groupUsage(
     )
 }
 
-/** What the providers themselves said these answers cost; null unless they said it of all of them. */
-export function reportedCost({ rows, accounts }: UsageSubject): number | null {
+/** What the providers themselves said these answers cost. `all` is false where an answer was broken
+ *  off before they said it, so it was this much at least; null where Bloom did not see each request. */
+export function reportedCost({
+  rows,
+  accounts
+}: UsageSubject): { usd: number; all: boolean } | null {
   const asked = rows.reduce((sum, row) => sum + row.requests, 0)
   const answered = accounts.reduce((sum, { requests }) => sum + requests, 0)
-  return accounts.length > 0 && answered >= asked && accounts.every(({ reported }) => reported)
-    ? accounts.reduce((sum, { usd }) => sum + usd, 0)
+  return accounts.length > 0 && answered >= asked
+    ? {
+        usd: accounts.reduce((sum, { usd }) => sum + usd, 0),
+        all: accounts.every(({ reported }) => reported)
+      }
     : null
 }
 

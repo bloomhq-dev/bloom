@@ -38643,7 +38643,8 @@
       "allNote": "Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more.",
       "costKnown": "Cost: about {{cost}} at its list prices of {{day}}.",
       "costUnknown": "Cost: not available.",
-      "costReported": "Cost: {{cost}}, as {{name}} told it."
+      "costReported": "Cost: {{cost}}, as {{name}} told it.",
+      "costAtLeast": "Cost: at least {{cost}}, as {{name}} told it. Some answers were broken off."
     },
     "chart": {
       "atReset": "about {{percent}}%",
