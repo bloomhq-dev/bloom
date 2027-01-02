@@ -9,6 +9,7 @@ import {
   AttachmentButton,
   NativeChatTextAttachments
 } from '../../media/text/NativeChatTextAttachments'
+import type { NativeChatOwnWordsAttributes } from '../../viewport/find/native-chat-find-own-words'
 import { NativeChatUserMessageFold } from './NativeChatUserMessageFold'
 import { nativeChatAttachmentPaths } from '#shared/native-chat/attachments/native-chat-text-attachment-references'
 import { isAgentInlineImagePath } from '#shared/native-chat/input/composer/agent-inline-image-types'
@@ -25,7 +26,8 @@ export function NativeChatUserMessageBody({
   structuredAttachments = false,
   runtimeContext,
   stagedScope,
-  onRefolded
+  onRefolded,
+  ownWords
 }: {
   messageId: string
   prose?: NativeChatBlock[]
@@ -37,6 +39,8 @@ export function NativeChatUserMessageBody({
   runtimeContext?: RuntimeFileOperationArgs | null
   stagedScope?: string | null
   onRefolded?: () => void
+  /** Marks words the viewer wrote, for Find. */
+  ownWords?: NativeChatOwnWordsAttributes
 }): React.JSX.Element {
   const content = drawnMarkdown ?? markdown
   // A launch prompt is text only, so its images arrive as `@` paths.
@@ -104,6 +108,7 @@ export function NativeChatUserMessageBody({
             <NativeChatMarkdown
               rowKey={messageId}
               data-native-chat-find-entry={messageId}
+              {...ownWords}
               content={text}
               imageCount={imageCount && text.includes('[Image #') ? imageCount : 0}
               variant="document"

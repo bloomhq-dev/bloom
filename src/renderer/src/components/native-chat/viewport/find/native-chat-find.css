@@ -18,3 +18,8 @@
   background-color: color-mix(in srgb, var(--markdown-search-match-active) 60%, transparent);
   color: inherit;
 }
+
+/* The left-off pin stands where the bar is; it waits until the search is closed. */
+[data-native-chat-root]:has([data-native-chat-find-bar]) [data-left-off-pin] {
+  visibility: hidden;
+}

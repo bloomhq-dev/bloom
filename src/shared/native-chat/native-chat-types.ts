@@ -316,6 +316,9 @@ export type NativeChatMessage = NativeChatJournalRowFields & {
    *  workspace: a divider, and the owner's goal as their words. */
   orcaNotice?: 'bot-created' | 'card-answer' | 'took-over'
   restartContinuation?: true
+  /** Drawn in the person's bubble, yet written by an agent's orca CLI, an automation, a connector or
+   *  Orca's own continue. */
+  notTyped?: true
   /** Beside `took-over`: what its divider and goal show. */
   tookOver?: TookOverNotice
   /** On a bot automation run's message: the run, drawn as the automation's row, never the person's. */

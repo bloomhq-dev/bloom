@@ -1,12 +1,16 @@
 import type { FindFoldMode } from '#shared/locale-lowercase-index'
 import type { AgentJournalCursor } from '#shared/agent-session/journal/agent-session-journal-identity'
+import type { NativeChatFindInput } from '#shared/native-chat/find/native-chat-session-find'
 import type { JournalSqlReaderPool } from '../journal-sql-reader-pool'
 import type { JournalSqlReads } from '../journal-sql-reads-types'
 
 export const JOURNAL_FIND_ROWS_PAGE = 1024
 export const JOURNAL_FIND_TEXTS_PAGE = 128
 
-/** A settled prose message in transcript order; its text never changes at this revision. */
+/** What a Find reads beside its query: see `NativeChatFindInput`. */
+export type JournalFindScope = Pick<NativeChatFindInput, 'answers' | 'mine'>
+
+/** A settled prose message, or a person's answer, in transcript order; its text never changes at this revision. */
 export type JournalFindRow = {
   itemId: string
   sequence: number
@@ -14,7 +18,11 @@ export type JournalFindRow = {
   ordinal: number
   revision: number
 }
-export type JournalFindRowsRead = { kind: 'find-rows'; after?: JournalFindRow | null }
+export type JournalFindRowsRead = {
+  kind: 'find-rows'
+  after?: JournalFindRow | null
+  answers?: boolean
+}
 export type JournalFindRowsResult = {
   kind: 'find-rows'
   revision: AgentJournalCursor
@@ -33,6 +41,7 @@ export type JournalFindTextsRead = {
   itemIds: readonly string[]
   foldedQuery: string
   foldSearchVariants: FindFoldMode
+  scope?: JournalFindScope
 }
 export type JournalFindTextsResult = {
   kind: 'find-texts'
@@ -44,13 +53,18 @@ export type JournalFindTextsResult = {
 }
 
 export type JournalSqlFindReads = {
-  findRows(after?: JournalFindRow | null, signal?: AbortSignal): Promise<JournalFindRowsResult>
+  findRows(
+    after?: JournalFindRow | null,
+    signal?: AbortSignal,
+    answers?: boolean
+  ): Promise<JournalFindRowsResult>
   findContext(sequence: number, signal?: AbortSignal): Promise<JournalFindContextResult>
   findTexts(
     itemIds: readonly string[],
     foldedQuery: string,
     foldSearchVariants: FindFoldMode,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    scope?: JournalFindScope
   ): Promise<JournalFindTextsResult>
 }
 
@@ -62,9 +76,9 @@ export function withJournalSqlFindReads(
 ): JournalSqlReads {
   return {
     ...reads,
-    findRows: async (after, signal) => {
+    findRows: async (after, signal, answers) => {
       const result = await readers.point(
-        { sessionId, operation: { kind: 'find-rows', after } },
+        { sessionId, operation: { kind: 'find-rows', after, answers } },
         { signal }
       )
       if (result.kind !== 'find-rows') {
@@ -82,9 +96,12 @@ export function withJournalSqlFindReads(
       }
       return result
     },
-    findTexts: async (itemIds, foldedQuery, foldSearchVariants, signal) => {
+    findTexts: async (itemIds, foldedQuery, foldSearchVariants, signal, scope) => {
       const result = await readers.point(
-        { sessionId, operation: { kind: 'find-texts', itemIds, foldedQuery, foldSearchVariants } },
+        {
+          sessionId,
+          operation: { kind: 'find-texts', itemIds, foldedQuery, foldSearchVariants, scope }
+        },
         { signal }
       )
       if (result.kind !== 'find-texts') {

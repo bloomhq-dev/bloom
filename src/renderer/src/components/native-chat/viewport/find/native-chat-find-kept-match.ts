@@ -59,3 +59,17 @@ export function survivingMatchIndex(matches: readonly Range[], anchor: MatchAnch
   )
   return after === -1 ? matches.length - 1 : after
 }
+
+/** The match nearest a place, by lines on screen: where the reader was when the search changed. */
+export function nearestMatchIndex(matches: readonly Range[], anchor: MatchAnchor): number {
+  const next = survivingMatchIndex(matches, anchor)
+  if (next <= 0) {
+    return next
+  }
+  const place = document.createRange()
+  place.setStart(anchor.node, Math.min(anchor.offset, anchor.node.textContent?.length ?? 0))
+  const { top } = place.getBoundingClientRect()
+  const distance = (index: number): number =>
+    Math.abs(matches[index].getBoundingClientRect().top - top)
+  return distance(next - 1) < distance(next) ? next - 1 : next
+}

@@ -77,6 +77,9 @@ const buttonVariants = cva(
         'choice-chip': `${mutedGhostButtonClasses} font-normal aria-expanded:bg-accent aria-expanded:text-foreground`,
         'choice-toggle': `${outlineButtonClasses} dark:bg-transparent ${choiceToggleClasses}`,
         'choice-toggle-quiet': `${mutedGhostButtonClasses} border border-transparent ${choiceToggleClasses}`,
+        // `ghost` for a toggle that is on: the selected row's own fill, as in the sidebar.
+        'ghost-toggle':
+          'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 aria-pressed:bg-worktree-sidebar-accent aria-pressed:text-worktree-sidebar-accent-foreground dark:aria-pressed:bg-worktree-sidebar-accent',
         // `outline` for a toggle that stays filled while its panel is open.
         'outline-disclosure': `${outlineButtonClasses} aria-expanded:bg-accent dark:aria-expanded:bg-accent`,
         // `outline-disclosure` for a form field, whose dark border also turns red while invalid.

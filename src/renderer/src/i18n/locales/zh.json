@@ -22738,7 +22738,12 @@
         "previousMatch": "上一个结果",
         "nextMatch": "下一个结果",
         "close": "关闭",
-        "incomplete": "聊天搜索未完成"
+        "incomplete": "聊天搜索未完成",
+        "onlyMine": "仅我的消息",
+        "labelMine": "在我的消息中查找",
+        "mine": "我的",
+        "noneOfMine": "你的消息中没有",
+        "wholeChat": "整个聊天（{{count}}）"
       },
       "transcriptLabel": "对话",
       "toggle": {
@@ -30383,6 +30388,7 @@
       "terminalEqualizePaneSizes": "均分窗格大小",
       "terminalExpandPane": "展开/折叠窗格",
       "chatFind": "在聊天中查找",
+      "chatFindMine": "在聊天中查找：仅我的消息",
       "terminalToggleNativeChat": "在聊天界面和终端之间切换",
       "terminalClosePane": "关闭当前窗格",
       "terminalCopySessionId": "复制会话 ID",

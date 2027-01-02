@@ -24316,7 +24316,12 @@
         "previousMatch": "上一個結果",
         "nextMatch": "下一個結果",
         "close": "關閉",
-        "incomplete": "聊天搜尋未完成"
+        "incomplete": "聊天搜尋未完成",
+        "onlyMine": "僅我的訊息",
+        "labelMine": "在我的訊息中查詢",
+        "mine": "我的",
+        "noneOfMine": "你的訊息中沒有",
+        "wholeChat": "整個聊天（{{count}}）"
       },
       "transcriptLabel": "對話",
       "toggle": {
@@ -30383,6 +30388,7 @@
       "terminalEqualizePaneSizes": "平均分配窗格大小",
       "terminalExpandPane": "展開／收合窗格",
       "chatFind": "在聊天中尋找",
+      "chatFindMine": "在聊天中尋找：僅我的訊息",
       "terminalToggleNativeChat": "在聊天介面與終端機之間切換",
       "terminalClosePane": "關閉作用中的窗格",
       "terminalCopySessionId": "複製工作階段 ID",

@@ -1,4 +1,7 @@
-import type { AgentJournalMessageItem } from '#shared/agent-session/journal/agent-session-journal-types'
+import type {
+  AgentJournalItemBody,
+  AgentJournalMessageItem
+} from '#shared/agent-session/journal/agent-session-journal-types'
 import {
   messageFixture,
   target
@@ -16,29 +19,31 @@ export function findJournal() {
   const textReads: string[] = []
   const countReads: string[] = []
   let headerPages = 0
-  const say = (
-    sequence: number,
-    role: AgentJournalMessageItem['role'],
-    text: string,
-    state?: AgentJournalMessageItem['state']
-  ) => {
+  const add = (sequence: number, body: AgentJournalItemBody) => {
     fixture.seedItem({
       itemId: `m${sequence}`,
       revision: 1,
       sequence,
       observedAt: sequence,
-      body: {
-        kind: 'message',
-        role,
-        blocks: [{ type: 'text', text }],
-        ...(state ? { state } : {})
-      },
+      body,
       turnScope: { kind: 'thread' }
     })
     fixture.db
       .prepare('UPDATE journal_chat_state SET last_sequence=? WHERE session_id=?')
       .run(sequence, target.sessionId)
   }
+  const say = (
+    sequence: number,
+    role: AgentJournalMessageItem['role'],
+    text: string,
+    state?: AgentJournalMessageItem['state']
+  ) =>
+    add(sequence, {
+      kind: 'message',
+      role,
+      blocks: [{ type: 'text', text }],
+      ...(state ? { state } : {})
+    })
   const point = async (operation: Parameters<typeof readJournalSqlPoint>[1]['operation']) => {
     const { reply } = measureJournalReaderReply({
       type: 'point' as const,
@@ -54,12 +59,12 @@ export function findJournal() {
     return reply.result
   }
   const reads: JournalSqlFindReads = {
-    findRows: async (after) => {
+    findRows: async (after, _signal, answers) => {
       if (after !== undefined) {
         headerPages++
       }
       const result = await point(
-        after === undefined ? { kind: 'find-rows' } : { kind: 'find-rows', after }
+        after === undefined ? { kind: 'find-rows' } : { kind: 'find-rows', after, answers }
       )
       if (result.kind !== 'find-rows') {
         throw new Error(result.kind)
@@ -73,8 +78,14 @@ export function findJournal() {
       }
       return result
     },
-    findTexts: async (itemIds, foldedQuery, foldSearchVariants) => {
-      const result = await point({ kind: 'find-texts', itemIds, foldedQuery, foldSearchVariants })
+    findTexts: async (itemIds, foldedQuery, foldSearchVariants, _signal, scope) => {
+      const result = await point({
+        kind: 'find-texts',
+        itemIds,
+        foldedQuery,
+        foldSearchVariants,
+        scope
+      })
       if (result.kind !== 'find-texts') {
         throw new Error(result.kind)
       }
@@ -87,5 +98,5 @@ export function findJournal() {
       return result
     }
   }
-  return { db: fixture.db, say, reads, textReads, countReads, headerPages: () => headerPages }
+  return { db: fixture.db, add, say, reads, textReads, countReads, headerPages: () => headerPages }
 }

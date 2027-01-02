@@ -23897,7 +23897,12 @@
         "previousMatch": "Correspondance précédente",
         "nextMatch": "Correspondance suivante",
         "close": "Fermer",
-        "incomplete": "Recherche dans le chat incomplète"
+        "incomplete": "Recherche dans le chat incomplète",
+        "onlyMine": "Mes messages seulement",
+        "labelMine": "Rechercher dans mes messages",
+        "mine": "Les miens",
+        "noneOfMine": "Rien dans vos messages",
+        "wholeChat": "Tout le chat ({{count}})"
       },
       "transcriptLabel": "Conversation",
       "toggle": {
@@ -30861,6 +30866,7 @@
       "terminalEqualizePaneSizes": "Égaliser la taille des volets",
       "terminalExpandPane": "Agrandir / réduire le volet",
       "chatFind": "Rechercher dans le chat",
+      "chatFindMine": "Rechercher dans le chat : mes messages seulement",
       "terminalToggleNativeChat": "Basculer entre l'interface de chat et le terminal",
       "terminalClosePane": "Fermer le volet actif",
       "terminalCopySessionId": "Copier l'ID de session",

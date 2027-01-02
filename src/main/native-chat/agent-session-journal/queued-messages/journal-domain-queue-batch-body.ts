@@ -14,6 +14,7 @@ import {
   SendBodyStructure
 } from '#shared/rpc-contract/structured-agent-session/structured-agent-session-message-params'
 import { offsetSentImagePromptMarkers } from '#shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
+import { queuedBatchHeading } from '#shared/native-chat/input/queued-messages/queued-batch-heading'
 import type { QueuedMessageRow } from './queued-message-table'
 import {
   QUEUE_BATCH_BLOCK_COPY,
@@ -63,9 +64,7 @@ export function combinedQueueBody(
       /[\r\n]+/g,
       ' '
     )
-    appendText(
-      `${index ? '\n\n---\n\n' : ''}Queued ${index + 1}${typist ? ` (from ${typist})` : ''}\n\n`
-    )
+    appendText(`${index ? '\n\n---\n\n' : ''}${queuedBatchHeading(index + 1, typist)}\n\n`)
     let adjacentText = false
     for (const block of body.blocks) {
       if (block.type === 'text') {

@@ -33,6 +33,11 @@ type OwnApprovalRecord = {
   answer?: string | null
 }
 
+/** False for the coordinator, and for older builds that named no one: it or a person in its chat. */
+export const isPersonPromptAnswer = (resolvedBy: string): boolean =>
+  !resolvedBy.startsWith(ORCHESTRATION_APPROVAL_CALLER_PREFIX) ||
+  resolvedBy.startsWith(ORCHESTRATION_PERSON_APPROVAL_CALLER_PREFIX)
+
 /** The chat's own prompt, answered here, on another device, or by its coordinator through Orca. */
 export function ownApprovalRecord(
   body: AgentJournalApprovalItem,
@@ -53,11 +58,7 @@ export function ownApprovalRecord(
     if (resolvedBy.startsWith(ORCHESTRATION_COORDINATOR_APPROVAL_CALLER_PREFIX)) {
       return { tone, sentence: allows ? 'coordinatorAllowed' : 'coordinatorDenied', tool }
     }
-    // Older builds named no one: the coordinator or a person in its chat.
-    if (
-      resolvedBy.startsWith(ORCHESTRATION_APPROVAL_CALLER_PREFIX) &&
-      !resolvedBy.startsWith(ORCHESTRATION_PERSON_APPROVAL_CALLER_PREFIX)
-    ) {
+    if (!isPersonPromptAnswer(resolvedBy)) {
       return { tone, sentence: allows ? 'allowedUnnamed' : 'deniedUnnamed', tool }
     }
   }

@@ -5,6 +5,7 @@ import {
   anchorOf,
   keptMatchIndex,
   keptMatchOf,
+  nearestMatchIndex,
   survivingMatchIndex,
   type KeptMatch,
   type MatchAnchor
@@ -15,6 +16,7 @@ import {
   releaseDomTextSearchRanges,
   type DomTextSearchInstance
 } from '@/lib/text-search/dom-text-search-highlights'
+import { nativeChatOwnFindMatches } from './native-chat-find-own-words'
 import {
   nativeChatFindGeometry,
   visibleTextScope,
@@ -105,6 +107,8 @@ function firstVisibleMatch(
 
 export type NativeChatFindMatches = {
   matchCount: number
+  /** With `mine`, how many matches it leaves out; else 0. */
+  otherCount: number
   /** -1 when there is no match. */
   activeIndex: number
   step: (direction: 1 | -1) => void
@@ -116,6 +120,7 @@ export function useNativeChatFindMatches({
   rootRef,
   barRef,
   query: inputQuery,
+  mine = false,
   isVisible,
   revealMatch,
   restoredQuery = null,
@@ -125,6 +130,8 @@ export function useNativeChatFindMatches({
   rootRef: React.RefObject<HTMLDivElement | null>
   barRef: React.RefObject<HTMLElement | null>
   query: string
+  /** Only matches in what the viewer wrote. */
+  mine?: boolean
   isVisible: boolean
   revealMatch: (match: Range) => void
   /** The query a restored bar came back with: already searched, so it reveals nothing on its own. */
@@ -137,11 +144,15 @@ export function useNativeChatFindMatches({
   const query = nativeChatFindQuery(inputQuery)
   const [instance] = useState<DomTextSearchInstance>(() => ({}))
   const [matchCount, setMatchCount] = useState(0)
+  const [otherCount, setOtherCount] = useState(0)
   const [activeIndex, setActiveIndex] = useState(-1)
   const matchesRef = useRef<readonly Range[]>([])
   const allMatchesRef = useRef<readonly Range[]>([])
   const activeIndexRef = useRef(-1)
   const anchorRef = useRef<MatchAnchor | null>(null)
+  // The last active match of this query: where a switch of `mine` stays, also when one side has none.
+  const placeRef = useRef<MatchAnchor | null>(null)
+  const searchedMineRef = useRef(mine)
   const searchedQueryRef = useRef(
     restoredQuery === null ? null : nativeChatFindQuery(restoredQuery)
   )
@@ -156,6 +167,7 @@ export function useNativeChatFindMatches({
     (matches: readonly Range[], index: number) => {
       activeIndexRef.current = index
       anchorRef.current = anchorOf(matches[index])
+      placeRef.current = anchorRef.current ?? placeRef.current
       if (index >= 0 && searchedQueryRef.current && !resumingRef.current) {
         keptRef.current = keptMatchOf(matches, index, searchedQueryRef.current)
       }
@@ -171,12 +183,21 @@ export function useNativeChatFindMatches({
     const scroller = root?.querySelector(TRANSCRIPT_SCROLL_SELECTOR) ?? null
     const unused = [...allMatchesRef.current]
     const scope = visibleTextScope(unused, foldSearchVariants)
-    const found = column ? findDomTextSearchRanges(column, query, scope) : []
+    const all = column ? findDomTextSearchRanges(column, query, scope) : []
+    const found = mine ? nativeChatOwnFindMatches(all) : all
     const geometry = scroller ? nativeChatFindGeometry(scroller) : null
-    const matches = geometry ? found.filter((match) => !geometry.clippedAway(match)) : found
+    const shown = (ranges: readonly Range[]): readonly Range[] =>
+      geometry ? ranges.filter((match) => !geometry.clippedAway(match)) : ranges
+    const matches = shown(found)
     const newQuery = searchedQueryRef.current !== query
+    const switched = !newQuery && searchedMineRef.current !== mine
     searchedQueryRef.current = query
-    allMatchesRef.current = found
+    searchedMineRef.current = mine
+    if (newQuery) {
+      placeRef.current = null
+    }
+    // Every range is the highlighter's to release, the ones left out too.
+    allMatchesRef.current = all
     matchesRef.current = matches
     matchNodesRef.current = new Set(
       matches.flatMap((match) => [match.startContainer, match.endContainer])
@@ -184,12 +205,23 @@ export function useNativeChatFindMatches({
     chatFindHighlights.setMatches(instance, matches)
     releaseDomTextSearchRanges(unused)
     setMatchCount(matches.length)
+    setOtherCount(mine ? shown(all).length - matches.length : 0)
     const kept = keptRef.current
-    resumingRef.current = resumingRef.current && !newQuery && kept?.query === query
+    resumingRef.current = resumingRef.current && !newQuery && !switched && kept?.query === query
     const keptIndex = resumingRef.current && kept ? keptMatchIndex(matches, kept) : -1
     if (keptIndex !== -1) {
       resumingRef.current = false
       activate(matches, keptIndex)
+      return found
+    }
+    const place = placeRef.current
+    if (switched && matches.length > 0 && place?.node.isConnected) {
+      const index = nearestMatchIndex(matches, place)
+      activate(matches, index)
+      const bar = barRef.current?.getBoundingClientRect() ?? null
+      if (geometry && !geometry.inView(matches[index], bar)) {
+        revealMatch(matches[index])
+      }
       return found
     }
     const anchor = anchorRef.current
@@ -201,11 +233,11 @@ export function useNativeChatFindMatches({
     const bar = barRef.current?.getBoundingClientRect() ?? null
     const first = firstVisibleMatch(matches, scroller, bar)
     activate(matches, first.index)
-    if (newQuery && first.index !== -1 && !first.inView) {
+    if ((newQuery || switched) && first.index !== -1 && !first.inView) {
       revealMatch(matches[first.index])
     }
     return found
-  }, [activate, barRef, foldSearchVariants, instance, keptRef, query, revealMatch, rootRef])
+  }, [activate, barRef, foldSearchVariants, instance, keptRef, mine, query, revealMatch, rootRef])
   // Latest caller's handler, so a new one each render never re-runs the search effect.
   const onSearchedRef = useRef(onSearched)
   useLayoutEffect(() => {
@@ -342,5 +374,5 @@ export function useNativeChatFindMatches({
     },
     [activate, revealMatch]
   )
-  return { matchCount, activeIndex, step, select }
+  return { matchCount, otherCount, activeIndex, step, select }
 }

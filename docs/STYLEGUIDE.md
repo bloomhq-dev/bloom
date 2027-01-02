@@ -150,6 +150,13 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - "Confirmed" stands only where the provider itself said who answered. What Bloom asked for is never called confirmed.
     - What is left of a limit stands only with the time it was read. A paid test says first how many requests it sends, and nothing paid is ever sent by itself.
 
+32. **The search bar of a chat can keep to the person's own messages.** One button with a person, left of the count. Off it is a quiet sign; on it is a coral pill with the word "Mine", so nobody needs the tooltip to see that the search is limited. Each time the bar opens it is off.
+    - "Mine" is what the person wrote: here, on a phone or another of their computers, while the agent was busy, as the answer to a question, with a refusal, or on an item. Mail of agents, automations, connectors, other people and what Bloom wrote are not, nor what Bloom put around a message.
+    - Who wrote it comes from the facts kept with a message (`native-chat-own-words.ts`), never from a name or a look. A new kind of message that is drawn in the person's bubble but not typed by them says so there.
+    - The count, the arrows and the marks follow at once, and the place stays at the match nearest to where the reader was.
+    - Nothing in theirs, but something elsewhere: one line under the field says so, with one press to the whole chat.
+    - While the bar is open the pin of rule 22 waits, because it stands in the same place.
+
 ### Signs for states
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.

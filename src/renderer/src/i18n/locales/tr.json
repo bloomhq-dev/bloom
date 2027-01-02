@@ -24317,7 +24317,12 @@
         "previousMatch": "Önceki eşleşme",
         "nextMatch": "Sonraki eşleşme",
         "close": "Kapat",
-        "incomplete": "Sohbet araması tamamlanamadı"
+        "incomplete": "Sohbet araması tamamlanamadı",
+        "onlyMine": "Yalnızca mesajlarım",
+        "labelMine": "Mesajlarımda bul",
+        "mine": "Benim",
+        "noneOfMine": "Mesajlarınızda yok",
+        "wholeChat": "Tüm sohbet ({{count}})"
       },
       "transcriptLabel": "Sohbet",
       "toggle": {
@@ -30384,6 +30389,7 @@
       "terminalEqualizePaneSizes": "Bölme boyutlarını eşitle",
       "terminalExpandPane": "Bölmeyi genişlet / daralt",
       "chatFind": "Sohbette bul",
+      "chatFindMine": "Sohbette bul: yalnızca mesajlarım",
       "chatIncreaseEffort": "Akıl yürütme düzeyini artır",
       "chatDecreaseEffort": "Akıl yürütme düzeyini azalt",
       "terminalToggleNativeChat": "Sohbet arayüzü ile terminal arasında geçiş yap",

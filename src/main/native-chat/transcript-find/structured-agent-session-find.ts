@@ -16,6 +16,7 @@ import {
 } from '../agent-session-journal/find/journal-find-reads'
 import {
   findCounts,
+  findReading,
   findRowKey,
   holdFindCache,
   openFindRows
@@ -32,7 +33,7 @@ function compareRowPosition(a: JournalFindRow, b: JournalFindRow): number {
 async function countRows(
   cache: ReturnType<typeof holdFindCache>['cache'],
   opened: Awaited<ReturnType<typeof openFindRows>>,
-  { query, foldSearchVariants, firstOnly, anchor }: NativeChatFindInput,
+  { query, foldSearchVariants, firstOnly, anchor, answers, mine }: NativeChatFindInput,
   signal?: AbortSignal
 ): Promise<{ counts: number[] | Int32Array; complete: boolean; firstHit?: JournalFindRow }> {
   signal?.throwIfAborted()
@@ -43,7 +44,8 @@ async function countRows(
   if (!folded || folded.includes(NATIVE_CHAT_FIND_SEGMENT_BREAK)) {
     return { counts: firstOnly ? [] : rows.map(() => 0), complete: true }
   }
-  const counts = findCounts(cache, JSON.stringify([folded, variants]))
+  const reading = findReading(variants, { answers, mine })
+  const counts = findCounts(cache, JSON.stringify([folded, reading.id]))
   const snapshotKey =
     !firstOnly && rows.length <= MAX_CACHED_COUNT_ROWS ? opened.snapshotKey : undefined
   if (snapshotKey !== undefined && counts.snapshot?.key === snapshotKey) {
@@ -84,7 +86,7 @@ async function countRows(
       if (cached !== undefined) {
         return { row, key: '', cached }
       }
-      const key = findRowKey(opened.epoch, row, variants)
+      const key = findRowKey(opened.epoch, row, reading)
       return { row, key, cached: counts.byRow.get(key) }
     })
     const missing = chunk.filter(({ cached }) => cached === undefined)
@@ -93,7 +95,7 @@ async function countRows(
     for (const { row, key, cached } of chunk) {
       if (cached === undefined && !texts?.has(key)) {
         texts = undefined
-        texts = await opened.readTexts(missing.slice(missingAt), folded, variants)
+        texts = await opened.readTexts(missing.slice(missingAt), folded, reading)
       }
       let count = cached ?? 0
       const text = cached === undefined ? texts?.get(key) : undefined
@@ -148,9 +150,11 @@ async function countRows(
 }
 
 function firstFrom(rows: readonly JournalFindRow[], anchor: number | undefined): number {
-  if (anchor === undefined) {
-    return 0
-  }
+  const at = anchor === undefined ? 0 : positionOf(rows, anchor)
+  return at === rows.length ? 0 : at
+}
+
+function positionOf(rows: readonly JournalFindRow[], anchor: number): number {
   // Journal pages are ordered by sequence, sequence index and ordinal.
   let low = 0
   let high = rows.length
@@ -162,8 +166,11 @@ function firstFrom(rows: readonly JournalFindRow[], anchor: number | undefined):
       high = mid
     }
   }
-  return low === rows.length ? 0 : low
+  return low
 }
+
+/** Whether this row is closer to the anchor's row than the one before it, counted in rows. */
+const nearer = (at: number, before: number, start: number): boolean => at - start < start - before
 
 export async function findInStructuredAgentSession(
   reads: JournalSqlFindReads,
@@ -174,7 +181,7 @@ export async function findInStructuredAgentSession(
   const { cache, release } = holdFindCache(sessionId)
   let opened: Awaited<ReturnType<typeof openFindRows>> | undefined
   try {
-    opened = await openFindRows(reads, cache, signal)
+    opened = await openFindRows(reads, cache, input.answers === true, signal)
     const { rows } = opened
     const contextOf = async (sequence: number) => {
       const { contextBefore } = await reads.findContext(sequence, signal)
@@ -200,7 +207,12 @@ export async function findInStructuredAgentSession(
     }
     const { range, index } = input
     const covered: NativeChatFindEntry[] = []
-    const start = index === undefined ? firstFrom(rows, input.anchor) : 0
+    const start =
+      index !== undefined
+        ? 0
+        : input.nearest && input.anchor !== undefined
+          ? positionOf(rows, input.anchor)
+          : firstFrom(rows, input.anchor)
     let total = 0
     let before = 0
     let hitRow = -1
@@ -213,11 +225,14 @@ export async function findInStructuredAgentSession(
       } else if (range && row.sequence <= range.to) {
         covered.push({ itemId: row.itemId, sequence: row.sequence, count, startIndex: total })
       }
-      // Keep the first hit as a fallback until we reach one at or past the anchor.
+      // Keep the first hit as a fallback until we reach one at or past the anchor; for the nearest,
+      // the last one before it, unless that one past it is closer.
       if (
         count > 0 &&
         (index === undefined
-          ? hitRow === -1 || (hitRow < start && at >= start)
+          ? hitRow === -1 ||
+            (hitRow < start &&
+              (input.nearest ? at < start || nearer(at, hitRow, start) : at >= start))
           : total <= index && index < total + count)
       ) {
         hitRow = at
