@@ -254,6 +254,7 @@ export function acpStructuredLaunchPart(
       model: record.options?.model ?? null,
       version: launchedVersion,
       kept: kept !== undefined,
+      ...(basis.worksAlone ? { worksAlone: basis.worksAlone } : {}),
       homePath: deps.homePath,
       cwd,
       inherited

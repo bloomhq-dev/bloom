@@ -517,3 +517,35 @@ it('lets Relace go on after a good test, as it never says who answers', async ()
   expect(again.status).toBe(200)
   await again.text()
 })
+
+it('ends the work of a worker or bot after ten minutes of waiting, and lets a person wait', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    const router = account('routerplus')
+    await nameAccount(router, 'Work')
+    answer = () =>
+      new Response('{"error":{"message":"slow down"}}', {
+        status: 429,
+        headers: { 'retry-after': '900' }
+      })
+    const worker = await relay.grant('worker', router, { worksAlone: () => true })
+    const person = await open(router)
+    const first = await ask(worker, router)
+    expect([first.status, first.headers.get('retry-after')]).toEqual([429, '600'])
+    await first.text()
+    expect((await ask(person, router)).headers.get('retry-after')).toBe('900')
+    vi.setSystemTime(Date.now() + 4 * 60_000)
+    expect((await ask(worker, router)).headers.get('retry-after')).toBe('360')
+    vi.setSystemTime(Date.now() + 6 * 60_000)
+    const asked = sent.length
+    const last = await ask(worker, router)
+    expect(last.status).toBe(400)
+    expect(await last.text()).toContain('RouterPlus · Work kept asking to wait for ten minutes')
+    expect(sent).toHaveLength(asked)
+    expect((await ask(person, router)).status).toBe(429)
+    // A later question starts its own ten minutes.
+    expect((await ask(worker, router, { messages: [{ role: 'user' }] })).status).toBe(429)
+  } finally {
+    vi.useRealTimers()
+  }
+})

@@ -30,6 +30,7 @@ export async function withInferenceProviderEnv(
     homePath?: string
     cwd: string
     inherited: NodeJS.ProcessEnv
+    worksAlone?: () => boolean
   }
 ): Promise<LaunchEnvironment> {
   if (!isRoutingRuntime(input.agent)) {
@@ -55,7 +56,8 @@ export async function withInferenceProviderEnv(
     env: view,
     homePath,
     directory: input.cwd,
-    openRelay: (accountId, ownKey) => providerRelay().grant(input.sessionId, accountId, ownKey)
+    openRelay: (accountId, ownKey) =>
+      providerRelay().grant(input.sessionId, accountId, { ownKey, worksAlone: input.worksAlone })
   })
   const inherited =
     view[PROVIDER_RELAY_TOKEN_VARIABLE] === undefined ? [] : [PROVIDER_RELAY_TOKEN_VARIABLE]

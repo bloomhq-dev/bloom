@@ -220,6 +220,12 @@ export function accountTitle({ provider, accountId }: AccountOf): string {
     : provider.name
 }
 
+/** Where one line has to say all of it. */
+export function accountFullTitle({ provider, accountId }: AccountOf): string {
+  const name = accountNames.get(accountId)
+  return name ? `${provider.name} · ${name}` : provider.name
+}
+
 const isOwnRouterPlus = (key: string): boolean => key.startsWith('routerplus')
 
 export const isKnownProvider = (id: string): boolean => {

@@ -2,7 +2,12 @@
 // Bloom adds the key, asks only the one model, and reads in the answer who really gave it.
 import { createHash, randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { accountTitle, managedAccount } from '#shared/inference-providers/inference-providers'
+import {
+  accountFullTitle,
+  accountTitle,
+  managedAccount
+} from '#shared/inference-providers/inference-providers'
+import { BoundedMap } from '#shared/collections/bounded-map'
 import { errorMessage } from '#shared/errors/error-message'
 import { readFetchResponseTextWithinLimit } from '#shared/network/fetch-response-body'
 import { readProviderKey } from '../provider-key-store'
@@ -29,12 +34,18 @@ const BODY_DEADLINE_MS = 60_000
 const QUIET_MS = 5 * 60_000
 /** Each time may be paid, and OpenCode itself asks up to ten times more. */
 const MOST_BROKEN = 3
+/** How long work that nobody watches waits for a rate limit. */
+const LONGEST_WAIT_MS = 10 * 60_000
 
 type Grant = {
   session: string
   accountId: string
   /** A key the person gave OpenCode themselves, for a computer where Bloom has none. */
   ownKey: string | null
+  /** A worker or a bot: nobody sees it wait, so it may not wait for hours. */
+  worksAlone: () => boolean
+  /** Since when each question is asked to wait. */
+  waiting: BoundedMap<string, number>
   calls: Set<AbortController>
   /** Its OpenCode is gone; a question still being read then goes nowhere. */
   ended: boolean
@@ -42,6 +53,7 @@ type Grant = {
   broken: { question: string; times: number; refusal: Refusal | null } | null
 }
 
+type ProviderRelayFor = { ownKey?: string | null; worksAlone?: () => boolean }
 export type ProviderRelayGrant = { url: string; token: string; release: () => void }
 
 class Refusal extends Error {
@@ -69,6 +81,18 @@ const errorBody = (message: string): string =>
   JSON.stringify({ error: { message, type: 'bloom_provider_relay' } })
 
 const QUIET = new Error('The provider said nothing any more.')
+
+/** In whole seconds, as the header has it; it may also name a date. */
+function soonest(retryAfter: string | null, leftMs: number): string | null {
+  const said = retryAfter?.trim()
+  if (!said) {
+    return null
+  }
+  const seconds = Number.isNaN(Number(said)) ? (Date.parse(said) - Date.now()) / 1000 : Number(said)
+  return String(
+    Math.ceil(Math.min(Number.isNaN(seconds) ? 0 : Math.max(0, seconds), leftMs / 1000))
+  )
+}
 
 /** Until the agent took what it has, or went away. */
 const roomIn = (res: ServerResponse): Promise<void> =>
@@ -122,7 +146,7 @@ export class ProviderRelay {
   async grant(
     session: string,
     accountId: string,
-    ownKey: string | null = null
+    { ownKey = null, worksAlone = () => false }: ProviderRelayFor = {}
   ): Promise<ProviderRelayGrant> {
     const { port } = await this.listen()
     const token = randomBytes(32).toString('base64url')
@@ -132,7 +156,9 @@ export class ProviderRelay {
       ownKey,
       calls: new Set(),
       ended: false,
-      broken: null
+      broken: null,
+      worksAlone,
+      waiting: new BoundedMap({ maxEntries: 50 })
     }
     this.grants.set(token, grant)
     return {
@@ -255,6 +281,18 @@ export class ProviderRelay {
       grant.broken = null
       throw before.refusal
     }
+    const waitLeft = (): number =>
+      (grant.waiting.peek(question) ?? Date.now()) + LONGEST_WAIT_MS - Date.now()
+    const waitedLong = (): Refusal => {
+      grant.waiting.delete(question)
+      return new Refusal(
+        400,
+        `${accountFullTitle(account)} kept asking to wait for ten minutes, so the work stopped. No other account or provider took over.`
+      )
+    }
+    if (waitLeft() <= 0 && grant.worksAlone()) {
+      throw waitedLong()
+    }
     const breakOff = (status: number, message: string): void => {
       const times = (before?.times ?? 0) + 1
       const final = status === 401 || status === 402
@@ -320,8 +358,24 @@ export class ProviderRelay {
         const { status, message } = refusalWords(title, response.status, said, key)
         const retryAfter = response.headers.get('retry-after')
         finish = () => this.fail(res, status, message, retryAfter)
+        if (status !== 429) {
+          grant.waiting.delete(question)
+          return
+        }
+        if (grant.waiting.peek(question) === undefined) {
+          grant.waiting.set(question, Date.now())
+        }
+        if (grant.worksAlone()) {
+          const left = waitLeft()
+          const long = left <= 0 ? waitedLong() : null
+          // OpenCode waits as long as it is told, up to 15 minutes each time.
+          const wait = soonest(retryAfter, left)
+          finish = () =>
+            long ? this.fail(res, long.status, long.message) : this.fail(res, status, message, wait)
+        }
         return
       }
+      grant.waiting.delete(question)
       quiet.refresh()
       await passAnswerOn(
         response,
