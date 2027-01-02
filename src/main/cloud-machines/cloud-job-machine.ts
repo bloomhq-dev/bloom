@@ -1,7 +1,7 @@
 // One machine for a job, also when Bloom stops anywhere between asking for it and writing it down.
 import type { CloudJob } from './cloud-settings'
 
-export type CloudJobMachines = {
+type CloudJobMachines = {
   newId(): string
   /** The provider's id of a machine that is on record as finished. */
   finished(runtimeId: string): { machineId: string | null } | null
