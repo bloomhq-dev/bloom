@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { managedChoice, modelOrigin } from './model-origin'
+import { managedChoice, modelOrigin, routedModelWords } from './model-origin'
 
 const RELACE_1214 = 'relace/deepseek-ai/DeepSeek-V4.1-Flash-1214'
 
@@ -21,6 +21,18 @@ describe('who ran a model', () => {
     }
     expect(modelOrigin('claude', 'anthropic/claude-opus-5-6').provider).toBeNull()
   })
+})
+
+it.each([
+  ['routerplus/made-up', 'RouterPlus/Made-up model', 'RouterPlus', 'Made-up model'],
+  ['routerplus/made-up', 'RouterPlus / Made-up model', 'RouterPlus', 'Made-up model'],
+  ['opencode/big-pickle', 'OpenCode/Big Pickle', 'OpenCode Zen', 'Big Pickle'],
+  ['myhost/llama', 'My own host/Llama', 'My own host', 'Llama'],
+  ['vercel/deepseek/v4', 'deepseek/v4', 'Vercel AI Gateway', 'deepseek/v4'],
+  ['relace/x', 'Plain name', 'Relace', 'Plain name']
+])('takes the provider out of the name OpenCode lists for %s', (id, label, provider, name) => {
+  const words = routedModelWords('opencode', { id, label })
+  expect([words?.source.name, words?.name]).toEqual([provider, name])
 })
 
 describe('what Bloom may start', () => {

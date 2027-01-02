@@ -1,6 +1,6 @@
 import { readNativeChatComposerDraft } from '@/store/native-chat/drafts/native-chat-composer-draft-store'
 import { recoverUnsentSlashDraft } from './recover-unsent-slash-draft'
-import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
+import { useNativeChatAnswererName } from '../reply/use-native-chat-answerer-name'
 import { serializeNativeChatAgentReferences } from '../pickers/native-chat-agent-reference-send'
 import {
   nativeChatReplyCustody,
@@ -103,6 +103,7 @@ export function useNativeChatPtyComposerSend(args: {
   clearImageAttachments: () => void
   setNotice: (notice: string | null) => void
 }): (retry?: { text: string; imagePaths?: string[] }) => boolean {
+  const answererName = useNativeChatAnswererName(args.agent)
   return useCallback(
     (retry) => {
       let text = retry?.text ?? args.draft
@@ -139,7 +140,7 @@ export function useNativeChatPtyComposerSend(args: {
           ? readNativeChatReplyTarget(args.draftScopeKey)
           : null
       if (reply) {
-        text = withNativeChatReplyContext(text, reply, formatAgentTypeLabel(args.agent))
+        text = withNativeChatReplyContext(text, reply, answererName)
       }
       const { sendOptions: launchSendOptions } = resolveNativeChatLaunchDraftSend({
         launchDraft: args.launchDraft,
@@ -264,6 +265,6 @@ export function useNativeChatPtyComposerSend(args: {
       }
       return true
     },
-    [args]
+    [args, answererName]
   )
 }

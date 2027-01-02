@@ -2,13 +2,13 @@ import { useEffect, useRef } from 'react'
 import { CollapsePresence } from '@/components/ui/collapse'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
-import { formatAgentTypeLabel } from '#shared/agent-status/presentation/agent-type-label'
 import {
   nativeChatReplyWasCancelled,
   removeNativeChatReplyQuote,
   useNativeChatReplyTarget,
   type NativeChatReplyQuote
 } from '@/store/native-chat/replies/native-chat-reply-target'
+import { useNativeChatAnswererName } from './use-native-chat-answerer-name'
 import { NativeChatReplyStripRow, replyStripWords } from './NativeChatReplyStripRow'
 
 const ANNOUNCE_DELAY_MS = 100
@@ -26,9 +26,9 @@ export function NativeChatReplyStrip({
 }): React.JSX.Element {
   const t = useTranslate()
   const target = useNativeChatReplyTarget(scopeKey)
-  const agentName = agent
-    ? formatAgentTypeLabel(agent)
-    : t('components.native-chat.reply.agentFallback', 'Agent')
+  const agentName =
+    useNativeChatAnswererName(agent ?? '') ||
+    t('components.native-chat.reply.agentFallback', 'Agent')
   const newest = target?.quotes.at(-1)
   const announcement = newest
     ? replyStripWords(newest, agentName, t).label

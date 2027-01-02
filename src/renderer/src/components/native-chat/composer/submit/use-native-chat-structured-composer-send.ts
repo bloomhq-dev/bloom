@@ -6,6 +6,7 @@ import {
   settleNativeChatReplySend
 } from '@/store/native-chat/replies/native-chat-reply-target'
 import { addressNativeChatReply } from './native-chat-structured-composer-reply'
+import { useNativeChatAnswererName } from '../reply/use-native-chat-answerer-name'
 import type { NativeChatPickerState } from '../pickers/use-native-chat-picker-state'
 import {
   hasNativeChatStagedFiles,
@@ -87,6 +88,7 @@ export function useNativeChatStructuredComposerSend({
   setDraft,
   setCaret
 }: UseNativeChatStructuredComposerSendArgs): NativeChatStructuredComposerSend {
+  const answererName = useNativeChatAnswererName(agent)
   const pendingModeScopeRef = useRef<string | null>(null)
   const shownScopeRef = useRef(draftScopeKey)
   useLayoutEffect(() => {
@@ -169,7 +171,7 @@ export function useNativeChatStructuredComposerSend({
         target: pickedModeSkill ? null : readNativeChatReplyTarget(draftScopeKey),
         command: hostCommand || classifySend(text) === 'command',
         hasAttachments: attachments.length > 0,
-        agent
+        answererName
       })
       if ('error' in quoted) {
         structuredTransport.onError(quoted.error)
@@ -326,6 +328,7 @@ export function useNativeChatStructuredComposerSend({
     },
     [
       agent,
+      answererName,
       classifySend,
       clearSkillOrigin,
       draftScopeKey,

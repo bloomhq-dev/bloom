@@ -56,6 +56,14 @@ export function managedChoice(
 export const managedModelId = (provider: ManagedInferenceProvider, model: ManagedModel): string =>
   `${provider.id}/${model.id}`
 
+/** OpenCode 2 lists "Relace / DeepSeek", OpenCode 1 "Relace/DeepSeek"; a bare id names nobody. */
+function providerInLabel({ id, label }: { id: string; label: string }, model: string) {
+  return (
+    /^(.+?) \/ (.+)$/.exec(label) ??
+    (label === id || label === model ? null : /^([^/]+)\/(.+)$/.exec(label))
+  )
+}
+
 /** Who runs a model of an agent that leaves the choice to the person, and the model's own name. */
 export function routedModelWords(
   agent: string,
@@ -65,9 +73,7 @@ export function routedModelWords(
   if (!provider || !id) {
     return null
   }
-  const at = model.label.indexOf(' / ')
-  const listed = at > 0 ? model.label.slice(at + 3) : model.label
-  const own = at > 0 ? model.label.slice(0, at).trim() : ''
+  const [, own = '', listed = model.label] = providerInLabel(model, id) ?? []
   return {
     // A name the person gave their own provider says more than its id.
     source: isKnownProvider(provider.id) || !own ? provider : { ...provider, name: own },
