@@ -7,7 +7,13 @@ export const CONTEXT_SIZES = [200_000, 400_000, 1_000_000] as const
 /** What the person chose per model, where it is not what that model has by itself. */
 export type ContextChoices = Readonly<Record<string, number>>
 
-type ContextSettings = { teamRoles?: { context?: ContextChoices } } | null | undefined
+/** What the person chose in one chat; null there is the size the agent gives the model itself. */
+export type ChatContext = Readonly<Record<string, number | null>>
+
+type ContextSettings =
+  | { teamRoles?: { context?: ContextChoices }; chatContext?: ChatContext }
+  | null
+  | undefined
 
 /** Anthropic recommends `auto`, "400K" on these models: code.claude.com/docs/en/model-config. */
 const CLAUDE_RECOMMENDED = 400_000
@@ -70,6 +76,64 @@ export function contextSizeOf(
   return chosen !== undefined && sizes.includes(chosen) ? chosen : start
 }
 
+/** `opus` stands for the newest of them. */
+const contextModelId = (agent: string, model: string): string => {
+  const id = baseModelId(model)
+  return (agent === 'claude' && CLAUDE_MODELS.find((each) => claudeFamily(each) === id)) || id
+}
+
+/** The sizes of the Team page, and over them those chosen in one chat. */
+export type ContextsOfChat = { team: ContextChoices; chat: ChatContext }
+
+/** What a menu can offer for `model`, or null where it has one size only. `null` in `sizes` is the
+ *  agent's own, and `window` how much that is. */
+export function contextChoice(
+  { team, chat }: ContextsOfChat,
+  agent: string,
+  model: string
+): {
+  model: string
+  sizes: readonly (number | null)[]
+  size: number | null
+  window: number | null
+  /** Its maker names this size as the one to use. */
+  recommended: number | null
+  isOwn: boolean
+} | null {
+  const id = contextModelId(agent, model)
+  const { sizes, start } = contextSizesOf(agent, id)
+  if (sizes.length === 0) {
+    return null
+  }
+  const settings = { teamRoles: { context: team }, chatContext: chat }
+  return {
+    model: id,
+    sizes: start === null ? [...sizes, null] : sizes,
+    size: chatContextSize(settings, agent, hasWindowSuffix(model) ? `${id}[1m]` : id),
+    window: start === null ? (CODEX_WINDOWS[id] ?? null) : null,
+    recommended: start,
+    isOwn: Object.hasOwn(chat, id)
+  }
+}
+
+/** The size of `model` in one chat: its own choice, then a `[1m]` picked by hand, then the Team page. */
+export function chatContextSize(
+  settings: ContextSettings,
+  agent: string,
+  model: string
+): number | null {
+  const { sizes, start } = contextSizesOf(agent, model)
+  const id = baseModelId(model)
+  const own = settings?.chatContext
+  const chosen = own && Object.hasOwn(own, id) ? own[id] : undefined
+  if (chosen !== undefined && (chosen === null ? start === null : sizes.includes(chosen))) {
+    return chosen
+  }
+  return agent === 'claude' && hasWindowSuffix(model) && isLargeClaudeModel(id)
+    ? CLAUDE_BY_HAND
+    : contextSizeOf(settings?.teamRoles?.context, agent, model)
+}
+
 /** Keeps only what differs from the model's start, so two computers that do the same look the same. */
 export function withContextSize(
   choices: ContextChoices | undefined,
@@ -97,19 +161,20 @@ export function claudeContextSettings(
   picked: string | undefined
 ): { modelSettings: Record<string, { autoCompactWindow: number }> } {
   const byHand = picked !== undefined && hasWindowSuffix(picked) ? claudeFamily(picked) : null
-  const choices = settings?.teamRoles?.context
   const models = new Set([
     ...CLAUDE_MODELS,
-    ...Object.keys(choices ?? {}),
+    ...Object.keys(settings?.teamRoles?.context ?? {}),
+    ...Object.keys(settings?.chatContext ?? {}),
     ...(picked ? [baseModelId(picked)] : [])
   ])
   return {
     modelSettings: Object.fromEntries(
       [...models].flatMap((model) => {
-        const size =
-          claudeFamily(model) === byHand && isLargeClaudeModel(model)
-            ? CLAUDE_BY_HAND
-            : contextSizeOf(choices, 'claude', model)
+        const size = chatContextSize(
+          settings,
+          'claude',
+          claudeFamily(model) === byHand ? `${model}[1m]` : model
+        )
         return size === null ? [] : [[model, { autoCompactWindow: size }]]
       })
     )
@@ -120,8 +185,7 @@ export function claudeContextSettings(
 export const codexContextWindow = (
   settings: ContextSettings,
   model: string | undefined
-): number | null =>
-  model === undefined ? null : contextSizeOf(settings?.teamRoles?.context, 'codex', model)
+): number | null => (model === undefined ? null : chatContextSize(settings, 'codex', model))
 
 /** A Claude terminal takes one size for all its models: that of the model it starts on. */
 export function claudeTerminalContextSize(

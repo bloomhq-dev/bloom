@@ -1,5 +1,5 @@
 import { codexContextWindow } from '#shared/team/context-sizes'
-import type { TeamSettings } from '#shared/team/team-roles'
+import type { ChatTeamSettings } from '#shared/team/team-roles'
 import { allowedAgentPermission } from '../../../../shared/agent-launch/permissions/agent-full-access-policy'
 import { withoutBlockedFullAccessWords } from '../../../../shared/agent-launch/permissions/agent-full-access-args'
 import { checkNamedEnvironment } from '../../../codex-accounts/runtime-home/routing/named-codex-launch-home'
@@ -86,7 +86,7 @@ export type CodexStructuredLaunchPartDeps = {
   /** This host's opt-in to Codex async compaction, read at each thread start/resume. */
   backgroundCompaction?: () => boolean
   /** How much context each model works with, read at each thread start/resume. */
-  teamSettings?: () => TeamSettings
+  teamSettings?: ChatTeamSettings
 }
 
 export type CodexStructuredInvocationDeps = Pick<
@@ -260,7 +260,10 @@ export function codexStructuredLaunchPart(
     if (offered.front !== null && !tools.usesRelay) {
       pinProviderRelayFront(record.sessionId, null)
     }
-    const contextWindow = codexContextWindow(deps.teamSettings?.(), model)
+    const contextWindow = codexContextWindow(
+      await deps.teamSettings?.(record.sessionId, kept || basis.start?.passive === true),
+      model
+    )
     const toolsConfig = basis.readOnly
       ? codexReadOnlyThreadConfig(basis.readOnly)
       : tools.servers.length > 0 || tools.ownerLeftOut

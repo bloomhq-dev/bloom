@@ -470,6 +470,7 @@ import {
 } from './browser/browser-screencast-params'
 import { BrowserOpenUrlParams, BrowserTabCreateParams } from './browser/browser-tab-create-params'
 import { CareDialGetParams, CareDialSetParams } from './care-dial/care-dial-params'
+import { ChatContextGetParams, ChatContextSetParams } from './chat-context/chat-context-params'
 import { ChatMoveCheckParams } from './chat-move/chat-move-check'
 import { ChatMoveStartParams, ChatMoveStep } from './chat-move/chat-move-start'
 import { ChatMoveTransferParams } from './chat-move/chat-move-transfer'
@@ -1963,6 +1964,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'browser.zoom': PageZoom,
   'careDial.get': CareDialGetParams,
   'careDial.set': CareDialSetParams,
+  'chatContext.get': ChatContextGetParams,
+  'chatContext.set': ChatContextSetParams,
   'chatMove.check': ChatMoveCheckParams,
   'chatMove.start': ChatMoveStartParams,
   'chatMove.step': ChatMoveStep,

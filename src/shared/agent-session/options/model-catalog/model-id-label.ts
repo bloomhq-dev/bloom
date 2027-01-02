@@ -75,3 +75,13 @@ export function withoutWindowSuffix(model: string): string {
 export function baseModelId(model: string): string {
   return withoutWindowSuffix(model).trim().toLowerCase()
 }
+
+/** "gpt-6.2-sol" as Codex writes it in its own list: "GPT-6.2-Sol". */
+function codexName(id: string): string | undefined {
+  const [, version, name] = /^gpt-([\d.]+)-([a-z]+)$/.exec(id) ?? []
+  return version && name ? `GPT-${version}-${name[0]!.toUpperCase()}${name.slice(1)}` : undefined
+}
+
+/** As the agent's own list writes it, for where no list was read. */
+export const savedModelName = (agent: string, id: string): string =>
+  codexName(id) ?? savedModelLabel(agent, id)
