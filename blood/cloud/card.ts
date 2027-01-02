@@ -1,13 +1,14 @@
 // A bot puts the card for the key of InstaBox in its own chat and goes on by itself once it is connected.
 // The key itself is then looked for in every place that it may not reach.
 //   blood/cloud/run.sh card [PICTURES]
-import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import {
   INSTABOX_STAND_IN_KEY,
   startInstaboxStandIn
 } from '../../src/main/sandbox-providers/instabox/instabox-stand-in.test-fixture'
 import { sleep, until } from '../test-copy'
+import { lookFor } from './look-for'
 import { makeStage } from './stage'
 
 const KEY = INSTABOX_STAND_IN_KEY
@@ -30,50 +31,8 @@ const stage = makeStage(process.argv[2], () => ({
 }))
 const { copy, say, check, shoot, work } = stage
 
-const filesIn = (folder: string): string[] =>
-  existsSync(folder)
-    ? readdirSync(folder, { recursive: true, encoding: 'utf8' })
-        .map((name) => path.join(folder, name))
-        .filter((file) => statSync(file, { throwIfNoEntry: false })?.isFile() === true)
-    : []
-const forms = (key: string): Buffer[] => [
-  Buffer.from(key),
-  Buffer.from(key, 'utf16le'),
-  Buffer.from(Buffer.from(key).toString('base64').slice(0, -4))
-]
-const holds = (bytes: Buffer): boolean =>
-  [KEY, WRONG].flatMap(forms).some((form) => bytes.includes(form))
-
-async function pageHoldsIt(): Promise<string[]> {
-  const page = copy.page!
-  const cdp = await page.context().newCDPSession(page)
-  const tree = await cdp.send('Accessibility.getFullAXTree')
-  await cdp.detach()
-  const seen = {
-    'what a screen reader or an agent reads of the window': JSON.stringify(tree),
-    'the page itself': await page.content(),
-    'its text': await page.evaluate(() => document.body.innerText),
-    'the saved state of the window': await page.evaluate(() =>
-      JSON.stringify([localStorage, sessionStorage].map((kept) => Object.entries(kept)))
-    ),
-    'the store of the window': await page.evaluate(() => {
-      const known = new WeakSet<object>()
-      return JSON.stringify(window.__store?.getState(), (_name, value: unknown) => {
-        if (typeof value !== 'object' || value === null) {
-          return value
-        }
-        if (known.has(value)) {
-          return undefined
-        }
-        known.add(value)
-        return value instanceof Map || value instanceof Set ? [...value] : value
-      })
-    })
-  }
-  return Object.entries(seen)
-    .filter(([, text]) => holds(Buffer.from(text)))
-    .map(([where]) => where)
-}
+const { holds, pageHoldsIt: lookIn, filesIn } = lookFor([KEY, WRONG])
+const pageHoldsIt = (): Promise<string[]> => lookIn(copy.page!)
 
 try {
   await stage.open()

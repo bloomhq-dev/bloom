@@ -131,6 +131,8 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - It has the provider's name everywhere, "On InstaBox", never an id or an address, with its own icon beside it (`CloudProviderLogo`).
     - Its card in Settings begins with the numbers the provider told, then one line per choice. Only who pays, that code leaves the computer, and that a limit at the provider alone holds for certain are said there.
     - A bot that needs one puts the card for the key in its own chat; nobody is sent to Settings. The field is only in a window on the bot's own computer. On a phone, a paired computer and in a chat where people from outside write, one line says where to go. The key never enters the chat; the bot hears "connected" and the number of machines.
+    - Nobody leaves the page. Each of Claude's three steps has Run, which opens one small terminal under them, and a tick once its command ended well; the last tick is the provider's. That terminal is private (`private-terminal/`): in no list, saved nowhere, read by no agent, gone when closed. Its line promises only what Bloom itself does.
+    - The provider's site opens beside the card in Settings, below it in a narrow window, and agents do not find it. In a chat it opens in the browser card. There the person's first press on the page for keys takes it from the agent until they give it back.
 
 ### Signs for states
 

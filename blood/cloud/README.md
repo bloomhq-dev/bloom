@@ -23,6 +23,9 @@ It ends by asking InstaBox itself what is left of the test, and deletes that, al
 - `run.sh card [PICTURES]`, without Docker: a bot puts the card for the key in its chat; a wrong key, the right one, the
   bot goes on by itself, Claude's steps. Then it looks for the key in the page, the chat, what the agent was given, every
   file Bloom wrote, a crash report.
+- `run.sh page [PICTURES]`, without Docker: Claude's three steps and InstaBox's site on one page, in a chat and in
+  Settings. `claude`, `npx` and every web page are stand-ins; a made-up token goes the whole way and is then looked for
+  as above. `PART=chat` or `PART=settings` runs one half, a minute or so each.
 - `--pictures FOLDER`: pictures, light and dark. `--keep`: leaves its folder for a look.
 
 The test build: `VITE_EXPOSE_STORE=true node config/scripts/desktop-build/execution/run-electron-vite-build.mjs --mode e2e`,
