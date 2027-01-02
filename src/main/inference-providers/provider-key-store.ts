@@ -1,48 +1,96 @@
-// The keys of the providers Bloom sets up, each sealed in a file of its own on the computer that uses it.
-import { managedProvider, MANAGED_PROVIDERS } from '#shared/inference-providers/inference-providers'
+// The accounts of the providers Bloom sets up: each key sealed in a file of its own on the computer
+// that uses it, and the names the owner gave them in a plain one.
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { z } from 'zod'
+import {
+  accountTitle,
+  managedAccount,
+  MANAGED_PROVIDERS,
+  rememberAccountNames
+} from '#shared/inference-providers/inference-providers'
 import type { ProviderKeysStatus } from '#shared/inference-providers/provider-keys'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { requireEncryptedSecretStore } from '../credentials/project-secrets/project-secret-sealing'
 import { createEncryptedApiKeyFileStore } from '../credentials/encrypted-api-key-file-store'
+import { ensureOrcaUserDir, orcaUserDir } from '../credentials/orca-user-directory'
+import { writeFileAtomically } from '../filesystem/atomic-file-publication'
 import {
   refuseCredentialSealedElsewhere,
   savedCredentialUnreadable
 } from '../credentials/saved-credential-readability'
 
 const MAX_KEY_LENGTH = 512
+const MAX_NAME_LENGTH = 40
+const FIRST_ACCOUNT_NAME = 'Main'
 
-const stores = new Map(
-  MANAGED_PROVIDERS.map(({ id, name }) => [
-    id,
-    createEncryptedApiKeyFileStore({
-      fileName: `inference-provider-${id}.enc`,
-      envelopePrefix: `bloom-inference-provider-${id}:v1:`,
-      providerLabel: name,
-      logScope: 'inference-providers'
-    })
-  ])
-)
+type KeyStore = ReturnType<typeof createEncryptedApiKeyFileStore>
+const stores = new Map<string, KeyStore>()
 
 /** Read without waiting by the model lists; every look at the files renews it. */
 const present = new Set<string>()
 
-function storeOf(providerId: string) {
-  const provider = managedProvider(providerId)
-  const store = stores.get(providerId)
-  if (!provider || !store) {
+function storeOf(accountId: string) {
+  // Only a name Bloom could have made becomes part of a file name.
+  const account = managedAccount(accountId)
+  if (!account) {
     throw new Error('Bloom keeps no key for this provider.')
   }
-  return { provider, store }
+  let store = stores.get(accountId)
+  if (!store) {
+    store = createEncryptedApiKeyFileStore({
+      fileName: `inference-provider-${accountId}.enc`,
+      envelopePrefix: `bloom-inference-provider-${accountId}:v1:`,
+      providerLabel: account.provider.name,
+      logScope: 'inference-providers'
+    })
+    stores.set(accountId, store)
+  }
+  return { provider: account.provider, title: accountTitle(account), store }
 }
 
-function note(providerId: string, has: boolean): void {
+function note(accountId: string, has: boolean): void {
   if (has) {
-    present.add(providerId)
+    present.add(accountId)
   } else {
-    present.delete(providerId)
+    present.delete(accountId)
   }
 }
 
-export const providerKeyPresent = (providerId: string): boolean => present.has(providerId)
+export const accountsWithKey = (): readonly string[] => [...present]
+
+const NamesFile = lazyZodSchema(() => z.object({ names: z.record(z.string(), z.string()) }))
+const namesPath = (): string => join(orcaUserDir(), 'inference-provider-accounts.json')
+
+/** The names stay after a key is gone, so past work still says which account did it. */
+async function readNames(): Promise<Record<string, string>> {
+  const text = await readFile(namesPath(), 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') {
+      return null
+    }
+    throw error
+  })
+  const names = text === null ? {} : NamesFile.parse(JSON.parse(text)).names
+  return Object.fromEntries(Object.entries(names).filter(([id]) => managedAccount(id)))
+}
+
+let naming: Promise<unknown> = Promise.resolve()
+
+export async function nameAccount(accountId: string, name: string): Promise<void> {
+  const { provider } = storeOf(accountId)
+  const said = name.trim().replace(/\s+/g, ' ')
+  if (!said || said.length > MAX_NAME_LENGTH) {
+    throw new Error(`Give this account of ${provider.name} a name of up to 40 letters.`)
+  }
+  const work = naming.then(async () => {
+    const names = { ...(await readNames()), [accountId]: said }
+    await ensureOrcaUserDir()
+    writeFileAtomically(namesPath(), `${JSON.stringify({ names }, null, 2)}\n`)
+    rememberAccountNames([{ accountId, name: said }])
+  })
+  naming = work.catch(() => undefined)
+  await work
+}
 
 /** Linux without a keyring also says it can seal, with a password that everyone knows. */
 function canSeal(): boolean {
@@ -54,61 +102,86 @@ function canSeal(): boolean {
 }
 
 /** These keys spend money, so they are never written where nothing can seal them. */
-export async function saveProviderKey(providerId: string, key: string): Promise<void> {
-  const { provider, store } = storeOf(providerId)
+export async function saveProviderKey(accountId: string, key: string): Promise<void> {
+  const { title, store } = storeOf(accountId)
   const trimmed = key.trim()
   // Printable, in one piece: it goes into a request header.
   if (!/^[\x21-\x7e]+$/.test(trimmed) || trimmed.length > MAX_KEY_LENGTH) {
-    throw new Error(`That is not a key of ${provider.name}.`)
+    throw new Error(`That is not a key of ${title}.`)
   }
   if (!canSeal()) {
-    throw new Error(
-      `This computer cannot keep a key safely, so the key of ${provider.name} was not saved.`
-    )
+    throw new Error(`This computer cannot keep a key safely, so the key of ${title} was not saved.`)
   }
   if ((await savedCredentialUnreadable(store.envelopeFile())) === 'sealed-elsewhere') {
-    refuseCredentialSealedElsewhere(`key of ${provider.name}`)
+    refuseCredentialSealedElsewhere(`key of ${title}`)
   }
   await store.save(trimmed)
   if ((await store.protection()) !== 'sealed') {
     await store.clear()
-    note(providerId, false)
-    throw new Error(`The key of ${provider.name} could not be sealed, so it was not saved.`)
+    note(accountId, false)
+    throw new Error(`The key of ${title} could not be sealed, so it was not saved.`)
   }
-  note(providerId, true)
+  note(accountId, true)
 }
 
-export async function forgetProviderKey(providerId: string): Promise<void> {
-  await storeOf(providerId).store.clear()
-  note(providerId, false)
+export async function forgetProviderKey(accountId: string): Promise<void> {
+  await storeOf(accountId).store.clear()
+  note(accountId, false)
 }
 
-export const hasProviderKey = (providerId: string): Promise<boolean> =>
-  storeOf(providerId).store.has()
+export const hasProviderKey = (accountId: string): Promise<boolean> =>
+  storeOf(accountId).store.has()
 
 /** Null without one; throws a line without the key where it cannot be opened. */
-export async function readProviderKey(providerId: string): Promise<string | null> {
-  const { provider, store } = storeOf(providerId)
+export async function readProviderKey(accountId: string): Promise<string | null> {
+  const { title, store } = storeOf(accountId)
   const key = await store.read().catch(() => {
     throw new Error(
-      `The key of ${provider.name} cannot be opened on this computer. Enter it again in Settings, Providers.`
+      `The key of ${title} cannot be opened on this computer. Enter it again in Settings, Providers.`
     )
   })
-  note(providerId, key !== null)
+  note(accountId, key !== null)
   return key
 }
 
-export async function providerKeysStatus(): Promise<ProviderKeysStatus> {
-  const keys = await Promise.all(
-    [...stores].map(async ([providerId, store]) => {
+type KeptAccount = {
+  accountId: string
+  providerId: string
+  name: string
+  key: ProviderKeysStatus['keys'][number]['key']
+}
+
+export async function keptAccounts(): Promise<KeptAccount[]> {
+  const names = await readNames()
+  const first = MANAGED_PROVIDERS.flatMap(({ id }) => (managedAccount(id) ? [id] : []))
+  const accounts = await Promise.all(
+    [...new Set([...first, ...Object.keys(names)])].map(async (accountId): Promise<KeptAccount> => {
+      const { provider, store } = storeOf(accountId)
       const has = await store.has()
       const unreadable = has && (await savedCredentialUnreadable(store.envelopeFile()))
-      note(providerId, has && !unreadable)
+      note(accountId, has && !unreadable)
       return {
-        providerId,
-        key: !has ? ('none' as const) : unreadable ? ('unreadable' as const) : ('saved' as const)
+        accountId,
+        providerId: provider.id,
+        name: names[accountId] ?? FIRST_ACCOUNT_NAME,
+        key: !has ? 'none' : unreadable ? 'unreadable' : 'saved'
       }
     })
   )
-  return { canSeal: canSeal(), keys }
+  // A first account that never was is no second one to tell apart.
+  const known = accounts.filter(({ accountId, key }) => key !== 'none' || accountId in names)
+  rememberAccountNames(known)
+  return known
+}
+
+export async function providerKeysStatus(): Promise<ProviderKeysStatus> {
+  const accounts = await keptAccounts()
+  const keyOf = new Map(accounts.map(({ accountId, key }) => [accountId, key]))
+  return {
+    canSeal: canSeal(),
+    keys: MANAGED_PROVIDERS.filter(({ id }) => managedAccount(id)).map(({ id }) => ({
+      providerId: id,
+      key: keyOf.get(id) ?? 'none'
+    }))
+  }
 }

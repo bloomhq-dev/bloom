@@ -5,7 +5,7 @@ import { isPlainRecord } from '#shared/validation/plain-record'
 import { isNonBlankString } from '#shared/validation/non-empty-string'
 import { readEnvironmentVariable } from '#shared/shell/launch/environment-overlay'
 import {
-  MANAGED_PROVIDERS,
+  PROVIDER_RELAY_TOKEN_VARIABLE,
   type ManagedInferenceProvider
 } from '#shared/inference-providers/inference-providers'
 import { openCodeModelConfigFiles, openCodeUserConfigFiles } from './opencode-model-config-files'
@@ -22,11 +22,11 @@ export type OpenCodeConfigSource = {
   project?: boolean
   /** Null when OpenCode may read what Bloom could not. */
   config: ConfigObject | null
-  /** Asks for a key Bloom gives this process, which could then travel anywhere. */
+  /** Asks for the token Bloom gives this process, which could then travel anywhere. */
   takesKey?: boolean
 }
 
-const KEY_VARIABLES = MANAGED_PROVIDERS.map(({ managed }) => managed.keyVariable.toLowerCase())
+const TOKEN_VARIABLE = PROVIDER_RELAY_TOKEN_VARIABLE.toLowerCase()
 
 const OPENCODE_LAYOUT = {
   app: 'opencode',
@@ -72,7 +72,7 @@ export async function readOpenCodeConfigs(input: {
                 : text === null
                   ? null
                   : {},
-              takesKey: KEY_VARIABLES.some((name) => text?.toLowerCase().includes(name))
+              takesKey: text?.toLowerCase().includes(TOKEN_VARIABLE) === true
             }
           ]
         : []
@@ -190,15 +190,12 @@ const covers = (resource: string, id: string): boolean =>
   ).test(id)
 
 /** Each of these files goes above Bloom's own rules, and in one file the last match wins. */
-function rulesProblem(
-  config: ConfigObject,
-  provider: ManagedInferenceProvider
-): 'allows-others' | 'shuts' | null {
+function rulesProblem(config: ConfigObject, accountId: string): 'allows-others' | 'shuts' | null {
   const rules = providerRules(config)
-  if (rules.some(({ resource, allow }) => allow && resource !== provider.id)) {
+  if (rules.some(({ resource, allow }) => allow && resource !== accountId)) {
     return 'allows-others'
   }
-  const last = rules.findLast(({ resource }) => covers(resource, provider.id))
+  const last = rules.findLast(({ resource }) => covers(resource, accountId))
   return last && !last.allow ? 'shuts' : null
 }
 
@@ -210,7 +207,8 @@ export type ConfigProblem = {
 /** The first file with which Bloom could not promise that only this provider answers. */
 export function configProblem(
   sources: readonly OpenCodeConfigSource[],
-  provider: ManagedInferenceProvider
+  provider: ManagedInferenceProvider,
+  accountId: string
 ): ConfigProblem | null {
   for (const { file, config, takesKey } of sources) {
     if (takesKey) {
@@ -219,12 +217,10 @@ export function configProblem(
     if (!config) {
       return { file, why: 'unreadable' }
     }
-    if (
-      configuredProviders(config).some(([id, e]) => id === provider.id && reshapes(e, provider))
-    ) {
+    if (configuredProviders(config).some(([id, e]) => id === accountId && reshapes(e, provider))) {
       return { file, why: 'reshapes' }
     }
-    const why = rulesProblem(config, provider)
+    const why = rulesProblem(config, accountId)
     // Bloom's own rules come after what its environment already carried, so that shuts nothing.
     if (why && (file !== null || why !== 'shuts')) {
       return { file, why }
@@ -233,19 +229,21 @@ export function configProblem(
   return null
 }
 
-/** Whether the person gave OpenCode a key of this provider themselves; a project's does not count. */
+/** The key the person gave OpenCode themselves for this provider; a project's does not count. */
 export const ownKeyInOpenCode = (
   sources: readonly OpenCodeConfigSource[],
-  provider: ManagedInferenceProvider
-): boolean =>
-  sources.some(
-    ({ own, config }) =>
-      own &&
-      config &&
-      configuredProviders(config).some(
-        ([id, entry]) => id === provider.id && isNonBlankString(settingsOf(entry).apiKey)
-      )
-  )
+  accountId: string
+): string | null =>
+  sources
+    .flatMap(({ own, config }) => (own && config ? configuredProviders(config) : []))
+    .flatMap(([id, entry]) => {
+      const { apiKey } = settingsOf(entry)
+      // One that OpenCode still has to fill in is no key yet.
+      return id === accountId && isNonBlankString(apiKey) && !apiKey.includes('{')
+        ? [apiKey.trim()]
+        : []
+    })
+    .at(-1) ?? null
 
 /** The model OpenCode takes by itself when nobody names one. */
 export const configuredModel = (sources: readonly OpenCodeConfigSource[]): string | null =>

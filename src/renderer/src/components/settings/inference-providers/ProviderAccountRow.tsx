@@ -1,0 +1,275 @@
+// One account: folded its name and how it is, open the computers that have its key.
+import { useState } from 'react'
+import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Collapse } from '@/components/ui/collapse'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import type { ManagedInferenceProvider } from '#shared/inference-providers/inference-providers'
+import { errorMessage } from '#shared/errors/error-message'
+import { ProviderConfirm } from './ProviderConfirm'
+import { ProviderKeyForm } from './ProviderKeyForm'
+import {
+  canTest,
+  takesKey,
+  type ProviderAccountActions,
+  type ProviderAccountView,
+  type ProviderComputer
+} from './provider-account-view'
+import {
+  accountLimitWords,
+  accountSummary,
+  computerWords,
+  testWords,
+  type ProviderWording
+} from './provider-account-words'
+
+function ComputerLines({
+  computer,
+  provider,
+  wording
+}: {
+  computer: ProviderComputer
+  provider: ManagedInferenceProvider
+  wording: ProviderWording
+}): React.JSX.Element {
+  const { t } = wording
+  const test = computer.account?.test
+  const found = test ? testWords(test, provider, wording) : null
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="truncate text-[13px]">{computer.name}</div>
+      <div className="text-xs text-muted-foreground">
+        {computerWords(computer, provider.name, wording)}
+      </div>
+      {computer.state === 'away' ? (
+        <div className="text-xs text-muted-foreground">
+          {t(
+            'settings.providers.lost',
+            'If it is lost, only a new key helps. Make one and remove the old one at'
+          )}{' '}
+          <button
+            type="button"
+            className="rounded-sm text-foreground underline decoration-border underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => openAppHttpLink(provider.managed.keyPage, { destination: 'system' })}
+          >
+            {provider.name}
+          </button>
+        </div>
+      ) : null}
+      {found ? (
+        <div className={cn('text-xs', found.bad ? 'text-destructive' : 'text-muted-foreground')}>
+          {found.text}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export function ProviderAccountRow({
+  provider,
+  account,
+  actions,
+  wording,
+  startsOpen
+}: {
+  provider: ManagedInferenceProvider
+  account: ProviderAccountView
+  actions: ProviderAccountActions
+  wording: ProviderWording
+  startsOpen: boolean
+}): React.JSX.Element {
+  const t = useTranslate()
+  const [open, setOpen] = useState(startsOpen)
+  const [replacing, setReplacing] = useState(false)
+  const [draftName, setDraftName] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const { computers } = account
+  const keyHere = computers.some(({ isHere, state }) => isHere && state === 'saved')
+  const testable = computers.filter(canTest)
+  const holding = computers.filter(({ state }) => state === 'saved' || state === 'unreadable')
+  const summary = accountSummary(account, provider, wording)
+  const limits = accountLimitWords(account, provider.name, wording)
+
+  async function run(id: string, work: () => Promise<void>): Promise<void> {
+    setBusy(id)
+    setFailure(null)
+    try {
+      await work()
+    } catch (error) {
+      setFailure(errorMessage(error))
+    }
+    setBusy(null)
+  }
+  const rename = (): void => {
+    const name = draftName?.trim()
+    setDraftName(null)
+    if (name && name !== account.name) {
+      void run('name', () => actions.rename(account.id, name))
+    }
+  }
+  const Arrow = open ? ChevronDown : ChevronRight
+
+  return (
+    <div className="border-t border-border">
+      <button
+        type="button"
+        aria-expanded={open}
+        className="flex w-full items-center gap-3 px-5 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        onClick={() => setOpen(!open)}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13px] font-medium">{account.name}</span>
+          <span
+            className={cn(
+              'block text-xs',
+              summary.bad ? 'text-destructive' : 'text-muted-foreground'
+            )}
+          >
+            {summary.text}
+          </span>
+        </span>
+        <Arrow aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      </button>
+      <Collapse open={open}>
+        {limits ? <p className="px-5 pb-2 text-xs text-muted-foreground">{limits}</p> : null}
+        <div className="divide-y divide-border px-5">
+          {computers.map((computer) => (
+            <div key={computer.id} className="flex items-center gap-3 py-2.5">
+              <ComputerLines computer={computer} provider={provider} wording={wording} />
+              {busy === 'test' && canTest(computer) ? (
+                <Loader2
+                  aria-label={t('settings.providers.test.busy', 'Testing')}
+                  className="size-3.5 shrink-0 animate-spin text-muted-foreground"
+                />
+              ) : null}
+              <Switch
+                checked={computer.state === 'saved'}
+                disabled={
+                  busy !== null || !(computer.state === 'saved' || (takesKey(computer) && keyHere))
+                }
+                pending={busy === computer.id ? 'saving' : undefined}
+                aria-label={t('settings.providers.useOn', '{{provider}} on {{computer}}', {
+                  provider: `${provider.name}, ${account.name}`,
+                  computer: computer.name
+                })}
+                onCheckedChange={(on) =>
+                  void run(computer.id, () =>
+                    on
+                      ? actions.give(account.id, computer.id)
+                      : actions.takeOut(account.id, computer.id)
+                  )
+                }
+              />
+            </div>
+          ))}
+        </div>
+        {failure ? (
+          <p role="alert" className="px-5 pb-2 text-xs text-destructive">
+            {failure}
+          </p>
+        ) : null}
+        {replacing ? (
+          <ProviderKeyForm
+            provider={provider}
+            computers={computers}
+            name={account.name}
+            isNew={false}
+            onSave={(input, ids) => actions.save(account.id, input, ids)}
+            onClose={() => setReplacing(false)}
+          />
+        ) : draftName !== null ? (
+          <div className="flex gap-2 px-5 py-3">
+            <Input
+              autoFocus
+              aria-label={t('settings.providers.accountName', 'Name of this account')}
+              maxLength={40}
+              value={draftName}
+              onChange={(event) => setDraftName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  rename()
+                } else if (event.key === 'Escape') {
+                  event.stopPropagation()
+                  setDraftName(null)
+                }
+              }}
+            />
+            <Button onClick={rename}>{t('settings.providers.saveName', 'Save')}</Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 px-5 pt-1 pb-4">
+            <ProviderConfirm
+              label={t('settings.providers.test.button', 'Test on all computers')}
+              title={t('settings.providers.test.title', 'Send {{count}} small paid requests?', {
+                count: testable.length,
+                defaultValue_one: 'Send {{count}} small paid request?'
+              })}
+              about={t(
+                'settings.providers.test.about',
+                'One from {{computers}}, a few words each. This account pays for it, normally far less than a cent.',
+                {
+                  computers: new Intl.ListFormat(wording.locale).format(
+                    testable.map(({ name }) => name)
+                  )
+                }
+              )}
+              confirm={t('settings.providers.test.confirm', 'Test')}
+              disabled={busy !== null || testable.length === 0}
+              onConfirm={() =>
+                void run('test', () =>
+                  actions.test(
+                    account.id,
+                    testable.map(({ id }) => id)
+                  )
+                )
+              }
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy !== null}
+              onClick={() => setReplacing(true)}
+            >
+              {t('settings.providers.replaceButton', 'Replace key')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy !== null}
+              onClick={() => setDraftName(account.name)}
+            >
+              {t('settings.providers.rename', 'Rename')}
+            </Button>
+            <span className="ml-auto">
+              <ProviderConfirm
+                label={t('settings.providers.remove', 'Remove')}
+                title={t('settings.providers.removeTitle', 'Remove {{name}}?', {
+                  name: account.name
+                })}
+                about={t(
+                  'settings.providers.removeAbout',
+                  'Its key is taken out of every connected computer. Work that uses this account will not start again. Past use keeps its name.'
+                )}
+                confirm={t('settings.providers.remove', 'Remove')}
+                variant="destructive"
+                disabled={busy !== null || holding.length === 0}
+                onConfirm={() =>
+                  void run('remove', async () => {
+                    for (const { id } of holding) {
+                      await actions.takeOut(account.id, id)
+                    }
+                  })
+                }
+              />
+            </span>
+          </div>
+        )}
+      </Collapse>
+    </div>
+  )
+}

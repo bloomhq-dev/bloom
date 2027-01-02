@@ -10,48 +10,24 @@ import type {
 /** Logo in a tile, the name, and one short line. */
 export function ProviderHead({
   provider,
-  connected = false,
   line,
   children
 }: {
   provider: InferenceProvider
-  connected?: boolean
   line: ReactNode
   children?: ReactNode
 }): React.JSX.Element {
-  const t = useTranslate()
   return (
     <div className="flex items-center gap-3.5 px-5 py-4">
       <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-muted">
         <ProviderLogo provider={provider} size={22} />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-2.5">
-          <h3 className="text-settings-heading font-semibold">{provider.name}</h3>
-          {connected ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-status-success">
-              <span aria-hidden className="size-1.5 rounded-full bg-current" />
-              {t('settings.providers.connected', 'Connected')}
-            </span>
-          ) : null}
-        </div>
+        <h3 className="text-settings-heading font-semibold">{provider.name}</h3>
         <div className="text-xs text-muted-foreground">{line}</div>
       </div>
       {children ? <div className="shrink-0">{children}</div> : null}
     </div>
-  )
-}
-
-/** A provider that needs nothing from this page yet: one quiet row. */
-export function ProviderRow(props: Parameters<typeof ProviderHead>[0]): React.JSX.Element {
-  return (
-    <section
-      id={`provider-${props.provider.id}`}
-      aria-label={props.provider.name}
-      className="rounded-xl border border-border bg-card shadow-xs"
-    >
-      <ProviderHead {...props} />
-    </section>
   )
 }
 

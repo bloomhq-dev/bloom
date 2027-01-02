@@ -3,35 +3,34 @@ import type { AgentModelCatalogService } from './agent-model-catalog-service-con
 import type { AgentSessionModelCatalogResult } from '#shared/agent-session/agent-session-wire'
 import type { AgentSessionModelOption } from '#shared/agent-session/options/model-catalog/agent-session-model-option'
 import {
+  accountTitle,
   isRoutingRuntime,
-  MANAGED_PROVIDERS
+  managedAccount
 } from '#shared/inference-providers/inference-providers'
 import {
   managedChoice,
   managedModelId
 } from '#shared/agent-session/options/model-catalog/model-origin'
-import {
-  providerKeyPresent,
-  providerKeysStatus
-} from '../../inference-providers/provider-key-store'
+import { accountsWithKey, providerKeysStatus } from '../../inference-providers/provider-key-store'
 
-const managedModels = (hasKey: (providerId: string) => boolean): AgentSessionModelOption[] =>
-  MANAGED_PROVIDERS.filter(({ id }) => hasKey(id)).flatMap((provider) =>
-    provider.managed.models.map((model) => ({
-      id: managedModelId(provider, model),
-      label: `${provider.name} / ${model.name}`,
+const managedModels = (accountIds: readonly string[]): AgentSessionModelOption[] =>
+  accountIds.flatMap((accountId) => {
+    const account = managedAccount(accountId)
+    return (account?.provider.managed.models ?? []).map((model) => ({
+      id: managedModelId(accountId, model),
+      label: `${accountTitle(account!)} / ${model.name}`,
       isDefault: false,
       efforts: []
     }))
-  )
+  })
 
 /** Adds what can start here, and leaves out what would be refused. */
 export function withProviderModels(
   agent: string,
   models: readonly AgentSessionModelOption[],
-  hasKey: (providerId: string) => boolean = providerKeyPresent
+  accountIds: readonly string[] = accountsWithKey()
 ): AgentSessionModelOption[] {
-  const ours = managedModels(hasKey)
+  const ours = managedModels(accountIds)
   const ids = new Set(ours.map(({ id }) => id))
   return [
     ...models.filter(({ id }) => !ids.has(id) && managedChoice(agent, id).kind !== 'refused'),
@@ -39,21 +38,21 @@ export function withProviderModels(
   ]
 }
 
-/** A chat's OpenCode lists one provider's models only; the rest stay there to switch to. */
+/** A chat's OpenCode lists one account's models only; the rest stay there to switch to. */
 export function withOtherProviderModels(
   agent: string,
   live: readonly AgentSessionModelOption[],
   listed: readonly AgentSessionModelOption[]
 ): AgentSessionModelOption[] {
-  const providerOf = (id: string): string | null => {
+  const accountOf = (id: string): string | null => {
     const choice = managedChoice(agent, id)
-    return choice.kind === 'unmanaged' ? null : choice.provider.id
+    return choice.kind === 'unmanaged' ? null : choice.accountId
   }
-  const reached = new Set(live.map(({ id }) => providerOf(id)))
+  const reached = new Set(live.map(({ id }) => accountOf(id)))
   return [
     ...live.filter(({ id }) => managedChoice(agent, id).kind !== 'refused'),
     ...listed
-      .filter(({ id }) => !reached.has(providerOf(id)))
+      .filter(({ id }) => !reached.has(accountOf(id)))
       .map((model) => ({ ...model, isDefault: false }))
   ]
 }

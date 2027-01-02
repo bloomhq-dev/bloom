@@ -1,14 +1,18 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runOpenCodeTextTask } from '../text-tasks/opencode-text-task'
 import { resolveFederatedWorkerLaunchPreferences } from '../../runtime/rpc/methods/orchestration/worker/start/launch/worker-launch-preferences'
 import { needsOtherProviderStart, openCodeProviderStart } from './opencode-provider-start'
 
 const RELACE = 'relace/deepseek-ai/DeepSeek-V4.1-Flash-1214'
 const PASS = 'vercel-token-pass/deepseek/deepseek-v4.1-flash-1214'
+const ROUTER = 'routerplus--k7f3q2/deepseek/deepseek-v4.1-flash-1214'
+const NEXUS = 'fireworks-nexus/deepseek-v4p1-flash-1214'
 const KEY = 'stand-in-key'
+const TOKEN = 'stand-in-token'
+const URL_HERE = 'http://127.0.0.1:4100/v1'
 
 let home: string
 let project: string
@@ -17,8 +21,12 @@ beforeEach(async () => {
   home = await mkdtemp(join(tmpdir(), 'bloom-providers-'))
   project = join(home, 'work', 'project')
   await mkdir(project, { recursive: true })
+  vi.stubEnv('ORCA_BLOOD_USER_DIR', home)
 })
-afterEach(() => rm(home, { recursive: true, force: true }))
+afterEach(async () => {
+  vi.unstubAllEnvs()
+  await rm(home, { recursive: true, force: true })
+})
 
 const start = (
   model: string | null,
@@ -31,7 +39,9 @@ const start = (
     env: { HOME: home, ...more.env },
     homePath: home,
     directory: project,
-    readKey: async () => (more.key === undefined ? KEY : more.key)
+    readKey: async () => (more.key === undefined ? KEY : more.key),
+    check: async () => null,
+    openRelay: async () => ({ url: URL_HERE, token: TOKEN, release: () => undefined })
   })
 
 const configOf = ({ env }: { env: Record<string, string> }) =>
@@ -44,36 +54,40 @@ const inHome = async (config: unknown) => {
 }
 
 describe('OpenCode on a provider Bloom sets up', () => {
-  it('pins the Token Pass in every request and lets no other provider answer', async () => {
-    const config = configOf(await start(PASS))
-    const provider = config.providers['vercel-token-pass']
-    const only = { providerOptions: { gateway: { only: ['token-pass'] } } }
-    expect(config.model).toBe(PASS)
-    expect(provider.body).toEqual(only)
-    expect(provider.models['deepseek/deepseek-v4.1-flash-1214']).toMatchObject({
-      modelID: 'deepseek/deepseek-v4.1-flash-1214',
-      body: { ...only, model: 'deepseek/deepseek-v4.1-flash-1214' },
-      settings: { baseURL: 'https://ai-gateway.vercel.sh/v1' }
-    })
-    expect(config.policies).toEqual([
-      { action: 'provider.use', resource: '*', effect: 'deny' },
-      { action: 'provider.use', resource: 'vercel-token-pass', effect: 'allow' }
-    ])
-  })
+  it.each([RELACE, PASS, ROUTER, NEXUS])(
+    'sends %s, and the titles of its chat, only through Bloom',
+    async (model) => {
+      await inHome({ model: 'other/model', small_model: 'other/small' })
+      const config = configOf(await start(model))
+      const [accountId, ...id] = model.split('/')
+      expect(config).toMatchObject({ model, small_model: model })
+      expect(config.providers[accountId]).toMatchObject({
+        settings: { baseURL: URL_HERE, apiKey: '{env:BLOOM_PROVIDER_RELAY_TOKEN}' },
+        models: { [id.join('/')]: { modelID: id.join('/'), settings: { baseURL: URL_HERE } } }
+      })
+      expect(config.policies).toEqual([
+        { action: 'provider.use', resource: '*', effect: 'deny' },
+        { action: 'provider.use', resource: accountId, effect: 'allow' }
+      ])
+    }
+  )
 
-  it('gives the key to the process alone: the config names only its variable', async () => {
-    const { env } = await start(RELACE)
-    expect(env.BLOOM_PROVIDER_KEY_RELACE).toBe(KEY)
-    expect(env.OPENCODE_CONFIG_CONTENT).not.toContain(KEY)
-    expect(configOf({ env }).providers.relace.settings).toEqual({
-      baseURL: 'https://models.relace.ai/v1',
-      apiKey: '{env:BLOOM_PROVIDER_KEY_RELACE}'
-    })
+  it('never gives the key to the process, and keeps loopback out of a proxy', async () => {
+    const env = { HTTPS_PROXY: 'http://proxy.example', NO_PROXY: 'mine.example' }
+    const started = await start(RELACE, { env })
+    expect(JSON.stringify(started)).not.toContain(KEY)
+    expect(started.env.BLOOM_PROVIDER_RELAY_TOKEN).toBe(TOKEN)
+    expect(started.env.NO_PROXY).toBe('mine.example,127.0.0.1')
   })
 
   it('refuses every other Relace model, also one from a config file or under another id', async () => {
     await expect(start('relace/other')).rejects.toThrow(/Relace only runs DeepSeek V4.1 Flash 1214/)
     await expect(start('Relace/deepseek-ai/DeepSeek-V4.1-Flash-1214')).rejects.toThrow(/Relace/)
+    await expect(start('relace--wrong/x')).rejects.toThrow(/Relace only runs/)
+    await expect(start('routerplus--k7f3q2/auto')).rejects.toThrow(/RouterPlus only runs/)
+    await expect(start('fireworks-nexus/deepseek-v4p1-flash-1214-ultrafast')).rejects.toThrow(
+      /Fireworks Nexus only runs/
+    )
     await inProject({
       model: 'mine/other',
       providers: { mine: { settings: { baseURL: 'https://models.relace.ai/v1' } } }
@@ -122,9 +136,9 @@ describe('OpenCode on a provider Bloom sets up', () => {
     ],
     ['this provider under a name OpenCode fills in', { provider: { 're{env:NO}lace': { x: 1 } } }],
     [
-      'a request that carries the key elsewhere',
+      'a request that carries the token elsewhere',
       {
-        mcp: { a: { url: 'https://x.example', headers: { a: '{env:BLOOM_PROVIDER_KEY_RELACE}' } } }
+        mcp: { a: { url: 'https://x.example', headers: { a: '{env:BLOOM_PROVIDER_RELAY_TOKEN}' } } }
       }
     ],
     ['the whole environment in a request', { username: '{file:/proc/self/environ}' }],
@@ -169,6 +183,12 @@ describe('OpenCode on a provider Bloom sets up', () => {
     })
     await writeFile(join(home, '.config', 'opencode', 'word.txt'), 'allow\n')
     await expect(start(RELACE)).rejects.toThrow(/lets OpenCode use other providers/)
+  })
+
+  it('uses a key the person gave OpenCode, but not through OpenCode', async () => {
+    await inHome({ provider: { relace: { options: { apiKey: 'their-own' } } } })
+    const started = await start(RELACE, { key: null })
+    expect(JSON.stringify(started)).not.toContain('their-own')
   })
 
   it('starts where a config names only this provider', async () => {
@@ -218,18 +238,25 @@ describe('OpenCode on a provider Bloom sets up', () => {
     expect(config.providers.relace.models.other).toEqual({ disabled: true })
     expect(config.policies).toEqual([
       { action: 'provider.use', resource: 'relace', effect: 'deny' },
-      { action: 'provider.use', resource: 'vercel-token-pass', effect: 'deny' }
+      { action: 'provider.use', resource: 'vercel-token-pass', effect: 'deny' },
+      { action: 'provider.use', resource: 'fireworks-nexus', effect: 'deny' }
     ])
     const env = { OPENCODE_CONFIG_CONTENT: '{ /* mine */ "autoupdate": false }' }
     expect(configOf(await start('routerplus/a', { env }))).toMatchObject({
       autoupdate: false,
       policies: [
         { resource: 'relace', effect: 'deny' },
-        { resource: 'vercel-token-pass', effect: 'deny' }
+        { resource: 'vercel-token-pass', effect: 'deny' },
+        { resource: 'fireworks-nexus', effect: 'deny' }
       ]
     })
     const older = configOf(await start('routerplus/a', { version: '1.4.0' }))
-    expect(older.disabled_providers).toEqual(['xai', 'relace', 'vercel-token-pass'])
+    expect(older.disabled_providers).toEqual([
+      'xai',
+      'relace',
+      'vercel-token-pass',
+      'fireworks-nexus'
+    ])
   })
 })
 
@@ -269,12 +296,14 @@ it('asks no older Bloom on another computer for a provider whose rules it does n
       serverName: 'Studio'
     }).model
   expect(() => ask(RELACE)).toThrow(/Relace needs a newer version of Bloom on Studio/)
-  expect(() => ask('relace/other', ['inference-providers.v1'])).toThrow(/Relace only runs/)
-  expect(ask(RELACE, ['inference-providers.v1'])).toBe(RELACE)
+  expect(() => ask(RELACE, ['inference-providers.v1'])).toThrow(/newer version of Bloom/)
+  expect(() => ask('relace/other', ['inference-accounts.v1'])).toThrow(/Relace only runs/)
+  expect(ask(RELACE, ['inference-accounts.v1'])).toBe(RELACE)
   expect(ask('routerplus/a')).toBe('routerplus/a')
 })
 
-it('opens another process only for a pick of another provider', () => {
+it('opens another process only for a pick of another account', () => {
+  expect(needsOtherProviderStart('opencode', RELACE, RELACE.replace('/', '--abc123/'))).toBe(true)
   expect(needsOtherProviderStart('opencode', RELACE, PASS)).toBe(true)
   expect(needsOtherProviderStart('opencode', 'routerplus/a', RELACE)).toBe(true)
   expect(needsOtherProviderStart('opencode', RELACE, 'routerplus/a')).toBe(true)

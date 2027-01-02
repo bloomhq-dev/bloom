@@ -4,7 +4,7 @@ import {
   inferenceProvider,
   isKnownProvider,
   isRoutingRuntime,
-  managedProvider,
+  managedAccount,
   type InferencePrice,
   type InferenceProvider,
   type ManagedInferenceProvider,
@@ -28,10 +28,11 @@ export function modelOrigin(runtime: string, model: string | null | undefined): 
     : { runtime, provider: null, model: said }
 }
 
+type Managed = { provider: ManagedInferenceProvider; accountId: string }
 type ManagedChoice =
   | { kind: 'unmanaged' }
-  | { kind: 'allowed'; provider: ManagedInferenceProvider; model: ManagedModel }
-  | { kind: 'refused'; provider: ManagedInferenceProvider; model: string }
+  | (Managed & { kind: 'allowed'; model: ManagedModel })
+  | (Managed & { kind: 'refused'; model: string })
 
 /** What Bloom does with a model it is asked to start. Refused is refused: nothing takes its place. */
 export function managedChoice(
@@ -40,21 +41,23 @@ export function managedChoice(
 ): ManagedChoice {
   const split = isRoutingRuntime(runtime) && model ? splitOpenCodeModel(model.trim()) : null
   // Case counts for OpenCode, so a look-alike would reach a provider without the setup made here.
-  const provider = managedProvider(split?.providerId.toLowerCase())
-  if (!split || !provider) {
+  const key = split?.providerId.toLowerCase()
+  const account = managedAccount(key) ?? managedAccount(key?.split('--')[0])
+  if (!split || !account) {
     return { kind: 'unmanaged' }
   }
+  const { provider, accountId } = account
   const allowed =
-    split.providerId === provider.id
+    split.providerId === accountId
       ? provider.managed.models.find(({ id }) => id === split.model)
       : undefined
   return allowed
-    ? { kind: 'allowed', provider, model: allowed }
-    : { kind: 'refused', provider, model: split.model }
+    ? { kind: 'allowed', provider, accountId, model: allowed }
+    : { kind: 'refused', provider, accountId, model: split.model }
 }
 
-export const managedModelId = (provider: ManagedInferenceProvider, model: ManagedModel): string =>
-  `${provider.id}/${model.id}`
+export const managedModelId = (accountId: string, model: ManagedModel): string =>
+  `${accountId}/${model.id}`
 
 /** Who runs a model of an agent that leaves the choice to the person, and the model's own name. */
 export function routedModelWords(
@@ -82,7 +85,7 @@ export const providerAndModel = (provider: string, model: string): string =>
 /** Null where no price is published here: that is not free, it is not available. */
 export function knownPrice(model: string | null): { price: InferencePrice; of: string } | null {
   const choice = managedChoice('opencode', model)
-  return choice.kind === 'allowed'
+  return choice.kind === 'allowed' && choice.model.price
     ? { price: choice.model.price, of: choice.provider.managed.pricesOf }
     : null
 }

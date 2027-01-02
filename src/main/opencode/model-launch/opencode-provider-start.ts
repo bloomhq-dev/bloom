@@ -2,8 +2,11 @@
 import { basename } from 'node:path'
 import { isPlainRecord } from '#shared/validation/plain-record'
 import {
+  accountTitle,
   isRoutingRuntime,
+  managedAccount,
   MANAGED_PROVIDERS,
+  PROVIDER_RELAY_TOKEN_VARIABLE,
   type ManagedInferenceProvider,
   type ManagedModel
 } from '#shared/inference-providers/inference-providers'
@@ -18,6 +21,12 @@ import { parseJsoncObject } from './opencode-config-text'
 import { readOpenCodeInlineConfig } from '../opencode-inline-config'
 import { readEnvironmentVariable } from '#shared/shell/launch/environment-overlay'
 import { readProviderKey } from '../../inference-providers/provider-key-store'
+import { checkBeforeStart } from '../../inference-providers/checks/provider-check'
+import { stoppedBy } from '../../inference-providers/relay/provider-answer-book'
+import {
+  differentWords,
+  type ProviderRelayGrant
+} from '../../inference-providers/relay/provider-relay'
 import {
   configProblem,
   configuredModel,
@@ -30,7 +39,7 @@ import {
 } from './opencode-config-providers'
 
 /** The first on which the rules below were proven; an older one could leave them unread. */
-const RULES_SINCE = '2.6.7'
+export const RULES_SINCE = '2.6.7'
 
 export class ProviderStartRefusal extends Error {
   override readonly name = 'ProviderStartRefusal'
@@ -47,10 +56,27 @@ export const terminalRefusal = (provider: ManagedInferenceProvider): string =>
 const textTaskRefusal = (provider: ManagedInferenceProvider): string =>
   `${provider.name} works in chats, not for writing this text. Choose another model for it in Settings.`
 
-const noKeyRefusal = (provider: ManagedInferenceProvider): string =>
-  `This computer has no key of ${provider.name}. Add it in Settings, Providers.`
+type Account = { provider: ManagedInferenceProvider; accountId: string }
 
-function problemWords(provider: ManagedInferenceProvider, { file, why }: ConfigProblem): string {
+const noKeyRefusal = (account: Account): string =>
+  `This computer has no key of ${accountTitle(account)}. Add it in Settings, Providers.`
+
+const checkRefusal = (
+  account: Account,
+  answer: NonNullable<Awaited<ReturnType<typeof checkBeforeStart>>>
+): string => {
+  const title = accountTitle(account)
+  switch (answer) {
+    case 'key-refused':
+      return `${title} refused the key of this computer. Replace it in Settings, Providers.`
+    case 'no-credit':
+      return `${title} is used up. Nothing was started, and no other account took its place.`
+    case 'model-missing':
+      return `${title} does not offer the model to this key. Nothing was started.`
+  }
+}
+
+function problemWords({ provider, accountId }: Account, { file, why }: ConfigProblem): string {
   const where = file ? basename(file) : 'the OpenCode config in the environment'
   const at = file ? ` (${file})` : ''
   const start = `${provider.name} was not started: `
@@ -58,9 +84,9 @@ function problemWords(provider: ManagedInferenceProvider, { file, why }: ConfigP
     case 'unreadable':
       return `${start}Bloom could not read ${where}${at}, so it cannot promise that only ${provider.name} answers.`
     case 'takes-key':
-      return `${start}${where}${at} asks for its key, which could then go to someone else. Remove “BLOOM_PROVIDER_KEY” there.`
+      return `${start}${where}${at} asks for the token of this chat, which could then go to someone else. Remove “${PROVIDER_RELAY_TOKEN_VARIABLE}” there.`
     case 'reshapes':
-      return `${start}${where}${at} changes how ${provider.name} is asked. Remove “${provider.id}” there.`
+      return `${start}${where}${at} changes how ${provider.name} is asked. Remove “${accountId}” there.`
     case 'allows-others':
       return `${start}${where}${at} lets OpenCode use other providers. Remove that rule under “policies” or “enabled_providers”.`
     case 'shuts':
@@ -77,25 +103,26 @@ const providerRule = (resource: string, effect: 'allow' | 'deny') => ({
   effect
 })
 
-/** Every place OpenCode takes an id, an address or a body from, filled in, so no file fills it. */
+/** Every place OpenCode takes an id or an address from, filled in, so no file fills it. */
 function managedOpenCodeConfig(
   inline: Record<string, unknown>,
-  provider: ManagedInferenceProvider,
+  { provider, accountId }: Account,
   model: ManagedModel,
-  input: { withKey: boolean; otherModels: readonly string[]; rules: readonly string[] }
+  input: { url: string; otherModels: readonly string[]; rules: readonly string[] }
 ): Record<string, unknown> {
-  const { baseUrl, body, keyVariable, models } = provider.managed
+  const settings = { baseURL: input.url }
   const allowed = Object.fromEntries(
-    models.map(({ id, name, context, output, images, price }) => [
+    provider.managed.models.map(({ id, name, context, output, images, price }) => [
       id,
       {
         name,
         modelID: id,
-        body: { ...body, model: id },
-        settings: { baseURL: baseUrl },
+        settings,
         capabilities: { tools: true, input: images ? ['text', 'image'] : ['text'] },
         limit: { context, output },
-        cost: { input: price.input, output: price.output, cache: { read: price.cacheRead } }
+        ...(price
+          ? { cost: { input: price.input, output: price.output, cache: { read: price.cacheRead } } }
+          : {})
       }
     ])
   )
@@ -105,17 +132,15 @@ function managedOpenCodeConfig(
     ...(input.rules.length > 0
       ? { instructions: [...input.rules, ...list(inline.instructions)] }
       : {}),
-    model: managedModelId(provider, model),
+    model: managedModelId(accountId, model),
+    // A title is asked from the same account, also where the person's own settings name another.
+    small_model: managedModelId(accountId, model),
     providers: {
       ...record(inline.providers),
-      [provider.id]: {
-        name: provider.name,
+      [accountId]: {
+        name: accountTitle({ provider, accountId }),
         package: '@opencode/ai/providers/openai-compatible',
-        settings: {
-          baseURL: baseUrl,
-          ...(input.withKey ? { apiKey: `{env:${keyVariable}}` } : {})
-        },
-        ...(Object.keys(body).length > 0 ? { body } : {}),
+        settings: { ...settings, apiKey: `{env:${PROVIDER_RELAY_TOKEN_VARIABLE}}` },
         models: {
           ...allowed,
           ...Object.fromEntries(others.map((id) => [id, { disabled: true }]))
@@ -125,9 +150,19 @@ function managedOpenCodeConfig(
     policies: [
       ...list(inline.policies),
       providerRule('*', 'deny'),
-      providerRule(provider.id, 'allow')
+      providerRule(accountId, 'allow')
     ]
   }
+}
+
+/** Loopback never goes through a proxy; the rest of the person's proxy settings stay. */
+function withoutProxyHere(env: Readonly<Record<string, string>>): Record<string, string> {
+  return Object.fromEntries(
+    ['NO_PROXY', 'no_proxy'].map((name) => {
+      const said = env[name] ?? readEnvironmentVariable(env, 'NO_PROXY', 'win32')
+      return [name, said ? `${said},127.0.0.1` : '127.0.0.1']
+    })
+  )
 }
 
 const modelsIn = (sources: readonly OpenCodeConfigSource[], id: string): string[] => [
@@ -148,7 +183,8 @@ const restrictedIds = (
     sources.flatMap(({ config }) =>
       configuredProviders(config ?? {}).flatMap(([id, entry]) =>
         MANAGED_PROVIDERS.filter(
-          (provider) => id.toLowerCase() === provider.id || leadsTo(entry, provider)
+          (provider) =>
+            managedAccount(id.toLowerCase())?.provider === provider || leadsTo(entry, provider)
         ).map((provider) => [id, provider] as const)
       )
     )
@@ -161,7 +197,9 @@ function withRestrictedProvidersShut(
   named: Iterable<string>,
   version: string | null
 ): Record<string, unknown> {
-  const ids = [...new Set([...MANAGED_PROVIDERS.map(({ id }) => id), ...named])]
+  // The RouterPlus the person set up in OpenCode is theirs, and stays open.
+  const first = MANAGED_PROVIDERS.flatMap(({ id }) => (managedAccount(id) ? [id] : []))
+  const ids = [...new Set([...first, ...named])]
   if (!version || !hasReachedAppVersion(version, RULES_SINCE)) {
     // OpenCode 1.x replaces this list instead of adding to it, so everyone's entries go along.
     const off = [...sources.map(({ config }) => config), inline].flatMap((config) =>
@@ -189,6 +227,8 @@ type ProviderStart = {
   /** Null for a provider the person set up in OpenCode. */
   providerId: string | null
   env: Record<string, string>
+  /** Ends this start's way to the provider; the process must be over by then. */
+  release?: () => void
 }
 
 const NOTHING: ProviderStart = { providerId: null, env: {} }
@@ -204,6 +244,9 @@ export async function openCodeProviderStart(input: {
   directory: string
   surface?: 'chat' | 'terminal' | 'text-task'
   readKey?: typeof readProviderKey
+  /** Only a chat has one: who it is for, and who opens the relay. */
+  openRelay?: (accountId: string, ownKey: string | null) => Promise<ProviderRelayGrant>
+  check?: typeof checkBeforeStart
 }): Promise<ProviderStart> {
   const { agent, version, env } = input
   if (!isRoutingRuntime(agent)) {
@@ -232,8 +275,9 @@ export async function openCodeProviderStart(input: {
     const shut = withRestrictedProvidersShut(inline, sources, [...named.keys()], version)
     return { providerId: null, env: { OPENCODE_CONFIG_CONTENT: JSON.stringify(shut) } }
   }
-  const { provider, model } = choice
-  if (input.surface === 'terminal') {
+  const { provider, accountId, model } = choice
+  const title = accountTitle(choice)
+  if (input.surface === 'terminal' || (!input.surface && !input.openRelay)) {
     throw new ProviderStartRefusal(terminalRefusal(provider))
   }
   if (input.surface === 'text-task') {
@@ -241,33 +285,46 @@ export async function openCodeProviderStart(input: {
   }
   if (!version || !hasReachedAppVersion(version, RULES_SINCE)) {
     throw new ProviderStartRefusal(
-      `${provider.name} needs OpenCode ${RULES_SINCE} or newer on this computer. ${providerAndModel(provider.name, model.name)} was not started.`
+      `${provider.name} needs OpenCode ${RULES_SINCE} or newer on this computer. ${providerAndModel(title, model.name)} was not started.`
     )
   }
   const standing = sources.filter(({ project }) => !project)
-  const problem = configProblem(standing, provider)
+  const problem = configProblem(standing, provider, accountId)
   if (problem || !inline) {
     throw new ProviderStartRefusal(
-      problemWords(provider, problem ?? { file: null, why: 'unreadable' })
+      problemWords(choice, problem ?? { file: null, why: 'unreadable' })
     )
   }
-  const key = await (input.readKey ?? readProviderKey)(provider.id)
-  if (!key && !ownKeyInOpenCode(sources, provider)) {
-    throw new ProviderStartRefusal(noKeyRefusal(provider))
+  const key = await (input.readKey ?? readProviderKey)(accountId)
+  const ownKey = key ? null : ownKeyInOpenCode(sources, accountId)
+  if (!key && !ownKey) {
+    throw new ProviderStartRefusal(noKeyRefusal(choice))
   }
-  const config = managedOpenCodeConfig(inline, provider, model, {
-    withKey: key !== null,
-    otherModels: modelsIn(standing, provider.id),
-    rules: await openCodeProjectRules(input)
+  const different = await stoppedBy(accountId)
+  if (different) {
+    throw new ProviderStartRefusal(differentWords(title, different))
+  }
+  const no = key ? await (input.check ?? checkBeforeStart)(accountId) : null
+  if (no) {
+    throw new ProviderStartRefusal(checkRefusal(choice, no))
+  }
+  const rules = await openCodeProjectRules(input)
+  const relay = await input.openRelay!(accountId, ownKey)
+  const config = managedOpenCodeConfig(inline, choice, model, {
+    url: relay.url,
+    otherModels: modelsIn(standing, accountId),
+    rules
   })
   return {
-    providerId: provider.id,
+    providerId: accountId,
     env: {
       OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
-      // A project's plugins, tool servers, agents and commands would run with the key in reach.
+      // A project's settings come after Bloom's, and its plugins could ask anyone.
       OPENCODE_CONFIG_PROJECT_DISABLE: '1',
-      ...(key ? { [provider.managed.keyVariable]: key } : {})
-    }
+      ...withoutProxyHere(env),
+      [PROVIDER_RELAY_TOKEN_VARIABLE]: relay.token
+    },
+    release: relay.release
   }
 }
 
@@ -282,23 +339,26 @@ export async function providerRefusalHere(
   if (choice.kind !== 'allowed') {
     return choice.kind === 'refused' ? modelRefusal(choice.provider, choice.model) : null
   }
-  const { provider } = choice
-  const key = await readKey(provider.id).catch((error: Error) => error)
+  const { accountId } = choice
+  const key = await readKey(accountId).catch((error: Error) => error)
   if (key instanceof Error) {
     return key.message
   }
+  const different = await stoppedBy(accountId)
+  if (different) {
+    return differentWords(accountTitle(choice), different)
+  }
+  const no = key ? await checkBeforeStart(accountId) : null
+  if (no) {
+    return checkRefusal(choice, no)
+  }
   return key ||
-    ownKeyInOpenCode(await readOpenCodeConfigs({ ...place, directory: place.homePath }), provider)
+    ownKeyInOpenCode(await readOpenCodeConfigs({ ...place, directory: place.homePath }), accountId)
     ? null
-    : noKeyRefusal(provider)
+    : noKeyRefusal(choice)
 }
 
-/** The variables a process of another provider, or of another program, must never inherit. */
-export const PROVIDER_KEY_VARIABLES: readonly string[] = MANAGED_PROVIDERS.map(
-  ({ managed }) => managed.keyVariable
-)
-
-/** Whether this pick needs another OpenCode process: a process reaches one provider Bloom sets up,
+/** Whether this pick needs another OpenCode process: a process reaches one account Bloom keeps,
  *  or none of them. The model it runs tells which, also for a process an earlier app started. */
 export function needsOtherProviderStart(
   agent: string,
@@ -308,9 +368,9 @@ export function needsOtherProviderStart(
   if (!isRoutingRuntime(agent) || !running || !picked) {
     return false
   }
-  const provider = (model: string) => {
+  const account = (model: string) => {
     const choice = managedChoice(agent, model)
-    return choice.kind === 'unmanaged' ? null : choice.provider.id
+    return choice.kind === 'unmanaged' ? null : choice.accountId
   }
-  return provider(running) !== provider(picked)
+  return account(running) !== account(picked)
 }
