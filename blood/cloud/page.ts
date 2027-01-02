@@ -217,6 +217,9 @@ small{color:#777}code:not([hidden]){display:block;margin:16px 0;padding:12px;bac
     await make.evaluate((button: HTMLElement) => button.click())
     await sleep(800)
     check('a press that a script makes up starts nothing', ran().length === 0, ran().join())
+    await card.getByText('Bloom sees only its name').evaluate((end) => {
+      void end.scrollIntoView({ block: 'center' })
+    })
     await shoot('2-steps')
 
     const terminalsBefore = JSON.stringify(await copy.rpc('terminal.list', {}))
