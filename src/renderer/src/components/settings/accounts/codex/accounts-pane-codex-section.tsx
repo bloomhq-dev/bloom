@@ -2,28 +2,33 @@ import { AlertTriangle } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { OpenAIIcon } from '../../../status-bar/accounts/provider-icons'
+import { readCodexAccountSignIn } from './codex-sign-in-again'
+import { codexAccountRowCopy } from './codex-account-row-copy'
+import { codexOwnLogin, ownLoginWords } from '../own-login'
+import { useAccountListStanding } from '../use-account-list-standing'
+import { AccountSwitchingFoot } from '../account-switching-foot'
+import { getObservedAccountUsage } from '#shared/agent-usage/rate-limits/account-usage-observations'
+import { formatPlanLabel } from '@/lib/provider-accounts/usage-roster-formatting'
 import {
-  CodexSignInAgain,
-  codexAccountProblem,
-  readCodexAccountSignIn
-} from './codex-sign-in-again'
-import { cliLoginLabel } from '#shared/agent-accounts/cli-login-label'
-import {
-  codexSystemDefaultHint,
   codexSystemDefaultIsShown,
-  codexSystemDefaultSignIn,
+  codexSystemDefaultReading,
   renderCodexSystemDefaultButton
 } from './accounts-pane-codex-system-default'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
 import { renderCodexAccountRow } from './accounts-pane-codex-account-row'
 import { AccountProvider, useAccountFilter } from '../account-provider'
+import { AccountRadioGroup } from '../account-radio-group'
 import { AccountRosterStatus } from '../account-roster-status'
 import { managedProviderSummary } from '../managed-provider-summary'
 import { getProviderAccountRuntime } from '../../../provider-accounts/provider-account-visibility'
-import { getCodexAccountRuntimeLabel, joinAccountDetails } from '../scope/accounts-pane-runtime'
+import { accountFacts, getCodexAccountRuntimeLabel } from '../scope/accounts-pane-runtime'
 import { getObservedCodexAccountPlan } from '@/lib/provider-accounts/observed-account-plans'
 import { SavedAccountList } from '../provider-account-list'
 import { orderedAccountList } from '../accounts-pane-order'
+
+const HOST_SLOT = { runtime: 'host', wslDistro: null } as const
+/** No saved account has this id. */
+const OWN_ROW_ID = 'own-login'
 
 export function renderCodexAccountsSection(
   model: AccountsPaneSectionModel,
@@ -72,32 +77,73 @@ function CodexAccounts({
     visibleCodexAccounts,
     wslCapabilitiesLoading
   } = model
-  const systemLabel = cliLoginLabel('codex', t)
+  const ownLogin = ownLoginWords(model, t)
   const accountInUse = visibleCodexAccounts.find(({ id }) => id === summary.accountId)
-  const signInAgain =
-    accountInUse && readCodexAccountSignIn(accountInUse, model).needsSignIn ? (
-      <CodexSignInAgain
-        account={accountInUse}
-        identity={joinAccountDetails([name, summary.current])}
-        problem={codexAccountProblem(accountInUse, true, t, intlLocale)}
-        model={model}
-      />
-    ) : (
-      codexSystemDefaultSignIn(model, t)
-    )
+  const own = codexOwnLogin(model)
+  // A login that needs signing in has something of its own to say.
+  const joinedId = model.systemCodexNeedsSignIn ? null : own.joinedId
+  const hasSystemRow = !joinedId && codexSystemDefaultIsShown(model)
   const showSystem =
-    codexSystemDefaultIsShown(model) &&
-    match(systemLabel, model.systemCodexIdentity?.email, model.systemCodexIdentity?.workspaceLabel)
+    hasSystemRow &&
+    match(
+      ownLogin.start,
+      model.systemCodexIdentity?.email,
+      model.systemCodexIdentity?.workspaceLabel
+    )
+  const readingOf = (accountId: string) =>
+    getObservedAccountUsage(model.codexAccountUsage, { accountId, ...HOST_SLOT })
+  const savedRows = visibleCodexAccounts.map((account) => {
+    const { name: rowName, facts } = codexAccountRowCopy({
+      account,
+      accounts: model.codexAccounts.accounts,
+      plan: getObservedCodexAccountPlan(
+        model.codexAccountUsage,
+        account,
+        getProviderAccountRuntime(account)
+      ),
+      scopeRuntimeLabel: accountRuntime.label,
+      isRemoteScope: model.isRemoteAccountScope,
+      t,
+      intlLocale
+    })
+    return { id: account.id, name: rowName, facts }
+  })
+  const systemReading = codexSystemDefaultReading(model)
+  const systemFacts = accountFacts([
+    formatPlanLabel(systemReading?.planType, 'codex'),
+    model.systemCodexIdentity?.workspaceLabel
+  ])
+  const rows = hasSystemRow
+    ? [
+        ...savedRows,
+        { id: OWN_ROW_ID, name: model.systemCodexIdentity?.email ?? '', facts: systemFacts }
+      ]
+    : savedRows
+  const standing = useAccountListStanding({
+    model,
+    provider: 'codex',
+    rows,
+    twin: own.twin,
+    joinedId,
+    systemInUse: summary.systemActive,
+    systemReading,
+    readingOf
+  })
+  const needsSignIn = model.systemCodexNeedsSignIn
+    ? model.systemCodexMissingSignIn
+      ? 'never'
+      : 'again'
+    : accountInUse && readCodexAccountSignIn(accountInUse, model).needsSignIn
+      ? 'again'
+      : null
   return (
     <AccountProvider
       id="accounts-codex"
       name={name}
       count={summary.count}
       current={summary.current}
-      currentHint={summary.systemActive ? codexSystemDefaultHint(model, t) : undefined}
-      limits={signInAgain ? null : summary.limits}
-      signInAgain={signInAgain}
-      shortSignIn={model.systemCodexMissingSignIn}
+      limits={needsSignIn ? null : summary.limits}
+      needsSignIn={needsSignIn}
       matches={showSystem}
       matchedCount={
         query
@@ -111,12 +157,8 @@ function CodexAccounts({
         </span>
       }
     >
-      <div
-        data-settings-search-title={t(
-          'auto.components.settings.AccountsPane.bd16d363ed',
-          'Codex accounts'
-        )}
-        className="@container"
+      <AccountRadioGroup
+        label={t('auto.components.settings.AccountsPane.bd16d363ed', 'Codex accounts')}
       >
         {codexConfigSyncWarning ? (
           <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
@@ -157,21 +199,39 @@ function CodexAccounts({
                 'codex',
                 model.codexAccounts.accounts,
                 visibleCodexAccounts,
-                codexAction !== 'idle' || accountRuntimeUnavailable || wslCapabilitiesLoading,
-                ({ id }) =>
-                  id !== summary.accountId && model.pausedAccounts?.isPaused('codex', id) === true
+                codexAction !== 'idle' || accountRuntimeUnavailable || wslCapabilitiesLoading
               )}
               resetKey={`${accountOwner.kind}:${accountOwner.kind === 'environment' ? accountOwner.environmentId : 'local'}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`}
               t={t}
               getSearchText={searchText}
               renderAccount={(account, handle) =>
-                renderCodexAccountRow(account, model, t, intlLocale, handle)
+                renderCodexAccountRow(
+                  account,
+                  model,
+                  t,
+                  intlLocale,
+                  handle,
+                  standing.standingOf(account.id)
+                )
               }
             />
-            {showSystem && renderCodexSystemDefaultButton(model, t)}
+            {showSystem &&
+              renderCodexSystemDefaultButton(model, t, {
+                own,
+                facts: systemFacts,
+                factsDiffer: standing.standingOf(OWN_ROW_ID).factsDiffer
+              })}
+            <AccountSwitchingFoot
+              agent="Codex"
+              switchedOff={standing.switchedOff}
+              next={standing.next}
+              rows={rows}
+              inUseId={standing.inUseId ?? (summary.systemActive ? OWN_ROW_ID : null)}
+              readingOf={readingOf}
+            />
           </>
         )}
-      </div>
+      </AccountRadioGroup>
     </AccountProvider>
   )
 }

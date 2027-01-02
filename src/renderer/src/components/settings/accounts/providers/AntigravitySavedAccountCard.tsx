@@ -4,7 +4,7 @@ import { getOptionalEmailAccountPrimaryLabel } from '../../../../../../shared/ag
 import { AccountCard } from '../account-card'
 import { SignInAgainButton, type AccountProblem } from '../account-problem'
 import { AccountCardUsage, AccountUsageDetails } from '../account-card-usage'
-import { EmptyAccountUsage } from '../account-usage-empty'
+import { AccountUsageNote } from '../account-limit-lines'
 import type {
   InactiveAntigravityReadStatus,
   ProviderRateLimits
@@ -155,11 +155,7 @@ export function AntigravitySavedAccountCard({
         limits ? (
           <AccountCardUsage provider="antigravity" reading={limits} isRefreshing={false} t={t} />
         ) : !active && unreadReason ? (
-          <EmptyAccountUsage
-            provider="antigravity"
-            reason={unreadReason}
-            loading={unreadStatus === 'reading'}
-          />
+          <AccountUsageNote>{unreadReason}</AccountUsageNote>
         ) : undefined
       }
       info={limits ? <AccountUsageDetails limits={limits} /> : !active && unreadReason}

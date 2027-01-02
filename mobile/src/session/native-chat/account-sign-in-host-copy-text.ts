@@ -12,6 +12,10 @@ export function accountSignInHostCopyText(
   params?: Record<string, string>
 ): string | null {
   switch (code) {
+    case 'accountAlreadyAdded':
+      return typeof params?.login === 'string'
+        ? t('hostCopy.accountAlreadyAdded', COPY.accountAlreadyAdded, { login: params.login })
+        : null
     case 'codexCliNotFound':
       return t('hostCopy.codexCliNotFound', COPY.codexCliNotFound)
     case 'codexCliCannotRun':

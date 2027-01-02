@@ -9,12 +9,17 @@ import {
 } from '#shared/agent-accounts/runtime-selection'
 import { claudeAccountIdentityKey } from '../../../../../shared/claude-account-identity'
 import type { ClaudeRateLimitAccountsState } from '../../../../../shared/agent-accounts/managed-account-types'
-import { cliLoginLabel } from '#shared/agent-accounts/cli-login-label'
+import { claudeOwnLoginTwin } from '#shared/agent-accounts/own-login-twin'
+import {
+  defaultProviderAccountOrder,
+  normalizeProviderAccountOrder
+} from '#shared/agent-accounts/provider-account-order'
 import { translate } from '@/i18n/i18n'
 import {
   getClaudeAccountOrganizationLabel,
   getClaudeStatusSignInCopy
 } from '@/lib/provider-accounts/claude-account-label'
+import { ownLoginWordsOn } from '../../provider-accounts/own-login-words'
 import {
   getCodexStatusRuntimeKey,
   getCodexStatusRuntimeLabel,
@@ -29,6 +34,24 @@ export function getClaudeStatusRuntimeKey(target: CodexStatusRuntimeTarget): str
   return target.runtime === 'host'
     ? getCodexStatusRuntimeKey(target)
     : `wsl:${claudeAccountDistroKey(target.wslDistro)}`
+}
+
+/** One address can hold several subscriptions, so without an organisation every record stands alone. */
+function identityKey(account: ClaudeStatusAccount): string {
+  return (
+    (account.organizationUuid?.trim() ? claudeAccountIdentityKey(account) : null) ??
+    `record:${account.id}`
+  )
+}
+
+/** Claude names a personal organization after the address, which the row already shows. */
+function shownOrganization(account: ClaudeStatusAccount): string | null {
+  const organization = getClaudeAccountOrganizationLabel(account)
+  return organization &&
+    /['’]s Organization$/.test(organization) &&
+    organization.slice(0, -"'s Organization".length) === account.email
+    ? null
+    : organization
 }
 
 function accountIdentities(accounts: ClaudeStatusAccount[], activeId: string | null | undefined) {
@@ -46,7 +69,7 @@ function accountIdentities(accounts: ClaudeStatusAccount[], activeId: string | n
     right.updatedAt - left.updatedAt ||
     left.id.localeCompare(right.id)
   for (const account of accounts) {
-    const key = claudeAccountIdentityKey(account) ?? `record:${account.id}`
+    const key = identityKey(account)
     let current = identities.get(key)
     if (!current) {
       current = { representative: account, ids: [] }
@@ -132,24 +155,30 @@ export function buildClaudeStatusSwitchGroups(
     const activeId = getClaudeStatusActiveId(state, target)
     const accountsForTarget = getClaudeStatusAccountsForTarget(state, target)
     const identities = accountIdentities(accountsForTarget, activeId)
+    const onHost = target.runtime === 'host'
+    const twin = onHost
+      ? claudeOwnLoginTwin({ ...state, activeAccountId: activeId ?? null })
+      : ({ kind: 'none' } as const)
+    const joinedId = twin.kind === 'same' ? twin.accountId : null
+    const ownInUse = activeId === null
+    const ownLogin = ownLoginWordsOn(
+      onHost ? (options.hostLabel ?? null) : getCodexStatusRuntimeLabel(target),
+      translate
+    )
+    const ownAddress = onHost ? state.systemDefaultEmail : undefined
+    // Without a login there is nothing to switch to.
+    const ownRow =
+      !joinedId && (ownInUse || state.systemDefaultNeedsSignIn !== 'missing' || !onHost)
     return {
       key: getClaudeStatusRuntimeKey(target),
       label: getCodexStatusRuntimeLabel(target, options.hostLabel),
       runtimeTarget: target,
       targets: [
-        {
-          id: null,
-          label: cliLoginLabel('claude', translate),
-          active: activeId === null,
-          runtimeTarget: target
-        },
         ...identities.map(({ selected, representative, usable, ids }) => {
           const account = selected ?? usable ?? representative
           const signedOut = Boolean(account.needsSignIn || account.mismatchedLogin)
           const signInCopy = getClaudeStatusSignInCopy(account)
-          const organization =
-            getClaudeAccountOrganizationLabel(account) ??
-            translate('accounts.claude.personalOrganization', 'Personal')
+          const joined = joinedId !== null && ids.includes(joinedId)
           return {
             id: account.id,
             identityIds: ids,
@@ -157,18 +186,29 @@ export function buildClaudeStatusSwitchGroups(
             usableAccountId: usable?.id ?? null,
             ...(account.runsOnSystemDefault ? { runsOnSystemDefault: true } : {}),
             label: getManagedAccountInlineLabel(account),
-            active: selected !== undefined,
+            active: selected !== undefined || (joined && ownInUse),
             runtimeTarget: target,
-            detail: [
-              signInCopy.detail,
-              organization,
+            facts: [
+              account.mismatchedLogin ? signInCopy.detail : null,
+              shownOrganization(account),
               target.runtime === 'wsl' ? getCodexStatusRuntimeLabel(target) : null
-            ]
-              .filter(Boolean)
-              .join(' · '),
+            ].filter((fact) => fact !== null),
+            ...(joined ? { alsoOwnLogin: ownLogin.inside, ownLoginInUse: ownInUse } : {}),
             ...(signedOut ? { disabled: true, needsSignIn: true, hint: signInCopy.hint } : {})
           }
-        })
+        }),
+        ...(ownRow
+          ? [
+              {
+                id: null,
+                label: ownAddress ?? ownLogin.start,
+                facts: ownAddress ? [ownLogin.start] : [],
+                active: ownInUse,
+                maybeSaved: twin.kind === 'maybe',
+                runtimeTarget: target
+              }
+            ]
+          : [])
       ]
     }
   }
@@ -227,7 +267,16 @@ export type ClaudeAccountSettings = Pick<
   | 'activeClaudeManagedAccountIdsByRuntime'
   | 'activeClaudeManagedAccountId'
   | 'managedAccountDisplayNames'
+  | 'providerAccountOrder'
 >
+
+/** The order of the page Accounts. */
+export function inSavedOrder<T extends { id: string; updatedAt: number }>(
+  accounts: readonly T[],
+  savedIds: readonly string[] | undefined
+): T[] {
+  return [...normalizeProviderAccountOrder(defaultProviderAccountOrder(accounts), savedIds)]
+}
 
 function getClaudeStatusAccountsFromSettings(
   settings: ClaudeAccountSettings | null | undefined,
@@ -240,8 +289,8 @@ function getClaudeStatusAccountsFromSettings(
   const hostRows = new Map(runtimeState.accounts.map((account) => [account.id, account]))
   return {
     ...runtimeState,
-    accounts: settings.claudeManagedAccounts
-      .map((account): ClaudeStatusAccount => {
+    accounts: inSavedOrder(
+      settings.claudeManagedAccounts.map((account): ClaudeStatusAccount => {
         // Settings carry the fresh name too; a retained host row may predate a rename.
         const displayName = getManagedAccountDisplayName(
           settings.managedAccountDisplayNames,
@@ -266,8 +315,9 @@ function getClaudeStatusAccountsFromSettings(
           updatedAt: account.updatedAt,
           lastAuthenticatedAt: account.lastAuthenticatedAt
         }
-      })
-      .sort((a, b) => b.updatedAt - a.updatedAt),
+      }),
+      settings.providerAccountOrder?.claude
+    ),
     activeAccountId:
       settings.activeClaudeManagedAccountIdsByRuntime?.host ??
       settings.activeClaudeManagedAccountId ??
@@ -305,14 +355,10 @@ export function signedInClaudeAccountCount(state: ClaudeRateLimitAccountsState):
           !account.needsSignIn &&
           !account.runsOnSystemDefault
       )
-      .map((account) => claudeAccountIdentityKey(account) ?? `record:${account.id}`)
+      .map(identityKey)
   )
-  const systemDefault = claudeAccountIdentityKey({
-    email: state.systemDefaultEmail,
-    organizationUuid: state.systemDefaultOrganizationUuid
-  })
-  if (systemDefault) {
-    identities.add(systemDefault)
+  if (state.systemDefaultEmail && claudeOwnLoginTwin(state).kind !== 'same') {
+    identities.add('own-login')
   }
   return identities.size
 }

@@ -2227,8 +2227,6 @@
     "followSymlinkedDirectories": "Follow symlinked directories",
     "followSymlinkedDirectoriesDescription": "Include linked folders in Quick Open and expand local links in File Explorer.",
     "accounts": {
-      "codexRemoveHome": "Orca deletes this account's Codex folder on {{host}}, including its sign-in and MCP logins. This cannot be undone. If it is selected, the next Codex you start uses the Codex CLI login.",
-      "claudeRemoveProfile": "Orca deletes this account's own Claude folder and the sign-in saved in it on {{host}}. Your Claude CLI login and chat history shared with it stay. If it is selected, the next Claude you start uses the Claude CLI login.",
       "search": {
         "region": "region",
         "group": "group"
@@ -4087,7 +4085,8 @@
         "on": "On {{count}} of {{all}} computers"
       },
       "nexusKey": "Your plan pays only for a key made on the Nexus page. A key of the ordinary Fireworks site is paid with its credits, and Bloom cannot see the difference.",
-      "passKey": "Choose “Restrict to Token Pass only” when you make the key. Then it can never spend ordinary credits."
+      "passKey": "Choose “Restrict to Token Pass only” when you make the key. Then it can never spend ordinary credits.",
+      "toAccounts": "These are keys for OpenCode. Sign-ins with a subscription, such as Claude and Codex, have a page of their own."
     }
   },
   "menu": {
@@ -8111,7 +8110,7 @@
             "c0909c686e": "Codex Usage",
             "3885eb74d8": "Claude Usage",
             "c8857b40f7": "Refresh usage data",
-            "75ded02687": "Manage Accounts…",
+            "75ded02687": "Manage accounts…",
             "ff0fbe9311": "Active",
             "38b5647724": "Codex usage runtime",
             "ba55303942": "Open Codex details and account switcher",
@@ -11204,8 +11203,6 @@
         "AccountsPane": {
           "locationSaveFailed": "Account location could not be saved. Try again.",
           "dbb9626ed1": "Cancel",
-          "63843e37e2": "Remove Claude Account?",
-          "0d47394635": "Remove Codex Account?",
           "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
           "51c9104e13": "Find this in the URL after logging into opencode.ai (e.g.",
           "b398b834c9": "Clear",
@@ -11227,12 +11224,10 @@
           "973741a871": "Keep existing Gemini CLI sessions available. Gemini credentials do not sign you into Antigravity.",
           "0c64dc2a64": "Gemini CLI (legacy)",
           "3d245ef7d9": "Codex reported this sign-in is out of date",
-          "94d351af4a": "AI Accounts",
           "ef91cfa06b": "Codex",
           "fcc4093fc1": "Use the Codex login on {{value0}}.",
           "26ef4b55be": "Claude",
           "2743cdc0af": "Claude account update failed.",
-          "f921d32606": "Claude account updated.",
           "5bf8764953": "Codex account update failed.",
           "9baf45d071": "This device",
           "2358ac71d2": "WSL default",
@@ -29348,16 +29343,13 @@
       "restart": "Eligible sessions restart on the new account, interrupting any work in progress.",
       "restartAgy": "Busy sessions stop their work and restart. Sessions without a saved chat start a new one.",
       "multiple": "{{value0}} active",
-      "usageOnly": "Usage only",
       "search": "Search all providers and accounts",
       "refresh": "Refresh Claude and Codex usage",
       "more": "More providers",
       "auto": "Try the next eligible account when a usage limit is reached.",
-      "switch": "Switch",
       "details": "Details",
       "loading": "Loading accounts…",
       "retry": "Retry",
-      "active": "Active",
       "searchShort": "Search accounts",
       "settings": "{{provider}} settings",
       "codexSessions": "Only new Codex sessions use the selected account.",
@@ -29370,10 +29362,26 @@
       "pending": "Finish or cancel the current sign-in first.",
       "busy": "Wait for the account update to finish.",
       "signInCodex": "Sign in with Codex",
-      "loadError": "Could not load accounts",
       "openBrowser": "Open browser",
       "approveAccess": "Orca adds the account after you approve access.",
-      "googleCode": "Enter the code from Google"
+      "googleCode": "Enter the code from Google",
+      "refreshCodex": "Read the Codex limits again",
+      "refreshClaude": "Read the Claude limits again",
+      "title": "Accounts",
+      "providers": "Providers",
+      "moreCount": "{{count}} not signed in",
+      "moreAbout": "Bloom found no sign-in for these. Choose one to see how to sign in.",
+      "toProviders": "These are sign-ins with a subscription. Keys for OpenCode have a page of their own.",
+      "notSignedIn": "Not signed in",
+      "needsSignIn": "Needs a new sign-in",
+      "usedUp": "{{limit}} used up",
+      "limitUsed": "{{limit}} {{percent}}",
+      "failed": "Could not be read",
+      "howRead": "How Bloom reads this",
+      "onlyUsage": "Bloom only shows what is used here; there is no account to switch.",
+      "addAccount": "Add account",
+      "signInOnceMore": "Sign in once more as {{account}}",
+      "onceMoreAbout": "Then Bloom has a sign-in of its own to switch to. The login of the computer stays as it is."
     },
     "automaticSwitchReason": {
       "noOtherAccount": "{{agent}} is out of usage. Orca couldn't find another saved {{agent}} account to switch to.",
@@ -29551,12 +29559,9 @@
       "dismissVerification": "Dismiss"
     },
     "claude": {
-      "added": "Account added. Select it to use it for the next Claude you start.",
-      "nextLaunch": "{{value0}} → {{value1}}. The next Claude terminal you start uses it. Running Claude terminals keep their account.",
       "unnamedAccount": "Claude account",
       "systemDefaultMissingSignIn": "No Claude sign-in was found for {{value0}}.",
       "systemDefaultExpiredSignIn": "The Claude login for {{value0}} needs a fresh sign-in.",
-      "systemDefaultIsSaved": "The Claude CLI login is signed in as {{value0}}, which is also a saved account. An earlier Orca version may have copied that login there. If it is not your own login, select Claude CLI login and run claude /login.",
       "systemDefaultIsSavedDismiss": "Dismiss",
       "signInRequired": "Sign in again to use this account",
       "usageSignInLabel": "Sign in again",
@@ -29631,7 +29636,6 @@
         "about": "About Claude usage checks"
       },
       "organizationSuffix": "Organization ···{{suffix}}",
-      "personalOrganization": "Personal",
       "signedInAsOther": "Signed in as {{value0}} instead. Sign in again to use this account",
       "signedInAsOtherShort": "Signed in as {{value0}} instead",
       "systemDefaultSignInSteps": "Run this in a new terminal on {{value0}}, then refresh usage."
@@ -29650,14 +29654,13 @@
       "refresh": "Refresh accounts",
       "upgrade": "If accounts do not appear, update or restart the Orca host.",
       "remove": "Remove",
-      "removeTitle": "Remove managed account?",
       "removeFilesInUse": "Another program is still using this account's files. Close it, then try again.",
       "removeOpenCode": "Running OpenCode chats on this account stop. Your chats stay and continue on another login.",
       "removeOpenCodeTerminalHistory": "Conversations from OpenCode terminals on this account are deleted.",
       "systemHistory": "OpenCode then saves them in this computer's own history.",
       "removeDescription": "Stop agents using this profile first. Removal deletes its saved credentials and conversation data. Your system login stays unchanged.",
-      "cancel": "Cancel",
-      "system": "System default"
+      "system": "System default",
+      "removeAccount": "Remove {{account}}?"
     },
     "hostSignIn": {
       "pasteCodeHelp": "After you sign in, the page shows a code. Paste it here.",
@@ -29694,7 +29697,6 @@
     },
     "lastSignedInTooltip": "Last signed in: {{value0}}",
     "order": {
-      "handle": "Reorder {{account}}",
       "moveDown": "Move down",
       "moveUp": "Move up",
       "saveFailed": "Could not save account order",
@@ -29709,16 +29711,14 @@
     "automaticSwitch": {
       "saveFailed": "Could not save automatic account switching",
       "title": "Switch accounts automatically",
-      "offForOne": "Off for {{value0}}",
-      "offForTwo": "Off for {{value0}} and {{value1}}",
-      "offForMany": "Off for {{value0}} providers"
+      "about": "When an account is used up, Bloom goes on with the next one.",
+      "nothingYet": "Nothing to switch to yet: that needs two accounts of one provider.",
+      "onFor": "On for {{providers}}.",
+      "offFor": "Off for {{providers}}."
     },
     "pause": {
-      "badge": "Paused",
-      "badgeTooltip": "Paused from automatic switching",
       "pauseSwitching": "Pause from automatic switching",
-      "resumeSwitching": "Resume automatic switching",
-      "inUse": "In use, paused from automatic switching"
+      "resumeSwitching": "Resume automatic switching"
     },
     "rowMenu": {
       "moreActions": "More actions",
@@ -29762,18 +29762,87 @@
       "notChecked": "Couldn't check for running {{agent}} sessions. Any still running stay on the previous account until you restart them."
     },
     "cliLogin": {
-      "add": "Add to Orca",
-      "addHint": "Sign in once more so automatic switching can use this account.",
-      "name": "{{agent}} CLI login",
-      "here": "This machine's login, not saved in Orca",
-      "hereSaved": "This machine's login, also saved in Orca",
-      "hereSignedOut": "This machine's login, signed out",
-      "onHost": "Login on {{host}}, not saved in Orca",
-      "onHostSaved": "Login on {{host}}, also saved in Orca",
-      "onHostSignedOut": "Login on {{host}}, signed out",
-      "signIn": "Sign in",
-      "hereOnly": "This machine's login",
-      "onHostOnly": "Login on {{host}}"
+      "name": "{{agent}} CLI login"
+    },
+    "notice": {
+      "switched": "{{agent}} now uses {{account}}.",
+      "switchedOwn": "{{agent}} now uses the computer's own login.",
+      "undo": "Undo",
+      "addedInUse": "{{agent}} is signed in as {{account}} and in use.",
+      "takesPartOnceUsed": "Bloom now has a sign-in of its own for {{account}}. It stays one row. Choose \"Use Bloom's sign-in\" there to let it take part now.",
+      "takesPart": "{{account}} can now take part in automatic switching. It stays one row.",
+      "added": "{{account}} is added. Choose it to use it.",
+      "addAnotherHow": "To add another one, sign out of {{agent}} in your browser first, then add again.",
+      "addAnother": "Add another",
+      "claudeNext": "For the next Claude you start. Running Claude terminals keep their account."
+    },
+    "ownLogin": {
+      "ofHostStart": "The own login of {{host}}",
+      "ofHost": "the own login of {{host}}",
+      "macStart": "This Mac's own login",
+      "mac": "this Mac's own login",
+      "computerStart": "This computer's own login",
+      "computer": "this computer's own login",
+      "mayBeCopied": "{{ownLogin}} is signed in as {{value0}}, which is also a saved account. An earlier Orca version may have copied that login there. If it is not your own login, run claude /login in a terminal.",
+      "also": "also {{ownLogin}}",
+      "useSaved": "Use Bloom's sign-in",
+      "inUseThrough": "in use through {{ownLogin}}, which automatic switching skips.",
+      "takePart": "Let it take part",
+      "skipped": "{{ownLogin}}. Automatic switching skips it.",
+      "maybe": "It may be the same account as the saved one with this address; Bloom cannot see which subscription it is."
+    },
+    "limits": {
+      "oldReading": "This is a {{note}}.",
+      "reading": "Reading…",
+      "notReadInUse": "Not read yet. Bloom reads it the next time {{agent}} runs.",
+      "notReadUntilUsed": "Not read yet. Bloom reads it when this account is in use.",
+      "signInAgain": "Sign in again to see what is left.",
+      "failed": "Could not be read.",
+      "freeAgain": "free again {{time}}",
+      "startsAgain": "starts again {{time}}",
+      "used": "{{percent}} used",
+      "notRead": "not read",
+      "usedUp": "used up",
+      "tryAgain": "Try again",
+      "readNow": "Read it now",
+      "notReadYet": "Not read yet."
+    },
+    "card": {
+      "inUseFor": "{{account}}, in use",
+      "use": "Use {{account}}",
+      "inUse": "In use",
+      "switching": "Switching…",
+      "nextInLine": "Next in line",
+      "paused": "Paused",
+      "pausedInUse": "paused: automatic switching does not come back to it",
+      "pausedSkips": "automatic switching skips it",
+      "notSignedIn": "Not signed in yet."
+    },
+    "remove": {
+      "claude": "Its sign-in is deleted from {{host}}. The account itself stays at Claude, and your chats stay.",
+      "codex": "Its Codex folder is deleted from {{host}}, with its sign-in and MCP logins. The account itself stays at OpenAI.",
+      "joined": "{{ownLogin}}, which is the same account, stays as it is.",
+      "then": "The next {{agent}} you start uses {{ownLogin}}.",
+      "title": "Remove {{account}} from Bloom?"
+    },
+    "foot": {
+      "off": "Automatic switching is off for {{agent}}.",
+      "goesOn": "When {{account}} is used up, Bloom goes on with {{next}}.",
+      "paused": "{{account}} is paused",
+      "signedOut": "{{account}} needs a new sign-in",
+      "usedUpUntil": "{{account}} is used up until {{time}}",
+      "usedUp": "{{account}} is used up",
+      "notChecked": "{{account}} could not be checked",
+      "nobody": "When {{account}} is used up, there is no account to go on with: {{reasons}}."
+    },
+    "switcher": {
+      "paused": "paused",
+      "notReadable": "Could not be read",
+      "notRead": "Not read yet",
+      "inUseThrough": "in use through {{ownLogin}}",
+      "maybeSaved": "may be the same account as the saved one",
+      "next": "next in line",
+      "needsSignIn": "Needs a new sign-in"
     }
   },
   "fileSearch": {
@@ -37605,7 +37674,8 @@
       "resetsInColumn": "Resets in",
       "oldReading": "reading from {{time}}",
       "left": "{{percent}}% left",
-      "amountLeft": "{{amount}} left"
+      "amountLeft": "{{amount}} left",
+      "startsAgainColumn": "Starts again"
     }
   },
   "files": {
@@ -37861,6 +37931,7 @@
     }
   },
   "hostCopy": {
+    "accountAlreadyAdded": "{{login}} is already here, so nothing was added.",
     "transcriptUnavailable": "Transcript unavailable",
     "mcpServerRemoved": "Orca removed this server. Your next message restarts the chat without it.",
     "skillSourceRepo": "Repo {{name}}",

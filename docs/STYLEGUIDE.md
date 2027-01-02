@@ -156,6 +156,16 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - "Confirmed" stands only where the provider itself said who answered. What Bloom asked for is never called confirmed.
     - What is left of a limit stands only with the time it was read. A paid test says first how many requests it sends, and nothing paid is ever sent by itself.
 
+32. **One row per account, in the page Accounts and in the small window beside Usage.** The providers stand at the left, the accounts of one provider at the right (`settings/accounts/account-directory.tsx`); the small window (`status-bar/accounts/`) lists the same accounts in the same order. In a narrow window the page is one column.
+    - The account in use is the filled circle on the soft coral ground, with "In use" in coral; in the small window the check mark on that ground. A switch moves the coral, never a row, and its notice has Undo.
+    - The computer's own login and a saved account are one row only when address and organisation are the same: "also this Mac's own login". While the organisation is not known they stay two rows, and the second says that it may be the same one. Joining is only how it is shown; Remove takes away only Bloom's own sign-in.
+    - Two subscriptions on one address are two rows, and what differs is in the dark ink, also in sentences.
+    - Each limit has its own line: the week, then the weeks of single models, then the short limit, with the percent and the moment it starts again. Used up is raspberry and says when it is free again. The small window shows the short limit only from 85%.
+    - Without a number it says what Bloom knows: "Not read yet", "Could not be read", "Needs a new sign-in". Never "not used yet", and no grey bar with a dash.
+    - "Next in line" comes from the same decision that switches (`accounts.next`), and stands there only when it is sure.
+    - Adding an account that is here already adds nothing and says so. A new one is in use at once only when nothing was.
+    - The card is as high as its content, and the line between the columns runs on. Providers without an account stand behind one row, "More providers".
+
 ### Signs for states
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.

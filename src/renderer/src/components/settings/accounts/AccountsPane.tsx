@@ -28,7 +28,6 @@ import type {
   AccountsPaneProps,
   AccountsPaneSectionModel,
   ProviderAccountAction,
-  RemoveAccountTarget,
   RenameAccountTarget
 } from './accounts-pane-types'
 import { EMPTY_WSL_DISTROS, getSelectedAccountRuntime } from './scope/accounts-pane-runtime'
@@ -42,7 +41,6 @@ import { renderGeminiAccountsSection } from './providers/accounts-pane-gemini-se
 import { renderOpenCodeAccountsSection } from './providers/accounts-pane-opencode-section'
 import { useUsageHostSettings } from './usage/use-usage-host-settings'
 import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
-import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
 import { useAccountsPaneOrder } from './accounts-pane-order'
 import { useProviderSummaryUsage } from './use-provider-summary-usage'
 import { useAccountsPaneRoster } from './use-accounts-pane-roster'
@@ -151,9 +149,6 @@ export function AccountsPane({
     () => withManagedAccountDisplayNames(roster.ownerClaudeAccounts, localNames, 'claude'),
     [roster.ownerClaudeAccounts, localNames]
   )
-  // Capture runtime slots at dialog opening; roster updates could remove the slot needed for restart diffs.
-  const [removeCodexTarget, setRemoveCodexTarget] = useState<RemoveAccountTarget | null>(null)
-  const [removeClaudeTarget, setRemoveClaudeTarget] = useState<RemoveAccountTarget | null>(null)
   const [renameSession, setRenameSession] = useState<{
     ownerKey: string
     target: RenameAccountTarget
@@ -269,7 +264,6 @@ export function AccountsPane({
         accountRuntime,
         accountVisibilityOptions
       ),
-    setRemoveClaudeTarget,
     renameTarget,
     setRenameTarget,
     renameAccount,
@@ -297,7 +291,6 @@ export function AccountsPane({
     claudeAccountUsage,
     serverClaudeReading: remoteRateLimits?.claude,
     codexAccountUsage,
-    setRemoveCodexTarget,
     runCodexAccountAction,
     recordOpenCodeSettingEdit
   }
@@ -446,7 +439,6 @@ export function AccountsPane({
 
   return (
     <div className="space-y-6">
-      {renderAccountsRemovalDialogs(model, removeCodexTarget, removeClaudeTarget, t)}
       <CodexResetConfirmation {...resetDialogProps} />
       <AccountDirectory
         key={`${accountOwnerKey}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`}

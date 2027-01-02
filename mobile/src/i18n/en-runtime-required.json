@@ -801,6 +801,7 @@
     }
   },
   "hostCopy": {
+    "accountAlreadyAdded": "{{login}} is already here, so nothing was added.",
     "antigravityIdentifyUnreachable": "Could not reach Google to identify the Antigravity account; nothing was saved.",
     "antigravityKeychainDenied": "Orca was denied access to agy's login in the keychain. Allow it when asked to show or switch accounts.",
     "antigravityKeychainUnanswered": "The keychain didn't answer. Unlock it and try again.",
@@ -1148,10 +1149,6 @@
     "filterPickers": {
       "teams_one": "{{count}} team",
       "teams_other": "{{count}} teams"
-    },
-    "filterSheet": {
-      "done": "Done",
-      "title": "Filter & display"
     },
     "pickerProjection": {
       "repos_one": "{{count}} repo",

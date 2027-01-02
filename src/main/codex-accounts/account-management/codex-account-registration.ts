@@ -1,4 +1,6 @@
 import { codexLoginFields } from '../credentials/saved-codex-user'
+import { HostCopyError } from '#shared/host-copy/host-copy-error'
+import { findDuplicateCodexAccount } from './codex-duplicate-account'
 import { replaceCodexAuth } from '../../codex/structured/launch/codex-auth-epoch'
 import { randomUUID } from 'node:crypto'
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
@@ -10,7 +12,8 @@ import {
 } from '#shared/file-write/windows-transient-lock-removal'
 import type {
   CodexManagedAccount,
-  CodexRateLimitAccountsState
+  CodexRateLimitAccountsState,
+  CodexSystemDefaultIdentity
 } from '#shared/agent-accounts/managed-account-types'
 import type { Store } from '../../persistence/loading-store/store'
 import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
@@ -47,6 +50,7 @@ type CodexAccountRegistrationDependencies = {
   managedHomePaths: CodexManagedHomePath
   managedHomes: CodexManagedHomeLifecycle
   login: (managedHomePath: string) => Promise<void>
+  resolveSystemDefault: () => Promise<CodexSystemDefaultIdentity | undefined>
   onAccountReauthenticated?: (account: {
     accountId: string
     codexHome: string
@@ -241,19 +245,32 @@ export class CodexAccountRegistration {
       updatedAt: now
     }
 
-    const settings = this.dependencies.store.getSettings()
-    const selection = normalizeCodexRuntimeSelection(settings)
     const targetSelection = getCodexSelectionTargetForAccount(account)
+    // Only the host can prove that its own login is missing.
+    const noOwnLogin =
+      targetSelection.runtime === 'host' &&
+      (await this.dependencies.resolveSystemDefault())?.authKind === 'none'
+    const settings = this.dependencies.store.getSettings()
+    if (findDuplicateCodexAccount(settings.codexManagedAccounts, account)) {
+      throw Object.assign(new HostCopyError('accountAlreadyAdded', { login: account.email }), {
+        signInOutcome: 'refused'
+      })
+    }
+    const selection = normalizeCodexRuntimeSelection(settings)
+    const outgoingAccountId = getSelectedCodexAccountIdForTarget(settings, targetSelection)
+    const putInUse = outgoingAccountId === null && noOwnLogin
     this.dependencies.selection.saveSettings({
       codexManagedAccounts: [...settings.codexManagedAccounts, account],
-      activeCodexManagedAccountId: targetSelection.runtime === 'host' ? account.id : selection.host,
-      activeCodexManagedAccountIdsByRuntime: setSelectedCodexAccountIdForTarget(
-        selection,
-        account.id,
-        targetSelection,
-        'person',
-        'registration'
-      )
+      ...(putInUse && {
+        activeCodexManagedAccountId: account.id,
+        activeCodexManagedAccountIdsByRuntime: setSelectedCodexAccountIdForTarget(
+          selection,
+          account.id,
+          targetSelection,
+          'person',
+          'registration'
+        )
+      })
     })
     try {
       await this.dependencies.configMirror.safeSyncToManagedHomes()
@@ -280,12 +297,14 @@ export class CodexAccountRegistration {
       throw error
     }
 
-    const outgoingAccountId = getSelectedCodexAccountIdForTarget(settings, targetSelection)
-    // Cache outgoing usage without delaying the already-persisted account addition.
-    this.startQuotaRefresh(
-      outgoingAccountId ?? hostSystemDefaultUsageId('codex', targetSelection),
-      targetSelection
-    )
+    // Usage never delays the already-persisted account addition.
+    if (putInUse) {
+      this.startQuotaRefresh(hostSystemDefaultUsageId('codex', targetSelection), targetSelection)
+    } else {
+      void this.dependencies.rateLimits
+        .fetchInactiveCodexAccountsOnOpen()
+        .catch((error) => console.warn('[codex-accounts] Usage unavailable:', error))
+    }
     return this.dependencies.selection.snapshot()
   }
 

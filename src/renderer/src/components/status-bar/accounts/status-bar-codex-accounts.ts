@@ -7,12 +7,14 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 import type { CodexRateLimitAccountsState } from '../../../../../shared/agent-accounts/managed-account-types'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { isCodexUsageSignInRequired } from '../../../../../shared/agent-accounts/codex/codex-auth-errors'
-import { cliLoginLabel } from '#shared/agent-accounts/cli-login-label'
+import { codexOwnLoginTwin } from '#shared/agent-accounts/own-login-twin'
 import { translate } from '@/i18n/i18n'
 import {
   getCodexAccountDisplayDetail,
   getCodexAccountDisplayLabel
 } from '../../../../../shared/agent-accounts/codex-account-display-label'
+import { ownLoginWordsOn } from '../../provider-accounts/own-login-words'
+import { inSavedOrder } from './status-bar-claude-accounts'
 import {
   getCodexStatusRuntimeKey,
   getCodexStatusRuntimeLabel,
@@ -119,34 +121,52 @@ export function buildCodexStatusSwitchGroups(
   const makeGroup = (target: CodexStatusRuntimeTarget): CodexStatusSwitchGroup => {
     const activeId = getCodexStatusSelection(state, target)
     const accountsForTarget = getCodexStatusAccountsForTarget(state, target)
-    const systemDefaultLabel = cliLoginLabel('codex', translate)
+    const onHost = target.runtime === 'host'
+    const twin = onHost
+      ? codexOwnLoginTwin({ ...state, activeAccountId: activeId ?? null })
+      : ({ kind: 'none' } as const)
+    const joinedId = twin.kind === 'same' ? twin.accountId : null
+    const ownInUse = activeId === null
+    const ownLogin = ownLoginWordsOn(
+      onHost ? (options.hostLabel ?? null) : getCodexStatusRuntimeLabel(target),
+      translate
+    )
+    const login = onHost ? state.systemDefault : undefined
+    const ownAddress = login?.authKind === 'oauth' ? login.email : null
     return {
       key: getCodexStatusRuntimeKey(target),
       label: getCodexStatusRuntimeLabel(target, options.hostLabel),
       runtimeTarget: target,
       targets: [
-        {
-          id: null,
-          label: systemDefaultLabel,
-          name: systemDefaultLabel,
-          detail: null,
-          active: activeId === null,
-          runtimeTarget: target
-        },
         ...accountsForTarget.map((account) => ({
           id: account.id,
           label: getCodexAccountDisplayLabel(account, accountsForTarget),
           name: getManagedAccountPrimaryLabel(account),
-          detail:
-            [
-              account.displayName ? account.email : null,
-              getCodexAccountDisplayDetail(account, accountsForTarget)
-            ]
-              .filter(Boolean)
-              .join(' · ') || null,
-          active: account.id === activeId,
+          facts: [
+            account.displayName ? account.email : null,
+            getCodexAccountDisplayDetail(account, accountsForTarget)
+          ].filter((fact) => fact !== null),
+          active: account.id === activeId || (account.id === joinedId && ownInUse),
+          ...(account.id === joinedId
+            ? { alsoOwnLogin: ownLogin.inside, ownLoginInUse: ownInUse }
+            : {}),
           runtimeTarget: target
-        }))
+        })),
+        ...(joinedId
+          ? []
+          : [
+              {
+                id: null,
+                label: ownAddress ?? ownLogin.start,
+                name: ownAddress ?? ownLogin.start,
+                facts: [login?.workspaceLabel, ownAddress ? ownLogin.start : null].filter(
+                  (fact) => fact != null
+                ),
+                maybeSaved: twin.kind === 'maybe',
+                active: ownInUse,
+                runtimeTarget: target
+              }
+            ])
       ]
     }
   }
@@ -215,6 +235,7 @@ export type CodexStatusAccountSettings = Pick<
   | 'activeCodexManagedAccountId'
   | 'activeCodexManagedAccountIdsByRuntime'
   | 'managedAccountDisplayNames'
+  | 'providerAccountOrder'
 >
 
 function withCodexDisplayName(
@@ -230,14 +251,17 @@ function withCodexDisplayName(
 }
 
 function getCodexStatusAccountsFromSettings(
-  settings: CodexStatusAccountSettings | null | undefined
+  settings: CodexStatusAccountSettings | null | undefined,
+  runtimeState: CodexRateLimitAccountsState
 ): CodexRateLimitAccountsState | null {
   if (!settings) {
     return null
   }
   return {
-    accounts: settings.codexManagedAccounts
-      .map((account) => ({
+    // Only the host reads its own login.
+    ...(runtimeState.systemDefault ? { systemDefault: runtimeState.systemDefault } : {}),
+    accounts: inSavedOrder(
+      settings.codexManagedAccounts.map((account) => ({
         id: account.id,
         email: account.email,
         ...withCodexDisplayName(settings, account.id),
@@ -249,8 +273,9 @@ function getCodexStatusAccountsFromSettings(
         createdAt: account.createdAt,
         updatedAt: account.updatedAt,
         lastAuthenticatedAt: account.lastAuthenticatedAt
-      }))
-      .sort((a, b) => b.updatedAt - a.updatedAt),
+      })),
+      settings.providerAccountOrder?.codex
+    ),
     activeAccountId:
       settings.activeCodexManagedAccountIdsByRuntime?.host ??
       settings.activeCodexManagedAccountId ??
@@ -274,5 +299,5 @@ export function resolveCodexStatusAccountState(
   if (ownerEnvironmentId) {
     return runtimeState
   }
-  return getCodexStatusAccountsFromSettings(settings) ?? runtimeState
+  return getCodexStatusAccountsFromSettings(settings, runtimeState) ?? runtimeState
 }

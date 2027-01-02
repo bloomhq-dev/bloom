@@ -6,6 +6,7 @@ import { CODEX_SIGN_IN_CLOSED_EARLY_MESSAGE } from '../agent-accounts/codex/code
 
 /** Failed Claude and Codex sign-in copy a host sends, part of HOST_COPY. */
 export const ACCOUNT_SIGN_IN_HOST_COPY = {
+  accountAlreadyAdded: '{{login}} is already here, so nothing was added.',
   codexCliNotFound: 'Codex CLI not found.',
   codexCliCannotRun: 'Codex CLI found but could not run — Node.js may not be in your PATH.',
   codexLoginExited: 'Codex login exited with code {{code}}.',

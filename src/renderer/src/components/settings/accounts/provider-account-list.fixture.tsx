@@ -161,7 +161,6 @@ function ProviderAccountsFixture({
     claudeAction: 'idle',
     visibleClaudeAccounts: claudeList,
     systemClaudeActive: activeId === null,
-    setRemoveClaudeTarget: () => {},
     setRenameTarget: () => {},
     renameAccount: async () => {},
     renamingAccountKeys: new Set(),
@@ -187,7 +186,6 @@ function ProviderAccountsFixture({
     codexRateLimitTarget: { runtime: 'host', wslDistro: null },
     claudeAccountUsage,
     codexAccountUsage,
-    setRemoveCodexTarget: () => {},
     runCodexAccountAction: async (action) => {
       if (action === 'select:system') {
         setActiveId(null)
@@ -292,7 +290,6 @@ function ScopeSwitchFixture(): React.JSX.Element {
     claudeAction: 'idle',
     visibleClaudeAccounts: baseAccounts,
     systemClaudeActive: false,
-    setRemoveClaudeTarget: () => {},
     setRenameTarget: () => {},
     renameAccount: async () => {},
     renamingAccountKeys: new Set(),
@@ -312,7 +309,6 @@ function ScopeSwitchFixture(): React.JSX.Element {
     codexRateLimitTarget: { runtime: 'host', wslDistro: null },
     claudeAccountUsage: new Map(),
     codexAccountUsage: new Map(),
-    setRemoveCodexTarget: () => {},
     runCodexAccountAction: async () => {},
     recordOpenCodeSettingEdit: () => {}
   }
@@ -374,7 +370,6 @@ export const claudeSystemDefaultExpired = defineFixture({
       claudeAction: 'idle',
       visibleClaudeAccounts: [],
       systemClaudeActive: true,
-      setRemoveClaudeTarget: () => {},
       setRenameTarget: () => {},
       renameAccount: async () => {},
       renamingAccountKeys: new Set(),
@@ -394,7 +389,6 @@ export const claudeSystemDefaultExpired = defineFixture({
       codexRateLimitTarget: { runtime: 'host', wslDistro: null },
       claudeAccountUsage: new Map(),
       codexAccountUsage: new Map(),
-      setRemoveCodexTarget: () => {},
       runCodexAccountAction: async () => {},
       recordOpenCodeSettingEdit: () => {}
     }

@@ -1,7 +1,17 @@
-import { useRef, useState } from 'react'
-import { Link, LogIn, MoreHorizontal, Pencil, RedoDot, Trash2 } from 'lucide-react'
+import { useContext, useId, useRef, useState } from 'react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Info,
+  Link,
+  LogIn,
+  MoreHorizontal,
+  Pencil,
+  RedoDot,
+  Trash2
+} from 'lucide-react'
 import { translate } from '@/i18n/i18n'
-import type { Translate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useTrackAccountAction } from './account-action-telemetry'
 import { Button } from '../../ui/button'
 import { LoadingSpinner } from '../../ui/LoadingSpinner'
@@ -13,6 +23,50 @@ import {
   DropdownMenuTrigger
 } from '../../ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
+import { Popover, PopoverAnchor, PopoverContent } from '../../ui/popover'
+import { AccountCardDetails, AccountOrderMovesContext } from './account-card-menu-context'
+
+export type AccountRemovalQuestion = { title: string; text: string; confirm: string }
+
+/** Asked beside the row it is about. */
+function RemovalQuestion({
+  question,
+  onCancel,
+  onConfirm
+}: {
+  question: AccountRemovalQuestion
+  onCancel: () => void
+  onConfirm: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const titleId = useId()
+  const textId = useId()
+  return (
+    <div
+      role="group"
+      aria-labelledby={titleId}
+      aria-describedby={textId}
+      className="flex w-72 max-w-full flex-col gap-3 p-3"
+    >
+      <div className="flex flex-col gap-1">
+        <h4 id={titleId} className="text-sm leading-snug font-semibold wrap-anywhere">
+          {question.title}
+        </h4>
+        <p id={textId} className="text-xs text-muted-foreground wrap-anywhere">
+          {question.text}
+        </p>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button autoFocus type="button" variant="ghost" size="sm" onClick={onCancel}>
+          {t('auto.components.settings.AccountsPane.dbb9626ed1', 'Cancel')}
+        </Button>
+        <Button type="button" variant="destructive" size="sm" onClick={onConfirm}>
+          {question.confirm}
+        </Button>
+      </div>
+    </div>
+  )
+}
 
 export function AccountRowMoreMenu({
   accountLabel,
@@ -47,16 +101,22 @@ export function AccountRowMoreMenu({
   remove?: {
     label: string
     disabled: boolean
+    /** Asked first, in a small window beside the row. */
+    question?: AccountRemovalQuestion
     onRemove: () => void
   }
   t?: Translate
 }): React.JSX.Element | null {
   const [open, setOpen] = useState(false)
   const trackAction = useTrackAccountAction()
-  // Prevent Radix from restoring focus to the trigger after Rename focuses the inline field.
-  const openingRenameRef = useRef(false)
+  const details = useContext(AccountCardDetails)
+  const order = useContext(AccountOrderMovesContext)
+  const [beside, setBeside] = useState<'details' | 'remove' | null>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  // Runs once the menu is gone, in place of giving the focus back to its button.
+  const afterCloseRef = useRef<(() => void) | null>(null)
 
-  if (!rename && !signInAgain && !copySignInLink && !pause && !remove) {
+  if (!rename && !signInAgain && !copySignInLink && !pause && !remove && !details && !order) {
     return null
   }
 
@@ -65,15 +125,19 @@ export function AccountRowMoreMenu({
     (!signInAgain || signInAgain.disabled || signInAgain.pending) &&
     (!copySignInLink || copySignInLink.disabled) &&
     (!pause || pause.disabled) &&
-    (!remove || remove.disabled)
+    (!remove || remove.disabled) &&
+    (!order || order.disabled) &&
+    !details
+  const hasUpper = Boolean(rename || signInAgain || copySignInLink)
+  const hasMiddle = Boolean(pause || order)
 
-  return (
+  const menu = (
     <DropdownMenu
       modal={false}
       open={open}
       onOpenChange={(nextOpen) => {
         if (nextOpen) {
-          openingRenameRef.current = false
+          afterCloseRef.current = null
         }
         setOpen(nextOpen)
       }}
@@ -82,6 +146,7 @@ export function AccountRowMoreMenu({
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <Button
+              ref={trigger}
               type="button"
               variant="ghost-muted-inset"
               size="icon-toolbar"
@@ -105,18 +170,19 @@ export function AccountRowMoreMenu({
         align="end"
         onClick={(event) => event.stopPropagation()}
         onCloseAutoFocus={(event) => {
-          if (!openingRenameRef.current) {
-            return
+          const next = afterCloseRef.current
+          if (next) {
+            afterCloseRef.current = null
+            event.preventDefault()
+            next()
           }
-          openingRenameRef.current = false
-          event.preventDefault()
         }}
       >
         {rename ? (
           <DropdownMenuItem
             disabled={rename.disabled || rename.pending}
             onSelect={() => {
-              openingRenameRef.current = true
+              afterCloseRef.current = () => {}
               rename.onRename()
             }}
           >
@@ -152,6 +218,7 @@ export function AccountRowMoreMenu({
             {t('accounts.claude.copySignInLink', 'Copy sign-in link instead')}
           </DropdownMenuItem>
         ) : null}
+        {hasUpper && hasMiddle ? <DropdownMenuSeparator /> : null}
         {pause ? (
           <DropdownMenuItem
             disabled={pause.disabled}
@@ -166,14 +233,43 @@ export function AccountRowMoreMenu({
               : t('accounts.pause.pauseSwitching', 'Pause from automatic switching')}
           </DropdownMenuItem>
         ) : null}
-        {(rename || signInAgain || copySignInLink || pause) && remove ? (
-          <DropdownMenuSeparator />
+        {order ? (
+          <>
+            <DropdownMenuItem disabled={!order.moveUp || order.disabled} onSelect={order.moveUp}>
+              <ArrowUp className="size-3.5" />
+              {t('accounts.order.moveUp', 'Move up')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!order.moveDown || order.disabled}
+              onSelect={order.moveDown}
+            >
+              <ArrowDown className="size-3.5" />
+              {t('accounts.order.moveDown', 'Move down')}
+            </DropdownMenuItem>
+          </>
+        ) : null}
+        {(hasUpper || hasMiddle) && (details || remove) ? <DropdownMenuSeparator /> : null}
+        {details ? (
+          <DropdownMenuItem
+            onSelect={() => {
+              afterCloseRef.current = () => setBeside('details')
+            }}
+          >
+            <Info className="size-3.5" />
+            {t('accounts.directory.details', 'Details')}
+          </DropdownMenuItem>
         ) : null}
         {remove ? (
           <DropdownMenuItem
             variant="destructive"
             disabled={remove.disabled}
-            onSelect={remove.onRemove}
+            onSelect={() => {
+              if (remove.question) {
+                afterCloseRef.current = () => setBeside('remove')
+              } else {
+                remove.onRemove()
+              }
+            }}
           >
             <Trash2 className="size-3.5" />
             {remove.label}
@@ -181,5 +277,42 @@ export function AccountRowMoreMenu({
         ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+  const close = (): void => setBeside(null)
+  return (
+    <Popover open={beside !== null} onOpenChange={(next) => !next && close()}>
+      <PopoverAnchor asChild>
+        <span className="inline-flex">{menu}</span>
+      </PopoverAnchor>
+      <PopoverContent
+        tone="panel"
+        align="end"
+        collisionPadding={8}
+        aria-label={beside === 'remove' ? remove?.question?.title : details?.identity}
+        className="w-auto max-w-[calc(100vw-1rem)]"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          if (!document.activeElement || document.activeElement === document.body) {
+            trigger.current?.focus({ preventScroll: true })
+          }
+        }}
+      >
+        {beside === 'remove' && remove?.question ? (
+          <RemovalQuestion
+            question={remove.question}
+            onCancel={close}
+            onConfirm={() => {
+              close()
+              remove.onRemove()
+            }}
+          />
+        ) : (
+          <div className="scrollbar-sleek max-h-[var(--radix-popover-content-available-height)] w-80 max-w-full space-y-3 overflow-y-auto p-4 text-xs [overflow-wrap:anywhere]">
+            <div className="font-medium">{details?.identity}</div>
+            {details?.content}
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
   )
 }

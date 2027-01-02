@@ -1,11 +1,10 @@
 import type { Translate } from '@/i18n/use-translate'
 import { selectCodexProviderAccount } from '@/runtime/provider-accounts/observations/runtime-provider-account-selection'
-import { AddCliLoginButton, cliLoginIsSaved, NoCliLoginButton } from '../add-cli-login'
+import { NoOwnLoginButton, OwnLoginFacts } from '../own-login-facts'
+import { ownLoginWords, type OwnLogin } from '../own-login'
 import { readingNeedsSignIn } from '#shared/agent-usage/rate-limits/usage-sign-out'
 import { AccountCard } from '../account-card'
 import { SignInStepsButton } from '../account-problem'
-import { cliLoginLabel } from '#shared/agent-accounts/cli-login-label'
-import { cliLoginHint } from '../cli-login-hint'
 import { codexSystemDefaultProblem } from './codex-sign-in-again'
 import { AccountUsageDetails, AccountUsageSummary } from '../account-card-usage'
 import { getObservedAccountUsage } from '../../../../../../shared/agent-usage/rate-limits/account-usage-observations'
@@ -20,9 +19,10 @@ import type { AccountsPaneSectionModel } from '../accounts-pane-types'
 
 function systemDefaultIdentity(model: AccountsPaneSectionModel, t: Translate): string {
   return joinAccountDetails([
-    cliLoginLabel('codex', t),
+    'Codex',
+    ownLoginWords(model, t).start,
     model.systemCodexIdentity?.email,
-    model.accountRuntime.label
+    model.isRemoteAccountScope ? null : model.accountRuntime.label
   ])
 }
 
@@ -38,7 +38,7 @@ export function codexSystemDefaultSignIn(
   }
   const identity = systemDefaultIdentity(model, t)
   return model.systemCodexMissingSignIn ? (
-    <NoCliLoginButton provider="codex" identity={identity} hint={problem.lines[0]} />
+    <NoOwnLoginButton provider="codex" identity={identity} />
   ) : (
     <SignInStepsButton identity={identity} problem={problem} />
   )
@@ -66,7 +66,7 @@ export function codexSystemDefaultIsShown(model: AccountsPaneSectionModel): bool
   )
 }
 
-function codexSystemDefaultReading(model: AccountsPaneSectionModel) {
+export function codexSystemDefaultReading(model: AccountsPaneSectionModel) {
   const { accountRuntime, systemCodexIdentity, systemCodexNeedsSignIn } = model
   return systemCodexNeedsSignIn || systemCodexIdentity?.authKind === 'api-key'
     ? null
@@ -86,13 +86,14 @@ function codexSystemDefaultSignedOut(model: AccountsPaneSectionModel): boolean {
   )
 }
 
-export function codexSystemDefaultHint(model: AccountsPaneSectionModel, t: Translate): string {
-  return cliLoginHint('codex', model, codexSystemDefaultSignedOut(model), t)
-}
-
 export function renderCodexSystemDefaultButton(
   model: AccountsPaneSectionModel,
-  t: Translate
+  t: Translate,
+  {
+    own,
+    facts,
+    factsDiffer
+  }: { own: OwnLogin; facts: readonly string[]; factsDiffer: boolean | undefined }
 ): React.JSX.Element {
   const {
     accountOwner,
@@ -106,19 +107,16 @@ export function renderCodexSystemDefaultButton(
     systemCodexNeedsSignIn
   } = model
   const systemDefaultLanes = codexSystemDefaultLanes(model)
-  const name = cliLoginLabel('codex', t)
+  const name = ownLoginWords(model, t).start
   const email = systemCodexIdentity?.authKind === 'oauth' ? systemCodexIdentity.email : null
   const includesWsl = clearsHiddenWslLanes(systemDefaultLanes)
   const reading = codexSystemDefaultReading(model)
-  const canAdd =
-    Boolean(email) && !codexSystemDefaultSignedOut(model) && !cliLoginIsSaved('codex', model)
-  const hint = codexSystemDefaultHint(model, t)
+  const signedIn = Boolean(email) && !codexSystemDefaultSignedOut(model)
+  const inUse =
+    systemCodexActive && model.codexAccountsLoaded !== false && !systemCodexMissingSignIn
   return (
     <AccountCard
       title={email ?? name}
-      offer={
-        canAdd && <AddCliLoginButton provider="codex" identity={systemDefaultIdentity(model, t)} />
-      }
       label={systemDefaultIdentity(model, t)}
       selecting={codexAction === 'select:system'}
       info={
@@ -127,17 +125,34 @@ export function renderCodexSystemDefaultButton(
         )
       }
       usage={
-        systemCodexIdentity?.authKind === 'api-key' ? undefined : (
-          <AccountUsageSummary limits={reading} provider="codex" />
+        systemCodexIdentity?.authKind === 'api-key' || systemCodexNeedsSignIn ? undefined : (
+          <AccountUsageSummary
+            limits={reading}
+            provider="codex"
+            inUse={inUse}
+            onRetry={model.usageActions?.refreshCodex}
+          />
         )
       }
-      active={systemCodexActive && model.codexAccountsLoaded !== false && !systemCodexMissingSignIn}
-      problem={codexSystemDefaultProblem(model, t)}
+      active={inUse}
+      problem={systemCodexMissingSignIn ? null : codexSystemDefaultProblem(model, t)}
       action={codexSystemDefaultSignIn(model, t)}
-      shortAction={systemCodexMissingSignIn}
-      notes={[hint]}
-      fullFacts={[hint]}
-      facts={email && !includesWsl ? [name] : undefined}
+      facts={facts}
+      factsDiffer={factsDiffer}
+      ownLogin={
+        email && !includesWsl ? (
+          <OwnLoginFacts
+            provider="codex"
+            ownLogin={name}
+            identity={systemDefaultIdentity(model, t)}
+            signedIn={signedIn}
+            maybeSaved={own.twin.kind === 'maybe'}
+            canTakePart={signedIn && own.twin.kind !== 'same'}
+          />
+        ) : systemCodexMissingSignIn ? (
+          t('accounts.card.notSignedIn', 'Not signed in yet.')
+        ) : undefined
+      }
       detail={
         email && includesWsl
           ? t('accounts.selection.systemDefaultIncludingWsl', '{{value0}} · including WSL', {

@@ -10631,6 +10631,7 @@
     }
   },
   "hostCopy": {
+    "accountAlreadyAdded": "{{login}} is already here, so nothing was added.",
     "transcriptUnavailable": "Transcript unavailable",
     "mcpServerRemoved": "Orca removed this server. Your next message restarts the chat without it.",
     "antigravitySigningInSelectLater": "Antigravity is signing in. Select an account after it finishes.",

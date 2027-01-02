@@ -3299,8 +3299,6 @@
     "followSymlinkedDirectories": "Seguir diretórios com links simbólicos",
     "followSymlinkedDirectoriesDescription": "Inclua pastas vinculadas na Abertura Rápida e expanda links locais no Explorador de Arquivos.",
     "accounts": {
-      "codexRemoveHome": "O Orca exclui a pasta do Codex desta conta em {{host}}, incluindo o login e os logins de MCP. Isso não pode ser desfeito. Se ela estiver selecionada, o próximo Codex que você iniciar usará o login do Codex CLI.",
-      "claudeRemoveProfile": "O Orca exclui a pasta do Claude desta conta e o login salvo nela em {{host}}. Seu login do Claude CLI e o histórico de chats compartilhado com ele permanecem. Se ela estiver selecionada, o próximo Claude que você iniciar usará o login do Claude CLI.",
       "search": {
         "region": "região",
         "group": "grupo"
@@ -7895,8 +7893,6 @@
         "AccountsPane": {
           "locationSaveFailed": "Não foi possível salvar o local das contas. Tente novamente.",
           "dbb9626ed1": "Cancelar",
-          "63843e37e2": "Remover Conta do Claude?",
-          "0d47394635": "Remover Conta do Codex?",
           "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
           "51c9104e13": "Encontre isso na URL depois de fazer login em opencode.ai (ex.:",
           "b398b834c9": "Limpar",
@@ -7915,12 +7911,10 @@
           "973741a871": "Mantenha as sessões existentes da Gemini CLI disponíveis. As credenciais do Gemini não permitem entrar no Antigravity.",
           "0c64dc2a64": "Gemini CLI (versão legada)",
           "3d245ef7d9": "O Codex informou que este login está desatualizado",
-          "94d351af4a": "Contas de IA",
           "ef91cfa06b": "Codex",
           "fcc4093fc1": "Usar o login do Codex em {{value0}}.",
           "26ef4b55be": "Claude",
           "2743cdc0af": "Falha ao atualizar a conta do Claude.",
-          "f921d32606": "Conta do Claude atualizada.",
           "5bf8764953": "Falha ao atualizar a conta do Codex.",
           "9baf45d071": "Este dispositivo",
           "2358ac71d2": "Padrão do WSL",
@@ -29653,12 +29647,9 @@
       "addWsl": "Faça login com agy no seu terminal WSL para adicionar uma conta."
     },
     "claude": {
-      "added": "Conta adicionada. Selecione-a para usar no próximo Claude que iniciar.",
-      "nextLaunch": "{{value0}} → {{value1}}. O próximo terminal do Claude que você iniciar usará essa conta. Os terminais do Claude em execução mantêm suas contas.",
       "unnamedAccount": "Conta do Claude",
       "systemDefaultMissingSignIn": "Nenhum login do Claude foi encontrado para {{value0}}.",
       "systemDefaultExpiredSignIn": "O login do Claude para {{value0}} precisa de um novo login.",
-      "systemDefaultIsSaved": "O login do Claude CLI está conectado como {{value0}}, que também é uma conta salva. Uma versão anterior do Orca pode ter copiado esse login para lá. Se não for seu próprio login, selecione “Login do Claude CLI” e execute claude /login.",
       "systemDefaultIsSavedDismiss": "Dispensar",
       "signInRequired": "Entre novamente para usar esta conta",
       "usageSignInLabel": "Entrar novamente",
@@ -29736,7 +29727,6 @@
         "about": "Sobre a verificação de uso do Claude"
       },
       "organizationSuffix": "Organização ···{{suffix}}",
-      "personalOrganization": "Pessoal",
       "signedInAsOther": "Conectado como {{value0}} em vez desta conta. Entre novamente para usar esta conta",
       "signedInAsOtherShort": "Conectado como {{value0}} em vez desta conta",
       "systemDefaultSignInSteps": "Execute isto em um novo terminal em {{value0}} e depois atualize o uso."
@@ -29755,13 +29745,11 @@
       "refresh": "Atualizar contas",
       "upgrade": "Se as contas não aparecerem, atualize ou reinicie o host do Orca.",
       "remove": "Remover",
-      "removeTitle": "Remover conta gerenciada?",
       "removeFilesInUse": "Outro programa ainda está usando os arquivos desta conta. Feche-o e tente novamente.",
       "removeOpenCode": "Os chats do OpenCode em andamento nesta conta serão interrompidos. Seus chats serão mantidos e continuarão com outro login.",
       "removeOpenCodeTerminalHistory": "As conversas dos terminais do OpenCode desta conta serão excluídas.",
       "systemHistory": "O OpenCode então os salvará no histórico deste computador.",
       "removeDescription": "Primeiro, pare os agentes que usam este perfil. A remoção exclui as credenciais salvas e os dados de conversas. Seu login do sistema permanece igual.",
-      "cancel": "Cancelar",
       "system": "Padrão do sistema"
     },
     "hostSignIn": {
@@ -29805,7 +29793,6 @@
       "resultsStatus": "{{value0}} de {{value1}} contas"
     },
     "order": {
-      "handle": "Reordenar {{account}}",
       "moveDown": "Mover para baixo",
       "moveUp": "Mover para cima",
       "saveFailed": "Não foi possível salvar a ordem das contas",
@@ -29825,17 +29812,11 @@
     },
     "automaticSwitch": {
       "saveFailed": "Não foi possível salvar a troca automática de contas",
-      "title": "Trocar de conta automaticamente",
-      "offForOne": "Desativada para {{value0}}",
-      "offForTwo": "Desativada para {{value0}} e {{value1}}",
-      "offForMany": "Desativada para {{value0}} provedores"
+      "title": "Trocar de conta automaticamente"
     },
     "pause": {
-      "badge": "Pausada",
-      "badgeTooltip": "Pausada na troca automática",
       "pauseSwitching": "Pausar na troca automática",
-      "resumeSwitching": "Retomar a troca automática",
-      "inUse": "Em uso, pausada na troca automática"
+      "resumeSwitching": "Retomar a troca automática"
     },
     "rowMenu": {
       "moreActions": "Mais ações",
@@ -29857,7 +29838,6 @@
       "descriptionUnnamed": "O prompt dele pode ter texto não enviado."
     },
     "directory": {
-      "active": "Ativa",
       "addProvider": "Adicionar conta {{provider}}",
       "auto": "Tentar a próxima conta elegível quando um limite de uso for atingido.",
       "autoShort": "Troca automática",
@@ -29867,7 +29847,6 @@
       "details": "Detalhes",
       "done": "Concluído",
       "keep": "As sessões em execução permanecem na conta anterior.",
-      "loadError": "Não foi possível carregar as contas",
       "loading": "Carregando contas…",
       "more": "Mais provedores",
       "multiple": "{{value0}} ativas",
@@ -29883,8 +29862,6 @@
       "settings": "Configurações de {{provider}}",
       "signInClaude": "Entrar com Claude",
       "signInCodex": "Entrar com Codex",
-      "switch": "Trocar",
-      "usageOnly": "Somente uso",
       "openBrowser": "Abrir navegador",
       "approveAccess": "O Orca adiciona a conta após você autorizar o acesso.",
       "googleCode": "Digite o código do Google"
@@ -29917,18 +29894,7 @@
       "otherAccount": "Outra conta"
     },
     "cliLogin": {
-      "add": "Adicionar ao Orca",
-      "addHint": "Entre mais uma vez para que a troca automática possa usar esta conta.",
-      "name": "Login do {{agent}} CLI",
-      "here": "Login deste computador, não salvo no Orca",
-      "hereSaved": "Login deste computador, também salvo no Orca",
-      "hereSignedOut": "Login deste computador, desconectado",
-      "onHost": "Login em {{host}}, não salvo no Orca",
-      "onHostSaved": "Login em {{host}}, também salvo no Orca",
-      "onHostSignedOut": "Login em {{host}}, desconectado",
-      "signIn": "Entrar",
-      "hereOnly": "Login deste computador",
-      "onHostOnly": "Login em {{host}}"
+      "name": "Login do {{agent}} CLI"
     }
   },
   "fileSearch": {
