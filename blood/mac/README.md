@@ -120,7 +120,7 @@ blood/mac/dmg.sh --sign
 
 Keep the file and passwords out of this checkout. Everyone who has the app can read the name on the certificate (`codesign -dv --verbose=2`), so choose the account with that in mind.
 
-`dmg.sh --sign` signs the app, its helpers and the DMG, has Apple check the app and the DMG, puts Apple's answer in both, and stops when `stapler` or `spctl` does not accept one of them. Only the steps that sign get the passwords. Only a signed Bloom keeps its terminals in `Orca Agents.app`, a part of the app that macOS starts by itself, so look at a terminal and at a chat too. Before the first one goes out, try on a Mac, with the DMG downloaded in a browser:
+`dmg.sh --sign` signs the app, its helpers and the DMG, has Apple check the app and the DMG, puts Apple's answer in both, and stops when `stapler` or `spctl` does not accept one of them. Only the steps that sign get the passwords, and the log leaves them out. The certificate goes into a keychain of its own, which is gone again after the build; your own keychain is not used. Only a signed Bloom keeps its terminals in `Orca Agents.app`, a part of the app that macOS starts by itself, so look at a terminal and at a chat too. Before the first one goes out, try on a Mac, with the DMG downloaded in a browser:
 
 1. A first start, also of a terminal and a chat.
 2. An update over a Bloom without a certificate: the question about the keychain, then a saved key, a folder such as Documents, the microphone and the use of the screen. macOS ties those to the signature, and that one is new.
