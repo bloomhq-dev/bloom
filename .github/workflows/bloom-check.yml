@@ -34,6 +34,9 @@ jobs:
       - name: The name Bloom in every text
         if: ${{ !cancelled() }}
         run: pnpm check:bloom-name
+      - name: No picture of Orca is back
+        if: ${{ !cancelled() }}
+        run: pnpm check:bloom-icons
 
   tests:
     name: Tests ${{ matrix.part }}

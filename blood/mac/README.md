@@ -56,6 +56,10 @@ What the app shows inside is in `resources/bloom`, and these come straight from 
 - `flower-light.svg`, `flower-dark.svg`: the flower beside the name in the top bar.
 - `tile-name-light.svg`, `tile-name-dark.svg`: the tile with the word Bloom in it, for the start page and other places of 96 pixels or more. Never for the Dock, Finder, the menu bar or the top bar.
 
+The helper apps inside Bloom are called "Bloom Helper" (in Bloom Dev "Bloom Dev Helper", as Electron looks for the app's own name) and carry the icon; `helpers.cjs` does that, for the app on your Mac and for the DMG.
+
+`pnpm check:bloom-icons` fails when a picture of Orca, or the old red icon, comes back. It knows them by their fingerprint, listed in `config/scripts/static-analysis/bloom-icons/old-pictures.json`.
+
 `docs/bloom/social-preview.png` is the picture for sharing the project on GitHub, made with `tile-name-light.svg`; the owner sets it there by hand.
 
 macOS draws the dark icon by itself, in Finder and for a closed app too, when System Settings > Appearance > Icon & widget style is Dark with Auto. With the style Default it keeps every icon light; Bloom then shows the dark one in the Dock while it is open.
