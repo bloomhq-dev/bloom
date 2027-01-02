@@ -11,17 +11,20 @@ const SIZES = {
 
 export function CloudProviderLogo({
   id,
-  size
+  size,
+  className
 }: {
   id: CloudProviderId
   size: keyof typeof SIZES
+  className?: string
 }): React.JSX.Element {
   return (
     <span
       aria-hidden
       className={cn(
         'flex shrink-0 items-center justify-center overflow-hidden bg-secondary font-semibold text-muted-foreground ring-1 ring-border',
-        SIZES[size]
+        SIZES[size],
+        className
       )}
     >
       {id === 'instabox' ? <img src={instaboxLogo} alt="" className="size-full" /> : id[0]}

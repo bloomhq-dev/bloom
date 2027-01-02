@@ -40,7 +40,8 @@ import { deliverAndSettleWorkerStartReadiness } from './readiness/worker-start-r
 import { handOverWhenReady, wakeReusedSleptAgent } from './readiness/placed-worker-readiness'
 import {
   prepareWorkerStartCard,
-  recordWorkerStartOutcome
+  recordWorkerStartOutcome,
+  startedHere
 } from '../../../../../orchestration/workers/launch/worker-start-card'
 import { rebindReusedStructuredWorker } from '../../structured-workers/orchestration-structured-worker-session'
 import { placedWorkerParty } from '../follow-up/worker-follow-up-placement'
@@ -177,7 +178,11 @@ export async function startLocalWorker(args: LocalWorkerStartRequest): Promise<W
       workerAddress: terminalHandle,
       task: task.spec,
       agent: agent ?? null,
-      followUp: args.followUp && { of: args.followUp.of, reopened: Boolean(placed?.reopened) }
+      followUp: args.followUp && { of: args.followUp.of, reopened: Boolean(placed?.reopened) },
+      runsOn: startedHere(
+        runtime,
+        db.workerDispatches.getWorkerDispatch(started.dispatch.id)?.worktree_id ?? null
+      )
     })
   }
   try {

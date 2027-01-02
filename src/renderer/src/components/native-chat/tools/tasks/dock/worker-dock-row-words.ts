@@ -107,6 +107,9 @@ function failed(row: WorkerDockRowView): boolean {
 }
 
 function stateWords(t: Translate, row: WorkerDockRowView): string {
+  if (row.startWords) {
+    return row.startWords
+  }
   const activity = workerDockActivityBadge(row)
   if (activity) {
     return workerActivityBadgeLabel(activity, t)
@@ -122,11 +125,13 @@ function lineLead(row: WorkerDockRowView, state: string, note: string): string {
   switch (row.state) {
     case 'running':
       return note
-    // Starting and saving last a moment, so their text would only make the row jump.
+    // A machine takes minutes to make, and one that never came has to say so.
     case 'starting':
+    case 'failed':
+      return row.startWords ?? ''
+    // Starting and saving last a moment, so their text would only make the row jump.
     case 'saving':
     case 'idle':
-    case 'failed':
       return ''
     case 'needs-you':
       return row.question?.trim() ? '' : state

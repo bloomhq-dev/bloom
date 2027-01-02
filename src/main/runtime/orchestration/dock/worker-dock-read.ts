@@ -46,6 +46,23 @@ const stateSql = `CASE f.state
   WHEN 'start_unknown' THEN 'unavailable' WHEN 'stop_unknown' THEN 'unavailable'
   ELSE f.state END`
 const identitySql = `json_array(f.home, f.source, 'worker', f.dispatch_id)`
+const runsOnSql = `(SELECT environment_id FROM federated_dispatches on_server WHERE on_server.dispatch_id = f.dispatch_id) AS runsEnvironmentId,
+      (SELECT environment_name FROM federated_dispatches on_server WHERE on_server.dispatch_id = f.dispatch_id) AS runsEnvironmentName,
+      COALESCE((SELECT worktree_id FROM worker_dispatches placed WHERE placed.dispatch_id = f.dispatch_id),
+        (SELECT worktree_id FROM worker_terminal_resources held WHERE held.owner_dispatch_id = f.dispatch_id)) AS runsWorktreeId,`
+const text = (value: unknown): string | undefined =>
+  typeof value === 'string' && value ? value : undefined
+/** Nothing while a start here has no workspace yet: nobody knows then. */
+function dockRunsOn(row: Record<string, unknown>): WorkerDockEntry['runsOn'] {
+  const environmentId = text(row.runsEnvironmentId)
+  const name = text(row.runsEnvironmentName)
+  const worktreeId = text(row.runsWorktreeId)
+  return environmentId
+    ? { environmentId, ...(name ? { name } : {}) }
+    : worktreeId
+      ? { worktreeId }
+      : undefined
+}
 /** A worker keeps the name of its first Task; a later message to it is a Task too. */
 const firstTaskSql = (worker: string): string =>
   `(SELECT named.id FROM dispatch_contexts first JOIN tasks named ON named.id = first.task_id
@@ -159,6 +176,7 @@ function readWorkerDockOnce(
       .prepare(`SELECT ${identitySql} AS id, f.dispatch_id AS dispatchId,
       ${stateSql} AS state, f.changed_at AS changedAt, f.settlement, (f.model IS NOT NULL AND length(trim(f.model)) > 0) AS hasModel,
       NOT EXISTS(SELECT 1 FROM federated_dispatches remote WHERE remote.dispatch_id = f.dispatch_id) AS ownerActionsAvailable,
+      ${runsOnSql}
       f.state AS lifecycleState FROM ${candidates}`)
       .all(
         ...(current
@@ -166,7 +184,7 @@ function readWorkerDockOnce(
           : [source])
       )
       .flatMap((row) => {
-        const identity = Metadata.parse(row)
+        const identity = { ...Metadata.parse(row), runsOn: dockRunsOn(row) }
         const ready = row.lifecycleState === 'ready'
         const live = ready ? activity?.get(identity.dispatchId) : undefined
         if (current) {

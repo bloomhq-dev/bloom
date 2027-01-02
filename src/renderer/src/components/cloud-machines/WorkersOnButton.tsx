@@ -12,6 +12,7 @@ import { CloudProviderLogo } from './CloudProviderLogo'
 import { LimitsLeft } from './LimitsLeft'
 import { askCloud, connectedProviders, useCloudMachines } from './use-cloud-machines'
 import { useWorkersOn } from './use-workers-on'
+import { useSaidWorkerComputer } from '@/components/cloud-machines/said-worker-computer'
 import { useWorkerPlaces, WorkersOnList } from './WorkersOnList'
 
 export function WorkersOnButton({
@@ -44,6 +45,7 @@ export function WorkersOnButton({
   const [nextOnly, setNextOnly] = useState<boolean | null>(null)
   const [asking, setAsking] = useState<WorkersOn | null>(null)
   const [why, setWhy] = useState<string | null>(null)
+  const saidBeside = useSaidWorkerComputer(sessionId)
   const places = useWorkerPlaces(cloud)
   if (!shown || !choice) {
     return null
@@ -101,9 +103,12 @@ export function WorkersOnButton({
           <span className={textClassName}>
             {waiting
               ? t('cloudMachines.needsOk', 'Workers wait for your OK')
-              : on.on === 'here'
-                ? t('cloudMachines.workersHere', 'Workers here')
-                : t('cloudMachines.workersOnShort', 'Workers on {{place}}', { place: on.name })}
+              : // The running workers' chip beside it names that computer already.
+                on.on === saidBeside
+                ? t('cloudMachines.workersOnly', 'Workers')
+                : on.on === 'here'
+                  ? t('cloudMachines.workersHere', 'Workers here')
+                  : t('cloudMachines.workersOnShort', 'Workers on {{place}}', { place: on.name })}
           </span>
         </Button>
       </PopoverTrigger>

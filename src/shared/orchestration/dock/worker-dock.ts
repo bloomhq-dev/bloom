@@ -1,6 +1,7 @@
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import * as z from 'zod'
 import { CrewParty } from '../orchestration-crew'
+import { WorkerRunsOn } from '../../execution-host/worker-runs-on'
 
 export const WorkerDockSource = lazyZodSchema(() => z.object({ party: CrewParty }))
 export const WorkerDockSubscribe = lazyZodSchema(() =>
@@ -62,7 +63,9 @@ export const WorkerDockEntry = lazyZodSchema(() =>
     paneKey: z.string().optional(),
     /** The paired server it runs on, as the answering host knows it; absent on that host itself and from older hosts. */
     hostEnvironmentId: z.string().optional(),
-    hostName: z.string().optional()
+    hostName: z.string().optional(),
+    /** Where its start put it; absent on rows that are not workers and from older hosts. */
+    runsOn: WorkerRunsOn.optional()
   })
 )
 export type WorkerDockEntry = z.infer<typeof WorkerDockEntry>
@@ -74,7 +77,8 @@ export const WorkerDockIdentity = lazyZodSchema(() =>
     changedAt: true,
     ownerActionsAvailable: true,
     settlement: true,
-    hostEnvironmentId: true
+    hostEnvironmentId: true,
+    runsOn: true
   }).extend({ kind: WorkerDockEntry.shape.kind.optional(), hasModel: z.boolean().default(false) })
 )
 /** Work running in a chat this chat handed work to by mail, or started by another chat on a Run this

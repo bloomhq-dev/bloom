@@ -185,7 +185,8 @@ export function NativeChatAgentMessageSenderNames({
   spoken,
   name,
   label,
-  title
+  title,
+  computerSaid = false
 }: {
   from: AgentMessageSource
   shown: readonly AgentMessageSender[]
@@ -198,6 +199,8 @@ export function NativeChatAgentMessageSenderNames({
   label: string
   /** The name where it stands alone on hover; a recipient's reads "an Eule" in German. */
   title: string
+  /** The row names the computer itself, once for all the starts that share it. */
+  computerSaid?: boolean
 }): React.JSX.Element {
   // The message's Dispatch is its one sender's; mail from several opens its first by its own address.
   const senderDispatchId = shown.length > 1 ? undefined : dispatchId
@@ -224,7 +227,7 @@ export function NativeChatAgentMessageSenderNames({
             label={label}
             title={title}
           />
-          {first.host ? (
+          {first.host && !computerSaid ? (
             <WorktreeHostContextBadge
               label={onDemandServerKind(first.host)}
               className="inline-flex shrink-0"

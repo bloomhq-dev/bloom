@@ -26,6 +26,8 @@ import {
   isEphemeralVmRuntimeEnvironment,
   isWslHostRuntimeEnvironment
 } from '#shared/remote-runtime/host-catalog/runtime-environments'
+import { onDemandServerKind } from '#shared/remote-runtime/ssh/managed-orcad-ssh-owner'
+import { cloudProviderOfName, type CloudProviderId } from '#shared/cloud-machines/cloud-machines'
 import type { RuntimeEnvironmentStatus } from '#shared/remote-runtime/host-status/runtime-host-status'
 import { useIsCloudMachineAsleep } from '../../cloud-machines/use-cloud-machines'
 import { sshHostMark } from '../../sidebar/workspace-card/host/ssh-host-mark'
@@ -48,6 +50,8 @@ export type WorkerServer = {
   goesOn: boolean
   /** When it was last heard, as far as is known. */
   heardAt: number | undefined
+  /** A machine at this cloud provider, which then is its name. */
+  cloud?: CloudProviderId
 }
 
 const SSH_FIELDS = [
@@ -63,6 +67,25 @@ const SSH_FIELDS = [
 export const isServerOff = (entry: RuntimeEnvironmentStatus | undefined): boolean =>
   isRuntimeHostKnownUnreachable(entry?.snapshot) ||
   isDisconnectedRuntimeHostState(runtimeHostConnectionStateForEntry(entry))
+
+/** Being reached again after contact, or for the first time. */
+const isServerBeingReached = (entry: RuntimeEnvironmentStatus | undefined): boolean => {
+  const state = entry && runtimeHostConnectionStateForEntry(entry)
+  return state === 'checking' || state === 'reconnecting'
+}
+
+/** A machine's server is named "InstaBox VM 1a2b3c4d"; people hear only the kind. */
+function namedServer(
+  name: string | null,
+  isOnDemand: boolean
+): { name: string | null; cloud?: CloudProviderId } {
+  if (name === null) {
+    return { name }
+  }
+  const kind = onDemandServerKind(name)
+  const cloud = isOnDemand || kind !== name ? cloudProviderOfName(kind) : null
+  return { name: kind, ...(cloud ? { cloud } : {}) }
+}
 
 const lastAnswerOf = (entry: RuntimeEnvironmentStatus | undefined): number | undefined =>
   entry?.snapshot?.lastAnswerAt
@@ -91,6 +114,7 @@ export function useWorkerServer(place: WorkerPlace | null): WorkerServer | null 
     ''
   )
   const off = useRuntimeHostStatusSelector(environmentId, isServerOff)
+  const isBeingReached = useRuntimeHostStatusSelector(environmentId, isServerBeingReached)
   const lastAnswerAt = useRuntimeHostStatusSelector(environmentId, lastAnswerOf)
   const isAsleep = useIsCloudMachineAsleep(
     off && environment !== undefined && isEphemeralVmRuntimeEnvironment(environment)
@@ -125,7 +149,7 @@ export function useWorkerServer(place: WorkerPlace | null): WorkerServer | null 
   }
   if (targetId !== null) {
     return {
-      name: label === targetId ? (place?.hostName ?? label) : label,
+      ...namedServer(label === targetId ? (place?.hostName ?? label) : label, false),
       contact: sshMark === 'host' ? 'on' : sshMark === 'connecting' ? 'connecting' : 'off',
       goesOn: false,
       heardAt: undefined
@@ -134,9 +158,9 @@ export function useWorkerServer(place: WorkerPlace | null): WorkerServer | null 
   const isKnown = Boolean(environment || sharedHost)
   const isOnDemand = environment !== undefined && isEphemeralVmRuntimeEnvironment(environment)
   return {
-    name: label === environmentId ? (place?.hostName ?? null) : label,
+    ...namedServer(label === environmentId ? (place?.hostName ?? null) : label, isOnDemand),
     // A server only the bot's own one reaches: this computer cannot say how it is.
-    contact: !(isKnown && off) ? 'on' : isAsleep ? 'asleep' : 'off',
+    contact: isKnown && off ? (isAsleep ? 'asleep' : 'off') : isBeingReached ? 'connecting' : 'on',
     goesOn: isKnown && !isOnDemand,
     // The record on disk is kept to the minute, for a server that has not answered since the start.
     heardAt: lastAnswerAt ?? environment?.lastUsedAt ?? undefined

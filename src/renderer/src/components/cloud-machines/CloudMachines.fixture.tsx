@@ -72,6 +72,7 @@ const job = (
   repoId: 'r',
   project: 'storefront',
   needsOk: false,
+  chat: null,
   agent: 'claude',
   state,
   step: null,

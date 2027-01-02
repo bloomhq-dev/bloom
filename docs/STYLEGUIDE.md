@@ -174,6 +174,9 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - Nothing in theirs, but something elsewhere: one line under the field says so, with one press to the whole chat.
     - While the bar is open the pin of rule 22 waits, because it stands in the same place.
 
+34. **A chat says where its workers run, once.** At the running list, the step that started a worker and the row of folded updates: the computer's sign and name, quiet. Several workers on one computer are named once; all on this computer with no other known, nothing.
+    - The word comes from the start that was answered (`runsOn`), never from a choice in a menu. While the computer is being reached or started it says so, and a failure keeps its reason.
+
 ### Signs for states
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.

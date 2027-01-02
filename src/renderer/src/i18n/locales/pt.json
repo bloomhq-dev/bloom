@@ -27046,7 +27046,11 @@
         "loadingCommand": "Carregando comando",
         "output": "Saída",
         "preview": "Prévia",
-        "commandUnavailable": "Comando indisponível"
+        "commandUnavailable": "Comando indisponível",
+        "computerCount_one": "{{count}} computador",
+        "computerCount_other": "{{count}} computadores",
+        "computerCount_many": "{{count}} computadores",
+        "startingCount": "{{count}} iniciando"
       },
       "webhookSetup": {
         "heading": "Configurar um webhook",
@@ -37019,6 +37023,17 @@
       "askAdmin": "Só um administrador pode fazer isso. Peça a {{names}}.",
       "adminOnly": "Só um administrador pode fazer isso.",
       "teamPaused": "O computador deste agente não consegue verificar sua equipe no momento. Você poderá usar o agente novamente quando ele conseguir."
+    },
+    "server": {
+      "word": {
+        "starting": "Iniciando em {{server}}",
+        "connecting": "Conectando a {{server}}",
+        "asleep": "{{server}} está em repouso",
+        "off": "Não é possível acessar {{server}}",
+        "thisServer": "este servidor",
+        "thisMac": "este Mac",
+        "thisComputer": "este computador"
+      }
     }
   },
   "speechModelUpdate": {
@@ -38583,5 +38598,17 @@
     "writePermissionDenied": "Você não tem permissão para alterar este {{review}}.",
     "writeUnreachable": "Não é possível acessar {{host}}.",
     "writeFailureDetails": "Detalhes"
+  },
+  "cloudMachines": {
+    "step": {
+      "prepare": "Preparando o projeto, só uma vez: cerca de 3 minutos",
+      "connect": "Conectando",
+      "project": "Levando o projeto",
+      "agent": "Iniciando o agente",
+      "machine": "Iniciando a máquina"
+    },
+    "waiting": "Aguardando uma vaga",
+    "failed": "Não iniciou",
+    "workersOnly": "Workers"
   }
 }

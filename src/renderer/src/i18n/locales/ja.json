@@ -24104,7 +24104,10 @@
         "loadingCommand": "コマンドを読み込み中",
         "output": "出力",
         "preview": "プレビュー",
-        "commandUnavailable": "コマンドを利用できません"
+        "commandUnavailable": "コマンドを利用できません",
+        "computerCount_one": "コンピュータ {{count}} 台",
+        "computerCount_other": "コンピュータ {{count}} 台",
+        "startingCount": "起動中 {{count}} 件"
       },
       "webhookSetup": {
         "heading": "Webhook を設定",
@@ -36493,6 +36496,17 @@
       "askAdmin": "この操作は管理者のみが行えます。{{names}} に依頼してください。",
       "adminOnly": "この操作は管理者のみが行えます。",
       "teamPaused": "この Agent のコンピュータは現在チームを確認できません。確認できるようになると、また使えます。"
+    },
+    "server": {
+      "word": {
+        "starting": "{{server}} で起動中",
+        "connecting": "{{server}} に接続中",
+        "asleep": "{{server}} はスリープ中",
+        "off": "{{server}} に接続できません",
+        "thisServer": "このサーバー",
+        "thisMac": "この Mac",
+        "thisComputer": "このコンピュータ"
+      }
     }
   },
   "speechModelUpdate": {
@@ -37841,5 +37855,17 @@
     "writePermissionDenied": "この {{review}} を変更する権限がありません。",
     "writeUnreachable": "{{host}} に接続できません。",
     "writeFailureDetails": "詳細"
+  },
+  "cloudMachines": {
+    "step": {
+      "prepare": "プロジェクトを準備中（初回のみ・約 3 分）",
+      "connect": "接続中",
+      "project": "プロジェクトを転送中",
+      "agent": "Agent を起動中",
+      "machine": "マシンを起動中"
+    },
+    "waiting": "空きを待っています",
+    "failed": "起動できませんでした",
+    "workersOnly": "ワーカー"
   }
 }

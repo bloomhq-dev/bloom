@@ -1,6 +1,7 @@
 // Where a worker runs: in a card always one line, in a list a small sign for another computer only.
 import { Laptop, Moon, Server, ServerOff } from 'lucide-react'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { CloudProviderLogo } from '@/components/cloud-machines/CloudProviderLogo'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -43,17 +44,21 @@ export function serverKeepsRunning(
       : t('bots.server.keepsRunning', 'Keeps running when your computer is off')
 }
 
-function ServerGlyph({
-  contact,
+export function ServerGlyph({
+  server: { contact, cloud },
   className
 }: {
-  contact: WorkerServer['contact']
+  server: Pick<WorkerServer, 'contact' | 'cloud'>
   className?: string
 }): React.JSX.Element {
   const look = cn('size-3 shrink-0 text-muted-foreground', className)
   switch (contact) {
     case 'on':
-      return <Server aria-hidden className={look} />
+      return cloud ? (
+        <CloudProviderLogo id={cloud} size="xs" className={cn('size-3', className)} />
+      ) : (
+        <Server aria-hidden className={look} />
+      )
     case 'connecting':
       return <LoadingSpinner className={cn('size-3 shrink-0', className)} />
     case 'asleep':
@@ -81,7 +86,7 @@ export function ServerSign({
       title={words}
       className="inline-flex shrink-0 items-center"
     >
-      <ServerGlyph contact={server.contact} />
+      <ServerGlyph server={server} />
       <span className="sr-only">{words}</span>
     </span>
   )
@@ -119,8 +124,13 @@ export function PlaceLine({
   return server ? <ServerLine server={server} {...when} /> : <HereLine {...when} />
 }
 
-function HereLine({ isWorking }: { isWorking: boolean }): React.JSX.Element {
-  const t = useTranslate()
+/** What the computer in front of the person is called, and its sign. */
+export function thisComputer(t: Translate): {
+  name: string
+  Icon: typeof Laptop
+  isServer: boolean
+  isMac: boolean
+} {
   // A browser's "here" is the server it shows.
   const isServer = isPairedWebClientWindow()
   const isMac = !isServer && getLocalExecutionHostLabel() === 'Local Mac'
@@ -129,6 +139,12 @@ function HereLine({ isWorking }: { isWorking: boolean }): React.JSX.Element {
     : isMac
       ? t('bots.server.thisMac', 'this Mac')
       : t('bots.server.thisComputer', 'this computer')
+  return { name: computer, Icon: isServer ? Server : Laptop, isServer, isMac }
+}
+
+function HereLine({ isWorking }: { isWorking: boolean }): React.JSX.Element {
+  const t = useTranslate()
+  const { name: computer, Icon, isServer, isMac } = thisComputer(t)
   // A sleeping computer holds its workers still; they go on when it wakes.
   const pauses =
     isServer || !isWorking
@@ -136,7 +152,6 @@ function HereLine({ isWorking }: { isWorking: boolean }): React.JSX.Element {
       : isMac
         ? t('bots.server.pausesMac', 'Pauses while this Mac sleeps')
         : t('bots.server.pauses', 'Pauses while this computer sleeps')
-  const Icon = isServer ? Server : Laptop
   return (
     <div
       data-server-line="here"
@@ -165,7 +180,7 @@ function ServerLine({
       data-server-line={server.contact}
       className="flex items-start gap-1.5 text-xs leading-4 text-muted-foreground"
     >
-      <ServerGlyph contact={server.contact} className="mt-0.5" />
+      <ServerGlyph server={server} className="mt-0.5" />
       <span className="min-w-0 [overflow-wrap:anywhere]">{useServerWords(server, when)}</span>
       {keeps ? <span className="sr-only">{keeps}</span> : null}
     </div>

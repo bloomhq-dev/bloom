@@ -25702,7 +25702,10 @@
         "loadingCommand": "Komut yükleniyor",
         "output": "Çıktı",
         "preview": "Önizleme",
-        "commandUnavailable": "Komut kullanılamıyor"
+        "commandUnavailable": "Komut kullanılamıyor",
+        "computerCount_one": "{{count}} bilgisayar",
+        "computerCount_other": "{{count}} bilgisayar",
+        "startingCount": "{{count}} başlatılıyor"
       },
       "webhookSetup": {
         "heading": "Webhook kur",
@@ -36200,6 +36203,17 @@
       "askAdmin": "Bunu yalnızca bir yönetici yapabilir. Şu kişilere sorun: {{names}}.",
       "adminOnly": "Bunu yalnızca bir yönetici yapabilir.",
       "teamPaused": "Bu ajanın bilgisayarı şu anda ekibinizi kontrol edemiyor. Kontrol edebildiğinde ajanı yeniden kullanabilirsiniz."
+    },
+    "server": {
+      "word": {
+        "starting": "{{server}} üzerinde başlatılıyor",
+        "connecting": "{{server}} ile bağlantı kuruluyor",
+        "asleep": "{{server}} uykuda",
+        "off": "{{server}} erişilemiyor",
+        "thisServer": "bu sunucu",
+        "thisMac": "bu Mac",
+        "thisComputer": "bu bilgisayar"
+      }
     }
   },
   "plugins": {
@@ -37880,5 +37894,17 @@
     "writePermissionDenied": "Bu {{review}} üzerinde değişiklik yapma izniniz yok.",
     "writeUnreachable": "{{host}} ile bağlantı kurulamıyor.",
     "writeFailureDetails": "Ayrıntılar"
+  },
+  "cloudMachines": {
+    "step": {
+      "prepare": "Proje bir kez hazırlanıyor: yaklaşık 3 dakika",
+      "connect": "Bağlanıyor",
+      "project": "Proje aktarılıyor",
+      "agent": "Ajan başlatılıyor",
+      "machine": "Makine başlatılıyor"
+    },
+    "waiting": "Boş yer bekliyor",
+    "failed": "Başlamadı",
+    "workersOnly": "Çalışanlar"
   }
 }

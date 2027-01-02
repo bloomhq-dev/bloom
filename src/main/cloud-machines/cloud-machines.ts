@@ -518,7 +518,12 @@ function jobView(
 ): CloudJobView {
   const { ask: _ask, runtimeId: _runtime, quietSince: _quiet, ...shown } = job
   const { attempt: _attempt, startSha: _start, ...view } = shown
-  return { ...view, needsOk, spent: (job.machineId && spentBy.get(job.machineId)) || null }
+  return {
+    ...view,
+    chat: job.ask.sessionId,
+    needsOk,
+    spent: (job.machineId && spentBy.get(job.machineId)) || null
+  }
 }
 
 const firstWords = (text: string): string => text.trim().split('\n')[0]?.slice(0, 60) ?? ''

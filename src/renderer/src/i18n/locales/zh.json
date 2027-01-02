@@ -23910,7 +23910,10 @@
         "copyFailed": "无法复制",
         "loadingCommand": "正在加载命令",
         "output": "输出",
-        "preview": "预览"
+        "preview": "预览",
+        "computerCount_one": "{{count}} 台计算机",
+        "computerCount_other": "{{count}} 台计算机",
+        "startingCount": "{{count}} 个启动中"
       },
       "webhookSetup": {
         "heading": "设置 Webhook",
@@ -36351,6 +36354,17 @@
       "askAdmin": "只有管理员可以执行此操作。请联系{{names}}。",
       "adminOnly": "只有管理员可以执行此操作。",
       "teamPaused": "此智能体所在的电脑目前无法核对你的团队。恢复后，你就可以继续使用它。"
+    },
+    "server": {
+      "word": {
+        "starting": "正在 {{server}} 上启动",
+        "connecting": "正在连接 {{server}}",
+        "asleep": "{{server}} 正在休眠",
+        "off": "无法连接 {{server}}",
+        "thisServer": "此服务器",
+        "thisMac": "这台 Mac",
+        "thisComputer": "这台计算机"
+      }
     }
   },
   "speechModelUpdate": {
@@ -37872,5 +37886,17 @@
     "writePermissionDenied": "你没有权限更改此 {{review}}",
     "writeUnreachable": "无法连接到 {{host}}",
     "writeFailureDetails": "详情"
+  },
+  "cloudMachines": {
+    "step": {
+      "prepare": "正在准备项目（仅一次）：约 3 分钟",
+      "connect": "正在连接",
+      "project": "正在传送项目",
+      "agent": "正在启动智能体",
+      "machine": "正在启动机器"
+    },
+    "waiting": "等待空位",
+    "failed": "未能启动",
+    "workersOnly": "工作者"
   }
 }

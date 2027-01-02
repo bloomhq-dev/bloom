@@ -41,6 +41,7 @@ import type { BotAutomationFacts } from '../bots/automations/bot-automation-rows
 import type { AgentMessageSource } from '../agent-session/journal/agent-session-message-source'
 import type { ConnectorMessageAsker } from '../connector-message-asker'
 import type { PersonTypist } from '../agent-session/journal/agent-journal-typed-by'
+import type { WorkerRunsOn } from '../execution-host/worker-runs-on'
 import type { BotItemNoteItem, BotItemNoteView } from '../bots/items/bot-item-note'
 import type { BotContextNote } from '../bots/turns/bot-context-note'
 import type { AutomationResultNote } from '../bots/automations/bot-automation-result-note'
@@ -325,6 +326,7 @@ export type NativeChatMessage = NativeChatJournalRowFields & {
   automationRun?: AutomationRunMessage
   /** Projected creation fact, never a user turn or provider input. */
   agentStartDispatchId?: string
+  agentStartRunsOn?: WorkerRunsOn
   agentStart?: true
   /** Display-only: the items the chat's link line next to this start tied the worker to. */
   agentStartItems?: readonly BotItemNoteItem[]
