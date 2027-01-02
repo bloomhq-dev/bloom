@@ -4056,6 +4056,14 @@
       "addAccount": "Add account",
       "accountNameHint": "A name, such as Work",
       "sendTo": "Send the key to {{computer}}",
+      "stopped": {
+        "unproven": "Still stopped. Something else answered before, and {{name}} no longer says who answers"
+      },
+      "goOn": {
+        "button": "Go on anyway",
+        "title": "Go on without proof?",
+        "about": "{{name}} does not say who answers. Work may start again on {{computers}}, and stops as soon as something else shows up."
+      },
       "howKept": "A key is kept sealed on each computer you turn on. Bloom itself adds it to each request, so an agent never holds it. Chats on these providers do not read the OpenCode settings of a project. When an account is used up, the work stops and says so.",
       "health": {
         "good": "Ready, checked {{time}}",

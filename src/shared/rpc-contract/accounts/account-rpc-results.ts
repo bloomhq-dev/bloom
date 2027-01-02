@@ -99,6 +99,7 @@ export type AccountRpcResults = {
   'inferenceProviders.check': InferenceProvidersStatus
   'inferenceProviders.forgetKey': InferenceProvidersStatus | ProviderKeysStatus
   'inferenceProviders.giveKey': InferenceProvidersStatus | ProviderKeysStatus
+  'inferenceProviders.goOn': InferenceProvidersStatus
   'inferenceProviders.rename': InferenceProvidersStatus
   'inferenceProviders.saveKey': InferenceProvidersStatus | ProviderKeysStatus
   'inferenceProviders.status': InferenceProvidersStatus | ProviderKeysStatus

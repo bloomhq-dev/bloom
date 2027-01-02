@@ -27,7 +27,7 @@ const MAX_REFUSAL_BYTES = 64 * 1024
 const BODY_DEADLINE_MS = 60_000
 /** Not every client gives up on a provider that says nothing any more. */
 const QUIET_MS = 5 * 60_000
-/** Each time may be paid, and OpenCode itself would go on without end. */
+/** Each time may be paid, and OpenCode itself asks up to ten times more. */
 const MOST_BROKEN = 3
 
 type Grant = {
@@ -55,9 +55,15 @@ class Refusal extends Error {
 
 export const differentWords = (
   title: string,
-  { provider, model }: Pick<AnswerRecord, 'provider' | 'model'>
+  {
+    provider,
+    model,
+    unproven = false
+  }: Pick<AnswerRecord, 'provider' | 'model'> & { unproven?: boolean }
 ): string =>
-  `Something else answered for ${title}: ${[provider, model].filter(Boolean).join(', ') || 'unknown'}. The work stopped. Test this account in Settings, Providers before it is used again.`
+  unproven
+    ? `${title} stays stopped. Something else answered before, and ${title} no longer says who answers. You can let it go on anyway in Settings, Providers.`
+    : `Something else answered for ${title}: ${[provider, model].filter(Boolean).join(', ') || 'unknown'}. The work stopped. Test this account in Settings, Providers before it is used again.`
 
 const errorBody = (message: string): string =>
   JSON.stringify({ error: { message, type: 'bloom_provider_relay' } })

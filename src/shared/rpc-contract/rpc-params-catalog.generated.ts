@@ -2311,6 +2311,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'inferenceProviders.check': null,
   'inferenceProviders.forgetKey': InferenceProviderParams,
   'inferenceProviders.giveKey': InferenceProviderGiveKeyParams,
+  'inferenceProviders.goOn': InferenceProviderParams,
   'inferenceProviders.rename': InferenceProviderNameParams,
   'inferenceProviders.saveKey': InferenceProviderSaveKeyParams,
   'inferenceProviders.status': null,

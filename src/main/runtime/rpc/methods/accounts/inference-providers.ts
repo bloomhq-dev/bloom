@@ -7,6 +7,7 @@ import {
 } from '#shared/rpc-contract/accounts/inference-provider-params'
 import type { InferenceProvidersStatus } from '#shared/inference-providers/provider-keys'
 import { testAccount } from '../../../../inference-providers/checks/provider-test'
+import { goOnWithoutProof } from '../../../../inference-providers/relay/provider-answer-book'
 import { inferenceProvidersStatus } from '../../../../opencode/provider-accounts-status'
 import {
   forgetProviderKey,
@@ -45,6 +46,17 @@ export const INFERENCE_PROVIDER_METHODS = [
     params: InferenceProviderParams,
     handler: async ({ providerId }): Promise<InferenceProvidersStatus> => {
       await testAccount(providerId)
+      return inferenceProvidersStatus(false)
+    }
+  }),
+  // Lifts a stop that no test can settle, so only ever from the person's own click.
+  defineMethod({
+    name: 'inferenceProviders.goOn',
+    permission: 'accounts-admin',
+    ...REFUSED,
+    params: InferenceProviderParams,
+    handler: async ({ providerId }): Promise<InferenceProvidersStatus> => {
+      await goOnWithoutProof(providerId)
       return inferenceProvidersStatus(false)
     }
   }),

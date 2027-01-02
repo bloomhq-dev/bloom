@@ -53,6 +53,10 @@ function gatewayProof(part: unknown): Proof | null {
       : { ...proof, proof: 'different' }
 }
 
+/** Relace is the one that gives no proof at all; every other one can, so there its silence counts. */
+export const provesWhoAnswered = ({ id }: Pick<ManagedInferenceProvider, 'id'>): boolean =>
+  id !== 'relace'
+
 /** Relace does not say whether it repeats the question, so the same name proves nothing there. */
 function answerModelProof(provider: ManagedInferenceProvider, part: unknown): Proof | null {
   const said = text(record(part).model)
@@ -60,7 +64,7 @@ function answerModelProof(provider: ManagedInferenceProvider, part: unknown): Pr
     return null
   }
   const proof = ofModel(said, provider.name)
-  return provider.id === 'relace' && proof.proof === 'confirmed'
+  return !provesWhoAnswered(provider) && proof.proof === 'confirmed'
     ? { ...proof, proof: 'not-reported' }
     : proof
 }

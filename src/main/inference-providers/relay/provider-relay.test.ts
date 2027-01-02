@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ProviderRelay } from './provider-relay'
-import { keepAnswer, readAnswers, type AnswerRecord } from './provider-answer-book'
+import {
+  goOnWithoutProof,
+  keepAnswer,
+  readAnswers,
+  type AnswerRecord
+} from './provider-answer-book'
 import { testAccount } from '../checks/provider-test'
 import { accountsUsage } from '../provider-account-usage'
 import { nameAccount } from '../provider-key-store'
@@ -448,19 +453,21 @@ it('keeps every count, and the stop of an account, when its book grows too long'
   }
   const many = 20_000
   await keepAnswer({ ...one, proof: 'different' })
+  // A test that proves nothing may not hide the stop before it.
+  await keepAnswer({ ...one, session: null, proof: 'not-reported' })
   for (let round = 0; round < 3; round++) {
     const text = await readFile(book, 'utf8')
     const line = JSON.stringify({ ...one, requestId: `round-${round}` })
     await writeFile(book, text + `${line}\n`.repeat(many))
     await keepAnswer({ ...one, requestId: `last-${round}` })
   }
-  const requests = 3 * many + 4
+  const requests = 3 * many + 5
   const counted = { accountId: router, requests, usd: requests / 2, reported: true }
   expect(await accountsUsage({ kind: 'days', days: 1 })).toMatchObject([counted])
   expect((await readAnswers()).filter(({ proof }) => proof === 'different')).toHaveLength(1)
 })
 
-it('asks no third or fourth time for what OpenCode would repeat without end', async () => {
+it('asks no third or fourth time for what OpenCode would keep repeating', async () => {
   const grant = await open('relace')
   const parts = [words(MODELS.relace), { error: { code: 402, message: 'no money' } }]
   answer = () => sse(parts)
@@ -475,4 +482,38 @@ it('asks no third or fourth time for what OpenCode would repeat without end', as
   expect(last.status).toBe(400)
   expect(await last.text()).toContain('the work stopped')
   expect(sent).toHaveLength(4)
+})
+
+it.each(['routerplus', 'vercel-token-pass', 'fireworks-nexus'])(
+  'keeps %s stopped after a test that proves nothing, until a person goes on',
+  async (providerId) => {
+    const other = account(providerId)
+    const grant = await open(other)
+    answer = () => sse([words('other-model')])
+    await (await ask(grant, other)).text()
+    await expect(goOnWithoutProof(other)).rejects.toThrow(/Test this account first/)
+    const silent = async () => sse([{ choices: [{ delta: { content: 'ready' } }] }])
+    await testAccount(other, { readKey: async () => KEY, fetch: silent })
+    const refused = await ask(grant, other)
+    expect(refused.status).toBe(400)
+    expect(await refused.text()).toContain('no longer says who answers')
+    await goOnWithoutProof(other)
+    answer = () => sse([words(MODELS[other])])
+    const again = await ask(grant, other)
+    expect(again.status).toBe(200)
+    await again.text()
+    expect(sent).toHaveLength(2)
+  }
+)
+
+it('lets Relace go on after a good test, as it never says who answers', async () => {
+  const other = account('relace')
+  const grant = await open(other)
+  answer = () => sse([words('other-model')])
+  await (await ask(grant, other)).text()
+  answer = () => sse([words(MODELS[other])])
+  await testAccount(other, { readKey: async () => KEY, fetch: async () => answer(null!) })
+  const again = await ask(grant, other)
+  expect(again.status).toBe(200)
+  await again.text()
 })

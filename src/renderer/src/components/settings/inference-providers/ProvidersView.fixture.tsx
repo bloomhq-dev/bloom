@@ -135,15 +135,33 @@ export const saved = page(ACCOUNTS)
 export const firstTime = page({})
 export const narrow = page(ACCOUNTS, 420)
 
-const actions = { save: noop, rename: noop, give: noop, takeOut: noop, test: noop }
+const actions = {
+  save: noop,
+  rename: noop,
+  give: noop,
+  takeOut: noop,
+  test: noop,
+  goOn: noop
+}
 
-function OneProvider(): React.JSX.Element {
+const STOPPED: ProviderAccountView[] = [
+  {
+    id: 'routerplus--wrk001',
+    name: 'Work',
+    computers: [
+      computer('MacBook Pro', 'saved', state({ stopped: { unproven: true } })),
+      computer('Studio server', 'saved', state({ test: tested(minutes(5), 0.000023) }))
+    ]
+  }
+]
+
+function OneProvider({ accounts }: { accounts: ProviderAccountView[] }): React.JSX.Element {
   const t = useTranslate()
   return (
     <div className="bg-background p-8 pb-40 text-foreground">
       <ProviderCard
         provider={ROUTERPLUS}
-        accounts={ACCOUNTS.routerplus}
+        accounts={accounts}
         blank={blank}
         actions={actions}
         wording={{ t, locale: 'en', now: NOW }}
@@ -151,11 +169,11 @@ function OneProvider(): React.JSX.Element {
     </div>
   )
 }
-const one = (press?: string) =>
+const one = (press?: string, accounts = ACCOUNTS.routerplus) =>
   defineFixture({
     look: 'studio',
     width: 784,
-    render: () => <OneProvider />,
+    render: () => <OneProvider accounts={accounts} />,
     ...(press
       ? {
           interact: (frame: HTMLElement) =>
@@ -169,3 +187,4 @@ const one = (press?: string) =>
 export const twoAccounts = one('Private')
 export const addAccount = one('Add account')
 export const testAsks = one('Test on all')
+export const stoppedUnproven = one('Go on anyway', STOPPED)

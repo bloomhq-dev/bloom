@@ -44,6 +44,8 @@ export type ProviderAccountState = {
   health: ProviderHealth | null
   test: ProviderTest | null
   limits: { at: number; limits: ProviderLimit[] } | null
+  /** Something else answered, so nothing starts. `unproven`: a test since could not settle it. */
+  stopped?: { unproven: boolean } | null
 }
 
 export type ProviderAccountsStatus = {

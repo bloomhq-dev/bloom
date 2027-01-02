@@ -7,7 +7,11 @@ import type {
   ProviderLimit,
   ProviderTest
 } from '#shared/inference-providers/provider-accounts'
-import type { ProviderAccountView, ProviderComputer } from './provider-account-view'
+import {
+  needsPerson,
+  type ProviderAccountView,
+  type ProviderComputer
+} from './provider-account-view'
 
 export type ProviderWording = { t: Translate; locale: string; now: number }
 
@@ -107,7 +111,7 @@ export function computerWords(
 }
 
 /** What the test found. Only what the provider itself said counts as confirmed. */
-export function testWords(
+function testWords(
   test: ProviderTest,
   provider: InferenceProvider,
   wording: ProviderWording
@@ -158,6 +162,27 @@ export function testWords(
         bad: true
       }
   }
+}
+
+/** What was found last on this computer; a stop that no test could settle says so instead. */
+export function foundWords(
+  computer: ProviderComputer,
+  provider: InferenceProvider,
+  wording: ProviderWording
+): { text: string; bad: boolean } | null {
+  const test = computer.account?.test
+  return needsPerson(computer)
+    ? {
+        text: wording.t(
+          'settings.providers.stopped.unproven',
+          'Still stopped. Something else answered before, and {{name}} no longer says who answers',
+          { name: provider.name }
+        ),
+        bad: true
+      }
+    : test
+      ? testWords(test, provider, wording)
+      : null
 }
 
 function limitWords(
@@ -228,7 +253,9 @@ export function accountSummary(
 ): { text: string; bad: boolean } {
   const { t } = wording
   const different = account.computers.find(
-    ({ account: state }) => state?.test?.kind === 'answered' && state.test.proof === 'different'
+    (computer) =>
+      needsPerson(computer) ||
+      (computer.account?.test?.kind === 'answered' && computer.account.test.proof === 'different')
   )
   const wrong =
     different ??
@@ -243,9 +270,8 @@ export function accountSummary(
       text: t('settings.providers.account.wrong', '{{computer}}: {{what}}', {
         computer: wrong.name,
         what:
-          wrong === different && wrong.account?.test
-            ? testWords(wrong.account.test, provider, wording).text
-            : computerWords(wrong, provider.name, wording)
+          (wrong === different ? foundWords(wrong, provider, wording)?.text : null) ??
+          computerWords(wrong, provider.name, wording)
       }),
       bad: true
     }

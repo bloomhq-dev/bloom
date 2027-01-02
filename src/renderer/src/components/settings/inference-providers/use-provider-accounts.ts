@@ -215,6 +215,13 @@ export function useProviderAccounts(): ProvidersViewProps {
         at(id),
         await callRuntimeRpc(targetOf(at(id)), 'inferenceProviders.forgetKey', { providerId }, WAIT)
       ),
+    goOn: (providerId, ids) =>
+      onEach(ids, async (place) =>
+        note(
+          place.id,
+          await callRuntimeRpc(targetOf(place), 'inferenceProviders.goOn', { providerId }, WAIT)
+        )
+      ),
     test: (providerId, ids) =>
       onEach(ids, async (place) =>
         note(

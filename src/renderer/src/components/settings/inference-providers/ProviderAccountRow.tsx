@@ -15,6 +15,7 @@ import { rememberedFold, rememberFold } from './provider-account-fold'
 import { ProviderKeyForm } from './ProviderKeyForm'
 import {
   canTest,
+  needsPerson,
   takesKey,
   type ProviderAccountActions,
   type ProviderAccountView,
@@ -24,7 +25,7 @@ import {
   accountLimitWords,
   accountSummary,
   computerWords,
-  testWords,
+  foundWords,
   type ProviderWording
 } from './provider-account-words'
 
@@ -38,8 +39,7 @@ function ComputerLines({
   wording: ProviderWording
 }): React.JSX.Element {
   const { t } = wording
-  const test = computer.account?.test
-  const found = test ? testWords(test, provider, wording) : null
+  const found = foundWords(computer, provider, wording)
   return (
     <div className="min-w-0 flex-1">
       <div className="truncate text-[13px]">{computer.name}</div>
@@ -112,6 +112,43 @@ function AccountComputers({
         </div>
       ))}
     </div>
+  )
+}
+
+/** Only where a test can no longer prove who answers. */
+function GoOnAnyway({
+  provider,
+  computers,
+  wording,
+  disabled,
+  onGoOn
+}: {
+  provider: ManagedInferenceProvider
+  computers: ProviderComputer[]
+  wording: ProviderWording
+  disabled: boolean
+  onGoOn: (computerIds: string[]) => void
+}): React.JSX.Element | null {
+  const { t } = wording
+  if (computers.length === 0) {
+    return null
+  }
+  return (
+    <ProviderConfirm
+      label={t('settings.providers.goOn.button', 'Go on anyway')}
+      title={t('settings.providers.goOn.title', 'Go on without proof?')}
+      about={t(
+        'settings.providers.goOn.about',
+        '{{name}} does not say who answers. Work may start again on {{computers}}, and stops as soon as something else shows up.',
+        {
+          name: provider.name,
+          computers: new Intl.ListFormat(wording.locale).format(computers.map(({ name }) => name))
+        }
+      )}
+      confirm={t('settings.providers.goOn.button', 'Go on anyway')}
+      disabled={disabled}
+      onConfirm={() => onGoOn(computers.map(({ id }) => id))}
+    />
   )
 }
 
@@ -257,6 +294,13 @@ export function ProviderAccountRow({
                   )
                 )
               }
+            />
+            <GoOnAnyway
+              provider={provider}
+              computers={computers.filter(needsPerson)}
+              wording={wording}
+              disabled={busy !== null}
+              onGoOn={(ids) => void run('go-on', () => actions.goOn(account.id, ids))}
             />
             <Button
               variant="ghost"

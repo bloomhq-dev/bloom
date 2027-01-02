@@ -1043,6 +1043,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'inferenceProviders.check': CALLERS_0,
   'inferenceProviders.forgetKey': CALLERS_0,
   'inferenceProviders.giveKey': CALLERS_0,
+  'inferenceProviders.goOn': CALLERS_0,
   'inferenceProviders.rename': CALLERS_0,
   'inferenceProviders.saveKey': CALLERS_0,
   'inferenceProviders.status': CALLERS_0,
