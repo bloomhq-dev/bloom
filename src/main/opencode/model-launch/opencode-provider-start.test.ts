@@ -320,6 +320,7 @@ it('opens another process only for a pick of another account', () => {
 it('does not restart without end when the resumed chat still names the account it came from', () => {
   const other = ROUTER.replace('k7f3q2', 'm2p9x4')
   const child = (providerModel?: string) =>
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the comparison reads only these.
     ({
       spec: { agent: 'opencode2' },
       fence: 3,
