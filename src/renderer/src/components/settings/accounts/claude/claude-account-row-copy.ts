@@ -65,8 +65,7 @@ export function claudeAccountRowCopy({
   ])
   return {
     name,
-    facts: accountFacts([shownOrganization, plan]),
-    fullFacts: accountFacts([organization, plan]),
+    facts: accountFacts([plan, shownOrganization]),
     email: namedEmail,
     problem,
     identity,

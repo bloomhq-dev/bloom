@@ -15,6 +15,7 @@ import {
 import { usePercentText } from '../../status-bar/usage/limits/use-percent-text'
 import { normalizeUsagePercentageDisplay } from '#shared/agent-usage/display/usage-percentage-display'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { AccountLink } from './account-link'
 import { useResetCountdownClock } from '../../status-bar/usage/useResetCountdownClock'
 import { usageResetTimes } from '#shared/agent-usage/rate-limits/without-reset-windows'
 
@@ -27,7 +28,7 @@ export function useUsageClock(reading: ProviderRateLimits | null): UsageClock {
   return { now, locale, hourCycle }
 }
 
-/** The week first, then the week of one model, then the short limit: the longest wait comes first. */
+/** The week first, then the weeks of single models, then the short limit: the longest wait comes first. */
 function inReadingOrder(reading: ProviderRateLimits, limits: readonly UsageLimit[]): UsageLimit[] {
   const models = modelLimitsOf(reading)
   const rank = ({ window }: UsageLimit): number =>
@@ -138,14 +139,29 @@ export function AccountLimitLines({
                   ? t('accounts.limits.usedUp', 'used up')
                   : usedText(limit.usedPercent)}
             </span>
-            <span className="col-span-full text-right text-muted-foreground empty:hidden @min-[440px]/panel:col-span-1 @min-[440px]/panel:min-w-[8.25rem]">
-              {limit.blocked ??
-                [limit.left, limitResetWords(limit, clock, t)].filter(Boolean).join(' · ')}
+            <span
+              className={cn(
+                'col-span-full text-right empty:hidden @min-[440px]/panel:col-span-1 @min-[440px]/panel:min-w-[8.25rem]',
+                usedUp ? 'font-medium text-destructive' : 'text-muted-foreground'
+              )}
+            >
+              {[limit.left, limitResetWords(limit, clock, t)].filter(Boolean).join(' · ')}
             </span>
+            {limit.blocked ? <span className="sr-only">{limit.blocked}</span> : null}
           </li>
         )
       })}
     </ul>
+  )
+}
+
+/** For an account that only answers after a new sign-in. */
+export function SignInForUsageNote(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <AccountUsageNote>
+      {t('accounts.limits.signInAgain', 'Sign in again to see what is left.')}
+    </AccountUsageNote>
   )
 }
 
@@ -166,14 +182,9 @@ export function AccountUsageNote({
       {onRetry ? (
         <>
           {' '}
-          <button
-            type="button"
-            aria-disabled={retrying || undefined}
-            onClick={() => !retrying && onRetry()}
-            className="rounded-sm font-medium text-worktree-sidebar-accent-foreground underline decoration-current/40 underline-offset-2 outline-none hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring/60"
-          >
+          <AccountLink aria-disabled={retrying || undefined} onClick={() => !retrying && onRetry()}>
             {t('accounts.limits.tryAgain', 'Try again')}
-          </button>
+          </AccountLink>
         </>
       ) : null}
     </p>

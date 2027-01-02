@@ -2,7 +2,7 @@ import { hostRpcErrorText } from '@/lib/host-copy/host-copy-text'
 import { runWithFinally } from '@/lib/run-with-finally'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import {
   callAntigravityAccounts,
@@ -16,7 +16,8 @@ import {
   handleRunningAntigravityTerminalsAfterSelect,
   readAntigravityRunningSessionsPolicy
 } from '@/lib/provider-accounts/antigravity-account-switch-sessions'
-import { AccountProvider, ProviderDirectory, useAccountFilter } from '../account-provider'
+import { AccountProvider, useAccountFilter } from '../account-provider'
+import { ProviderDirectory } from '../provider-directory-context'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import type {
   AntigravityAccountSummary,
@@ -40,16 +41,9 @@ import {
 import { useAgyAccountList } from '@/runtime/provider-accounts/sign-in/agy-account-list-store'
 import { ACCOUNTS_SECTION_IDS } from '../accounts-search'
 import type { AccountsPanePaused } from '../accounts-pane-types'
-import { SignInAgainButton } from '../account-problem'
 import { AccountRowActionButton } from '../provider-account-list'
-import { joinAccountDetails } from '../scope/accounts-pane-runtime'
 import { runAntigravityAccountRename } from './antigravity-account-rename-runner'
-import {
-  agyExpiredOn,
-  agyAccountSearchText,
-  agyAccountView,
-  agyCurrentLabel
-} from './antigravity-account-view'
+import { agyAccountSearchText, agyAccountView, agyCurrentLabel } from './antigravity-account-view'
 import {
   AntigravityAgyAccountRows,
   type AntigravityAccountAction,
@@ -83,7 +77,6 @@ export function AntigravityAccountsSection({
   ownerPlatform?: string | null
 }): React.JSX.Element {
   const t = useTranslate()
-  const locale = useIntlLocale()
   const name = t('accounts.antigravity.title', 'Antigravity')
   const { query, match } = useAccountFilter(name)
   const [actionError, setActionError] = useState<AntigravityAccountError | null>(null)
@@ -261,7 +254,6 @@ export function AntigravityAccountsSection({
   const showSetup = !query || match('agy')
   const showCurrent = showSetup || Boolean(unsaved && match(login.email, login.subject))
   const expired = !view.launchesUse && view.currentExpiredAt !== undefined
-  const expiredText = agyExpiredOn(view.currentExpiredAt, locale, t)
   const launch = view.launchAccount
   const current = agyCurrentLabel(state, view, Boolean(listError), t)
   const count = state?.accounts.length
@@ -318,22 +310,8 @@ export function AntigravityAccountsSection({
           }}
         />
       }
-      signInAgain={
-        !expired || state?.agyAdcAuth ? null : signInControls ? (
-          <SignInAgainButton
-            identity={joinAccountDetails([name, current])}
-            problem={{ lines: [expiredText] }}
-            disabled={busy || signIn.signInDisabled}
-            onSignIn={() => {
-              // The link, the pasted code and Cancel show inside the open provider.
-              directory?.revealAddition(ACCOUNTS_SECTION_IDS.antigravity)
-              signIn.addAccount()
-            }}
-          />
-        ) : (
-          <span className="text-xs text-muted-foreground">{expiredText}</span>
-        )
-      }
+      needsSignIn={expired && !state?.agyAdcAuth ? 'again' : null}
+      failed={Boolean(listError) && !state}
       signIn={google && <AntigravityAccountSignIn signIn={signIn} busy={busy} />}
       finishingSignIn={finishingSignIn}
       current={current}

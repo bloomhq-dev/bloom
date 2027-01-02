@@ -1,6 +1,8 @@
 import { isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
-import { Plus, X } from 'lucide-react'
+import { X } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { AddAccountButton } from './add-account-dropdown'
 import { AccountRowActionButton } from './provider-account-list'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import {
@@ -55,6 +57,7 @@ export function useAddAccount(
   const target = { runtime: accountRuntime.runtime, wslDistro: accountRuntime.wslDistro }
   const action = provider === 'codex' ? model.codexAction : model.claudeAction
   const addition = useAccountAddition(provider)
+  const [takesPart, setTakesPart] = useState(false)
   const remote = accountOwner.kind === 'environment'
   const here = remote
     ? addition?.target.kind === 'environment' &&
@@ -97,7 +100,8 @@ export function useAddAccount(
           () => next
         )
   }
-  const add = () => {
+  const add = (why?: { takePart: boolean }) => {
+    setTakesPart(why?.takePart === true)
     reveal(`accounts-${provider}`)
     if (addition) {
       return
@@ -133,10 +137,18 @@ export function useAddAccount(
       : action !== 'idle' && !pending
         ? t('accounts.directory.busy', 'Wait for the account update to finish.')
         : undefined
-  const title =
+  const ownEmail =
     provider === 'codex'
-      ? t('accounts.directory.signInCodex', 'Sign in with Codex')
-      : t('accounts.directory.signInClaude', 'Sign in with Claude')
+      ? model.systemCodexIdentity?.email
+      : model.claudeAccounts.systemDefaultEmail
+  const title =
+    takesPart && ownEmail
+      ? t('accounts.directory.signInOnceMore', 'Sign in once more as {{account}}', {
+          account: ownEmail
+        })
+      : provider === 'codex'
+        ? t('accounts.directory.signInCodex', 'Sign in with Codex')
+        : t('accounts.directory.signInClaude', 'Sign in with Claude')
   const hostPrompt = remote ? (
     <HostAccountSignInPrompt
       owner={accountOwner}
@@ -148,7 +160,19 @@ export function useAddAccount(
     !addition || !here ? null : remote ? (
       hostPrompt
     ) : linkSupported ? (
-      <AccountSignInRow title={title} url={addition.url} onCancel={cancel} />
+      <AccountSignInRow
+        title={title}
+        about={
+          takesPart && ownEmail
+            ? t(
+                'accounts.directory.onceMoreAbout',
+                'Then Bloom has a sign-in of its own to switch to. The login of the computer stays as it is.'
+              )
+            : undefined
+        }
+        url={addition.url}
+        onCancel={cancel}
+      />
     ) : null
   const button =
     pending && !row ? (
@@ -161,19 +185,10 @@ export function useAddAccount(
         />
       </span>
     ) : (
-      <AccountRowActionButton
-        className="size-8"
-        icon={<Plus className="size-4" />}
-        disabled={Boolean(disabledReason)}
-        label={
-          disabledReason ??
-          (row
-            ? title
-            : t('accounts.directory.addProvider', 'Add {{provider}} account', {
-                provider: getAgentLabel(provider)
-              }))
-        }
-        onClick={add}
+      <AddAccountButton
+        provider={getAgentLabel(provider)}
+        disabledReason={disabledReason ?? (row ? title : undefined)}
+        onClick={() => add()}
       />
     )
   const signInNew = { start: add, disabled: pending || Boolean(disabledReason) }

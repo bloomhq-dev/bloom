@@ -17,6 +17,7 @@ function Step({ children }: { children: ReactNode }) {
 
 export function AccountSignInRow({
   title,
+  about,
   url,
   onCancel,
   onLinkUsed,
@@ -25,6 +26,8 @@ export function AccountSignInRow({
   cancelDisabled = false
 }: {
   title: string
+  /** What signing in does here, in place of the usual words. */
+  about?: string
   url: string | null
   onCancel: () => void
   onLinkUsed?: () => void
@@ -55,10 +58,11 @@ export function AccountSignInRow({
           </div>
           {!codeForm && (
             <p className="text-xs text-muted-foreground">
-              {t(
-                'accounts.directory.approveAccess',
-                'Orca adds the account after you approve access.'
-              )}
+              {about ??
+                t(
+                  'accounts.directory.approveAccess',
+                  'Orca adds the account after you approve access.'
+                )}
             </p>
           )}
         </div>

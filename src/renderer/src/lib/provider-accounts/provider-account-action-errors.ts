@@ -9,7 +9,10 @@ import {
   CODEX_SIGN_IN_CLOSED_EARLY_MESSAGE
 } from '#shared/agent-accounts/codex/codex-auth-errors'
 import { HOST_COPY } from '#shared/host-copy/host-copy'
-import { accountSignInMessageText } from '@/lib/host-copy/account-sign-in-host-copy-text'
+import {
+  accountSignInMessageText,
+  isAccountAlreadyAddedMessage
+} from '@/lib/host-copy/account-sign-in-host-copy-text'
 import { claudeHostCopyText } from '@/lib/host-copy/claude-host-copy-text'
 import { translate } from '@/i18n/i18n'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
@@ -170,6 +173,15 @@ export function isCodexSignInClosedEarly(error: unknown): boolean {
 
 export function isClaudeSignInClosedEarly(error: unknown): boolean {
   return readIpcErrorMessage(error) === CLAUDE_SIGN_IN_CLOSED_EARLY_MESSAGE
+}
+
+/** The sign-in was fine, but its account is here already, so nothing was added. */
+export function isAccountAlreadyAdded(error: unknown): boolean {
+  const message = readIpcErrorMessage(error)
+  return (
+    message !== undefined &&
+    (isAccountAlreadyAddedMessage(message) || message === HOST_COPY.claudeAccountAlreadyAdded)
+  )
 }
 
 /** A select refused because the account's folder holds no usable login. */

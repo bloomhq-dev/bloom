@@ -66,6 +66,12 @@ const seededUsage = indexAccountUsageObservations(codexReading('work', 100, 2), 
   { accountId: 'personal', rateLimits: codexReading('personal', 23) }
 ])
 
+const NO_TWIN: Parameters<typeof renderCodexSystemDefaultButton>[2] = {
+  own: { twin: { kind: 'none' }, joinedId: null },
+  facts: [],
+  factsDiffer: false
+}
+
 function model(
   signInStale: boolean,
   resetOverrides?: Partial<{ canRedeem: boolean; isRedeeming: boolean; failed: boolean }>
@@ -97,7 +103,6 @@ function model(
     renameTarget: null,
     renamingAccountKeys: new Set<string>(),
     runCodexAccountAction: async () => {},
-    setRemoveCodexTarget: () => {},
     setRenameTarget: () => {},
     systemCodexActive: false,
     systemCodexMissingSignIn: false,
@@ -129,7 +134,7 @@ function rows(
     <div className="bg-background p-6">
       <SettingsGroup title="Codex">
         <div data-settings-row="" className="space-y-2 py-3">
-          {renderCodexSystemDefaultButton(view, translate)}
+          {renderCodexSystemDefaultButton(view, translate, NO_TWIN)}
           {accounts.map((account) => renderCodexAccountRow(account, view))}
         </div>
       </SettingsGroup>
@@ -190,7 +195,8 @@ export const automaticSwitchingSystemDefault = defineFixture({
                   systemCodexActive,
                   pausedAccounts: { isPaused: () => false, toggle: () => {} }
                 },
-                translate
+                translate,
+                NO_TWIN
               )}
             </div>
           ))}

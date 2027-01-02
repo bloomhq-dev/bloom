@@ -11,6 +11,7 @@ import { Button } from '../../../ui/button'
 import { ClaudeIcon } from '../../../status-bar/accounts/provider-icons'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
 import { AccountProvider, useAccountFilter } from '../account-provider'
+import { AccountRadioGroup } from '../account-radio-group'
 import { AccountRosterStatus } from '../account-roster-status'
 import { managedProviderSummary } from '../managed-provider-summary'
 import { renderClaudeAccountRow } from './accounts-pane-claude-account-row'
@@ -20,15 +21,15 @@ import { SignInStepsButton } from '../account-problem'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { appStoreActions } from '@/store/actions'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
-import { cliLoginLabel } from '#shared/agent-accounts/cli-login-label'
-import { cliLoginHint } from '../cli-login-hint'
-import {
-  ClaudeSignInAgain,
-  claudeAccountNeedsSignIn,
-  claudeSystemDefaultProblem
-} from './claude-sign-in-again'
+import { claudeOwnLogin, ownLoginWords } from '../own-login'
+import { NoOwnLoginButton, OwnLoginFacts } from '../own-login-facts'
+import { useAccountListStanding } from '../use-account-list-standing'
+import { AccountSwitchingFoot } from '../account-switching-foot'
+import { claudeAccountRowCopy } from './claude-account-row-copy'
+import { getObservedAccountUsage } from '#shared/agent-usage/rate-limits/account-usage-observations'
+import { formatPlanLabel } from '@/lib/provider-accounts/usage-roster-formatting'
+import { claudeAccountNeedsSignIn, claudeSystemDefaultProblem } from './claude-sign-in-again'
 import { AccountUsageDetails, AccountUsageSummary } from '../account-card-usage'
-import { AddCliLoginButton, cliLoginIsSaved, NoCliLoginButton } from '../add-cli-login'
 import { getClaudeAccountRuntimeLabel, joinAccountDetails } from '../scope/accounts-pane-runtime'
 import { getObservedAccountPlan } from '@/lib/provider-accounts/observed-account-plans'
 import { getClaudeAccountOrganizationLabel } from '@/lib/provider-accounts/claude-account-label'
@@ -38,6 +39,11 @@ import {
   claudeCliLoginIsSignedOut,
   getClaudeCliLoginState
 } from '../../../../../../shared/agent-accounts/claude/claude-system-default-auth-warning'
+
+const HOST_SLOT = { runtime: 'host', wslDistro: null } as const
+const NO_FACTS: readonly string[] = []
+/** No saved account has this id. */
+const OWN_ROW_ID = 'own-login'
 
 export function renderClaudeAccountsSection(
   model: AccountsPaneSectionModel,
@@ -123,7 +129,6 @@ function useClaudeCliLogin(
   return {
     systemDefaultEmail,
     signedOut,
-    loginState,
     rowWaits,
     noLogin,
     systemInUse,
@@ -189,7 +194,6 @@ function ClaudeAccounts({
   const {
     systemDefaultEmail,
     signedOut,
-    loginState,
     rowWaits,
     noLogin,
     systemInUse,
@@ -208,37 +212,76 @@ function ClaudeAccounts({
     claudeAccounts.accounts.some(
       (account) => account.email.toLowerCase() === systemDefaultEmail.toLowerCase()
     )
-  const systemLabel = cliLoginLabel('claude', t)
-  const systemIdentity = joinAccountDetails([systemLabel, systemDefaultEmail, accountRuntime.label])
-  const canAdd = Boolean(systemDefaultEmail) && !signedOut && !cliLoginIsSaved('claude', model)
-  const hint = cliLoginHint('claude', model, loginState === 'unread' ? 'unread' : signedOut, t)
+  const ownLogin = ownLoginWords(model, t)
+  const systemIdentity = joinAccountDetails([
+    'Claude',
+    ownLogin.start,
+    systemDefaultEmail,
+    isRemoteAccountScope ? null : accountRuntime.label
+  ])
+  const own = claudeOwnLogin(model)
+  // A login that needs signing in, or that WSL hangs on, has something of its own to say.
+  const joinedId = systemProblem || shownLaneBlocked ? null : own.joinedId
+  const readingOf = (accountId: string) =>
+    getObservedAccountUsage(model.claudeAccountUsage, { accountId, ...HOST_SLOT })
+  const signedInHere = Boolean(systemDefaultEmail) && !signedOut
   const systemSignIn =
     systemProblem &&
     (noLogin ? (
-      <NoCliLoginButton provider="claude" identity={systemIdentity} hint={systemProblem.lines[0]} />
+      <NoOwnLoginButton provider="claude" identity={systemIdentity} />
     ) : (
       <SignInStepsButton identity={systemIdentity} problem={systemProblem} />
     ))
   const accountInUse = visibleClaudeAccounts.find(({ id }) => id === summary.accountId)
   // Without a login there is nothing to switch back to.
-  const showSystem =
-    (summary.systemActive || !(noLogin || rowWaits)) && match(systemLabel, systemDefaultEmail)
+  const hasSystemRow = !joinedId && (summary.systemActive || !(noLogin || rowWaits))
+  const showSystem = hasSystemRow && match(ownLogin.start, systemDefaultEmail)
+  const savedRows = visibleClaudeAccounts.map((account) => {
+    const { name: rowName, facts } = claudeAccountRowCopy({
+      account,
+      plan: getObservedAccountPlan(
+        model.claudeAccountUsage,
+        account.id,
+        getProviderAccountRuntime(account)
+      ),
+      scopeRuntimeLabel: accountRuntime.label,
+      isRemoteScope: isRemoteAccountScope,
+      t,
+      intlLocale
+    })
+    return { id: account.id, name: rowName, facts }
+  })
+  const systemPlan = formatPlanLabel(summary.systemUsage?.planType, 'claude')
+  const systemFacts = systemPlan ? [systemPlan] : NO_FACTS
+  const rows = hasSystemRow
+    ? [...savedRows, { id: OWN_ROW_ID, name: systemDefaultEmail ?? '', facts: systemFacts }]
+    : savedRows
+  const standing = useAccountListStanding({
+    model,
+    provider: 'claude',
+    rows,
+    twin: own.twin,
+    joinedId,
+    systemInUse,
+    systemReading: summary.systemUsage,
+    readingOf
+  })
   return (
     <AccountProvider
       id="accounts-claude"
       name={name}
       count={summary.count}
       current={summary.current}
-      currentHint={summary.systemActive ? hint : undefined}
       limits={systemProblem ? null : summary.limits}
-      signInAgain={
-        accountInUse && claudeAccountNeedsSignIn(accountInUse, model) ? (
-          <ClaudeSignInAgain account={accountInUse} model={model} t={t} />
-        ) : (
-          systemSignIn
-        )
+      needsSignIn={
+        systemProblem
+          ? noLogin
+            ? 'never'
+            : 'again'
+          : accountInUse && claudeAccountNeedsSignIn(accountInUse, model)
+            ? 'again'
+            : null
       }
-      shortSignIn={summary.systemActive && noLogin}
       matches={showSystem}
       matchedCount={
         query
@@ -252,12 +295,8 @@ function ClaudeAccounts({
         </span>
       }
     >
-      <div
-        data-settings-search-title={t(
-          'auto.components.settings.AccountsPane.89b9a151c3',
-          'Claude accounts'
-        )}
-        className="@container"
+      <AccountRadioGroup
+        label={t('auto.components.settings.AccountsPane.89b9a151c3', 'Claude accounts')}
       >
         {!summary.loaded ? (
           <AccountRosterStatus model={model} />
@@ -269,15 +308,20 @@ function ClaudeAccounts({
                 'claude',
                 claudeAccounts.accounts,
                 visibleClaudeAccounts,
-                claudeAction !== 'idle' || accountRuntimeUnavailable || wslCapabilitiesLoading,
-                ({ id }) =>
-                  id !== summary.accountId && model.pausedAccounts?.isPaused('claude', id) === true
+                claudeAction !== 'idle' || accountRuntimeUnavailable || wslCapabilitiesLoading
               )}
               resetKey={`${accountOwner.kind}:${accountOwner.kind === 'environment' ? accountOwner.environmentId : 'local'}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`}
               t={t}
               getSearchText={searchText}
               renderAccount={(account, handle) =>
-                renderClaudeAccountRow(account, model, t, intlLocale, handle)
+                renderClaudeAccountRow(
+                  account,
+                  model,
+                  t,
+                  intlLocale,
+                  handle,
+                  standing.standingOf(account.id)
+                )
               }
             />
             {showSystem && (
@@ -285,16 +329,36 @@ function ClaudeAccounts({
                 label={systemIdentity}
                 selecting={claudeAction === 'select:system'}
                 info={<AccountUsageDetails limits={summary.systemUsage} />}
-                usage={<AccountUsageSummary limits={summary.systemUsage} provider="claude" />}
-                title={systemDefaultEmail ?? systemLabel}
-                offer={canAdd && <AddCliLoginButton provider="claude" identity={systemIdentity} />}
+                usage={
+                  systemProblem ? undefined : (
+                    <AccountUsageSummary
+                      limits={summary.systemUsage}
+                      provider="claude"
+                      inUse={systemInUse}
+                      onRetry={model.usageActions?.refreshClaude}
+                    />
+                  )
+                }
+                title={systemDefaultEmail ?? ownLogin.start}
                 active={systemInUse}
-                problem={systemProblem}
+                problem={noLogin ? null : systemProblem}
                 action={systemSignIn}
-                shortAction={noLogin}
-                facts={systemDefaultEmail ? [systemLabel] : undefined}
-                fullFacts={[hint]}
-                notes={[hint]}
+                facts={systemFacts}
+                factsDiffer={standing.standingOf(OWN_ROW_ID).factsDiffer}
+                ownLogin={
+                  systemDefaultEmail ? (
+                    <OwnLoginFacts
+                      provider="claude"
+                      ownLogin={ownLogin.start}
+                      identity={systemIdentity}
+                      signedIn={signedInHere}
+                      maybeSaved={own.twin.kind === 'maybe'}
+                      canTakePart={signedInHere && own.twin.kind !== 'same'}
+                    />
+                  ) : noLogin ? (
+                    t('accounts.card.notSignedIn', 'Not signed in yet.')
+                  ) : undefined
+                }
                 detail={
                   shownLaneBlocked
                     ? t(
@@ -330,13 +394,21 @@ function ClaudeAccounts({
                 }
               />
             )}
-            {showSystem && systemDefaultIsSaved ? (
-              <div className="flex items-start justify-between gap-2">
+            <AccountSwitchingFoot
+              agent="Claude"
+              switchedOff={standing.switchedOff}
+              next={standing.next}
+              rows={rows}
+              inUseId={standing.inUseId ?? (systemInUse ? OWN_ROW_ID : null)}
+              readingOf={readingOf}
+            />
+            {systemDefaultIsSaved ? (
+              <div className="flex items-start justify-between gap-2 pt-2 pl-[2.375rem]">
                 <p className="text-xs text-muted-foreground">
                   {t(
-                    'accounts.claude.systemDefaultIsSaved',
-                    'The Claude CLI login is signed in as {{value0}}, which is also a saved account. An earlier Orca version may have copied that login there. If it is not your own login, select Claude CLI login and run claude /login.',
-                    { value0: systemDefaultEmail }
+                    'accounts.ownLogin.mayBeCopied',
+                    '{{ownLogin}} is signed in as {{value0}}, which is also a saved account. An earlier Orca version may have copied that login there. If it is not your own login, run claude /login in a terminal.',
+                    { value0: systemDefaultEmail, ownLogin: ownLogin.start }
                   )}
                 </p>
                 <Button
@@ -350,7 +422,7 @@ function ClaudeAccounts({
             ) : null}
           </>
         )}
-      </div>
+      </AccountRadioGroup>
     </AccountProvider>
   )
 }

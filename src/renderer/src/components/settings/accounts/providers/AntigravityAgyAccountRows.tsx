@@ -140,7 +140,7 @@ export function AntigravityAgyAccountRows({
     cards.push(
       <AccountCard
         key="error"
-        title={t('accounts.antigravity.loadFailed', "Couldn't load agy accounts")}
+        title={t('accounts.limits.failed', 'Could not be read.')}
         detail={<ActionError message={error.message} />}
         action={
           // aria-disabled, not disabled: a disabled button would drop keyboard focus mid-retry.
@@ -156,7 +156,7 @@ export function AntigravityAgyAccountRows({
             }}
           >
             <RefreshCw />
-            {t('accounts.antigravity.retry', 'Retry')}
+            {t('accounts.limits.tryAgain', 'Try again')}
           </Button>
         }
       />
@@ -282,9 +282,7 @@ export function AntigravityAgyAccountRows({
           reorder && {
             move: reorder,
             saving: busy || signIn?.signingIn,
-            label: (account) => getOptionalEmailAccountPrimaryLabel(account, savedAccountFallback),
-            paused: ({ id }) =>
-              id !== state?.activeAccountId && pause?.isPaused('antigravity', id) === true
+            label: (account) => getOptionalEmailAccountPrimaryLabel(account, savedAccountFallback)
           }
         }
         getSearchText={(account) => agyAccountSearchText(account, savedAccountFallback)}

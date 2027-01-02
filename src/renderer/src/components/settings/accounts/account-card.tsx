@@ -235,7 +235,7 @@ export function AccountCard({
             {renaming && !editing ? <LoadingSpinner className="size-3" /> : null}
             {tags}
             {state ? (
-              <span className="ml-auto flex shrink-0 items-center gap-2 text-xs whitespace-nowrap text-muted-foreground">
+              <span className="-my-1 ml-auto flex shrink-0 items-center gap-2 text-xs whitespace-nowrap text-muted-foreground">
                 {state}
               </span>
             ) : null}

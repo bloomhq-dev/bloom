@@ -21,7 +21,6 @@ import {
   createRetryTarget
 } from './accounts-pane-account-actions'
 import { useRequestedRead } from './claude/accounts-pane-claude-section'
-import { cliLoginHint } from './cli-login-hint'
 import { readingShowsLogin } from './account-provider'
 import {
   buildCodexStatusSwitchGroups,
@@ -43,6 +42,7 @@ vi.mock('@/lib/provider-accounts/claude-account-switch-sessions', () => ({
 }))
 
 const toastError = vi.spyOn(toast, 'error')
+const toastInfo = vi.spyOn(toast, 'info')
 const toastDismiss = vi.spyOn(toast, 'dismiss')
 
 function isZeroArgHandler(value: unknown): value is () => void {
@@ -470,6 +470,139 @@ describe('stale sign-in retry toasts', () => {
   })
 })
 
+type ClaudeAccount = ClaudeRateLimitAccountsState['accounts'][number]
+const claudeAccount = (id: string, organizationUuid?: string): ClaudeAccount => ({
+  id,
+  email: `${id}@example.test`,
+  ...(organizationUuid ? { organizationUuid } : {}),
+  authMethod: 'subscription-oauth',
+  managedAuthRuntime: 'host',
+  createdAt: 1,
+  updatedAt: 1,
+  lastAuthenticatedAt: 1
+})
+
+/** One Claude roster that `select` and `add` change the way the main process does. */
+function createClaudePage(start: ClaudeRateLimitAccountsState) {
+  const state = { current: start }
+  const select = vi.fn(({ accountId }: { accountId: string | null }) => {
+    state.current = { ...state.current, activeAccountId: accountId }
+    return Promise.resolve(state.current)
+  })
+  vi.stubGlobal('window', Object.assign(window, { api: { claudeAccounts: { select } } }))
+  const run = createClaudeAccountActionRunner({
+    accountOwner: { kind: 'local' },
+    accountRuntime: { runtime: 'host', label: 'This device' },
+    isRemoteAccountScope: false,
+    fetchSettings: () => Promise.resolve(),
+    recordFeatureInteraction: () => {},
+    isCurrentAccountOwner: () => true,
+    claudeAccounts: start,
+    setClaudeAccounts: vi.fn(),
+    setClaudeAction: vi.fn()
+  })
+  return { state, select, run }
+}
+
+const lastNotice = () => {
+  const [text, options] = toastInfo.mock.calls.at(-1) ?? []
+  const action = options?.action
+  return {
+    text,
+    act:
+      action &&
+      typeof action === 'object' &&
+      'onClick' in action &&
+      isZeroArgHandler(action.onClick)
+        ? action.onClick
+        : null
+  }
+}
+
+// A wrong way back puts somebody else's subscription, or none, in use.
+describe('Undo after a switch', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it.each([
+    ['a saved account', 'poppy'],
+    ["the computer's own login", null]
+  ])('goes back to %s', async (_name, before) => {
+    const page = createClaudePage({
+      accounts: [claudeAccount('poppy'), claudeAccount('daisy')],
+      activeAccountId: before
+    })
+    await page.run('select:daisy', () => page.select({ accountId: 'daisy' }))
+    await vi.waitFor(() => expect(lastNotice().text).toBe('Claude now uses daisy@example.test.'))
+    lastNotice().act?.()
+    await vi.waitFor(() => expect(page.state.current.activeAccountId).toBe(before))
+    expect(page.select).toHaveBeenLastCalledWith({
+      accountId: before,
+      runtime: 'host',
+      wslDistro: undefined
+    })
+  })
+
+  it('is not offered for an account that is gone', async () => {
+    const page = createClaudePage({
+      accounts: [claudeAccount('poppy'), claudeAccount('daisy')],
+      activeAccountId: 'poppy'
+    })
+    await page.run('select:daisy', () =>
+      Promise.resolve({ accounts: [claudeAccount('daisy')], activeAccountId: 'daisy' })
+    )
+    await vi.waitFor(() => expect(lastNotice().text).toBe('Claude now uses daisy@example.test.'))
+    expect(lastNotice().act).toBeNull()
+  })
+})
+
+// Saying "in use" or "takes part" of a login that is not, sends work to the wrong subscription.
+describe('what adding an account says', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it.each([
+    [
+      'the first account',
+      { accounts: [claudeAccount('daisy')], activeAccountId: 'daisy' },
+      'Claude is signed in as daisy@example.test and in use.'
+    ],
+    [
+      'an account beside one in use',
+      { accounts: [claudeAccount('poppy'), claudeAccount('daisy')], activeAccountId: 'poppy' },
+      'daisy@example.test is added. Choose it to use it.'
+    ],
+    [
+      'the own login, while another account is in use',
+      {
+        accounts: [claudeAccount('poppy'), claudeAccount('daisy', 'org-1')],
+        activeAccountId: 'poppy',
+        systemDefaultEmail: 'daisy@example.test',
+        systemDefaultOrganizationUuid: 'org-1'
+      },
+      'daisy@example.test can now take part in automatic switching. It stays one row.'
+    ]
+  ])('%s', async (_name, next: ClaudeRateLimitAccountsState, expected) => {
+    const page = createClaudePage({
+      accounts: next.accounts.filter(({ id }) => id !== 'daisy'),
+      activeAccountId: next.accounts.length > 1 ? 'poppy' : null
+    })
+    await page.run('adding', () => Promise.resolve(next))
+    expect(lastNotice().text).toBe(expected)
+  })
+
+  it('an account that is already here: kindly, and not as a failure', async () => {
+    const page = createClaudePage({ accounts: [claudeAccount('daisy')], activeAccountId: 'daisy' })
+    await page.run('adding', () =>
+      Promise.reject(
+        new Error(
+          "Error invoking remote method 'claudeAccounts:add': Error: daisy@example.test is already here, so nothing was added."
+        )
+      )
+    )
+    expect(lastNotice().text).toBe('daisy@example.test is already here, so nothing was added.')
+    expect(toastError).not.toHaveBeenCalled()
+  })
+})
+
 // Losing this either buries a broken provider under More providers or lists ones nobody uses.
 describe('readingShowsLogin', () => {
   const read = (over: Partial<ProviderRateLimits>): ProviderRateLimits => ({
@@ -563,28 +696,6 @@ describe('getClaudeCliLoginState', () => {
     // A host with usage turned off never reads, so waiting for one would never end.
     const off = read({ status: 'unavailable', updatedAt: 0 })
     expect(getClaudeCliLoginState({ ...args, hostReading: off })).toBe('present')
-  })
-})
-
-describe('cliLoginHint', () => {
-  const t = (_key: string, text: string, values?: Record<string, unknown>) =>
-    text.replace('{{host}}', String(values?.host))
-  const model: Parameters<typeof cliLoginHint>[1] = {
-    accountRuntime: { runtime: 'wsl', wslDistro: 'Ubuntu', label: 'WSL Ubuntu' },
-    accountRuntimeSentenceLabel: 'WSL Ubuntu',
-    isRemoteAccountScope: false,
-    claudeAccounts: { accounts: [], activeAccountId: null },
-    codexAccounts: { accounts: [], activeAccountId: null }
-  }
-
-  it('does not claim a login is unsaved where that is unknown', () => {
-    expect(cliLoginHint('codex', model, false, t)).toBe('Login on WSL Ubuntu')
-    const here: typeof model = {
-      ...model,
-      accountRuntime: { runtime: 'host', label: 'This device' }
-    }
-    expect(cliLoginHint('claude', here, 'unread', t)).toBe("This machine's login")
-    expect(cliLoginHint('claude', here, false, t)).toBe("This machine's login, not saved in Orca")
   })
 })
 
