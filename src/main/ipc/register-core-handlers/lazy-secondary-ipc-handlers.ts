@@ -8,7 +8,7 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { StatsCollector } from '../../stats/collector'
 import { showBloodPanelOnce } from '../../blood-sidebar/show-panel-once'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
-import { isSecretInWindow } from '../../cloud-machines/private-terminal/private-terminal-open'
+import { isSecretInWindow } from '../../private-terminal/private-terminal-open'
 import { closeOwnWindowWhen } from '../../computer/own-window-guard'
 import { PRIVATE_TERMINAL_CHANNELS } from '#shared/cloud-machines/private-terminal'
 

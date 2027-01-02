@@ -200,8 +200,8 @@ export default function PrivateTerminalScreen(): React.JSX.Element {
     if (!into) {
       return
     }
-    screen ??= openScreen(into, firstLook.current)
-    const shown = screen
+    const shown = screen ?? openScreen(into, firstLook.current)
+    screen = shown
     if (!shown) {
       return
     }

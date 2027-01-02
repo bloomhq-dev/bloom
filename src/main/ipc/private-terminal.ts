@@ -5,15 +5,18 @@ import {
   resizePrivateTerminal,
   runInPrivateTerminal,
   writePrivateTerminal
-} from '../cloud-machines/private-terminal/private-terminal'
+} from '../private-terminal/private-terminal'
 import type { PrivateTerminalRunning } from '#shared/cloud-machines/private-terminal'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { isFullTrustUIRenderer } from './ui'
 
-const Size = { cols: z.number().int().min(2).max(1000), rows: z.number().int().min(2).max(1000) }
-const Run = lazyZodSchema(() => z.object({ step: z.enum(['make', 'program', 'keep']), ...Size }))
+const size = () => ({
+  cols: z.number().int().min(2).max(1000),
+  rows: z.number().int().min(2).max(1000)
+})
+const Run = lazyZodSchema(() => z.object({ step: z.enum(['make', 'program', 'keep']), ...size() }))
 const Write = lazyZodSchema(() => z.object({ id: z.string(), data: z.string().max(1_000_000) }))
-const Resize = lazyZodSchema(() => z.object({ id: z.string(), ...Size }))
+const Resize = lazyZodSchema(() => z.object({ id: z.string(), ...size() }))
 
 /** Only Bloom's own window on this computer: these have no method that an agent, phone or plugin could call. */
 export function registerPrivateTerminalHandlers(ipc: IpcHandleRegistrar): void {

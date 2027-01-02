@@ -12,14 +12,14 @@ import {
   type PrivateTerminalRun,
   type PrivateTerminalRunning
 } from '#shared/cloud-machines/private-terminal'
-import { resolveProfileLoadingShell } from '../../shell-environment/hydrate-shell-path'
+import { resolveProfileLoadingShell } from '../shell-environment/hydrate-shell-path'
 import {
   ensureNodePtySpawnHelperExecutable,
   resolveUnixShellPath,
   spawnPtyExecutable
-} from '../../providers/local-pty/local-pty-executable-spawn'
-import { buildInheritedLocalPtyEnvironment } from '../../providers/local-pty/local-pty-spawn-environment'
-import { destroyPtyProcess } from '../../providers/local-pty/local-pty-termination'
+} from '../providers/local-pty/local-pty-executable-spawn'
+import { buildInheritedLocalPtyEnvironment } from '../providers/local-pty/local-pty-spawn-environment'
+import { destroyPtyProcess } from '../providers/local-pty/local-pty-termination'
 import { setPrivateTerminalOpen } from './private-terminal-open'
 import { privateShellArgs } from './private-terminal-shell'
 

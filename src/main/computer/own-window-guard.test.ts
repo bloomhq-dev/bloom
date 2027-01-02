@@ -18,14 +18,18 @@ const LOOKS_OR_ACTS = [
   'pasteText',
   'setValue'
 ]
-const call = (name: string): Promise<unknown> => {
+const call = async (name: string): Promise<unknown> => {
   const method = COMPUTER_METHODS.find((each) => each.name === `computer.${name}`)
-  return Promise.resolve(method?.handler({ app: 'Some app' } as never, {} as never))
+  if (!method) {
+    throw new Error(`No method ${name}`)
+  }
+  return Reflect.apply(method.handler, undefined, [{ app: 'Some app' }, {}])
 }
 const windowOf = (pid: number): void =>
-  void vi
-    .mocked(sidecar.callComputerSidecarListWindows)
-    .mockResolvedValue({ app: { pid } } as never)
+  void vi.mocked(sidecar.callComputerSidecarListWindows).mockResolvedValue({
+    app: { name: 'Some app', bundleId: null, pid },
+    windows: []
+  })
 
 beforeEach(() => void vi.resetAllMocks())
 
