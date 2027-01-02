@@ -2224,8 +2224,6 @@
     "followSymlinkedDirectories": "跟隨符號連結目錄",
     "followSymlinkedDirectoriesDescription": "在「快速開啟」中包含連結資料夾，並在檔案總管中展開本機連結。",
     "accounts": {
-      "codexRemoveHome": "Orca 會刪除此帳戶在 {{host}} 上的 Codex 資料夾，包括其中的登入資訊和 MCP 登入。此操作無法復原。如果目前選取的是此帳戶，下次啟動 Codex 時會改用「Codex CLI 登入」。",
-      "claudeRemoveProfile": "Orca 會刪除 {{host}} 上此帳戶專屬的 Claude 資料夾，以及其中儲存的登入資訊。「Claude CLI 登入」以及與它共用的聊天記錄都會保留。如果目前選取的是此帳戶，下次啟動 Claude 時會改用「Claude CLI 登入」。",
       "search": {
         "region": "地區",
         "group": "群組"
@@ -10992,8 +10990,6 @@
         "AccountsPane": {
           "locationSaveFailed": "無法儲存帳戶位置。請再試一次。",
           "dbb9626ed1": "取消",
-          "63843e37e2": "移除 Claude 帳戶？",
-          "0d47394635": "移除 Codex 帳戶？",
           "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
           "51c9104e13": "登入 opencode.ai 後在 URL 中找到此內容（例如",
           "b398b834c9": "清除",
@@ -11015,12 +11011,10 @@
           "973741a871": "讓現有的 Gemini CLI 工作階段保持可用。Gemini 憑證不會讓你登入 Antigravity。",
           "0c64dc2a64": "Gemini CLI（舊版）",
           "3d245ef7d9": "Codex 報告此登入已過時",
-          "94d351af4a": "AI 帳戶",
           "ef91cfa06b": "Codex",
           "fcc4093fc1": "使用 {{value0}} 上的 Codex 登入資訊。",
           "26ef4b55be": "Claude",
           "2743cdc0af": "Claude 帳戶更新失敗。",
-          "f921d32606": "Claude 帳戶已更新。",
           "5bf8764953": "Codex 帳戶更新失敗。",
           "9baf45d071": "目前裝置",
           "2358ac71d2": "WSL 預設值",
@@ -29101,12 +29095,9 @@
       "dismissVerification": "關閉"
     },
     "claude": {
-      "added": "已新增帳戶。選擇它即可將其用於你下次啟動的 Claude。",
-      "nextLaunch": "{{value0}} → {{value1}}。你下次啟動的 Claude 終端機將使用它。正在執行的 Claude 終端機會保留其帳戶。",
       "unnamedAccount": "Claude 帳戶",
       "systemDefaultMissingSignIn": "未找到 {{value0}} 的 Claude 登入資訊。",
       "systemDefaultExpiredSignIn": "{{value0}} 的 Claude 登入需要重新登入。",
-      "systemDefaultIsSaved": "「Claude CLI 登入」目前登入的是 {{value0}}，它同時也是一個已儲存的帳戶。較早版本的 Orca 可能已將那個登入資訊複製到那裡。如果它不是你自己的登入資訊，請選擇「Claude CLI 登入」並執行 claude /login。",
       "systemDefaultIsSavedDismiss": "關閉",
       "signInRequired": "請重新登入以使用此帳戶",
       "usageSignInLabel": "重新登入",
@@ -29181,7 +29172,6 @@
         "about": "關於 Claude 用量檢查"
       },
       "organizationSuffix": "組織 ···{{suffix}}",
-      "personalOrganization": "個人",
       "signedInAsOther": "目前登入的是 {{value0}}。請重新登入以使用此帳戶",
       "signedInAsOtherShort": "目前登入的是 {{value0}}",
       "systemDefaultSignInSteps": "請在 {{value0}} 的新終端機中執行此指令，然後重新整理用量。"
@@ -29200,13 +29190,11 @@
       "refresh": "重新整理帳戶",
       "upgrade": "如果帳戶未顯示，請更新或重新啟動 Orca 主機。",
       "remove": "移除",
-      "removeTitle": "移除受管理的帳戶？",
       "removeFilesInUse": "另一個程式仍在使用此帳戶的檔案。請關閉該程式後再試一次。",
       "removeOpenCode": "此帳戶上正在執行的 OpenCode 聊天將停止。聊天會保留，並使用其他登入帳戶繼續。",
       "removeOpenCodeTerminalHistory": "此帳戶下的 OpenCode 終端機對話將遭刪除。",
       "systemHistory": "屆時，OpenCode 會將這些聊天儲存到本機的歷史記錄中。",
       "removeDescription": "請先停止使用此設定檔的代理程式。移除將刪除其儲存的憑證和對話資料。系統登入不受影響。",
-      "cancel": "取消",
       "system": "系統預設"
     },
     "hostSignIn": {
@@ -29250,7 +29238,6 @@
       "resultsStatus": "{{value1}} 個帳戶中的 {{value0}} 個"
     },
     "order": {
-      "handle": "調整 {{account}} 的順序",
       "moveDown": "向下移動",
       "moveUp": "向上移動",
       "saveFailed": "無法儲存帳戶順序",
@@ -29258,10 +29245,7 @@
     },
     "automaticSwitch": {
       "saveFailed": "無法儲存自動切換帳戶設定",
-      "title": "自動切換帳戶",
-      "offForOne": "已對 {{value0}} 關閉",
-      "offForTwo": "已對 {{value0}} 和 {{value1}} 關閉",
-      "offForMany": "已對 {{value0}} 個供應商關閉"
+      "title": "自動切換帳戶"
     },
     "automaticSwitchReason": {
       "noOtherAccount": "{{agent}} 用量已用完。Orca 找不到其他已儲存的 {{agent}} 帳戶可切換。",
@@ -29276,11 +29260,8 @@
       "staysOnProfile": "此對話會繼續使用 {{from}}。新對話將使用 {{to}}。"
     },
     "pause": {
-      "badge": "已暫停",
-      "badgeTooltip": "自動切換時會略過此帳戶",
       "pauseSwitching": "暫停參與自動切換",
-      "resumeSwitching": "恢復自動切換",
-      "inUse": "使用中，已暫停參與自動切換"
+      "resumeSwitching": "恢復自動切換"
     },
     "rowMenu": {
       "moreActions": "更多操作",
@@ -29321,7 +29302,6 @@
       "notChecked": "無法檢查是否有執行中的 {{agent}} 工作階段。仍在執行的工作階段會繼續使用先前的帳戶，直到你重新啟動它們。"
     },
     "directory": {
-      "active": "使用中",
       "addProvider": "新增 {{provider}} 帳戶",
       "auto": "達到用量上限時嘗試下一個符合條件的帳戶。",
       "autoShort": "自動切換",
@@ -29331,7 +29311,6 @@
       "details": "詳細資訊",
       "done": "完成",
       "keep": "執行中的工作階段會留在原本的帳戶上。",
-      "loadError": "無法載入帳戶",
       "loading": "正在載入帳戶…",
       "more": "更多提供者",
       "multiple": "{{value0}} 個使用中",
@@ -29347,8 +29326,6 @@
       "settings": "{{provider}} 設定",
       "signInClaude": "使用 Claude 登入",
       "signInCodex": "使用 Codex 登入",
-      "switch": "切換",
-      "usageOnly": "僅用量",
       "openBrowser": "開啟瀏覽器",
       "approveAccess": "授權後，Orca 會自動新增此帳戶。",
       "googleCode": "輸入 Google 提供的代碼"
@@ -29357,18 +29334,7 @@
       "otherAccount": "其他帳戶"
     },
     "cliLogin": {
-      "add": "加入 Orca",
-      "addHint": "再登入一次，自動切換即可使用此帳戶。",
-      "name": "{{agent}} CLI 登入",
-      "here": "這台電腦的登入，未儲存在 Orca 中",
-      "hereSaved": "這台電腦的登入，也已儲存在 Orca 中",
-      "hereSignedOut": "這台電腦的登入，已登出",
-      "onHost": "{{host}} 上的登入，未儲存在 Orca 中",
-      "onHostSaved": "{{host}} 上的登入，也已儲存在 Orca 中",
-      "onHostSignedOut": "{{host}} 上的登入，已登出",
-      "signIn": "登入",
-      "hereOnly": "這台電腦的登入",
-      "onHostOnly": "{{host}} 上的登入"
+      "name": "{{agent}} CLI 登入"
     }
   },
   "fileSearch": {

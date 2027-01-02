@@ -917,8 +917,6 @@
     "followSymlinkedDirectories": "シンボリックリンクされたディレクトリをたどる",
     "followSymlinkedDirectoriesDescription": "クイックオープンにリンク先フォルダーを含め、ファイルエクスプローラーでローカルリンクを展開します。",
     "accounts": {
-      "codexRemoveHome": "Orca は {{host}} 上にあるこのアカウントの Codex フォルダーを、サインイン情報と MCP のログインも含めて削除します。この操作は元に戻せません。このアカウントが選択されている場合、次に起動する Codex は Codex CLI ログインを使用します。",
-      "claudeRemoveProfile": "Orca は {{host}} 上にあるこのアカウント専用の Claude フォルダーと、そこに保存されたサインイン情報を削除します。Claude CLI ログインと、それと共有しているチャット履歴は残ります。このアカウントが選択されている場合、次に起動する Claude は Claude CLI ログインを使用します。",
       "search": {
         "region": "リージョン",
         "group": "グループ"
@@ -9654,8 +9652,6 @@
         "AccountsPane": {
           "locationSaveFailed": "アカウントの場所を保存できませんでした。もう一度お試しください。",
           "dbb9626ed1": "キャンセル",
-          "63843e37e2": "Claude アカウントを削除しますか?",
-          "0d47394635": "Codex アカウントを削除しますか?",
           "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
           "51c9104e13": "opencode.ai にログインした後の URL で確認できます (例:",
           "b398b834c9": "クリア",
@@ -9675,12 +9671,10 @@
           "973741a871": "既存の Gemini CLI セッションを利用可能な状態に保ちます。Gemini の認証情報では Antigravity にサインインできません。",
           "0c64dc2a64": "Gemini CLI (レガシー)",
           "3d245ef7d9": "Codex はこのサインインが古いと報告しました",
-          "94d351af4a": "AI アカウント",
           "ef91cfa06b": "Codex",
           "fcc4093fc1": "{{value0}} の Codex ログインを使用します。",
           "26ef4b55be": "Claude",
           "2743cdc0af": "Claude アカウントの更新に失敗しました。",
-          "f921d32606": "Claude アカウントが更新されました。",
           "5bf8764953": "Codex アカウントの更新に失敗しました。",
           "9baf45d071": "このデバイス",
           "2358ac71d2": "WSL のデフォルト",
@@ -28671,13 +28665,11 @@
       "refresh": "アカウントを更新",
       "upgrade": "アカウントが表示されない場合はOrcaホストを更新または再起動してください。",
       "remove": "削除",
-      "removeTitle": "管理アカウントを削除しますか？",
       "removeFilesInUse": "別のプログラムがこのアカウントのファイルを使用しています。そのプログラムを閉じてから、もう一度お試しください。",
       "removeOpenCode": "このアカウントで実行中の OpenCode チャットは停止します。チャットは保持され、別のログイン先で続行されます。",
       "removeOpenCodeTerminalHistory": "このアカウントの OpenCode ターミナルでの会話は削除されます。",
       "systemHistory": "その場合、OpenCode はこのコンピューターの履歴にチャットを保存します。",
       "removeDescription": "まずこのプロファイルを使う Agent を停止してください。削除すると保存済みの認証情報と会話データが消去されます。システムのログインには影響しません。",
-      "cancel": "キャンセル",
       "system": "システムの既定"
     },
     "antigravity": {
@@ -28840,12 +28832,9 @@
       "addWsl": "アカウントを追加するには、WSL ターミナルで agy を使ってサインインしてください。"
     },
     "claude": {
-      "added": "アカウントを追加しました。次に起動する Claude で使用するには、これを選択してください。",
-      "nextLaunch": "{{value0}} → {{value1}}。次に起動する Claude ターミナルはこのアカウントを使用します。実行中の Claude ターミナルはそれぞれのアカウントを維持します。",
       "unnamedAccount": "Claude アカウント",
       "systemDefaultMissingSignIn": "{{value0}} の Claude サインインが見つかりません。",
       "systemDefaultExpiredSignIn": "{{value0}} の Claude ログインは再サインインが必要です。",
-      "systemDefaultIsSaved": "Claude CLI ログインは {{value0}} としてサインインしており、これは保存済みのアカウントでもあります。以前のバージョンの Orca が、そのログイン情報をコピーした可能性があります。自分のログインでない場合は、「Claude CLI ログイン」を選択して claude /login を実行してください。",
       "systemDefaultIsSavedDismiss": "閉じる",
       "signInRequired": "このアカウントを使用するにはもう一度サインインしてください",
       "usageSignInLabel": "もう一度サインイン",
@@ -28920,7 +28909,6 @@
         "about": "Claude の使用量確認について"
       },
       "organizationSuffix": "組織 ···{{suffix}}",
-      "personalOrganization": "個人",
       "signedInAsOther": "別のアカウント {{value0}} でサインインしています。このアカウントを使用するにはもう一度サインインしてください",
       "signedInAsOtherShort": "別のアカウント {{value0}} でサインイン中",
       "systemDefaultSignInSteps": "{{value0}} の新しいターミナルでこれを実行してから、使用量を更新してください。"
@@ -28973,7 +28961,6 @@
       "resultsStatus": "{{value1}} 件中 {{value0}} 件のアカウント"
     },
     "order": {
-      "handle": "{{account}} の順序を変更",
       "moveDown": "下へ移動",
       "moveUp": "上へ移動",
       "saveFailed": "アカウントの順序を保存できませんでした",
@@ -28993,17 +28980,11 @@
     },
     "automaticSwitch": {
       "saveFailed": "アカウントの自動切り替え設定を保存できませんでした",
-      "title": "アカウントを自動で切り替え",
-      "offForOne": "{{value0}} ではオフ",
-      "offForTwo": "{{value0}} と {{value1}} ではオフ",
-      "offForMany": "{{value0}} 個のプロバイダーでオフ"
+      "title": "アカウントを自動で切り替え"
     },
     "pause": {
-      "badge": "一時停止中",
-      "badgeTooltip": "自動切り替えの対象外（一時停止中）",
       "pauseSwitching": "自動切り替えから一時停止",
-      "resumeSwitching": "自動切り替えを再開",
-      "inUse": "使用中（自動切り替えは一時停止）"
+      "resumeSwitching": "自動切り替えを再開"
     },
     "rowMenu": {
       "moreActions": "その他の操作",
@@ -29020,7 +29001,6 @@
       "notReadInactive": "このアカウントがアクティブなときに更新されます"
     },
     "directory": {
-      "active": "アクティブ",
       "addProvider": "{{provider}} アカウントを追加",
       "auto": "使用量上限に達したら、次に利用可能なアカウントを試します。",
       "autoShort": "自動切替",
@@ -29030,7 +29010,6 @@
       "details": "詳細",
       "done": "完了",
       "keep": "実行中のセッションは以前のアカウントのままになります。",
-      "loadError": "アカウントを読み込めませんでした",
       "loading": "アカウントを読み込んでいます…",
       "more": "その他のプロバイダー",
       "multiple": "{{value0}} 件アクティブ",
@@ -29046,8 +29025,6 @@
       "settings": "{{provider}} の設定",
       "signInClaude": "Claude でサインイン",
       "signInCodex": "Codex でサインイン",
-      "switch": "切り替え",
-      "usageOnly": "使用量のみ",
       "openBrowser": "ブラウザを開く",
       "approveAccess": "アクセスを許可すると、Orca にアカウントが追加されます。",
       "googleCode": "Google のコードを入力"
@@ -29080,18 +29057,7 @@
       "otherAccount": "別のアカウント"
     },
     "cliLogin": {
-      "add": "Orca に追加",
-      "addHint": "もう一度サインインすると、自動切り替えでこのアカウントを使えるようになります。",
-      "name": "{{agent}} CLI ログイン",
-      "here": "このコンピューターのログイン（Orca には未保存）",
-      "hereSaved": "このコンピューターのログイン（Orca にも保存済み）",
-      "hereSignedOut": "このコンピューターのログイン（サインアウト済み）",
-      "onHost": "{{host}} のログイン（Orca には未保存）",
-      "onHostSaved": "{{host}} のログイン（Orca にも保存済み）",
-      "onHostSignedOut": "{{host}} のログイン（サインアウト済み）",
-      "signIn": "サインイン",
-      "hereOnly": "このコンピューターのログイン",
-      "onHostOnly": "{{host}} のログイン"
+      "name": "{{agent}} CLI ログイン"
     }
   },
   "osDocumentOpen": {

@@ -917,8 +917,6 @@
     "followSymlinkedDirectories": "跟随符号链接目录",
     "followSymlinkedDirectoriesDescription": "在快速打开中包含链接文件夹，并在文件资源管理器中展开本地链接。",
     "accounts": {
-      "codexRemoveHome": "Orca 会删除此账户在 {{host}} 上的 Codex 文件夹，包括其中的登录信息和 MCP 登录。此操作无法撤销。如果此账户被选中，你下次启动的 Codex 将使用“Codex CLI 登录”",
-      "claudeRemoveProfile": "Orca 会删除此账户在 {{host}} 上自己的 Claude 文件夹及其中保存的登录信息，你的“Claude CLI 登录”以及与其共享的聊天记录会保留。如果此账户被选中，你下次启动的 Claude 将使用“Claude CLI 登录”",
       "search": {
         "region": "地区",
         "group": "分组"
@@ -9656,8 +9654,6 @@
         "AccountsPane": {
           "locationSaveFailed": "无法保存账户位置。请重试",
           "dbb9626ed1": "取消",
-          "63843e37e2": "删除 Claude 账户？",
-          "0d47394635": "删除 Codex 账户？",
           "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
           "51c9104e13": "登录 opencode.ai 后在 URL 中找到此内容(例如",
           "b398b834c9": "清除",
@@ -9676,12 +9672,10 @@
           "973741a871": "保留现有的 Gemini CLI 会话，以便继续使用。无法使用 Gemini 凭据登录 Antigravity。",
           "0c64dc2a64": "Gemini CLI（旧版）",
           "3d245ef7d9": "Codex 报告此登录已过时",
-          "94d351af4a": "AI 账户",
           "ef91cfa06b": "Codex",
           "fcc4093fc1": "使用 {{value0}} 上的 Codex 登录信息。",
           "26ef4b55be": "Claude",
           "2743cdc0af": "Claude 账户更新失败",
-          "f921d32606": "Claude 账户已更新",
           "5bf8764953": "Codex 账户更新失败",
           "9baf45d071": "当前设备",
           "2358ac71d2": "WSL",
@@ -28689,13 +28683,11 @@
       "refresh": "刷新账户",
       "upgrade": "如果账户未显示，请更新或重启 Orca 主机",
       "remove": "移除",
-      "removeTitle": "移除托管账户？",
       "removeFilesInUse": "另一个程序仍在使用此账号的文件。请关闭该程序后重试。",
       "removeOpenCode": "此账号上正在运行的 OpenCode 聊天将停止。聊天会保留，并使用其他登录账号继续。",
       "removeOpenCodeTerminalHistory": "此账号下的 OpenCode 终端对话将被删除。",
       "systemHistory": "届时，OpenCode 会将这些聊天保存到本机的历史记录中。",
       "removeDescription": "请先停止使用此配置的智能体，移除将删除其保存的凭据和对话数据，系统登录不受影响",
-      "cancel": "取消",
       "system": "系统默认"
     },
     "antigravity": {
@@ -28858,12 +28850,9 @@
       "addWsl": "请在 WSL 终端中使用 agy 登录以添加账户。"
     },
     "claude": {
-      "added": "已添加账户，选择它即可将其用于你下次启动的 Claude",
-      "nextLaunch": "{{value0}} → {{value1}}。你下次启动的 Claude 终端将使用此账户。正在运行的 Claude 终端会保留其账户",
       "unnamedAccount": "Claude 账户",
       "systemDefaultMissingSignIn": "未找到 {{value0}} 的 Claude 登录信息。",
       "systemDefaultExpiredSignIn": "{{value0}} 的 Claude 登录需要重新登录。",
-      "systemDefaultIsSaved": "“Claude CLI 登录”当前登录的是 {{value0}}，它同时也是一个已保存的账户，较早版本的 Orca 可能已将那个登录信息复制到那里，如果它不是你自己的登录信息，请选择“Claude CLI 登录”并运行 claude /login",
       "systemDefaultIsSavedDismiss": "关闭",
       "signInRequired": "请重新登录以使用此账户",
       "usageSignInLabel": "重新登录",
@@ -28938,7 +28927,6 @@
         "about": "关于 Claude 用量检查"
       },
       "organizationSuffix": "组织 ···{{suffix}}",
-      "personalOrganization": "个人",
       "signedInAsOther": "当前登录的是 {{value0}}。请重新登录以使用此账户",
       "signedInAsOtherShort": "当前登录的是 {{value0}}",
       "systemDefaultSignInSteps": "请在 {{value0}} 上打开新终端运行此命令，然后刷新用量。"
@@ -28985,10 +28973,7 @@
     },
     "automaticSwitch": {
       "saveFailed": "无法保存自动切换账户设置",
-      "title": "自动切换账户",
-      "offForOne": "已对 {{value0}} 关闭",
-      "offForTwo": "已对 {{value0}} 和 {{value1}} 关闭",
-      "offForMany": "已对 {{value0}} 个提供商关闭"
+      "title": "自动切换账户"
     },
     "automaticSwitchReason": {
       "noOtherAccount": "{{agent}} 用量已用尽。Orca 找不到其他已保存的 {{agent}} 账户可切换。",
@@ -29003,18 +28988,14 @@
       "staysOnProfile": "此对话继续使用 {{from}}。新对话将使用 {{to}}。"
     },
     "order": {
-      "handle": "调整 {{account}} 的顺序",
       "moveDown": "向下移动",
       "moveUp": "向上移动",
       "saveFailed": "无法保存账户顺序",
       "drag": "拖动以设置优先级"
     },
     "pause": {
-      "badge": "已暂停",
-      "badgeTooltip": "已暂停，不参与自动切换",
       "pauseSwitching": "暂停参与自动切换",
-      "resumeSwitching": "恢复自动切换",
-      "inUse": "使用中，已暂停参与自动切换"
+      "resumeSwitching": "恢复自动切换"
     },
     "lastSignedInTooltip": "上次登录：{{value0}}",
     "search": {
@@ -29038,7 +29019,6 @@
       "notReadInactive": "此账号处于活跃状态时更新"
     },
     "directory": {
-      "active": "当前使用",
       "addProvider": "添加 {{provider}} 账户",
       "auto": "达到用量上限时尝试下一个可用账户。",
       "autoShort": "自动切换",
@@ -29048,7 +29028,6 @@
       "details": "详情",
       "done": "完成",
       "keep": "正在运行的会话保留在原账户上。",
-      "loadError": "无法加载账户",
       "loading": "正在加载账户…",
       "more": "更多提供商",
       "multiple": "{{value0}} 个活跃",
@@ -29064,8 +29043,6 @@
       "settings": "{{provider}} 设置",
       "signInClaude": "使用 Claude 登录",
       "signInCodex": "使用 Codex 登录",
-      "switch": "切换",
-      "usageOnly": "仅用量",
       "openBrowser": "打开浏览器",
       "approveAccess": "授权后，Orca 会自动添加此账户。",
       "googleCode": "输入 Google 提供的代码"
@@ -29098,18 +29075,7 @@
       "otherAccount": "其他账户"
     },
     "cliLogin": {
-      "add": "添加到 Orca",
-      "addHint": "再登录一次，自动切换即可使用此账户。",
-      "name": "{{agent}} CLI 登录",
-      "here": "这台电脑的登录，未保存在 Orca 中",
-      "hereSaved": "这台电脑的登录，也已保存在 Orca 中",
-      "hereSignedOut": "这台电脑的登录，已退出",
-      "onHost": "{{host}} 上的登录，未保存在 Orca 中",
-      "onHostSaved": "{{host}} 上的登录，也已保存在 Orca 中",
-      "onHostSignedOut": "{{host}} 上的登录，已退出",
-      "signIn": "登录",
-      "hereOnly": "这台电脑的登录",
-      "onHostOnly": "{{host}} 上的登录"
+      "name": "{{agent}} CLI 登录"
     }
   },
   "osDocumentOpen": {

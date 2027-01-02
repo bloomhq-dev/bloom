@@ -5,7 +5,7 @@ import { Button } from '../../ui/button'
 import { LoadingSpinner } from '../../ui/LoadingSpinner'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover'
 import { useTrackAccountAction } from './account-action-telemetry'
-import { AccountTextTooltip } from './account-cut-text'
+import { AccountTextTooltip } from './account-text-tooltip'
 
 /** Why an account can't be used right now, one sentence per line, and the command that fixes it. */
 export type AccountProblem = { lines: string[]; command?: string }

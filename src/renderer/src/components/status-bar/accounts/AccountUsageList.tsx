@@ -92,10 +92,11 @@ type LiveAccountUsageProps = {
 export function LiveAccountUsage({
   limits: reading,
   usageSignInHint,
-  fetching = reading.status === 'fetching'
+  fetching: fetchingOverride
 }: LiveAccountUsageProps): React.JSX.Element {
   const t = useTranslate()
   const display = useContext(AccountDisplay)
+  const fetching = fetchingOverride ?? reading.status === 'fetching'
   const clock = useUsageClock(reading)
   const limits = usageAfterReset(reading, clock.now)
   const { buckets } = reading

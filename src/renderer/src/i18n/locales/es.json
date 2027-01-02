@@ -925,8 +925,6 @@
     "followSymlinkedDirectories": "Seguir enlaces simbólicos a directorios",
     "followSymlinkedDirectoriesDescription": "Incluye carpetas enlazadas en Apertura rápida y expande enlaces locales en el Explorador de archivos.",
     "accounts": {
-      "codexRemoveHome": "Orca elimina la carpeta de Codex de esta cuenta en {{host}}, incluidos su inicio de sesión y los inicios de sesión de MCP. Esta acción no se puede deshacer. Si está seleccionada, el próximo Codex que inicies usará el inicio de sesión de Codex CLI.",
-      "claudeRemoveProfile": "Orca elimina la carpeta de Claude propia de esta cuenta y el inicio de sesión guardado en ella en {{host}}. Tu inicio de sesión de Claude CLI y el historial de chat compartido con él se conservan. Si está seleccionada, el próximo Claude que inicies usará el inicio de sesión de Claude CLI.",
       "search": {
         "region": "región",
         "group": "grupo"
@@ -9884,8 +9882,6 @@
         "AccountsPane": {
           "locationSaveFailed": "No se pudo guardar la ubicación de las cuentas. Inténtalo de nuevo.",
           "dbb9626ed1": "Cancelar",
-          "63843e37e2": "¿Eliminar la cuenta de Claude?",
-          "0d47394635": "¿Eliminar cuenta de Codex?",
           "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
           "51c9104e13": "Encuéntralo en la URL después de iniciar sesión en opencode.ai (p. ej.",
           "b398b834c9": "Limpiar",
@@ -9905,12 +9901,10 @@
           "973741a871": "Mantén disponibles las sesiones existentes de Gemini CLI. Las credenciales de Gemini no sirven para iniciar sesión en Antigravity.",
           "0c64dc2a64": "Gemini CLI (heredado)",
           "3d245ef7d9": "Codex informó que este inicio de sesión no está actualizado",
-          "94d351af4a": "Cuentas de IA",
           "ef91cfa06b": "Codex",
           "fcc4093fc1": "Usar el inicio de sesión de Codex en {{value0}}.",
           "26ef4b55be": "Claude",
           "2743cdc0af": "Error al actualizar la cuenta de Claude.",
-          "f921d32606": "Cuenta de Claude actualizada.",
           "5bf8764953": "Error al actualizar la cuenta de Codex.",
           "9baf45d071": "Este dispositivo",
           "2358ac71d2": "WSL predeterminado",
@@ -28204,13 +28198,11 @@
       "refresh": "Actualizar cuentas",
       "upgrade": "Si las cuentas no aparecen, actualiza o reinicia el host de Orca.",
       "remove": "Eliminar",
-      "removeTitle": "¿Eliminar la cuenta administrada?",
       "removeFilesInUse": "Otro programa sigue usando los archivos de esta cuenta. Ciérralo y vuelve a intentarlo.",
       "removeOpenCode": "Se detendrán los chats de OpenCode en curso en esta cuenta. Tus chats se conservarán y continuarán con otra cuenta.",
       "removeOpenCodeTerminalHistory": "Se eliminarán las conversaciones de las terminales de OpenCode de esta cuenta.",
       "systemHistory": "OpenCode los guardará entonces en el historial propio de este equipo.",
       "removeDescription": "Detén primero los agentes que usan este perfil. Al eliminarlo se borran sus credenciales y conversaciones guardadas. Tu inicio de sesión del sistema no cambia.",
-      "cancel": "Cancelar",
       "system": "Predeterminada del sistema"
     },
     "antigravity": {
@@ -28377,12 +28369,9 @@
       "addWsl": "Inicia sesión con agy en tu terminal WSL para agregar una cuenta."
     },
     "claude": {
-      "added": "Cuenta agregada. Selecciónala para usarla en el próximo Claude que inicies.",
-      "nextLaunch": "{{value0}} → {{value1}}. El próximo terminal de Claude que inicies usará esta cuenta. Los terminales de Claude en ejecución conservan su cuenta.",
       "unnamedAccount": "Cuenta de Claude",
       "systemDefaultMissingSignIn": "No se encontró ningún inicio de sesión de Claude para {{value0}}.",
       "systemDefaultExpiredSignIn": "En {{value0}}, vuelve a iniciar sesión en Claude.",
-      "systemDefaultIsSaved": "El inicio de sesión de Claude CLI corresponde a {{value0}}, que también es una cuenta guardada. Puede que una versión anterior de Orca haya copiado ese inicio de sesión allí. Si no es tu propio inicio de sesión, selecciona «Inicio de sesión de Claude CLI» y ejecuta claude /login.",
       "systemDefaultIsSavedDismiss": "Descartar",
       "signInRequired": "Inicia sesión de nuevo para usar esta cuenta",
       "usageSignInLabel": "Iniciar sesión de nuevo",
@@ -28460,7 +28449,6 @@
         "about": "Acerca de las consultas de uso de Claude"
       },
       "organizationSuffix": "Organización ···{{suffix}}",
-      "personalOrganization": "Personal",
       "signedInAsOther": "Se inició sesión como {{value0}} en su lugar. Inicia sesión de nuevo para usar esta cuenta",
       "signedInAsOtherShort": "Se inició sesión como {{value0}} en su lugar",
       "systemDefaultSignInSteps": "Ejecuta esto en una terminal nueva en {{value0}} y luego actualiza el uso."
@@ -28513,7 +28501,6 @@
       "resultsStatus": "{{value0}} de {{value1}} cuentas"
     },
     "order": {
-      "handle": "Reordenar {{account}}",
       "moveDown": "Bajar",
       "moveUp": "Subir",
       "saveFailed": "No se pudo guardar el orden de las cuentas",
@@ -28533,17 +28520,11 @@
     },
     "automaticSwitch": {
       "saveFailed": "No se pudo guardar el cambio automático de cuentas",
-      "title": "Cambiar de cuenta automáticamente",
-      "offForOne": "Desactivado para {{value0}}",
-      "offForTwo": "Desactivado para {{value0}} y {{value1}}",
-      "offForMany": "Desactivado para {{value0}} proveedores"
+      "title": "Cambiar de cuenta automáticamente"
     },
     "pause": {
-      "badge": "En pausa",
-      "badgeTooltip": "En pausa para el cambio automático",
       "pauseSwitching": "Pausar en el cambio automático",
-      "resumeSwitching": "Reanudar el cambio automático",
-      "inUse": "En uso, en pausa para el cambio automático"
+      "resumeSwitching": "Reanudar el cambio automático"
     },
     "rowMenu": {
       "moreActions": "Más acciones",
@@ -28560,7 +28541,6 @@
       "notReadInactive": "Se actualiza cuando esta cuenta está activa"
     },
     "directory": {
-      "active": "Activa",
       "addProvider": "Agregar cuenta de {{provider}}",
       "auto": "Probar la siguiente cuenta disponible al alcanzar un límite de uso.",
       "autoShort": "Cambio automático",
@@ -28570,7 +28550,6 @@
       "details": "Detalles",
       "done": "Listo",
       "keep": "Las sesiones en ejecución permanecen en la cuenta anterior.",
-      "loadError": "No se pudieron cargar las cuentas",
       "loading": "Cargando cuentas…",
       "more": "Más proveedores",
       "multiple": "{{value0}} activas",
@@ -28586,8 +28565,6 @@
       "settings": "Configuración de {{provider}}",
       "signInClaude": "Iniciar sesión con Claude",
       "signInCodex": "Iniciar sesión con Codex",
-      "switch": "Cambiar",
-      "usageOnly": "Solo uso",
       "openBrowser": "Abrir navegador",
       "approveAccess": "Orca añade la cuenta cuando autorizas el acceso.",
       "googleCode": "Introduce el código de Google"
@@ -28620,18 +28597,7 @@
       "otherAccount": "Otra cuenta"
     },
     "cliLogin": {
-      "add": "Añadir a Orca",
-      "addHint": "Inicia sesión una vez más para que el cambio automático pueda usar esta cuenta.",
-      "name": "Inicio de sesión de {{agent}} CLI",
-      "here": "Inicio de sesión de este equipo, no guardado en Orca",
-      "hereSaved": "Inicio de sesión de este equipo, también guardado en Orca",
-      "hereSignedOut": "Inicio de sesión de este equipo, sesión cerrada",
-      "onHost": "Inicio de sesión en {{host}}, no guardado en Orca",
-      "onHostSaved": "Inicio de sesión en {{host}}, también guardado en Orca",
-      "onHostSignedOut": "Inicio de sesión en {{host}}, sesión cerrada",
-      "signIn": "Iniciar sesión",
-      "hereOnly": "Inicio de sesión de este equipo",
-      "onHostOnly": "Inicio de sesión en {{host}}"
+      "name": "Inicio de sesión de {{agent}} CLI"
     }
   },
   "osDocumentOpen": {
