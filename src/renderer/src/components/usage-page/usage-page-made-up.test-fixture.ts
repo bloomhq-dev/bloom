@@ -15,11 +15,11 @@ import type {
 import { rememberAccountNames } from '#shared/inference-providers/inference-providers'
 import type { UsageComputer } from './usage-page-model'
 
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
-const WEEK_MINUTES = 7 * 24 * 60
+export const HOUR = 3_600_000
+export const DAY = 24 * HOUR
+export const WEEK_MINUTES = 7 * 24 * 60
 
-const now = Date.now()
+export const now = Date.now()
 const today = new Date(now).setHours(0, 0, 0, 0)
 const startOf = (daysAgo: number): Date => {
   const date = new Date(today)
@@ -33,7 +33,7 @@ const dayName = (daysAgo: number): string => {
     .join('-')
 }
 
-const reading = (
+export const reading = (
   provider: ProviderRateLimits['provider'],
   more: Partial<ProviderRateLimits>
 ): ProviderRateLimits => ({
@@ -45,7 +45,7 @@ const reading = (
   status: 'ok',
   ...more
 })
-const window = (usedPercent: number, windowMinutes: number, leftMs: number) => ({
+export const window = (usedPercent: number, windowMinutes: number, leftMs: number) => ({
   usedPercent,
   windowMinutes,
   resetsAt: now + leftMs,
@@ -53,7 +53,7 @@ const window = (usedPercent: number, windowMinutes: number, leftMs: number) => (
 })
 
 /** A meter that climbs by day and rests at night, for two weeks back from now. */
-function climb(usedPercent: number, leftMs: number, before: number): UsageReadingPoint[] {
+export function climb(usedPercent: number, leftMs: number, before: number): UsageReadingPoint[] {
   const points: UsageReadingPoint[] = []
   for (const [reset, top] of [
     [now + leftMs - 7 * DAY, before],
@@ -81,7 +81,7 @@ function climb(usedPercent: number, leftMs: number, before: number): UsageReadin
   return points
 }
 
-type Work = {
+export type Work = {
   agent: UsageBookAgent
   model: string
   project: string | null
@@ -207,7 +207,7 @@ const pace = (daysAgo: number): number => {
   )
 }
 
-function rowsOf(works: readonly Work[], days: number): UsageBookRow[] {
+export function rowsOf(works: readonly Work[], days: number): UsageBookRow[] {
   return works.flatMap((work, index) =>
     Array.from({ length: days }, (_, daysAgo): UsageBookRow => {
       const size = work.size * pace(daysAgo) * (1 + 0.3 * Math.sin(daysAgo + index))
@@ -367,7 +367,7 @@ function withLimits(readings: readonly ProviderRateLimits[]): UsageComputer[] {
     }))
 }
 
-const NEW_SESSION = 4.98 * HOUR
+export const NEW_SESSION = 4.98 * HOUR
 const openCodeGo = reading('opencode-go', {
   session: window(0, 300, NEW_SESSION),
   weekly: window(100, WEEK_MINUTES, 2.87 * DAY),
@@ -493,7 +493,7 @@ export function madeUpProviders(): UsageComputer[] {
 }
 
 /** Claude with its week, and with a model that has a limit of its own. */
-const claudeWeek = (week: number, model: number | null, more = {}): ProviderRateLimits =>
+export const claudeWeek = (week: number, model: number | null, more = {}): ProviderRateLimits =>
   reading('claude', {
     planType: 'max_20x',
     weekly: window(week, WEEK_MINUTES, 2.9 * DAY),

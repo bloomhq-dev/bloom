@@ -31,6 +31,8 @@ export type UsagePageAccount = {
   /** The provider said what each of them cost; else its published prices. */
   reported: boolean
   limits: ProviderAccountState['limits']
+  /** The provider in OpenCode's own settings on that computer that uses this very key. */
+  sameKeyAs?: string
 }
 
 export type UsagePageAnswer = UsageBookView & {

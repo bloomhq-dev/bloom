@@ -38685,7 +38685,6 @@
     },
     "description": "How far your limits are, how long they last, and what used them.",
     "answer": {
-      "limitSays": "{{limit}}: {{words}}",
       "limitOf": "{{name}} ({{limit}})",
       "full": "{{name}} is used up until it resets.",
       "several": "At this pace these are used up before they reset: {{names}}.",
@@ -38725,7 +38724,8 @@
       "costKnown": "Cost: about {{cost}} at its list prices of {{day}}.",
       "costUnknown": "Cost: not available.",
       "costReported": "Cost: {{cost}}, as {{name}} told it.",
-      "costAtLeast": "Cost: at least {{cost}}, as {{name}} told it. Some answers were broken off."
+      "costAtLeast": "Cost: at least {{cost}}, as {{name}} told it. Some answers were broken off.",
+      "costUnderOneCent": "Cost: under 1 cent at its list prices of {{day}}."
     },
     "chart": {
       "atReset": "about {{percent}}%",
@@ -38835,7 +38835,19 @@
     "limits": {
       "usedAndCost": "{{tokens}} tokens, about {{cost}}",
       "used": "{{tokens}} tokens",
-      "usedAndReported": "{{tokens}} tokens, {{cost}}"
+      "usedAndReported": "{{tokens}} tokens, {{cost}}",
+      "underOneCent": "under 1 cent"
+    },
+    "row": {
+      "pass": "Pass",
+      "credit": "Credit",
+      "afterPass": "for after the Pass",
+      "used": "Used",
+      "left": "Left",
+      "leftOf": "{{left}} of {{of}}",
+      "until": "until {{date}}",
+      "freeAgain": "free again {{time}}",
+      "readFrom": "Read from {{name}} {{time}}"
     }
   },
   "team": {

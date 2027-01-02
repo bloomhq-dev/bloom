@@ -11,7 +11,6 @@ import {
 import { limitStart, type UsagePagePeriod } from '#shared/usage-book/usage-page'
 import type { Translate } from '@/i18n/use-translate'
 import { getUsageRowProviderName } from '../status-bar/usage/usage-chip-title'
-import { newestLimitWords } from '../settings/inference-providers/provider-account-words'
 import { formatTokens } from '../stats/usage-formatters'
 import {
   listCost,
@@ -40,36 +39,32 @@ export const subjectName = (subject: UsageSubject, t: Translate): string =>
 export const moneyWords = (usd: number, locale: string): string =>
   new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(usd)
 
+/** Less than a cent is not free, which "$0.00" would say. */
+export const isUnderOneCent = (usd: number): boolean => usd > 0 && usd < 0.01
+
+export const costOfWords = (usd: number, { t, locale }: UsageWording): string =>
+  isUnderOneCent(usd) ? t('usagePage.limits.underOneCent', 'under 1 cent') : moneyWords(usd, locale)
+
 /** What it used in the chosen period, for one whose limit nobody tells. */
-export function usedWords(subject: UsageSubject, { t, locale }: UsageWording): string {
+export function usedWords(subject: UsageSubject, words: UsageWording): string {
+  const { t, locale } = words
   const { rows } = subject
   const tokens = formatTokens(bookTotal(sumTokens(rows)), locale)
   const reported = reportedCost(subject)
-  if (reported?.all) {
-    return t('usagePage.limits.usedAndReported', '{{tokens}} tokens, {{cost}}', {
-      tokens,
-      cost: moneyWords(reported.usd, locale)
-    })
+  const cost = reported?.all ? reported : (listCost(rows) ?? reported)
+  // Nothing was charged, or nobody says: then the tokens say it all.
+  if (!cost?.usd) {
+    return t('usagePage.limits.used', '{{tokens}} tokens', { tokens })
   }
-  const cost = listCost(rows) ?? (reported?.usd ? reported : null)
-  return cost
-    ? t('usagePage.limits.usedAndCost', '{{tokens}} tokens, about {{cost}}', {
+  return reported?.all || isUnderOneCent(cost.usd)
+    ? t('usagePage.limits.usedAndReported', '{{tokens}} tokens, {{cost}}', {
+        tokens,
+        cost: costOfWords(cost.usd, words)
+      })
+    : t('usagePage.limits.usedAndCost', '{{tokens}} tokens, about {{cost}}', {
         tokens,
         cost: moneyWords(cost.usd, locale)
       })
-    : t('usagePage.limits.used', '{{tokens}} tokens', { tokens })
-}
-
-/** What its provider last said is left; the newest of its computers speaks. */
-export function accountLimits(subject: UsageSubject, wording: UsageWording): string | null {
-  const ids = new Set(subject.accounts.map(({ accountId }) => accountId))
-  return ids.size === 1
-    ? newestLimitWords(
-        subject.accounts.map(({ limits }) => limits),
-        subjectName(subject, wording.t),
-        wording
-      )
-    : null
 }
 
 const isMonthly = (subject: UsageSubject): boolean =>

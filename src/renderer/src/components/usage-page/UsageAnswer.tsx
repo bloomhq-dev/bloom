@@ -1,11 +1,7 @@
 import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
-import {
-  readingLimits,
-  formatUsageTime,
-  type UsageLimit
-} from '../status-bar/usage/limits/usage-limits'
+import { formatUsageTime, type UsageLimit } from '../status-bar/usage/limits/usage-limits'
 import type { UsageSubject } from './usage-page-model'
-import { decidingLimit, endsAt } from './usage-limit-columns'
+import { decidingLimit, endsAt, pageLimits } from './usage-page-limits'
 import { subjectName, type UsageWording } from './usage-words'
 
 type Told = { name: string; limit: UsageLimit }
@@ -19,7 +15,7 @@ function toldLimits(subjects: readonly UsageSubject[], words: UsageWording): Tol
         return []
       }
       const agent = subjectName(subject, words.t)
-      const { limits } = readingLimits(reading, words, words.t)
+      const limits = pageLimits(reading, words)
       const own = decidingLimit(reading, words)
       const agentIsFull = own?.forecast?.kind === 'used'
       return limits
