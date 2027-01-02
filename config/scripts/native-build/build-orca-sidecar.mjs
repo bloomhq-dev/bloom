@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import programNames from '../../bloom-program-name.cjs'
 import { buildRustBinary, parseGlibcFloorArg, rustBinaryFingerprint } from './rust-binary-build.mjs'
 
 const SIDECAR_SPEC = {
@@ -27,7 +28,8 @@ export function buildOrcaSidecar(
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const binName = process.platform === 'win32' ? 'orca-sidecar.exe' : 'orca-sidecar'
+  const binName =
+    process.platform === 'win32' ? 'orca-sidecar.exe' : programNames.programName('orca-sidecar')
   buildOrcaSidecar(
     resolve('native/orca-sidecar/.build', `${process.platform}-${process.arch}`, binName),
     process.arch,

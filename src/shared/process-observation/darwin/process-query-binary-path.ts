@@ -4,7 +4,9 @@ import { access, readFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { ProcessQueryError } from './process-query-protocol'
 
-const PROCESS_QUERY_BINARY_NAME = 'orca-process-query'
+const PROCESS_QUERY_BINARY_NAME = 'bloom-process-query'
+// A server keeps the name that other versions look for.
+const SERVER_BINARY_NAME = 'orca-process-query'
 
 type ProcessQueryPathEnv = {
   platform?: NodeJS.Platform
@@ -74,7 +76,7 @@ function processQueryBinaryCandidates(options: ProcessQueryPathEnv = {}): string
     addUnique(candidates, override)
   }
 
-  // Packaged Orca.app, staged Orca Agents.app, and dev Electron.app (Contents/MacOS/).
+  // Packaged Orca.app, staged Bloom Agents.app, and dev Electron.app (Contents/MacOS/).
   const execDir = dirname(execPath)
   if (execDir.endsWith('/Contents/MacOS')) {
     addUnique(candidates, join(execDir, PROCESS_QUERY_BINARY_NAME))
@@ -88,10 +90,10 @@ function processQueryBinaryCandidates(options: ProcessQueryPathEnv = {}): string
   // Standalone Bun orcad and pinned Node orcad slots (bin/orca-process-query).
   // Never probe process.argv[1] in Electron (can be a user-opened document path in ~/Documents)
   // or Bun virtual /$bunfs/ paths.
-  addUnique(candidates, join(execDir, 'bin', PROCESS_QUERY_BINARY_NAME))
+  addUnique(candidates, join(execDir, 'bin', SERVER_BINARY_NAME))
   const isElectron = typeof process.versions.electron === 'string'
   if (!isElectron && argv1 && isAbsolute(argv1) && !argv1.startsWith('/$bunfs/')) {
-    addUnique(candidates, join(dirname(argv1), 'bin', PROCESS_QUERY_BINARY_NAME))
+    addUnique(candidates, join(dirname(argv1), 'bin', SERVER_BINARY_NAME))
   }
 
   // Unpackaged checkout build (native/process-query-macos/.build/darwin-<arch>/).

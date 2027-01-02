@@ -15,6 +15,7 @@ import {
   isStartupDiagnosticsEnabled,
   logStartupDiagnostic
 } from '../../../diagnostics/startup-diagnostics'
+import { isProgram } from '#shared/bloom/program-name'
 
 // Windows OS creation precedes Node self-report; allow bootstrap delays from antivirus or disk pressure.
 const WIN32_START_TIME_TOLERANCE_MS = 10_000
@@ -78,7 +79,7 @@ function isRustTerminalHostExecutable(commandLine: string): boolean {
   const basename = normalized.slice(
     Math.max(normalized.lastIndexOf('/'), normalized.lastIndexOf('\\')) + 1
   )
-  return basename === 'orca-terminal-host' || basename === 'orca-terminal-host.exe'
+  return isProgram(basename, 'orca-terminal-host') || basename === 'orca-terminal-host.exe'
 }
 
 export function commandLineMatchesDaemon(

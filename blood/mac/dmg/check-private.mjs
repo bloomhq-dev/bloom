@@ -34,7 +34,7 @@ const run = (program, ...args) => {
  * There is none for a name of this user or Mac, for a file or for a link: those always stop the build. Only the
  * certificate of a signed Bloom is left out, byte for byte: it names its owner in every program, and macOS needs it.
  */
-const RUNTIMES = /Electron Framework$|MacOS\/Orca Agents$/
+const RUNTIMES = /Electron Framework$|MacOS\/Bloom Agents$/
 const EXAMPLE =
   /@(?:[a-z]+\.)?(?:example|acme|test|work|ejemplo|ornek)\.(?:com|dev)$|^(?:user|me)@gmail\.com$/
 const ALLOWED = [
@@ -72,7 +72,7 @@ const ALLOWED = [
     what: 'e-mail',
     value: /./,
     where:
-      /Electron Framework$|MacOS\/Orca Agents$|agent-browser-[^/]*$|ripgrep\/[^/]*\/rg(?:\.exe)?$/,
+      /Electron Framework$|MacOS\/Bloom Agents$|agent-browser-[^/]*$|ripgrep\/[^/]*\/rg(?:\.exe)?$/,
     why: 'authors and certificate makers named inside Electron, Node and the browser and search tools, as their makers ship them'
   },
   {
@@ -116,7 +116,7 @@ const ALLOWED = [
     what: 'home folder',
     value: /^\/(?:Users|home)\/(?:macos|cj|cloudtest|privacy|admin|runner|chalker)$/,
     where:
-      /node_modules\/(?:@koromix|@transcribe-cpp|safer-buffer)\/|ripgrep\/|agent-browser-|Electron Framework$|MacOS\/Orca Agents$/,
+      /node_modules\/(?:@koromix|@transcribe-cpp|safer-buffer)\/|ripgrep\/|agent-browser-|Electron Framework$|MacOS\/Bloom Agents$/,
     why: 'build folders of the makers of ready-made parts, as they ship them'
   },
   {

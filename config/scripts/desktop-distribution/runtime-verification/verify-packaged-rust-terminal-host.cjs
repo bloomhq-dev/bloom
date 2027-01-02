@@ -4,6 +4,7 @@ const { existsSync } = require('node:fs')
 const { spawnSync } = require('node:child_process')
 const { join } = require('node:path')
 const { macCommandPrefixForArch } = require('./verify-packaged-daemon-entry.cjs')
+const { programName } = require('../../../bloom-program-name.cjs')
 
 const RUST_TERMINAL_HOST_VERSION_RE = /^orca-terminal-host \d+\.\d+\.\d+/
 
@@ -41,7 +42,7 @@ function verifyPackagedRustTerminalHostBoots(
   const binaryPath = join(
     resourcesDir,
     'bin',
-    platform === 'win32' ? 'orca-terminal-host.exe' : 'orca-terminal-host'
+    platform === 'win32' ? 'orca-terminal-host.exe' : programName('orca-terminal-host', platform)
   )
   if (!existsSync(binaryPath)) {
     throw new Error(`[verify-packaged-rust-terminal-host] missing packaged binary at ${binaryPath}`)

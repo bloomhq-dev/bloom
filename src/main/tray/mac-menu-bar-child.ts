@@ -6,7 +6,7 @@ import { spawnProcess } from '@orca/process-host'
 function menuBarProgram(): string {
   const resources = join(dirname(process.execPath), '..', 'Resources')
   const [bloom, orca] = ['Bloom', 'Orca'].map((app) =>
-    join(resources, `${app} Menu Bar.app`, 'Contents', 'MacOS', 'orca-menu-bar')
+    join(resources, `${app} Menu Bar.app`, 'Contents', 'MacOS', 'bloom-menu-bar')
   )
   return existsSync(bloom) ? bloom : orca
 }

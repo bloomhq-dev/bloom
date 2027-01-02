@@ -70,6 +70,7 @@ const {
   ensureBundledProviderExec,
   finalizePackagedProviderExec
 } = require('./provider-exec-resources.cjs')
+const { programName } = require('./bloom-program-name.cjs')
 const {
   writeMacBuildCompatibility
 } = require('./scripts/desktop-distribution/macos/mac-build-compatibility.cjs')
@@ -248,23 +249,23 @@ const journalFileLockBuildDir = 'native/journal-file-lock/.build'
 const worktreeCowCloneBuildDir = 'native/worktree-cow-clone/.build'
 const orcaSidecarBuildDir = 'native/orca-sidecar/.build'
 const orcaTerminalHostBuildDir = 'native/orca-terminal-host/.build'
-const worktreeCowCloneExtraResource = {
+const worktreeCowCloneExtraResource = (platform) => ({
   from: `${worktreeCowCloneBuildDir}/\${arch}`,
   to: 'bin',
-  filter: ['orca-worktree-cow-clone']
-}
+  filter: [programName('orca-worktree-cow-clone', platform)]
+})
 function createPlatformRustHelperResources(platform) {
   const exe = platform === 'win32' ? '.exe' : ''
   return [
     {
       from: `${orcaSidecarBuildDir}/${platform}-\${arch}`,
       to: 'bin',
-      filter: [`orca-sidecar${exe}`]
+      filter: [`${programName('orca-sidecar', platform)}${exe}`]
     },
     {
       from: `${orcaTerminalHostBuildDir}/${platform}-\${arch}`,
       to: 'bin',
-      filter: [`orca-terminal-host${exe}`]
+      filter: [`${programName('orca-terminal-host', platform)}${exe}`]
     }
   ]
 }
@@ -599,7 +600,13 @@ module.exports = {
               ({ buildWorktreeCowClone }) => {
                 const arch = normalizeElectronArchitecture(context.arch)
                 buildWorktreeCowClone(
-                  join(__dirname, '..', worktreeCowCloneBuildDir, arch, 'orca-worktree-cow-clone'),
+                  join(
+                    __dirname,
+                    '..',
+                    worktreeCowCloneBuildDir,
+                    arch,
+                    programName('orca-worktree-cow-clone', context.electronPlatformName)
+                  ),
                   arch,
                   {
                     glibcFloor: context.electronPlatformName === 'linux' ? 'desktop' : false
@@ -611,7 +618,9 @@ module.exports = {
         : []),
       import('./scripts/native-build/build-orca-sidecar.mjs').then(({ buildOrcaSidecar }) => {
         const sidecarName =
-          context.electronPlatformName === 'win32' ? 'orca-sidecar.exe' : 'orca-sidecar'
+          context.electronPlatformName === 'win32'
+            ? 'orca-sidecar.exe'
+            : programName('orca-sidecar', context.electronPlatformName)
         const arch = normalizeElectronArchitecture(context.arch)
         buildOrcaSidecar(
           join(
@@ -633,7 +642,7 @@ module.exports = {
           const binName =
             context.electronPlatformName === 'win32'
               ? 'orca-terminal-host.exe'
-              : 'orca-terminal-host'
+              : programName('orca-terminal-host', context.electronPlatformName)
           const arch = normalizeElectronArchitecture(context.arch)
           buildOrcaTerminalHost(
             join(
@@ -874,7 +883,9 @@ module.exports = {
     const packagedTerminalHostBin = join(
       resourcesDir,
       'bin',
-      context.electronPlatformName === 'win32' ? 'orca-terminal-host.exe' : 'orca-terminal-host'
+      context.electronPlatformName === 'win32'
+        ? 'orca-terminal-host.exe'
+        : programName('orca-terminal-host', context.electronPlatformName)
     )
     if (!existsSync(packagedTerminalHostBin)) {
       throw new Error(`Missing required packaged binary: ${packagedTerminalHostBin}`)
@@ -886,11 +897,11 @@ module.exports = {
         context.packager
       )
       await signMacStandaloneHelper(
-        join(resourcesDir, 'bin', 'orca-worktree-cow-clone'),
+        join(resourcesDir, 'bin', 'bloom-worktree-cow-clone'),
         'worktree cow clone',
         context.packager
       )
-      const orcaSidecarBin = join(resourcesDir, 'bin', 'orca-sidecar')
+      const orcaSidecarBin = join(resourcesDir, 'bin', 'bloom-sidecar')
       if (existsSync(orcaSidecarBin)) {
         await signMacStandaloneHelper(orcaSidecarBin, 'orca sidecar', context.packager)
       }
@@ -899,43 +910,43 @@ module.exports = {
       thinMacFatResourceBinaries(resourcesDir, macSliceArch(context.arch, 'macOS binary thinning'))
       await signMacComputerUseHelper(join(resourcesDir, 'Orca Computer Use.app'), context.packager)
       const menuBarApp = join(resourcesDir, 'Orca Menu Bar.app')
-      if (!existsSync(join(menuBarApp, 'Contents', 'MacOS', 'orca-menu-bar'))) {
+      if (!existsSync(join(menuBarApp, 'Contents', 'MacOS', 'bloom-menu-bar'))) {
         throw new Error('Missing Orca Menu Bar helper app')
       }
       await signMacStandaloneHelper(
-        join(menuBarApp, 'Contents', 'MacOS', 'orca-menu-bar'),
-        'orca-menu-bar',
+        join(menuBarApp, 'Contents', 'MacOS', 'bloom-menu-bar'),
+        'bloom-menu-bar',
         context.packager
       )
       await signMacStandaloneHelper(menuBarApp, 'Orca Menu Bar app', context.packager)
       await signMacStandaloneHelper(
-        join(resourcesDir, '..', 'MacOS', 'orca-notification-status'),
-        'orca-notification-status',
+        join(resourcesDir, '..', 'MacOS', 'bloom-notification-status'),
+        'bloom-notification-status',
         context.packager
       )
       await signMacStandaloneHelper(
-        join(resourcesDir, '..', 'MacOS', 'orca-keyboard-layout'),
-        'orca-keyboard-layout',
+        join(resourcesDir, '..', 'MacOS', 'bloom-keyboard-layout'),
+        'bloom-keyboard-layout',
         context.packager
       )
       await signMacStandaloneHelper(
-        join(resourcesDir, '..', 'MacOS', 'orca-process-footprint'),
-        'orca-process-footprint',
+        join(resourcesDir, '..', 'MacOS', 'bloom-process-footprint'),
+        'bloom-process-footprint',
         context.packager
       )
       await signMacStandaloneHelper(
-        join(resourcesDir, '..', 'MacOS', 'orca-socket-owner'),
-        'orca-socket-owner',
+        join(resourcesDir, '..', 'MacOS', 'bloom-socket-owner'),
+        'bloom-socket-owner',
         context.packager
       )
       await signMacStandaloneHelper(
         finalizePackagedProviderExec(resourcesDir, 'darwin'),
-        'orca-provider-exec',
+        'bloom-provider-exec',
         context.packager
       )
       await signMacStandaloneHelper(
-        join(resourcesDir, '..', 'MacOS', 'orca-process-query'),
-        'orca-process-query',
+        join(resourcesDir, '..', 'MacOS', 'bloom-process-query'),
+        'bloom-process-query',
         context.packager
       )
       await packageMacTerminalHost(join(resourcesDir, '..', '..'), context)
@@ -1066,7 +1077,7 @@ module.exports = {
       ...commonExtraResources,
       { from: 'resources/build/Assets.car', to: 'Assets.car' },
       browserRelayResource,
-      worktreeCowCloneExtraResource,
+      worktreeCowCloneExtraResource('darwin'),
       ...createPlatformRustHelperResources('darwin'),
       ...createPackagedRuntimeNodeModuleResources('darwin'),
       {
@@ -1089,29 +1100,29 @@ module.exports = {
     // macOS 26 UNUserNotificationCenter aborts helpers launched from Resources; execute from Contents/MacOS (#7929).
     extraFiles: [
       {
-        from: 'native/notification-status-macos/.build/release/orca-notification-status',
-        to: 'MacOS/orca-notification-status'
+        from: 'native/notification-status-macos/.build/release/bloom-notification-status',
+        to: 'MacOS/bloom-notification-status'
       },
       {
-        from: 'native/keyboard-layout-macos/.build/release/orca-keyboard-layout',
-        to: 'MacOS/orca-keyboard-layout'
+        from: 'native/keyboard-layout-macos/.build/release/bloom-keyboard-layout',
+        to: 'MacOS/bloom-keyboard-layout'
       },
       {
-        from: 'native/process-footprint-macos/.build/release/orca-process-footprint',
-        to: 'MacOS/orca-process-footprint'
+        from: 'native/process-footprint-macos/.build/release/bloom-process-footprint',
+        to: 'MacOS/bloom-process-footprint'
       },
       {
-        from: 'native/socket-owner-macos/.build/release/orca-socket-owner',
-        to: 'MacOS/orca-socket-owner'
+        from: 'native/socket-owner-macos/.build/release/bloom-socket-owner',
+        to: 'MacOS/bloom-socket-owner'
       },
       // Nested executables belong in Contents/MacOS, where afterPack signs them before the app.
       {
-        from: 'native/provider-exec/.build/darwin-${arch}/orca-provider-exec',
-        to: 'MacOS/orca-provider-exec'
+        from: 'native/provider-exec/.build/darwin-${arch}/bloom-provider-exec',
+        to: 'MacOS/bloom-provider-exec'
       },
       {
-        from: 'native/process-query-macos/.build/darwin-${arch}/orca-process-query',
-        to: 'MacOS/orca-process-query'
+        from: 'native/process-query-macos/.build/darwin-${arch}/bloom-process-query',
+        to: 'MacOS/bloom-process-query'
       }
     ],
     target: [
@@ -1162,7 +1173,7 @@ module.exports = {
     extraResources: [
       ...commonExtraResources,
       browserRelayResource,
-      worktreeCowCloneExtraResource,
+      worktreeCowCloneExtraResource('linux'),
       ...createPlatformRustHelperResources('linux'),
       ...createPackagedRuntimeNodeModuleResources('linux'),
       {

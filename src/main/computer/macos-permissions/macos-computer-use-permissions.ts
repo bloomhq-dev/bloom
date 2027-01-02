@@ -307,8 +307,8 @@ async function resetComputerUsePermissionsAsync(): Promise<ComputerUsePermission
 async function closeExistingPermissionHelpers(): Promise<void> {
   // Preserve concurrent status probes when replacing permission-setup helpers.
   const setupHelperPatterns = [
-    'orca-computer-use-macos[[:space:]]+--permission([[:space:]]|$)',
-    'orca-computer-use-macos[[:space:]]+--permissions([[:space:]]|$)'
+    'bloom-computer-use-macos[[:space:]]+--permission([[:space:]]|$)',
+    'bloom-computer-use-macos[[:space:]]+--permissions([[:space:]]|$)'
   ]
   for (const pattern of setupHelperPatterns) {
     // Only actual completion permits a later launch; a timeout can settle before child exit.

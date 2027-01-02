@@ -7,7 +7,7 @@ const repoRoot = path.resolve(import.meta.dirname, '../../../..')
 const packagePath = path.join(repoRoot, 'native', 'computer-use-macos')
 const binaryPath = path.join(packagePath, '.build', 'release', 'orca-computer-use-macos')
 const appPath = path.join(packagePath, '.build', 'release', 'Orca Computer Use.app')
-const appExecutablePath = path.join(appPath, 'Contents', 'MacOS', 'orca-computer-use-macos')
+const appExecutablePath = path.join(appPath, 'Contents', 'MacOS', 'bloom-computer-use-macos')
 const appIconPath = path.join(appPath, 'Contents', 'Resources', 'AppIcon.icns')
 const entitlementsPath = path.join(
   repoRoot,
@@ -131,7 +131,7 @@ function infoPlist() {
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleExecutable</key>
-  <string>orca-computer-use-macos</string>
+  <string>bloom-computer-use-macos</string>
   <key>CFBundleIdentifier</key>
   <string>${escapePlist(bundleId)}</string>
   <key>CFBundleInfoDictionaryVersion</key>

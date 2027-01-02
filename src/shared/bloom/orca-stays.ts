@@ -208,10 +208,6 @@ export const FILES_LEFT: readonly Kept[] = [
     where: [/\/agent-state-rules\//]
   },
   {
-    why: 'the program that keeps the terminals of a signed app is called Orca Agents on the disk',
-    where: [/\/macos-daemon-bundle\.ts$/]
-  },
-  {
     why: 'not in the app: tests, examples and measurements',
     where: [/\.test\.|fixture/, /\/cli\/bot-(?:automation|orchestration)-eval\//]
   }
@@ -304,8 +300,7 @@ export const SAME_BUILD: { constants: readonly string[]; texts: readonly RegExp[
   texts: [
     /Could not read Orca runtime metadata/,
     /only available in the Orca desktop app/,
-    /Orca disconnected/,
-    /^'Orca Home'$/
+    /Orca disconnected/
   ]
 }
 
@@ -342,7 +337,7 @@ export const SHIPPED_AS_IS: readonly Kept[] = [
   {
     why: 'a folder, a program or a mark that is already there under this name',
     where: [
-      /Orca(?: Agents)?\.(?:app|exe)|\/Orca\b|Orca Agents"|join\("Orca"\)|Managed by Orca|name=Orca/,
+      /Orca\.(?:app|exe)|\/Orca\b|join\("Orca"\)|Managed by Orca|name=Orca/,
       /name="StablyAI\.Orca/
     ]
   },

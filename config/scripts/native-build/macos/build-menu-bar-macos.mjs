@@ -17,7 +17,7 @@ export function menuBarBuildIdentity(repoRoot) {
 }
 
 export function menuBarAppFiles(appPath) {
-  return ['MacOS/orca-menu-bar', 'Info.plist', 'Resources/icon.icns'].map((file) =>
+  return ['MacOS/bloom-menu-bar', 'Info.plist', 'Resources/icon.icns'].map((file) =>
     path.join(appPath, 'Contents', file)
   )
 }
@@ -43,10 +43,10 @@ export function buildMenuBarApp({
   const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version.split(
     /[+-]/
   )[0]
-  const executable = path.join(appPath, 'Contents/MacOS/orca-menu-bar')
+  const executable = path.join(appPath, 'Contents/MacOS/bloom-menu-bar')
   buildSwiftCliHelper({
     nativeDir: 'menu-bar-macos',
-    executable: 'orca-menu-bar',
+    executable: 'bloom-menu-bar',
     minimumMacOSVersion: '13.4',
     argv: [...(singleArch ? ['--single-arch'] : []), '--output', executable]
   })
@@ -66,7 +66,7 @@ export function buildMenuBarApp({
     `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleExecutable</key><string>orca-menu-bar</string>
+<key>CFBundleExecutable</key><string>bloom-menu-bar</string>
 <key>CFBundleIconFile</key><string>icon.icns</string>
 <key>CFBundleIdentifier</key><string>${escape(bundleId)}</string>
 <key>CFBundleName</key><string>${escape(process.env.ORCA_MACOS_APP_NAME ?? 'Orca')} Menu Bar</string>

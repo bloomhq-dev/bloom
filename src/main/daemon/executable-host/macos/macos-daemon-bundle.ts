@@ -17,8 +17,8 @@ import {
 import { withMacBundlePublishLock } from './macos-bundle-publish-lock'
 
 /** Both helpers share this name; only the Node one ships inside the app. */
-export const MAC_TERMINAL_HOST_BUNDLE = 'Orca Agents.app'
-export const MAC_TERMINAL_HOST_EXECUTABLE = 'Orca Agents'
+export const MAC_TERMINAL_HOST_BUNDLE = 'Bloom Agents.app'
+export const MAC_TERMINAL_HOST_EXECUTABLE = 'Bloom Agents'
 export const MAC_DAEMON_COPY_PREFIX = 'terminal-host-'
 
 export type MacDaemonRuntime = 'node' | 'bun-jit'
@@ -59,7 +59,7 @@ export function describeMacDaemonCopy(
       runtime,
       directory,
       execPath,
-      requiredPath: join(contents, 'MacOS', 'orca-terminal-host'),
+      requiredPath: join(contents, 'MacOS', 'bloom-terminal-host'),
       entryArgs: buildOrcaInternalChildArgs('daemon-entry')
     }
   }

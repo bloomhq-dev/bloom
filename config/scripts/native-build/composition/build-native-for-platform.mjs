@@ -27,13 +27,13 @@ if (process.env.ORCA_REUSE_MACOS_NATIVE_HELPERS === '1') {
   const repoRoot = path.resolve(import.meta.dirname, '../../../..')
   const cachedOutputs = [
     'native/computer-use-macos/.build/release/orca-computer-use-macos',
-    'native/computer-use-macos/.build/release/Orca Computer Use.app/Contents/MacOS/orca-computer-use-macos',
-    'native/keyboard-layout-macos/.build/release/orca-keyboard-layout',
-    'native/menu-bar-macos/.build/release/Orca Menu Bar.app/Contents/MacOS/orca-menu-bar',
-    'native/notification-status-macos/.build/release/orca-notification-status',
-    'native/process-footprint-macos/.build/release/orca-process-footprint',
-    'native/socket-owner-macos/.build/release/orca-socket-owner',
-    'native/worktree-cow-clone/.build/orca-worktree-cow-clone'
+    'native/computer-use-macos/.build/release/Orca Computer Use.app/Contents/MacOS/bloom-computer-use-macos',
+    'native/keyboard-layout-macos/.build/release/bloom-keyboard-layout',
+    'native/menu-bar-macos/.build/release/Orca Menu Bar.app/Contents/MacOS/bloom-menu-bar',
+    'native/notification-status-macos/.build/release/bloom-notification-status',
+    'native/process-footprint-macos/.build/release/bloom-process-footprint',
+    'native/socket-owner-macos/.build/release/bloom-socket-owner',
+    'native/worktree-cow-clone/.build/bloom-worktree-cow-clone'
   ]
   if (cachedOutputs.every((rel) => existsSync(path.join(repoRoot, rel)))) {
     console.log('[native-build] reusing cached macOS native helpers')

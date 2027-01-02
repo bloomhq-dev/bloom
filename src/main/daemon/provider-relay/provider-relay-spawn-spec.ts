@@ -3,6 +3,7 @@ import type {
   ProviderRelaySpawnResult,
   ProviderRelaySpawnSpec
 } from '../protocol/daemon-provider-relay-protocol'
+import { isProgram } from '#shared/bloom/program-name'
 
 const PROVIDER_OWNER_EXECUTABLE = 'orca-provider-exec'
 
@@ -36,7 +37,7 @@ export function validProviderRelaySpawnSpec(
     isAbsolute(spec.cwd) &&
     launchString(spec.ownerExecutable) &&
     isAbsolute(spec.ownerExecutable) &&
-    basename(spec.ownerExecutable) === PROVIDER_OWNER_EXECUTABLE &&
+    isProgram(basename(spec.ownerExecutable), PROVIDER_OWNER_EXECUTABLE) &&
     !!spec.env &&
     typeof spec.env === 'object' &&
     Object.entries(spec.env).every(([key, value]) => launchString(key) && launchString(value)) &&

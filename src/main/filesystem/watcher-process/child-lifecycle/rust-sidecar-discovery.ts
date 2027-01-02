@@ -8,6 +8,7 @@ import {
   resolveEntryScriptDir,
   type WorkerEntryLayout
 } from '../../../worker-threads/worker-thread-entry-path'
+import { programName } from '#shared/bloom/program-name'
 
 let probedRustSidecarPath: string | null = null
 let rustSidecarProbePromise: Promise<string | null> | null = null
@@ -40,7 +41,7 @@ export function isRustSidecarEnabled(): boolean {
 export function rustSidecarCandidates(
   layout: WorkerEntryLayout = currentWorkerEntryLayout(__dirname)
 ): string[] {
-  const binName = process.platform === 'win32' ? 'orca-sidecar.exe' : 'orca-sidecar'
+  const binName = process.platform === 'win32' ? 'orca-sidecar.exe' : programName('orca-sidecar')
   const execDir = dirname(process.execPath)
   // Electron's argv[1] is a user argument, not a script: only plain-Node hosts (orcad) get a script dir.
   const scriptDir = resolveEntryScriptDir()

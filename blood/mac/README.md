@@ -120,7 +120,7 @@ blood/mac/dmg.sh --sign
 
 Keep the file and passwords out of this checkout. Everyone who has the app can read the name on the certificate (`codesign -dv --verbose=2`), so choose the account with that in mind.
 
-`dmg.sh --sign` signs the app, its helpers and the DMG, has Apple check the app and the DMG, puts Apple's answer in both, and stops when `stapler` or `spctl` does not accept one of them. Only the steps that sign get the passwords, and the log leaves them out. The certificate goes into a keychain of its own, which is gone again after the build; your own keychain is not used. Only a signed Bloom keeps its terminals in `Orca Agents.app`, a part of the app that macOS starts by itself, so look at a terminal and at a chat too. Before the first one goes out, try on a Mac, with the DMG downloaded in a browser:
+`dmg.sh --sign` signs the app, its helpers and the DMG, has Apple check the app and the DMG, puts Apple's answer in both, and stops when `stapler` or `spctl` does not accept one of them. Only the steps that sign get the passwords, and the log leaves them out. The certificate goes into a keychain of its own, which is gone again after the build; your own keychain is not used. Only a signed Bloom keeps its terminals in `Bloom Agents.app`, a part of the app that macOS starts by itself, so look at a terminal and at a chat too. Before the first one goes out, try on a Mac, with the DMG downloaded in a browser:
 
 1. A first start, also of a terminal and a chat.
 2. An update over a Bloom without a certificate: the question about the keychain, then a saved key, a folder such as Documents, the microphone and the use of the screen. macOS ties those to the signature, and that one is new.
@@ -175,7 +175,7 @@ The part for a README of a repository.
 > rm -rf ~/Library/"Application Support"/blood.bloom ~/Library/"Application Support"/blood.bloom.app ~/.bloom ~/Library/Logs/blood.bloom.app ~/Library/Caches/blood.bloom.app ~/Library/Preferences/blood.bloom.app.plist
 > ```
 >
-> Your projects stay where they are. `~/orca/projects` and `~/orca/workspaces` hold the ones made in Bloom, but also those of an installed Orca: look before you delete anything there.
+> Your projects stay where they are. `~/bloom/projects` and `~/bloom/workspaces` hold the ones made in Bloom (`~/bloom-app` when there was a `~/bloom` already). A Bloom from before 2027.1.3 keeps using `~/orca`, which can also hold those of an installed Orca. Look before you delete anything there.
 >
 > **Questions.** Docs, Changelog, GitHub, Discord and X in the menu Resources belong to Orca. The people there do not know Bloom, so ask about Bloom where you got it.
 >

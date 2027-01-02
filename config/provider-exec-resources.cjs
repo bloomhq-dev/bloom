@@ -2,6 +2,8 @@ const { spawnSync } = require('node:child_process')
 const { chmodSync, existsSync, lstatSync } = require('node:fs')
 const { join } = require('node:path')
 
+const { programName } = require('./bloom-program-name.cjs')
+
 const PROVIDER_EXEC_EXECUTABLE = 'orca-provider-exec'
 
 // electron-builder `Arch` enum: x64=1, arm64=3. POSIX provider CLIs cannot launch without it.
@@ -32,7 +34,16 @@ function ensureBundledProviderExec(
   if (
     result.error ||
     result.status !== 0 ||
-    !existsSync(join(root, 'native', 'provider-exec', '.build', target, PROVIDER_EXEC_EXECUTABLE))
+    !existsSync(
+      join(
+        root,
+        'native',
+        'provider-exec',
+        '.build',
+        target,
+        programName(PROVIDER_EXEC_EXECUTABLE, platform)
+      )
+    )
   ) {
     throw new Error(`The ${target} package requires a built provider exec helper.`)
   }
@@ -41,7 +52,7 @@ function ensureBundledProviderExec(
 /** Packaged path the main process resolves; macOS keeps it beside the app executable. */
 function packagedProviderExecPath(resourcesDir, platform) {
   return platform === 'darwin'
-    ? join(resourcesDir, '..', 'MacOS', PROVIDER_EXEC_EXECUTABLE)
+    ? join(resourcesDir, '..', 'MacOS', programName(PROVIDER_EXEC_EXECUTABLE, platform))
     : join(resourcesDir, 'bin', PROVIDER_EXEC_EXECUTABLE)
 }
 

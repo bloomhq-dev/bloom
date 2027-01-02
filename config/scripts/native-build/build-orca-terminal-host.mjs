@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import programNames from '../../bloom-program-name.cjs'
 import { buildRustBinary, parseGlibcFloorArg, rustBinaryFingerprint } from './rust-binary-build.mjs'
 
 const TERMINAL_HOST_SPEC = {
@@ -27,7 +28,10 @@ export function buildOrcaTerminalHost(
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const binName = process.platform === 'win32' ? 'orca-terminal-host.exe' : 'orca-terminal-host'
+  const binName =
+    process.platform === 'win32'
+      ? 'orca-terminal-host.exe'
+      : programNames.programName('orca-terminal-host')
   buildOrcaTerminalHost(
     resolve('native/orca-terminal-host/.build', `${process.platform}-${process.arch}`, binName),
     process.arch,

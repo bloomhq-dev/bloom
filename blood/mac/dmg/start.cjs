@@ -1,7 +1,14 @@
 // The first file of the Bloom that is shared as a DMG: gives it a name, ID and folders of its own, then loads Orca.
 // The person's home folder stays theirs, so their shell, keys and signed-in agents work.
 const { app } = require('electron')
-const { existsSync, mkdirSync, renameSync, symlinkSync } = require('node:fs')
+const {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync
+} = require('node:fs')
 const { homedir } = require('node:os')
 const { join } = require('node:path')
 const { bloom } = require('./package.json')
@@ -47,6 +54,17 @@ for (const folder of [data, user, logs]) {
   mkdirSync(folder, { recursive: true, mode: 0o700 })
 }
 app.setPath('logs', logs)
+
+/** The folder for projects and workspaces. An install from before 2027.1.3 has no note, and keeps ~/orca. */
+function homeFolder() {
+  const note = join(data, 'home-folder')
+  if (!existsSync(note) && !existsSync(join(data, 'orca-profile-index.json'))) {
+    // A folder of that name can be the person's own, such as a checkout of Bloom.
+    writeFileSync(note, existsSync(join(home, 'bloom')) ? 'bloom-app' : 'bloom')
+  }
+  return existsSync(note) ? readFileSync(note, 'utf8') : 'orca'
+}
+env.ORCA_BLOOD_HOME_FOLDER = homeFolder()
 
 // Off for this app: everything that would fetch or install an Orca over it.
 env.ORCA_BLOOD_COPY = data
