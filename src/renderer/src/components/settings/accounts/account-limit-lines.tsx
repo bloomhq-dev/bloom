@@ -14,7 +14,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { AccountLink } from './account-link'
 
 /** When a limit is free or counts from zero again; null while that is not known. */
-export function limitResetWords(limit: UsageLimit, clock: UsageClock, t: Translate): string | null {
+function limitResetWords(limit: UsageLimit, clock: UsageClock, t: Translate): string | null {
   if (limit.usedPercent === null) {
     return limit.reset
   }
@@ -29,7 +29,7 @@ export function limitResetWords(limit: UsageLimit, clock: UsageClock, t: Transla
 }
 
 /** "63% used", or "37% left" for who chose to see what remains. */
-export function useUsedText(): (usedPercent: number) => string {
+function useUsedText(): (usedPercent: number) => string {
   const t = useTranslate()
   const percentText = usePercentText()
   const display = normalizeUsagePercentageDisplay(useAppStoreKey('usagePercentageDisplay'))

@@ -1,6 +1,6 @@
 import { createContext, type ReactNode } from 'react'
 
-export type ProviderDirectoryValue = {
+type ProviderDirectoryValue = {
   /** The provider at the right; null while the list of the others stands there. */
   shown: string | null
   choose: (id: string) => void

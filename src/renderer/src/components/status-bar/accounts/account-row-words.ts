@@ -17,7 +17,7 @@ export type AccountRowFacts = {
   maybeSaved?: boolean
 }
 
-export function accountRowFacts(
+function accountRowFacts(
   { facts }: Pick<AccountRowFacts, 'facts'>,
   reading: ProviderRateLimits | null | undefined
 ): string[] {

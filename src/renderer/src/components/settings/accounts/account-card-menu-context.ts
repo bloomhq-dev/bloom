@@ -5,7 +5,7 @@ export const AccountCardDetails = createContext<{ identity: string; content: Rea
   null
 )
 
-export type AccountOrderMoves = {
+type AccountOrderMoves = {
   disabled: boolean
   moveUp?: () => void
   moveDown?: () => void
