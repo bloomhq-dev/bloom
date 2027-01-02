@@ -7,7 +7,6 @@ import {
   clearsHiddenWslLanes,
   systemDefaultCandidates
 } from '../scope/system-default-lanes'
-import { Button } from '../../../ui/button'
 import { ClaudeIcon } from '../../../status-bar/accounts/provider-icons'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
 import { AccountProvider, useAccountFilter } from '../account-provider'
@@ -22,9 +21,14 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { appStoreActions } from '@/store/actions'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import { claudeOwnLogin, ownLoginWords } from '../own-login'
-import { NoOwnLoginButton, OwnLoginFacts } from '../own-login-facts'
+import { NoOwnLoginButton } from '../own-login-facts'
 import { useAccountListStanding } from '../use-account-list-standing'
 import { AccountSwitchingFoot } from '../account-switching-foot'
+import {
+  claudeOwnLoginFacts,
+  claudeWslLaneNote,
+  CopiedClaudeLoginNotice
+} from './claude-own-login-parts'
 import { claudeAccountRowCopy } from './claude-account-row-copy'
 import { getObservedAccountUsage } from '#shared/agent-usage/rate-limits/account-usage-observations'
 import { formatPlanLabel } from '@/lib/provider-accounts/usage-roster-formatting'
@@ -170,9 +174,7 @@ function ClaudeAccounts({
     claudeAction,
     isRemoteAccountScope,
     runClaudeAccountAction,
-    settings,
     accountOwner,
-    updateSettings,
     visibleClaudeAccounts,
     wslCapabilitiesLoading
   } = model
@@ -204,14 +206,6 @@ function ClaudeAccounts({
     accountRuntimeSentenceLabel,
     t
   )
-  // Warn only with copy evidence; saving one’s own login as an account is normal.
-  const systemDefaultIsSaved =
-    !!systemDefaultEmail &&
-    claudeAccounts.systemDefaultMayBeCopied === true &&
-    !settings.claudeCopiedSystemDefaultNoticeDismissed &&
-    claudeAccounts.accounts.some(
-      (account) => account.email.toLowerCase() === systemDefaultEmail.toLowerCase()
-    )
   const ownLogin = ownLoginWords(model, t)
   const systemIdentity = joinAccountDetails([
     'Claude',
@@ -224,7 +218,6 @@ function ClaudeAccounts({
   const joinedId = systemProblem || shownLaneBlocked ? null : own.joinedId
   const readingOf = (accountId: string) =>
     getObservedAccountUsage(model.claudeAccountUsage, { accountId, ...HOST_SLOT })
-  const signedInHere = Boolean(systemDefaultEmail) && !signedOut
   const systemSignIn =
     systemProblem &&
     (noLogin ? (
@@ -345,33 +338,16 @@ function ClaudeAccounts({
                 action={systemSignIn}
                 facts={systemFacts}
                 factsDiffer={standing.standingOf(OWN_ROW_ID).factsDiffer}
-                ownLogin={
-                  systemDefaultEmail ? (
-                    <OwnLoginFacts
-                      provider="claude"
-                      ownLogin={ownLogin.start}
-                      identity={systemIdentity}
-                      signedIn={signedInHere}
-                      maybeSaved={own.twin.kind === 'maybe'}
-                      canTakePart={signedInHere && own.twin.kind !== 'same'}
-                    />
-                  ) : noLogin ? (
-                    t('accounts.card.notSignedIn', 'Not signed in yet.')
-                  ) : undefined
-                }
-                detail={
-                  shownLaneBlocked
-                    ? t(
-                        'accounts.selection.claudeWslLanesNotReset',
-                        "WSL Claude accounts can't be reset from here yet."
-                      )
-                    : skipsWslLanes
-                      ? t(
-                          'accounts.selection.claudeSwitchesHostOnly',
-                          'Switches the host only. WSL keeps its current Claude account.'
-                        )
-                      : undefined
-                }
+                ownLogin={claudeOwnLoginFacts({
+                  email: systemDefaultEmail,
+                  ownLogin: ownLogin.start,
+                  identity: systemIdentity,
+                  signedOut,
+                  noLogin,
+                  twin: own.twin,
+                  t
+                })}
+                detail={claudeWslLaneNote(shownLaneBlocked, skipsWslLanes, t)}
                 onSelect={
                   // Choosing this login again cannot sign it in.
                   systemProblem || (summary.systemActive && !systemInUse)
@@ -402,24 +378,12 @@ function ClaudeAccounts({
               inUseId={standing.inUseId ?? (systemInUse ? OWN_ROW_ID : null)}
               readingOf={readingOf}
             />
-            {systemDefaultIsSaved ? (
-              <div className="flex items-start justify-between gap-2 pt-2 pl-[2.375rem]">
-                <p className="text-xs text-muted-foreground">
-                  {t(
-                    'accounts.ownLogin.mayBeCopied',
-                    '{{ownLogin}} is signed in as {{value0}}, which is also a saved account. An earlier Orca version may have copied that login there. If it is not your own login, run claude /login in a terminal.',
-                    { value0: systemDefaultEmail, ownLogin: ownLogin.start }
-                  )}
-                </p>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => updateSettings({ claudeCopiedSystemDefaultNoticeDismissed: true })}
-                >
-                  {t('accounts.claude.systemDefaultIsSavedDismiss', 'Dismiss')}
-                </Button>
-              </div>
-            ) : null}
+            <CopiedClaudeLoginNotice
+              model={model}
+              email={systemDefaultEmail}
+              ownLogin={ownLogin.start}
+              t={t}
+            />
           </>
         )}
       </AccountRadioGroup>

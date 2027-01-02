@@ -78,11 +78,13 @@ export function AccountSwitchSection({
       {rosterKnown ? (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            className={withLimits && !onlyActiveAccount ? 'pl-[34px]' : undefined}
-            onSelect={onOpenSettings}
-          >
-            {onlyActiveAccount ? <UserPlus className="size-3.5" /> : null}
+          <DropdownMenuItem onSelect={onOpenSettings}>
+            {onlyActiveAccount ? (
+              <UserPlus className="size-3.5" />
+            ) : withLimits ? (
+              // Under the names, past the column of the check.
+              <span className="w-4 shrink-0" />
+            ) : null}
             {onlyActiveAccount
               ? t('auto.components.status.bar.StatusBar.addAnotherAccount', 'Add another account…')
               : t('auto.components.status.bar.StatusBar.75ded02687', 'Manage accounts…')}

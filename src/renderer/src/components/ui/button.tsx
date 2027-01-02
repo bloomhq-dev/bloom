@@ -101,6 +101,9 @@ const buttonVariants = cva(
         // foreground, always underlined, at the sentence's weight.
         'link-underlined':
           'font-normal text-foreground underline underline-offset-2 focus-visible:ring-2',
+        // The same, for the one thing to do in a sentence on a card, in the accent's readable ink.
+        'link-accent':
+          'font-normal text-worktree-sidebar-accent-foreground underline underline-offset-2 focus-visible:ring-2',
         // A quiet secondary link, such as a dialog footer's "Manual steps".
         'link-muted':
           'text-muted-foreground underline-offset-4 hover:text-foreground hover:underline',

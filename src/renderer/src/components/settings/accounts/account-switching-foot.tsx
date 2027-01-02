@@ -71,7 +71,8 @@ export function AccountSwitchingFoot({
               : t('accounts.foot.usedUp', '{{account}} is used up', { account: name })
           ]
         }
-        default:
+        case 'couldNotCheck':
+        case 'historyBlocked':
           return [
             t('accounts.foot.notChecked', '{{account}} could not be checked', { account: name })
           ]

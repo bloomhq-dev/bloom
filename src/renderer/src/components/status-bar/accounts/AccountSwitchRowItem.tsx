@@ -50,7 +50,7 @@ export function AccountSwitchRowItem({
         aria-current={active ? 'true' : undefined}
         data-current={active ? 'true' : undefined}
         variant="account-row"
-        className={cn('min-h-11 min-w-0 flex-1 gap-2 @max-[360px]/accounts:flex-wrap', className)}
+        className={cn('min-h-11 min-w-0 flex-1 @max-[360px]/accounts:flex-wrap', className)}
       >
         <span className="flex w-4 shrink-0 justify-center">
           {active ? (

@@ -34,6 +34,7 @@ function setup(
   const save = vi.fn((patch: Partial<typeof settings>) => {
     settings = { ...settings, ...patch }
   })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the double has every member that adding an account reads.
   const dependencies = {
     store: { getSettings: () => settings },
     rateLimits: {

@@ -52,7 +52,7 @@ export function AccountDirectory({
   const input = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   /** A provider, or the list of the ones without a sign-in. */
-  const [chosen, setChosen] = useState<string | typeof OTHERS | undefined>()
+  const [chosen, setChosen] = useState<string>()
   const [reported, setReported] = useState<ReadonlyMap<string, Reported>>(() => new Map())
   const [panels, setPanels] = useState<HTMLElement | null>(null)
   const [others, setOthers] = useState<HTMLElement | null>(null)

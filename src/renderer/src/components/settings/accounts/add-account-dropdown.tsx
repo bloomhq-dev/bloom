@@ -27,7 +27,7 @@ export function AddAccountButton({
       {...props}
       aria-label={t('accounts.directory.addProvider', 'Add {{provider}} account', { provider })}
       aria-disabled={disabledReason ? true : undefined}
-      className="aria-disabled:cursor-default aria-disabled:opacity-60"
+      className="aria-disabled:cursor-default"
       onClick={disabledReason ? undefined : onClick}
     >
       {pending ? <LoadingSpinner className="size-3.5" /> : <Plus className="size-3.5" />}
