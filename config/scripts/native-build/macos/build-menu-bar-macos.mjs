@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { buildSwiftCliHelper } from './swift-cli-helper-macos.mjs'
 
@@ -8,7 +8,8 @@ export function menuBarBuildIdentity(repoRoot) {
   for (const file of [
     'native/menu-bar-macos/main.swift',
     'config/scripts/native-build/macos/build-menu-bar-macos.mjs',
-    'config/scripts/native-build/macos/swift-cli-helper-macos.mjs'
+    'config/scripts/native-build/macos/swift-cli-helper-macos.mjs',
+    'resources/build/icon.icns'
   ]) {
     hash.update(readFileSync(path.join(repoRoot, file)))
   }
@@ -16,7 +17,9 @@ export function menuBarBuildIdentity(repoRoot) {
 }
 
 export function menuBarAppFiles(appPath) {
-  return ['MacOS/orca-menu-bar', 'Info.plist'].map((file) => path.join(appPath, 'Contents', file))
+  return ['MacOS/orca-menu-bar', 'Info.plist', 'Resources/icon.icns'].map((file) =>
+    path.join(appPath, 'Contents', file)
+  )
 }
 
 export function buildDevMenuBarApp(parentAppPath, parentBundleId) {
@@ -47,7 +50,12 @@ export function buildMenuBarApp({
     minimumMacOSVersion: '13.4',
     argv: [...(singleArch ? ['--single-arch'] : []), '--output', executable]
   })
-  mkdirSync(path.join(appPath, 'Contents'), { recursive: true })
+  // Without one, macOS lists the helper with an empty icon, also under "Allow in the Menu Bar".
+  mkdirSync(path.join(appPath, 'Contents/Resources'), { recursive: true })
+  copyFileSync(
+    path.join(root, 'resources/build/icon.icns'),
+    path.join(appPath, 'Contents/Resources/icon.icns')
+  )
   const escape = (value) =>
     String(value).replace(
       /[&<>"']/g,
@@ -59,6 +67,7 @@ export function buildMenuBarApp({
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>orca-menu-bar</string>
+<key>CFBundleIconFile</key><string>icon.icns</string>
 <key>CFBundleIdentifier</key><string>${escape(bundleId)}</string>
 <key>CFBundleName</key><string>${escape(process.env.ORCA_MACOS_APP_NAME ?? 'Orca')} Menu Bar</string>
 <key>CFBundleDisplayName</key><string>${escape(process.env.ORCA_MACOS_APP_NAME ?? 'Orca')} Menu Bar</string>

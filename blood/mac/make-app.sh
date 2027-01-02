@@ -15,6 +15,8 @@ make_app() {
   done
   plutil -replace CFBundleURLTypes -json "[{\"CFBundleURLName\":\"$name\",\"CFBundleURLSchemes\":[\"$scheme\"]}]" "$plist"
   plutil -replace CFBundleIdentifier -string "$id.helper" "$app/Contents/Frameworks/Electron Helper.app/Contents/Info.plist"
+  # "NAME Helper" with the icon in Activity Monitor, not "Electron Helper" with an empty one.
+  quiet "$root/tools/$tar/bin/node" "$here/helpers.cjs" "$app" "$name" "$here/$icon"
   # macOS 26 and newer draw the icon from the catalog, older ones from the .icns; the two pictures are for an open app.
   cp "$here/$icon" "$app/Contents/Resources/electron.icns"
   cp "$here/${icon%.icns}.car" "$app/Contents/Resources/Assets.car"

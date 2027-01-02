@@ -11,6 +11,7 @@ const {
 } = require('node:fs')
 const { join, resolve } = require('node:path')
 const orca = require('../../../config/electron-builder.config.cjs')
+const { nameHelpers } = require('../helpers.cjs')
 
 const id = 'blood.bloom.app'
 const version = process.env.BLOOM_VERSION
@@ -104,6 +105,8 @@ module.exports = {
       throw new Error('the app has an address for updates')
     }
     await orca.afterPack(context)
+    // electron-builder has named the helpers "Bloom Helper"; they get no icon from it.
+    nameHelpers(app, 'Bloom', icon)
     // macOS lists these two by the name of their file. They are signed already, and moving keeps that.
     for (const helper of ['Computer Use', 'Menu Bar']) {
       renameSync(join(resources, `Orca ${helper}.app`), join(resources, `Bloom ${helper}.app`))
