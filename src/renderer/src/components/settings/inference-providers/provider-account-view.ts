@@ -20,9 +20,8 @@ export type ProviderAccountView = {
 }
 
 export type ProviderAccountActions = {
-  /** Null makes a new account. */
   save: (
-    accountId: string | null,
+    accountId: string,
     input: { name: string; key: string },
     computerIds: readonly string[]
   ) => Promise<void>

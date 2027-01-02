@@ -122,7 +122,7 @@ function Page({ accounts }: { accounts: typeof ACCOUNTS }): React.JSX.Element {
       <ProvidersView
         accountsOf={(id) => accounts[id] ?? []}
         blank={blank}
-        actionsOf={() => ({ save: noop, rename: noop, give: noop, takeOut: noop, test: noop })}
+        actions={actions}
         wording={{ t, locale: 'en', now: NOW }}
       />
     </div>

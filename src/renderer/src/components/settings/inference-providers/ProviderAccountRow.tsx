@@ -289,8 +289,15 @@ export function ProviderAccountRow({
                 disabled={busy !== null || holding.length === 0}
                 onConfirm={() =>
                   void run('remove', async () => {
-                    for (const { id } of holding) {
-                      await actions.takeOut(account.id, id)
+                    const failed: string[] = []
+                    for (const { id, name } of holding) {
+                      // One that fails leaves the key on none of the others.
+                      await actions
+                        .takeOut(account.id, id)
+                        .catch((error: unknown) => failed.push(`${name}: ${errorMessage(error)}`))
+                    }
+                    if (failed.length > 0) {
+                      throw new Error(failed.join(' '))
                     }
                   })
                 }

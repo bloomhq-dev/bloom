@@ -8,7 +8,6 @@ import { forgetHostModelCatalogSnapshots } from '@/runtime/native-chat/model-cat
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import {
   managedAccount,
-  newAccountId,
   rememberAccountNames,
   ROUTING_RUNTIMES
 } from '#shared/inference-providers/inference-providers'
@@ -119,9 +118,6 @@ function accountsIn(
   })
 }
 
-const randomSuffix = (): string =>
-  Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => (byte % 36).toString(36)).join('')
-
 export function useProviderAccounts(): ProvidersViewProps {
   const t = useTranslate()
   const locale = useIntlLocale()
@@ -180,17 +176,15 @@ export function useProviderAccounts(): ProvidersViewProps {
       throw new Error(failed.flat().join(' '))
     }
   }
-  const actionsOf = (ofProvider: string): ProviderAccountActions => ({
-    save: (accountId, { name, key }, ids) => {
-      const providerId = accountId ?? newAccountId(ofProvider, randomSuffix())
-      return onEach(ids, async (place) => {
+  const actions: ProviderAccountActions = {
+    save: (providerId, { name, key }, ids) =>
+      onEach(ids, async (place) => {
         const params = { providerId, key, name }
         noteChange(
           place,
           await callRuntimeRpc(targetOf(place), 'inferenceProviders.saveKey', params, WAIT)
         )
-      })
-    },
+      }),
     rename: (providerId, name) => {
       const holders = accounts.find(({ id }) => id === providerId)?.computers ?? []
       return onEach(
@@ -233,11 +227,11 @@ export function useProviderAccounts(): ProvidersViewProps {
           )
         )
       )
-  })
+  }
   return {
     accountsOf: (providerId) => accounts.filter((each) => each.providerId === providerId),
     blank: places.map((place) => computerAs(place, answers[place.id], null)),
-    actionsOf,
+    actions,
     wording: { t, locale, now }
   }
 }

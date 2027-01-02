@@ -16,14 +16,14 @@ import type { ProviderWording } from './provider-account-words'
 export type ProvidersViewProps = {
   accountsOf: (providerId: string) => readonly ProviderAccountView[]
   blank: readonly ProviderComputer[]
-  actionsOf: (providerId: string) => ProviderAccountActions
+  actions: ProviderAccountActions
   wording: ProviderWording
 }
 
 export function ProvidersView({
   accountsOf,
   blank,
-  actionsOf,
+  actions,
   wording
 }: ProvidersViewProps): React.JSX.Element {
   const t = useTranslate()
@@ -52,7 +52,7 @@ export function ProvidersView({
             provider={provider}
             accounts={accountsOf(provider.id)}
             blank={blank}
-            actions={actionsOf(provider.id)}
+            actions={actions}
             wording={wording}
           />
         ))}

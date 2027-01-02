@@ -2,7 +2,10 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type { ManagedInferenceProvider } from '#shared/inference-providers/inference-providers'
+import {
+  newAccountId,
+  type ManagedInferenceProvider
+} from '#shared/inference-providers/inference-providers'
 import { ProviderAccountRow } from './ProviderAccountRow'
 import { ProviderHead, ProviderModels } from './ProviderHead'
 import { ProviderKeyForm } from './ProviderKeyForm'
@@ -12,6 +15,9 @@ import type {
   ProviderComputer
 } from './provider-account-view'
 import type { ProviderWording } from './provider-account-words'
+
+const randomSuffix = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => (byte % 36).toString(36)).join('')
 
 export function ProviderCard({
   provider,
@@ -28,7 +34,8 @@ export function ProviderCard({
   wording: ProviderWording
 }): React.JSX.Element {
   const t = useTranslate()
-  const [adding, setAdding] = useState(false)
+  // Its id stays while the form is open, so trying again after one computer failed makes no second account.
+  const [adding, setAdding] = useState<string | null>(null)
   return (
     <section
       id={`provider-${provider.id}`}
@@ -37,7 +44,11 @@ export function ProviderCard({
     >
       <ProviderHead provider={provider} line={<ProviderModels provider={provider} />}>
         {adding ? null : (
-          <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setAdding(newAccountId(provider.id, randomSuffix()))}
+          >
             {accounts.length > 0
               ? t('settings.providers.addAccount', 'Add account')
               : t('settings.providers.connect', 'Connect')}
@@ -51,8 +62,8 @@ export function ProviderCard({
             computers={blank}
             name=""
             isNew
-            onSave={(input, ids) => actions.save(null, input, ids)}
-            onClose={() => setAdding(false)}
+            onSave={(input, ids) => actions.save(adding, input, ids)}
+            onClose={() => setAdding(null)}
           />
         </div>
       ) : null}
