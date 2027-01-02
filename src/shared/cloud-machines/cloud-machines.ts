@@ -20,6 +20,15 @@ export const cloudProviderOfRecipe = (
 export const isCloudProvider = (value: unknown): value is CloudProviderId =>
   CLOUD_PROVIDERS.some((id) => id === value)
 
+export const CLOUD_PROVIDER_NAMES: Record<CloudProviderId, string> = {
+  instabox: 'InstaBox',
+  boxd: 'boxd'
+}
+
+/** The provider of a machine's server, by the name its recipe gave it. */
+export const cloudProviderOfName = (name: string): CloudProviderId | null =>
+  CLOUD_PROVIDERS.find((id) => CLOUD_PROVIDER_NAMES[id] === name) ?? null
+
 export const CLOUD_JOB_STATES = [
   'waiting',
   'starting',
@@ -58,6 +67,8 @@ export type CloudJobView = {
   project: string
   /** Waits until the person agrees to send this project there. */
   needsOk: boolean
+  /** The chat that asked for it. */
+  chat: string | null
   agent: string | null
   state: CloudJobState
   step: CloudJobStep | null

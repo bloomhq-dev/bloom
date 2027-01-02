@@ -51,6 +51,8 @@ import {
   NATIVE_CHAT_READABLE_SHARE
 } from '../events/native-chat-inline-chip'
 import { NativeChatAgentMessageRow } from './NativeChatAgentMessageRow'
+import { useNativeChatStartComputer } from './native-chat-start-computer'
+import { WorkerComputerWord } from '@/components/bots/answer-card/worker-computer'
 import { NativeChatFoldedMailCard } from './NativeChatFoldedMailCard'
 import { NativeChatMergedAgentMessages } from './NativeChatMergedAgentMessages'
 import { ItemChip } from '../../bot-items/NativeChatBotItemNoteRow'
@@ -150,6 +152,7 @@ function SingleAgentMessageCard({
   const heading = agentMessageHeading(from, message)
   const words = agentMessageRowLead(heading, t)
   const items = message.agentStartItems ?? []
+  const computer = useNativeChatStartComputer(message, target)
   const forItems = t('components.native-chat.agentMessage.row.forItems', 'for')
   const preview = useMemo(() => agentMessagePreviewLine(text), [text])
   const senderName = useAgentMessageSenderName(sender, worktreeId, target, senderDispatchId)
@@ -206,7 +209,7 @@ function SingleAgentMessageCard({
       spokenNames={
         isItemMail
           ? ''
-          : `${label}${shown.length + more > 1 ? ` +${shown.length + more - 1}` : ''}${items.length > 0 ? ` ${forItems} ${items.map((item) => item.title).join(', ')}` : ''}`
+          : `${label}${shown.length + more > 1 ? ` +${shown.length + more - 1}` : ''}${items.length > 0 ? ` ${forItems} ${items.map((item) => item.title).join(', ')}` : ''}${computer ? `, ${computer.words}` : ''}`
       }
       names={(spoken) =>
         isItemMail ? (
@@ -237,6 +240,7 @@ function SingleAgentMessageCard({
               name={senderName}
               label={label}
               title={title}
+              computerSaid={message.agentStartRunsOn !== undefined}
             />
             {/* A start joined with its item link names the items it was for. */}
             {items.length > 0 ? (
@@ -259,6 +263,14 @@ function SingleAgentMessageCard({
                   ))}
                 </span>
               </>
+            ) : null}
+            {computer ? (
+              <span aria-hidden={!spoken || undefined} className="flex min-w-0 shrink-0 ps-1">
+                <WorkerComputerWord
+                  shown={computer}
+                  className="max-w-40 text-chat-foreground-faint"
+                />
+              </span>
             ) : null}
           </>
         )

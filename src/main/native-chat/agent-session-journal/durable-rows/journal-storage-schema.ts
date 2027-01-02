@@ -24,6 +24,7 @@ import {
 } from '../../../../shared/agent-session/journal/agent-session-status-row-schemas'
 import { storedRefusalReference } from './journal-storage-refusal-schema'
 import * as botSchema from './journal-storage-bot-schema'
+import { WorkerRunsOn } from '#shared/orchestration/workers/worker-runs-on'
 
 // What saved outcomes declare beyond the wire's open schemas, which read only the keys their
 // readers use: the shared definitions are reused and completed here. A persisted type gaining a key
@@ -192,7 +193,8 @@ export const storedItemBody = lazyZodSchema(() =>
     agentStartBody.extend({
       worker: storedMessageSender.nullable().optional(),
       agent: text,
-      followUp: z.object({ of: z.string(), reopened: z.boolean() }).optional()
+      followUp: z.object({ of: z.string(), reopened: z.boolean() }).optional(),
+      runsOn: WorkerRunsOn.optional()
     }),
     agentHandoffBody.extend({ agent: storedMessageSender.nullable().optional() }),
     toolCallBody,

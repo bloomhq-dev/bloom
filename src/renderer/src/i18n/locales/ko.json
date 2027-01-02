@@ -24407,7 +24407,9 @@
         "copyFailed": "복사하지 못함",
         "loadingCommand": "명령 불러오는 중",
         "output": "출력",
-        "preview": "미리보기"
+        "preview": "미리보기",
+        "computerCount_one": "컴퓨터 {{count}}대",
+        "computerCount_other": "컴퓨터 {{count}}대"
       },
       "webhookSetup": {
         "heading": "웹훅 설정",
@@ -36453,6 +36455,17 @@
       "askAdmin": "관리자만 할 수 있습니다. {{names}}에게 요청하세요.",
       "adminOnly": "관리자만 할 수 있습니다.",
       "teamPaused": "이 에이전트의 컴퓨터가 지금 팀을 확인할 수 없습니다. 확인할 수 있게 되면 다시 사용할 수 있습니다."
+    },
+    "server": {
+      "word": {
+        "starting": "{{server}}에서 시작하는 중",
+        "connecting": "{{server}}에 연결하는 중",
+        "asleep": "{{server}} 절전 중",
+        "off": "{{server}}에 연결할 수 없음",
+        "thisServer": "이 서버",
+        "thisMac": "이 Mac",
+        "thisComputer": "이 컴퓨터"
+      }
     }
   },
   "plugins": {
@@ -37861,5 +37874,17 @@
     "writePermissionDenied": "이 {{review}}을 변경할 권한이 없습니다.",
     "writeUnreachable": "{{host}}에 연결할 수 없습니다.",
     "writeFailureDetails": "세부 정보"
+  },
+  "cloudMachines": {
+    "step": {
+      "prepare": "프로젝트 준비 중(처음 한 번, 약 3분)",
+      "connect": "연결하는 중",
+      "project": "프로젝트를 가져오는 중",
+      "agent": "에이전트를 시작하는 중",
+      "machine": "머신을 시작하는 중"
+    },
+    "waiting": "빈자리를 기다리는 중",
+    "failed": "시작하지 못함",
+    "workersOnly": "워커"
   }
 }

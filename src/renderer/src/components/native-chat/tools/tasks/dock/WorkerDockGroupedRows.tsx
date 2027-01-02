@@ -6,11 +6,22 @@ import { workerDockRowDetailAnnouncement } from './WorkerDockRowDetail'
 import type { WorkerDockExpandedDetail } from './worker-dock-open'
 import type { WorkerDockIdentity } from './worker-dock-groups'
 import type { WorkerDockElsewhereEntry } from '#shared/orchestration/dock/worker-dock'
+import { useShownComputer, WorkerComputerWord } from '@/components/bots/answer-card/worker-computer'
+import type { WorkerDockComputer, WorkerDockComputers } from './use-worker-dock-computers'
 import { WorkerDockElsewhereRow } from './WorkerDockElsewhereRows'
 import { cn } from '@/lib/class-names'
 import { useWorkerDockListMotion } from './use-worker-dock-list-motion'
 import { WorkerDockGrow } from './WorkerDockGrow'
 import { workerDockAgentGroupLabel, workerDockBackgroundGroupLabel } from './worker-dock-labels'
+
+function WorkerDockComputerHeading({ computer }: { computer: WorkerDockComputer }) {
+  const shown = useShownComputer(computer)
+  return shown ? (
+    <div data-worker-dock-computer="" className="flex h-6 items-center pl-8 text-xs">
+      <WorkerComputerWord shown={shown} />
+    </div>
+  ) : null
+}
 
 /** The open card's drawn rows: agents, background commands, then the chats this chat handed work to
  *  (Other chats), all one windowed list. With agents and commands both listed, each is its own named
@@ -19,6 +30,7 @@ export function WorkerDockGroupedRows({
   items,
   drawn,
   counts,
+  computers,
   small,
   measureRow,
   rows,
@@ -36,6 +48,7 @@ export function WorkerDockGroupedRows({
   drawn: readonly NativeChatToolRunDrawnRow[]
   /** Agents are the first rows in `items`; the rest are background work. */
   counts: { workers: number; subagents: number; commands: number; workflows: number }
+  computers: WorkerDockComputers | null
   small: boolean
   measureRow: React.RefCallback<HTMLDivElement>
   rows: ReadonlyMap<string, WorkerDockRowView>
@@ -88,6 +101,7 @@ export function WorkerDockGroupedRows({
     }
     const identity = items[item.index]
     const row = rows.get(identity.id)
+    const computer = headingAt(item.index)
     return (
       <div key={identity.id} data-index={item.index} {...place(item)}>
         <WorkerDockGrow>
@@ -101,6 +115,7 @@ export function WorkerDockGroupedRows({
               <span className="min-w-0 truncate">{commandsLabel}</span>
             </div>
           ) : null}
+          {computer ? <WorkerDockComputerHeading computer={computer} /> : null}
           {/* One component either way, so focus on a loading row survives its details arriving. */}
           <WorkerDockRow
             id={identity.id}
@@ -112,6 +127,8 @@ export function WorkerDockGroupedRows({
             opened={opened}
             onOpen={onOpen}
             onAction={onAction}
+            // Older hosts do not say where every worker is, so a row keeps its own sign.
+            computerSaid={computers !== null}
           />
         </WorkerDockGrow>
       </div>
@@ -128,6 +145,15 @@ export function WorkerDockGroupedRows({
     }
   })
   const firstCommand = grouped ? agentRows : -1
+  const headingAt = (index: number) => {
+    if (!computers || computers.list.length < 2 || index >= agentRows) {
+      return undefined
+    }
+    const key = computers.keyOf.get(items[index].id)
+    return index > 0 && computers.keyOf.get(items[index - 1].id) === key
+      ? undefined
+      : computers.list.find((computer) => computer.key === key)
+  }
   const agents = drawn.filter((item) => item.index < agentRows)
   const commands = drawn.filter((item) => item.index >= agentRows && item.index < items.length)
   const others = drawn.filter((item) => item.index >= items.length)

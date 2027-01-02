@@ -25678,7 +25678,9 @@
         "loadingCommand": "Befehl wird geladen",
         "output": "Ausgabe",
         "preview": "Vorschau",
-        "commandUnavailable": "Befehl nicht verfügbar"
+        "commandUnavailable": "Befehl nicht verfügbar",
+        "computerCount_one": "{{count}} Computer",
+        "computerCount_other": "{{count}} Computer"
       },
       "webhookSetup": {
         "heading": "Webhook einrichten",
@@ -36309,6 +36311,17 @@
       "askAdmin": "Das kann nur ein Admin. Frag {{names}}.",
       "adminOnly": "Das kann nur ein Admin.",
       "teamPaused": "Der Computer dieses Agenten kann dein Team gerade nicht prüfen. Sobald er es wieder kann, kannst du den Agenten wieder nutzen."
+    },
+    "server": {
+      "word": {
+        "starting": "Startet auf {{server}}",
+        "connecting": "Verbindung zu {{server}} wird aufgebaut",
+        "asleep": "{{server}} schläft",
+        "off": "{{server}} ist nicht erreichbar",
+        "thisServer": "dieser Server",
+        "thisMac": "dieser Mac",
+        "thisComputer": "dieser Computer"
+      }
     }
   },
   "plugins": {
@@ -37880,5 +37893,17 @@
     "writePermissionDenied": "Du hast keine Berechtigung, diesen {{review}} zu ändern.",
     "writeUnreachable": "{{host}} ist nicht erreichbar.",
     "writeFailureDetails": "Details"
+  },
+  "cloudMachines": {
+    "step": {
+      "prepare": "Projekt wird einmalig vorbereitet: etwa 3 Minuten",
+      "connect": "Verbindung wird aufgebaut",
+      "project": "Projekt wird übertragen",
+      "agent": "Agent wird gestartet",
+      "machine": "Maschine wird gestartet"
+    },
+    "waiting": "Wartet auf einen freien Platz",
+    "failed": "Nicht gestartet",
+    "workersOnly": "Worker"
   }
 }

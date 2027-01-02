@@ -33,6 +33,8 @@ import type { SummaryIdentity } from './dock/worker-dock-summary'
 import type { WorkerDockElsewhereEntry } from '../../../../../../shared/orchestration/dock/worker-dock'
 import type { WorkerDockRowView } from './dock/WorkerDockRow'
 import type { WorkerDockExpandedDetail } from './dock/worker-dock-open'
+import type { CloudProviderId } from '#shared/cloud-machines/cloud-machines'
+import type { WorkerRunsOn } from '#shared/orchestration/workers/worker-runs-on'
 
 /** A provider row's dock state, one projection for its row and the chip's count alike. */
 function providerRowState(row: AgentChildRowModel): WorkerDockRowView['state'] {
@@ -174,6 +176,8 @@ export function NativeChatBackgroundTasksStatus(liveProps: {
     changedAt: number | null
     settlement: string | null
     ownerActionsAvailable: boolean
+    runsOn?: WorkerRunsOn
+    cloud?: CloudProviderId
   }[]
   sessionId?: string
   onOpenWorker?: (row: WorkerDockRowView, opener: HTMLElement) => void
@@ -343,6 +347,7 @@ export function NativeChatBackgroundTasksStatus(liveProps: {
       (heldStop.view.name ?? heldStop.row.agentType ?? workerDockKindLabel(t, heldStop.row.kind)))
   return (
     <WorkerDockRoster
+      sessionId={props.sessionId}
       rows={rows}
       identities={identities}
       countIdentities={countIdentities}

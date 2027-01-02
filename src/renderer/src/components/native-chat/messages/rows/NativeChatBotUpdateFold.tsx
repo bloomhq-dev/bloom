@@ -18,6 +18,9 @@ import {
   botUpdateMemberIds
 } from '../../conversation/slots/native-chat-bot-chat-folds'
 import { NativeChatAgentMessageMark } from './NativeChatAgentMessageCard'
+import { useNativeChatFoldStartComputer } from './native-chat-start-computer'
+import { WorkerComputerWord } from '@/components/bots/answer-card/worker-computer'
+import { useNativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 import { FoldedIconStack } from './NativeChatFoldedMailIcons'
 import {
   NATIVE_CHAT_TIMELINE_ROW_CLASS,
@@ -156,6 +159,17 @@ export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
   const countText = t('components.native-chat.botFold.count', '{{count}} updates', {
     count: head.count
   })
+  const computer = useNativeChatFoldStartComputer(updates, useNativeChatVisualOwner()?.target)
+  // Open, each start says it itself.
+  const computerWords = open
+    ? ''
+    : (computer.one?.words ??
+      (computer.several
+        ? t('components.native-chat.workerDock.computerCount', '{{count}} computers', {
+            count: computer.several,
+            defaultValue_one: '{{count}} computer'
+          })
+        : ''))
   const lineText = arriving ? '' : sender ? `${sender}: ${line}` : line
   const previous = head.previous && nativeChatBotUpdateLine(head.previous, t)
   const previousLine =
@@ -190,7 +204,9 @@ export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
             setOpen(!open)
           }}
         >
-          <span className="sr-only">{`${countText}: ${lineText}`}</span>
+          <span className="sr-only">
+            {`${[countText, computerWords].filter(Boolean).join(', ')}: ${lineText}`}
+          </span>
         </button>
         <span
           aria-hidden
@@ -206,6 +222,18 @@ export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
         >
           {countText}
         </span>
+        {computerWords ? (
+          <span aria-hidden className="pointer-events-none flex shrink-0">
+            {computer.one ? (
+              <WorkerComputerWord
+                shown={computer.one}
+                className="max-w-40 text-chat-foreground-faint"
+              />
+            ) : (
+              <span className="text-chat-foreground-faint">{computerWords}</span>
+            )}
+          </span>
+        ) : null}
         <span aria-hidden className="pointer-events-none relative min-w-0 grow basis-0">
           {previousLine && previousLine !== lineText ? (
             <span

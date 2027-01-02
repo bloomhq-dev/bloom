@@ -7,6 +7,9 @@ import type {
 } from '#shared/agent-session/journal/agent-journal-creation-facts'
 import type { AgentMessageSender } from '#shared/agent-session/journal/agent-session-message-source'
 import type { AgentType } from '#shared/agent-status/contracts/agent-status-types'
+import type { WorkerRunsOn } from '#shared/orchestration/workers/worker-runs-on'
+import { getRepoIdFromWorktreeId } from '#shared/worktree/id'
+import { getSshTargetRegistryStore } from '../../../../ssh/targets/ssh-target-registry'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { OrchestrationError } from '../../orchestration-error'
 import { WORKER_AGENT_STARTING_STAGE } from '../../db/worker-dispatch/worker-awaiting-agent-stage'
@@ -73,6 +76,8 @@ type WorkerStarted = {
   /** What this start launched; the only kind known for a worker on another host. */
   agent?: AgentType | null
   followUp?: AgentJournalAgentStartItem['followUp']
+  /** Where the answered start put it. */
+  runsOn: WorkerRunsOn
 }
 
 /** A remote worker's start, addressed by its Dispatch: the only address this host knows. */
@@ -80,10 +85,11 @@ export function dispatchWorkerStarted(
   ready: boolean,
   dispatchId: string,
   task: { id: string; spec: string },
-  agent: AgentType | null
+  agent: AgentType | null,
+  runsOn: WorkerRunsOn
 ): WorkerStarted {
   const workerAddress = `dispatch:${dispatchId}`
-  return { ready, dispatchId, taskId: task.id, workerAddress, task: task.spec, agent }
+  return { ready, dispatchId, taskId: task.id, workerAddress, task: task.spec, agent, runsOn }
 }
 
 /** A started worker's card in its caller's chat, and a bot caller's work record. */
@@ -138,6 +144,7 @@ export async function prepareWorkerStartCard(
           args.dispatchId
         ),
         task: args.task,
+        runsOn: args.runsOn,
         ...(args.followUp ? { followUp: args.followUp } : {})
       }))
     }
@@ -147,6 +154,24 @@ export async function prepareWorkerStartCard(
     if (!args.reusedTerminal) {
       void botWork(args)
     }
+  }
+}
+
+/** A start on this host: its own computer, or the SSH host of the worker's workspace. */
+export function startedHere(runtime: OrcaRuntimeService, worktreeId: string | null): WorkerRunsOn {
+  try {
+    const repo = worktreeId
+      ? runtime.parts.host.requireStore().getRepo(getRepoIdFromWorktreeId(worktreeId))
+      : undefined
+    const sshTargetId = repo?.connectionId
+    if (!sshTargetId) {
+      return {}
+    }
+    const name = getSshTargetRegistryStore()?.getTarget(sshTargetId)?.label
+    return { sshTargetId, ...(name ? { name } : {}) }
+  } catch (error) {
+    logStartCardFailure(error)
+    return {}
   }
 }
 

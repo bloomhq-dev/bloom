@@ -25677,7 +25677,9 @@
         "copyFailed": "無法複製",
         "loadingCommand": "正在載入指令",
         "output": "輸出",
-        "preview": "預覽"
+        "preview": "預覽",
+        "computerCount_one": "{{count}} 台電腦",
+        "computerCount_other": "{{count}} 台電腦"
       },
       "webhookSetup": {
         "heading": "設定 Webhook",
@@ -36305,6 +36307,17 @@
       "askAdmin": "只有管理員可以執行此操作。請聯絡 {{names}}。",
       "adminOnly": "只有管理員可以執行此操作。",
       "teamPaused": "此代理程式所在的電腦目前無法核對你的團隊。恢復後，你就可以繼續使用它。"
+    },
+    "server": {
+      "word": {
+        "starting": "正在 {{server}} 上啟動",
+        "connecting": "正在連線至 {{server}}",
+        "asleep": "{{server}} 正在睡眠",
+        "off": "無法連線至 {{server}}",
+        "thisServer": "此伺服器",
+        "thisMac": "這台 Mac",
+        "thisComputer": "這台電腦"
+      }
     }
   },
   "plugins": {
@@ -37868,5 +37881,17 @@
     "writePermissionDenied": "你沒有權限變更此 {{review}}。",
     "writeUnreachable": "無法連線至 {{host}}。",
     "writeFailureDetails": "詳細資訊"
+  },
+  "cloudMachines": {
+    "step": {
+      "prepare": "正在準備專案（僅一次）：約 3 分鐘",
+      "connect": "正在連線",
+      "project": "正在傳送專案",
+      "agent": "正在啟動代理",
+      "machine": "正在啟動機器"
+    },
+    "waiting": "等待空位",
+    "failed": "未能啟動",
+    "workersOnly": "工作者"
   }
 }

@@ -26120,7 +26120,9 @@
         "copyFailed": "Couldn't copy",
         "loadingCommand": "Loading command",
         "output": "Output",
-        "preview": "Preview"
+        "preview": "Preview",
+        "computerCount_one": "{{count}} computer",
+        "computerCount_other": "{{count}} computers"
       },
       "webhookSetup": {
         "heading": "Set up a webhook",
@@ -36813,7 +36815,16 @@
       "thisComputer": "this computer",
       "pausesMac": "Pauses while this Mac sleeps",
       "pauses": "Pauses while this computer sleeps",
-      "asleep": "On {{server}}, asleep"
+      "asleep": "On {{server}}, asleep",
+      "word": {
+        "starting": "Starting on {{server}}",
+        "connecting": "Connecting to {{server}}",
+        "asleep": "{{server}} is asleep",
+        "off": "{{server}} cannot be reached",
+        "thisServer": "this server",
+        "thisMac": "this Mac",
+        "thisComputer": "this computer"
+      }
     },
     "offlineSkills": {
       "inWsl": "Skills not loaded from offline WSL projects: {{projects}}. To use them, copy their skill folders into {{bot}}'s own skills in its settings.",
@@ -39309,7 +39320,8 @@
       "reload": "Load again",
       "close": "Close the browser",
       "failed": "This page does not load now. Try again in a moment."
-    }
+    },
+    "workersOnly": "Workers"
   },
   "inferenceProviders": {
     "notKnown": "Provider not known",

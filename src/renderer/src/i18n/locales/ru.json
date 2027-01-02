@@ -26553,7 +26553,11 @@
         "copyFailed": "Не удалось скопировать",
         "loadingCommand": "Загрузка команды",
         "output": "Вывод",
-        "preview": "Предпросмотр"
+        "preview": "Предпросмотр",
+        "computerCount_one": "{{count}} компьютер",
+        "computerCount_other": "{{count}} компьютера",
+        "computerCount_few": "{{count}} компьютера",
+        "computerCount_many": "{{count}} компьютеров"
       },
       "webhookSetup": {
         "heading": "Настройка вебхука",
@@ -37593,6 +37597,17 @@
       "askAdmin": "Это может сделать только администратор. К кому обратиться: {{names}}.",
       "adminOnly": "Это может сделать только администратор.",
       "teamPaused": "Компьютер этого агента сейчас не может проверить вашу команду. Вы сможете снова пользоваться агентом, когда проверка заработает."
+    },
+    "server": {
+      "word": {
+        "starting": "Запуск на {{server}}",
+        "connecting": "Подключение к {{server}}",
+        "asleep": "{{server}} спит",
+        "off": "{{server}} недоступен",
+        "thisServer": "этот сервер",
+        "thisMac": "этот Mac",
+        "thisComputer": "этот компьютер"
+      }
     }
   },
   "plugins": {
@@ -39254,5 +39269,17 @@
     "writePermissionDenied": "У вас нет разрешения изменять этот {{review}}.",
     "writeUnreachable": "Нет связи с {{host}}.",
     "writeFailureDetails": "Подробности"
+  },
+  "cloudMachines": {
+    "step": {
+      "prepare": "Подготовка проекта, один раз: около 3 минут",
+      "connect": "Подключение",
+      "project": "Передача проекта",
+      "agent": "Запуск агента",
+      "machine": "Запуск машины"
+    },
+    "waiting": "Ждёт свободного места",
+    "failed": "Не запустился",
+    "workersOnly": "Исполнители"
   }
 }
