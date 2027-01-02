@@ -19,7 +19,7 @@ import {
   type LimitColumn
 } from './usage-limit-columns'
 import type { UsageSubject } from './usage-page-model'
-import { subjectName, type UsageWording } from './usage-words'
+import { subjectName, usedWords, type UsageWording } from './usage-words'
 
 /** By how many columns there are; every row has the same. */
 const GRID = [
@@ -106,9 +106,9 @@ function LimitRow({
   const plan = reading && formatPlanLabel(reading.planType, reading.provider)
   const second = [plan, place].filter(Boolean).join(' · ')
   const deciding = reading && decidingLimit(reading, words)
-  // Connected, but there is no limit to draw: the same words as in the pop-up.
+  // No limit to draw: what it used, or the same words as in the pop-up.
   const untold = !reading
-    ? t('usagePage.limits.none', 'Its limit is not known')
+    ? usedWords(subject, words)
     : hasUsageData(reading)
       ? null
       : usageRowWords(reading, getUsageRosterRowState(reading, false, t), t)

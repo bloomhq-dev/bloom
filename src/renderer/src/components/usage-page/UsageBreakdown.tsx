@@ -21,6 +21,7 @@ import {
   dayWords,
   groupName,
   hasAny,
+  moneyWords,
   percentWords,
   periodWords,
   SECOND_OF,
@@ -127,9 +128,7 @@ function costWords(rows: readonly UsageRowAt[], { t, locale }: UsageWording): st
   const cost = listCost(rows)
   return cost
     ? t('usagePage.list.costKnown', 'Cost: about {{cost}} at its list prices of {{day}}.', {
-        cost: new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(
-          cost.usd
-        ),
+        cost: moneyWords(cost.usd, locale),
         day: dayWords(Date.parse(`${cost.of}T12:00`), locale, {
           day: 'numeric',
           month: 'short',
