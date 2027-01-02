@@ -187,9 +187,12 @@ export class ClaudeAccountRegistration {
       }
     } else if (findDuplicate()) {
       await runtimeAuth.removeAccountFolder(signIn.accountId, target)
-      throw Object.assign(new HostCopyError('claudeAccountAlreadyAdded'), {
-        signInOutcome: 'refused'
-      })
+      throw Object.assign(
+        new HostCopyError('accountAlreadyAdded', { login: describeLogin(login) }),
+        {
+          signInOutcome: 'refused'
+        }
+      )
     }
     if (staged) {
       const realStateFile = await claudeStateFileAsync(staged.real.readPath)

@@ -107,7 +107,7 @@ function connectedCloud(runtime: RpcContext['runtime'], botName: string) {
     throw new ConnectorActError(
       'connector_not_connected',
       cloudStatus === 'ok' && cloud?.isIdle()
-        ? 'No bot on this host is connected to Slack, Linear, or GitHub yet. Run `orca bot connectors --offer <slack|linear|github>` to link one.'
+        ? 'No bot on this host is connected to Slack, Linear, or GitHub yet. `orca bot connectors` says what can be linked here, and how.'
         : "Orca isn't connected to Orca Cloud: sign in to Orca Cloud and connect a bot to Slack, Linear or GitHub, then try again."
     )
   }

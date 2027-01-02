@@ -2249,8 +2249,6 @@
     "followSymlinkedDirectories": "跟隨符號連結目錄",
     "followSymlinkedDirectoriesDescription": "在「快速開啟」中包含連結資料夾，並在檔案總管中展開本機連結。",
     "accounts": {
-      "codexRemoveHome": "Orca 會刪除此帳戶在 {{host}} 上的 Codex 資料夾，包括其中的登入資訊和 MCP 登入。此操作無法復原。如果目前選取的是此帳戶，下次啟動 Codex 時會改用「Codex CLI 登入」。",
-      "claudeRemoveProfile": "Orca 會刪除 {{host}} 上此帳戶專屬的 Claude 資料夾，以及其中儲存的登入資訊。「Claude CLI 登入」以及與它共用的聊天記錄都會保留。如果目前選取的是此帳戶，下次啟動 Claude 時會改用「Claude CLI 登入」。",
       "search": {
         "region": "地區",
         "group": "群組"
@@ -2806,7 +2804,7 @@
       "noTelegramBots": "Telegram 上還沒有 bots",
       "noLarkBots": "Feishu / Lark 上還沒有 bots",
       "queueFollowUps": "Bot 工作時將後續訊息排入佇列",
-      "queueFollowUpsDescription": "等到 bot 完成後再處理。關閉時，會在下一步讀取後續訊息。Slack 不受影響。",
+      "queueFollowUpsDescription": "等到 bot 完成後再處理。關閉時，會在下一步讀取後續訊息。僅適用於此應用程式中的聊天。",
       "askAgentSwitch": "切換 bot 的代理程式前先詢問",
       "askAgentSwitchDescription": "在主聊天中切換代理程式，也會變更 bot 的預設代理程式。"
     },
@@ -4058,7 +4056,6 @@
   "worktreeJumpPalette": {
     "goToWebsite": "前往 {{value0}}",
     "openWebsiteInNewTab": "在新的瀏覽器分頁中開啟",
-    "websiteBadge": "網站",
     "matchLabel": {
       "comment": "筆記",
       "issue": "議題",
@@ -4076,7 +4073,6 @@
       "loadingHint": "正在載入 Linear 議題…"
     },
     "renderCapOverflow": "另外 {{value0}} 個",
-    "seeMore": "看更多",
     "filter": {
       "emptyTitle": "沒有符合目前篩選條件的結果",
       "emptySubtitle": "請清除上方的篩選條件，或納入更多主機與專案。",
@@ -6681,13 +6677,10 @@
         "ac037cfac2": "移動",
         "75499e01d9": "關閉",
         "66b5a67bee": "Esc 鍵",
-        "45def60329": "開啟",
-        "f65d992a11": "Enter 鍵",
         "c5081f2814": "目前工作樹",
         "52404f8096": "目前分頁",
         "739bda980c": "主要",
         "556e7232ca": "目前",
-        "4ee378034d": "跳至...",
         "f7fda8d562": "在 Orca 中建立工作樹或開啟分頁即可開始。",
         "1628fd7dfa": "沒有作用中的工作樹、設定、操作或開啟的分頁",
         "b781ae05e3": "鍵入以搜尋工作樹、設定、分頁和操作。",
@@ -6696,21 +6689,18 @@
         "7726ce9970": "手機模擬器分頁不再存在",
         "d7d496a451": "瀏覽器頁面不再存在",
         "50a1d11d5b": "已開啟的分頁",
-        "088d66d980": "操作與設定",
         "34c8fbb46e": "SSH 遠端",
         "63c2be1914": "SSH 已中斷連線",
         "95be6587d3": "建立工作樹「{{value0}}」",
         "worktreesHeader": "工作區",
         "recentWorktreesHeader": "最近的工作區",
         "settingsBadge": "設定",
-        "actionBadge": "操作",
         "paletteHostBadge": "主機：{{value0}}",
         "workspaceTabMissing": "分頁不再存在",
         "projectsGroupsHeader": "專案和分組",
         "projectBadge": "專案",
         "repoGroupBadge": "存放庫組",
         "pluginCommandFailed": "無法執行外掛命令。",
-        "recentChatsTerminalsHeader": "最近的聊天和終端機",
         "2770f02910": "搜尋聊天、終端機、工作區、任務、設定和操作",
         "lastActiveTime": "上次活動時間為 {{value0}} 前",
         "resultsFound_other": "找到 {{count}} 個結果。",
@@ -8024,7 +8014,6 @@
             "c35af53b73": "登入",
             "f19a63e7cd": "登入檢視用量",
             "5c938d39ac": "週",
-            "54e8d6bb2d": "Fable",
             "a79c64f87e": "Fable",
             "11e2354daf": "Claude 用量執行環境",
             "3dd7ddfae1": "開啟 Claude 詳情和帳戶切換器",
@@ -8053,7 +8042,6 @@
             "codexSignInSuccessOnRuntime": "已在 {{runtime}} 上登入 Codex",
             "codexSignInFailedOnRuntime": "在 {{runtime}} 上登入 Codex 失敗。",
             "cursorUsageMenu": "Cursor 用量",
-            "hiddenUsageProviders": "另有：{{value0}}",
             "zcodeUsageMenu": "ZCode 用量",
             "rateLimitResetsUnsupportedWsl_other": "可重設速率限制 {{count}} 次 · 尚不支援 WSL",
             "rateLimitResetsAvailable_other": "可重設速率限制 {{count}} 次",
@@ -11038,8 +11026,6 @@
         "AccountsPane": {
           "locationSaveFailed": "無法儲存帳戶位置。請再試一次。",
           "dbb9626ed1": "取消",
-          "63843e37e2": "移除 Claude 帳戶？",
-          "0d47394635": "移除 Codex 帳戶？",
           "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
           "51c9104e13": "登入 opencode.ai 後在 URL 中找到此內容（例如",
           "b398b834c9": "清除",
@@ -11061,12 +11047,10 @@
           "973741a871": "讓現有的 Gemini CLI 工作階段保持可用。Gemini 憑證不會讓你登入 Antigravity。",
           "0c64dc2a64": "Gemini CLI（舊版）",
           "3d245ef7d9": "Codex 報告此登入已過時",
-          "94d351af4a": "AI 帳戶",
           "ef91cfa06b": "Codex",
           "fcc4093fc1": "使用 {{value0}} 上的 Codex 登入資訊。",
           "26ef4b55be": "Claude",
           "2743cdc0af": "Claude 帳戶更新失敗。",
-          "f921d32606": "Claude 帳戶已更新。",
           "5bf8764953": "Codex 帳戶更新失敗。",
           "9baf45d071": "目前裝置",
           "2358ac71d2": "WSL 預設值",
@@ -13258,8 +13242,6 @@
         "appearance": {
           "search": {
             "4d5b9427b5": "關閉視窗後，Orca 會繼續在系統匣中執行。Linux 若未偵測到系統匣，則會將 Orca 最小化。",
-            "468448bba4": "水彩",
-            "f586abfa35": "藍色",
             "651f35b2c6": "切換器",
             "e5bc35d59e": "視窗",
             "d18b54ca90": "Dock",
@@ -23081,8 +23063,8 @@
       "ZoomOverlay": {
         "uiZoom": "介面縮放",
         "editorZoom": "編輯器縮放",
-        "chatZoom": "聊天縮放",
         "terminalZoom": "終端機縮放",
+        "chatZoom": "聊天縮放",
         "browserZoom": "頁面縮放"
       },
       "issueCopy": {
@@ -24374,7 +24356,12 @@
         "previousMatch": "上一個結果",
         "nextMatch": "下一個結果",
         "close": "關閉",
-        "incomplete": "聊天搜尋未完成"
+        "incomplete": "聊天搜尋未完成",
+        "onlyMine": "僅我的訊息",
+        "labelMine": "在我的訊息中查詢",
+        "mine": "我的",
+        "noneOfMine": "你的訊息中沒有",
+        "wholeChat": "整個聊天（{{count}}）"
       },
       "transcriptLabel": "對話",
       "toggle": {
@@ -25748,7 +25735,10 @@
         "copyFailed": "無法複製",
         "loadingCommand": "正在載入指令",
         "output": "輸出",
-        "preview": "預覽"
+        "preview": "預覽",
+        "computerCount_one": "{{count}} 台電腦",
+        "computerCount_other": "{{count}} 台電腦",
+        "startingCount": "{{count}} 個啟動中"
       },
       "webhookSetup": {
         "heading": "設定 Webhook",
@@ -27819,12 +27809,24 @@
       "chosenHint": "在連結上按右鍵可選擇其他位置。",
       "settingDescription": "視窗浮在整個應用程式之上。分割在目前窗格旁開啟。分頁在其中開啟。",
       "askTitle": "詢問在哪裡開啟網頁連結",
-      "askDescription": "關閉時，點按會在上次選擇的位置開啟連結。按右鍵可選擇其他位置。"
+      "askDescription": "關閉時，點按會在上次選擇的位置開啟連結。按右鍵可選擇其他位置。",
+      "sidebar": "在側邊欄中",
+      "sidebarShort": "側邊欄",
+      "chosenSidebar": "連結現在會在側邊欄中開啟",
+      "settingDescriptionSidebar": "視窗浮在整個應用程式之上。側邊欄在右側的瀏覽器卡片中開啟。分頁在其他分頁旁開啟。"
     },
     "ownBrowserWindow": {
-      "backIntoBloom": "放回 Bloom",
       "replaced": "原本在視窗中的頁面現在位於它的分頁中",
-      "showReplaced": "再次顯示"
+      "showReplaced": "再次顯示",
+      "replacedInCard": "視窗中的頁面現在在側邊欄中"
+    },
+    "browserCard": {
+      "close": "關閉此頁面",
+      "newPage": "新頁面",
+      "pages": "側邊欄中有 {{count}} 個頁面",
+      "openInSplit": "在分割檢視中開啟",
+      "openInTab": "在分頁中開啟",
+      "show": "在側邊欄中顯示"
     }
   },
   "dashboardPopout": {
@@ -29207,12 +29209,9 @@
       "dismissVerification": "關閉"
     },
     "claude": {
-      "added": "已新增帳戶。選擇它即可將其用於你下次啟動的 Claude。",
-      "nextLaunch": "{{value0}} → {{value1}}。你下次啟動的 Claude 終端機將使用它。正在執行的 Claude 終端機會保留其帳戶。",
       "unnamedAccount": "Claude 帳戶",
       "systemDefaultMissingSignIn": "未找到 {{value0}} 的 Claude 登入資訊。",
       "systemDefaultExpiredSignIn": "{{value0}} 的 Claude 登入需要重新登入。",
-      "systemDefaultIsSaved": "「Claude CLI 登入」目前登入的是 {{value0}}，它同時也是一個已儲存的帳戶。較早版本的 Orca 可能已將那個登入資訊複製到那裡。如果它不是你自己的登入資訊，請選擇「Claude CLI 登入」並執行 claude /login。",
       "systemDefaultIsSavedDismiss": "關閉",
       "signInRequired": "請重新登入以使用此帳戶",
       "usageSignInLabel": "重新登入",
@@ -29223,7 +29222,7 @@
       "switchSessions": {
         "title": "已切換至 {{account}}",
         "dontAskAgain": "不再詢問（自動重新啟動）",
-        "dontAskAgainHint": "可在「設定 → AI 供應商帳戶」中關閉此功能。",
+        "dontAskAgainHint": "可在「設定 → 帳戶」中關閉此功能。",
         "keep": "維持現狀",
         "restartOne": "重新啟動工作階段",
         "listLabel": "要重新啟動的 Claude 工作階段",
@@ -29287,7 +29286,6 @@
         "about": "關於 Claude 用量檢查"
       },
       "organizationSuffix": "組織 ···{{suffix}}",
-      "personalOrganization": "個人",
       "signedInAsOther": "目前登入的是 {{value0}}。請重新登入以使用此帳戶",
       "signedInAsOtherShort": "目前登入的是 {{value0}}",
       "systemDefaultSignInSteps": "請在 {{value0}} 的新終端機中執行此指令，然後重新整理用量。"
@@ -29306,13 +29304,11 @@
       "refresh": "重新整理帳戶",
       "upgrade": "如果帳戶未顯示，請更新或重新啟動 Orca 主機。",
       "remove": "移除",
-      "removeTitle": "移除受管理的帳戶？",
       "removeFilesInUse": "另一個程式仍在使用此帳戶的檔案。請關閉該程式後再試一次。",
       "removeOpenCode": "此帳戶上正在執行的 OpenCode 聊天將停止。聊天會保留，並使用其他登入帳戶繼續。",
       "removeOpenCodeTerminalHistory": "此帳戶下的 OpenCode 終端機對話將遭刪除。",
       "systemHistory": "屆時，OpenCode 會將這些聊天儲存到本機的歷史記錄中。",
       "removeDescription": "請先停止使用此設定檔的代理程式。移除將刪除其儲存的憑證和對話資料。系統登入不受影響。",
-      "cancel": "取消",
       "system": "系統預設"
     },
     "hostSignIn": {
@@ -29358,7 +29354,6 @@
       "resultsStatus": "{{value1}} 個帳戶中的 {{value0}} 個"
     },
     "order": {
-      "handle": "調整 {{account}} 的順序",
       "moveDown": "向下移動",
       "moveUp": "向上移動",
       "saveFailed": "無法儲存帳戶順序",
@@ -29366,10 +29361,7 @@
     },
     "automaticSwitch": {
       "saveFailed": "無法儲存自動切換帳戶設定",
-      "title": "自動切換帳戶",
-      "offForOne": "已對 {{value0}} 關閉",
-      "offForTwo": "已對 {{value0}} 和 {{value1}} 關閉",
-      "offForMany": "已對 {{value0}} 個供應商關閉"
+      "title": "自動切換帳戶"
     },
     "automaticSwitchReason": {
       "noOtherAccount": "{{agent}} 用量已用完。Orca 找不到其他已儲存的 {{agent}} 帳戶可切換。",
@@ -29384,11 +29376,8 @@
       "staysOnProfile": "此對話會繼續使用 {{from}}。新對話將使用 {{to}}。"
     },
     "pause": {
-      "badge": "已暫停",
-      "badgeTooltip": "自動切換時會略過此帳戶",
       "pauseSwitching": "暫停參與自動切換",
-      "resumeSwitching": "恢復自動切換",
-      "inUse": "使用中，已暫停參與自動切換"
+      "resumeSwitching": "恢復自動切換"
     },
     "rowMenu": {
       "moreActions": "更多操作",
@@ -29429,7 +29418,6 @@
       "notChecked": "無法檢查是否有執行中的 {{agent}} 工作階段。仍在執行的工作階段會繼續使用先前的帳戶，直到你重新啟動它們。"
     },
     "directory": {
-      "active": "使用中",
       "addProvider": "新增 {{provider}} 帳戶",
       "auto": "達到用量上限時嘗試下一個符合條件的帳戶。",
       "autoShort": "自動切換",
@@ -29439,7 +29427,6 @@
       "details": "詳細資訊",
       "done": "完成",
       "keep": "執行中的工作階段會留在原本的帳戶上。",
-      "loadError": "無法載入帳戶",
       "loading": "正在載入帳戶…",
       "more": "更多提供者",
       "multiple": "{{value0}} 個使用中",
@@ -29455,10 +29442,9 @@
       "settings": "{{provider}} 設定",
       "signInClaude": "使用 Claude 登入",
       "signInCodex": "使用 Codex 登入",
-      "switch": "切換",
-      "usageOnly": "僅用量",
       "openBrowser": "開啟瀏覽器",
-      "approveAccess": "授權後，Orca 會自動新增此帳戶。"
+      "approveAccess": "授權後，Orca 會自動新增此帳戶。",
+      "title": "帳戶"
     },
     "googleSignIn": {
       "title": "登入 Antigravity",
@@ -29476,18 +29462,7 @@
       "otherAccount": "其他帳戶"
     },
     "cliLogin": {
-      "add": "加入 Orca",
-      "addHint": "再登入一次，自動切換即可使用此帳戶。",
-      "name": "{{agent}} CLI 登入",
-      "here": "這台電腦的登入，未儲存在 Orca 中",
-      "hereSaved": "這台電腦的登入，也已儲存在 Orca 中",
-      "hereSignedOut": "這台電腦的登入，已登出",
-      "onHost": "{{host}} 上的登入，未儲存在 Orca 中",
-      "onHostSaved": "{{host}} 上的登入，也已儲存在 Orca 中",
-      "onHostSignedOut": "{{host}} 上的登入，已登出",
-      "signIn": "登入",
-      "hereOnly": "這台電腦的登入",
-      "onHostOnly": "{{host}} 上的登入"
+      "name": "{{agent}} CLI 登入"
     }
   },
   "fileSearch": {
@@ -30465,7 +30440,6 @@
   },
   "keybindings": {
     "title": {
-      "worktreePalette": "全域搜尋",
       "worktreeNavigateUp": "上一個工作樹",
       "worktreeNavigateDown": "下一個工作樹",
       "workspaceCreate": "建立工作樹",
@@ -30579,7 +30553,8 @@
       "editorNavigateForward": "往前導覽",
       "editorGoToSymbolInWorkspace": "前往工作區中的符號",
       "chatMoveEarlier": "將聊天移至上一個窗格之前",
-      "chatMoveLater": "將聊天移至下一個窗格之後"
+      "chatMoveLater": "將聊天移至下一個窗格之後",
+      "chatFindMine": "在聊天中尋找：僅我的訊息"
     },
     "group": {
       "global": "全域",
@@ -36702,6 +36677,17 @@
       "week": "最近 7 天",
       "all": "全部",
       "hidden": "隱藏"
+    },
+    "server": {
+      "word": {
+        "starting": "正在 {{server}} 上啟動",
+        "connecting": "正在連線至 {{server}}",
+        "asleep": "{{server}} 正在睡眠",
+        "off": "無法連線至 {{server}}",
+        "thisServer": "此伺服器",
+        "thisMac": "這台 Mac",
+        "thisComputer": "這台電腦"
+      }
     }
   },
   "plugins": {
@@ -38323,5 +38309,17 @@
     "notLinked": "這個 {{review}} 未連結至這個工作區。",
     "openedAt": "建立於 {{date}}",
     "refreshing": "重新整理中…"
+  },
+  "cloudMachines": {
+    "step": {
+      "prepare": "正在準備專案（僅一次）：約 3 分鐘",
+      "connect": "正在連線",
+      "project": "正在傳送專案",
+      "agent": "正在啟動代理",
+      "machine": "正在啟動機器"
+    },
+    "waiting": "等待空位",
+    "failed": "未能啟動",
+    "workersOnly": "工作者"
   }
 }

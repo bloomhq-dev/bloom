@@ -1,4 +1,5 @@
 import type { ExtraUsageBalance, ProviderRateLimits, RateLimitWindow } from './rate-limit-types'
+import { modelLimitsOf } from './model-limits'
 import { validResetAt } from './rate-limit-reset-format'
 
 export function overageCarriesTurns(extra: ExtraUsageBalance | null | undefined): boolean {
@@ -76,11 +77,12 @@ export function getBlockedUsageWindows(
   if (overageCarriesTurns(limits.extraUsage) || limits.usageMetadata?.hydrated) {
     return blocked
   }
+  const modelLimits = modelLimitsOf(limits)
   const accountWide = [
     limits.session,
     limits.weekly,
     limits.provider === 'zcode' ? null : limits.monthly,
-    limits.fableWeekly
+    ...modelLimits
   ]
   const scopes = new Map<string, (RateLimitWindow | null | undefined)[]>([['', accountWide]])
   for (const bucket of limits.buckets ?? []) {
@@ -96,7 +98,7 @@ export function getBlockedUsageWindows(
       .filter(
         (window) =>
           window.usedPercent >= 100 &&
-          window !== limits.fableWeekly &&
+          !modelLimits.includes(window) &&
           (validResetAt(window.resetsAt) !== null || window.windowMinutes > 0)
       )
       .sort((a, b) => compareFreesAt(b, a))
@@ -107,7 +109,7 @@ export function getBlockedUsageWindows(
           lapsesBy(window, other) &&
           // Two spent windows that lapse together: only the longer one stays undimmed.
           (window.usedPercent < 100 ||
-            window === limits.fableWeekly ||
+            modelLimits.includes(window) ||
             !lapsesBy(other, window) ||
             window.windowMinutes < other.windowMinutes)
       )

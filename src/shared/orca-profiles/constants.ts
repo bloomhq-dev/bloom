@@ -37,6 +37,7 @@ import {
   getDefaultPrimarySelectionMiddleClickPaste,
   getDefaultTerminalRightClickToPaste
 } from '../terminal/appearance/terminal-platform-defaults'
+import { homeFolderName } from '../bloom/home-folder'
 
 export const SCHEMA_VERSION = 1
 
@@ -44,7 +45,7 @@ export const SCHEMA_VERSION = 1
 export function getDefaultWorkspaceDir(homeDir: string): string {
   const separator = homeDir.includes('\\') ? '\\' : '/'
   const trimmedHomeDir = homeDir.replace(/[\\/]+$/, '')
-  return [trimmedHomeDir, 'orca', 'workspaces'].join(separator)
+  return [trimmedHomeDir, homeFolderName(), 'workspaces'].join(separator)
 }
 
 export function getDefaultSettings(homedir: string): GlobalSettings {

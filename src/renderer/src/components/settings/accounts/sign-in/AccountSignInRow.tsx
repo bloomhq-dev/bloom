@@ -9,11 +9,14 @@ import { AccountRowActionButton } from '../provider-account-list'
 
 export function AccountSignInRow({
   title,
+  about,
   url,
   onCancel,
   renewal = false
 }: {
   title: string
+  /** What signing in does here, in place of the usual words. */
+  about?: string
   url: string | null
   onCancel: () => void
   renewal?: boolean
@@ -38,10 +41,11 @@ export function AccountSignInRow({
           </div>
           {!renewal && (
             <p className="text-xs text-muted-foreground">
-              {t(
-                'accounts.directory.approveAccess',
-                'Orca adds the account after you approve access.'
-              )}
+              {about ??
+                t(
+                  'accounts.directory.approveAccess',
+                  'Orca adds the account after you approve access.'
+                )}
             </p>
           )}
         </div>

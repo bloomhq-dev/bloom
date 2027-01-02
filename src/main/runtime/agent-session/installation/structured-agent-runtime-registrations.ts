@@ -103,6 +103,7 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
           ...(deps.workspaceTrust ? { workspaceTrust: deps.workspaceTrust } : {}),
           hideFromCodexApp: (workspaceId) =>
             deps.isBotHome?.(workspaceId) === true || deps.hideCodexChatsFromCodexApp?.() === true,
+          ...(deps.teamSettings ? { teamSettings: deps.teamSettings } : {}),
           ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction)
         })
       ),
@@ -174,6 +175,7 @@ function createClaudeAdapter(
           ...(deps.nativeChatPromptSuggestions
             ? { promptSuggestions: deps.nativeChatPromptSuggestions }
             : {}),
+          ...(deps.teamSettings ? { teamSettings: deps.teamSettings } : {}),
           ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction)
         }),
         deps.workspaceTrust

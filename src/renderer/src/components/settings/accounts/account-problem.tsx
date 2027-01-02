@@ -1,18 +1,25 @@
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { CopyTextButton } from '@/components/clipboard/CopyTextButton'
 import { Button } from '../../ui/button'
 import { LoadingSpinner } from '../../ui/LoadingSpinner'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover'
 import { useTrackAccountAction } from './account-action-telemetry'
-import { AccountTextTooltip } from './account-cut-text'
+import { AccountTextTooltip } from './account-text-tooltip'
 
 /** Why an account can't be used right now, one sentence per line, and the command that fixes it. */
 export type AccountProblem = { lines: string[]; command?: string }
 
-export function AccountProblemText({ lines, command }: AccountProblem): React.JSX.Element {
+export function AccountProblemText({
+  lines,
+  command,
+  className
+}: AccountProblem & { className?: string }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="w-72 max-w-full space-y-1.5 p-3 text-xs [overflow-wrap:anywhere]">
+    <div
+      className={cn('w-72 max-w-full space-y-1.5 p-3 text-xs [overflow-wrap:anywhere]', className)}
+    >
       {lines.map((line, index) => (
         <p key={line} className={index > 0 ? 'text-muted-foreground' : undefined}>
           {line}

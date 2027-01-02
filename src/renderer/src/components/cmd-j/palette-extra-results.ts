@@ -22,6 +22,8 @@ export type PaletteExtraResult = {
   /** Source-defined order: empty-query order, and the typed tie-break after rank and activity. */
   order: number
   dimmed?: boolean
+  /** Waits for the person; the empty window shows such rows first. */
+  needsYou?: boolean
   /** Dims only the picture and title, leaving the line readable (an unreachable server's bot). */
   subdued?: boolean
   /** Drawn in the row's 16px lead slot. */

@@ -1,7 +1,7 @@
 import type { HostSettingsReply } from '#shared/rpc-contract/client-ui/client-settings-rpc-results'
-import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { indexPausedAccounts } from '@/runtime/provider-accounts/observations/owner-accounts-stream'
 import { onAutomaticAccountSwitchChanged } from '@/app-shell/ipc-events/runtime-events/runtime-client-events'
 import { errorMessage } from '#shared/errors/error-message'
@@ -185,59 +185,41 @@ export function AutomaticAccountSwitchingSetting({
 }): React.JSX.Element {
   const t = useTranslate()
   const [saving, startTransition] = useTransition()
-  const descriptionId = useId()
-  const description = t(
-    'accounts.directory.auto',
-    'Try the next eligible account when a usage limit is reached.'
-  )
-  const off = providers
-    ? AUTOMATIC_ACCOUNT_SWITCH_PROVIDERS.filter(
-        (provider) => rotates(provider) && providers.isOff(provider)
-      ).map((provider) => getAgentLabel(provider))
-    : []
-  const offFor =
-    off.length === 0
-      ? null
-      : off.length === 1
-        ? t('accounts.automaticSwitch.offForOne', 'Off for {{value0}}', { value0: off[0] })
-        : off.length === 2
-          ? t('accounts.automaticSwitch.offForTwo', 'Off for {{value0}} and {{value1}}', {
-              value0: off[0],
-              value1: off[1]
-            })
-          : t('accounts.automaticSwitch.offForMany', 'Off for {{value0}} providers', {
-              value0: off.length
-            })
-  const name = (
-    <>
-      <span className="@max-[440px]/providers:hidden">{label}</span>
-      <span className="@min-[440px]/providers:hidden">
-        {t('accounts.directory.autoShort', 'Auto-switch')}
-      </span>
-    </>
-  )
+  const locale = useIntlLocale()
+  const named = (list: readonly AutomaticAccountSwitchProvider[]): string =>
+    new Intl.ListFormat(locale, { type: 'conjunction' }).format(
+      list.map((agent) => getAgentLabel(agent))
+    )
+  const able = AUTOMATIC_ACCOUNT_SWITCH_PROVIDERS.filter(rotates)
+  const on = able.filter((provider) => !providers?.isOff(provider))
+  const off = able.filter((provider) => providers?.isOff(provider))
+  const description = [
+    t(
+      'accounts.automaticSwitch.about',
+      'When an account is used up, Bloom goes on with the next one.'
+    ),
+    able.length === 0
+      ? t(
+          'accounts.automaticSwitch.nothingYet',
+          'Nothing to switch to yet: that needs two accounts of one provider.'
+        )
+      : null,
+    enabled && on.length > 0
+      ? t('accounts.automaticSwitch.onFor', 'On for {{providers}}.', { providers: named(on) })
+      : null,
+    enabled && off.length > 0
+      ? t('accounts.automaticSwitch.offFor', 'Off for {{providers}}.', { providers: named(off) })
+      : null
+  ]
+    .filter(Boolean)
+    .join(' ')
   return (
     <div id="accounts-automatic-switch" className="scroll-mt-6">
       <SearchableSetting title={label} forceVisible>
         <SettingsSwitchRow
           className="py-3"
-          label={
-            <span>
-              {name}
-              {enabled ? (
-                <span id={descriptionId} hidden>
-                  {description}
-                </span>
-              ) : null}
-            </span>
-          }
-          labelAccessory={
-            offFor ? (
-              <span className="ml-2 text-xs text-muted-foreground">{offFor}</span>
-            ) : undefined
-          }
-          description={enabled ? undefined : description}
-          describedBy={enabled ? descriptionId : undefined}
+          label={label}
+          description={description}
           ariaLabel={label}
           checked={enabled}
           disabled={saving}

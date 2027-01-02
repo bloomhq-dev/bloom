@@ -8,6 +8,7 @@ import {
   type ConnectorOffer,
   type ConnectorOfferSource
 } from '#shared/bots/connectors/bot-connector-offer'
+import { isCloudProvider } from '#shared/cloud-machines/cloud-machines'
 import { useHostBotById, useHostBotsEntry } from '../../../bots/core/host-bot-store'
 import { useBotPanelOpener } from '../../../bots/items/bot-item-open'
 import { botLinearWorkspaces } from '#shared/bot-types'
@@ -31,9 +32,9 @@ import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 
 type ConnectorCardOffer = ConnectorOffer & { source: ConnectorOfferSource }
 
-/** A card for a connector; a sign-in or webhook offer is painted as its plain text line. */
+/** A card for a connector; a sign-in, a webhook or the key of a cloud machine is its plain text line. */
 export function isConnectorCardOffer(offer: ConnectorOffer): offer is ConnectorCardOffer {
-  return !offer.signIn && offer.source !== 'webhook'
+  return !offer.signIn && offer.source !== 'webhook' && !isCloudProvider(offer.source)
 }
 
 /** As the desktop's card: Slack and Linear cards are always unscoped; GitHub org names are read on the computer. */

@@ -305,8 +305,7 @@ export const SAME_BUILD: { constants: readonly string[]; texts: readonly RegExp[
   texts: [
     /Could not read Orca runtime metadata/,
     /only available in the Orca desktop app/,
-    /Orca disconnected/,
-    /^'Orca Home'$/
+    /Orca disconnected/
   ]
 }
 
@@ -343,7 +342,7 @@ export const SHIPPED_AS_IS: readonly Kept[] = [
   {
     why: 'a folder, a program or a mark that is already there under this name',
     where: [
-      /Orca(?: Agents)?\.(?:app|exe)|\/Orca\b|Orca Agents"|join\("Orca"\)|Managed by Orca|name=Orca/,
+      /Orca\.(?:app|exe)|\/Orca\b|join\("Orca"\)|Managed by Orca|name=Orca/,
       /name="StablyAI\.Orca/
     ]
   },

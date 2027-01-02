@@ -1,3 +1,5 @@
+import { INFERENCE_PROVIDERS, RELACE } from '#shared/inference-providers/inference-providers'
+import { providersDescription } from '../inference-providers/providers-words'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
@@ -26,7 +28,8 @@ import {
   Network,
   Plug,
   Smartphone,
-  UserCog
+  UserCog,
+  KeyRound
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
@@ -81,7 +84,11 @@ export function buildCapabilitySettingsSections(
       : []),
     {
       id: 'accounts',
-      title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
+      title: t('accounts.directory.title', 'Accounts'),
+      // Its name before; people still search for it.
+      searchKeywords: [
+        t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts')
+      ],
       description: t(
         'settings.navigation.accounts.description',
         'Switch AI accounts and track provider usage.'
@@ -93,6 +100,28 @@ export function buildCapabilitySettingsSections(
       }),
       group: 'capabilities'
     },
+    ...(isWebClient
+      ? []
+      : [
+          {
+            id: 'inference-providers',
+            title: t('settings.providers.title', 'Providers'),
+            description: providersDescription(t),
+            icon: KeyRound,
+            searchEntries: [
+              {
+                title: t('settings.providers.title', 'Providers'),
+                description: providersDescription(t),
+                keywords: [
+                  ...INFERENCE_PROVIDERS.slice(0, 4).map(({ name }) => name),
+                  ...RELACE.managed.models.map(({ name }) => name),
+                  t('settings.providers.apiKey', 'API key')
+                ]
+              }
+            ],
+            group: 'capabilities' as const
+          }
+        ]),
     {
       id: 'orchestration',
       title: t('auto.hooks.useSettingsNavigationMetadata.58a868e8e4', 'Orchestration'),

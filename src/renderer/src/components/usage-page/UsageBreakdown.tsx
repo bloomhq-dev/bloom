@@ -9,6 +9,8 @@ import { formatTokens } from '../stats/usage-formatters'
 import {
   canBeWeighed,
   groupUsage,
+  listCost,
+  reportedCost,
   USAGE_GROUPINGS,
   type UsageGroup,
   type UsageGrouping,
@@ -16,8 +18,12 @@ import {
 } from './usage-page-model'
 import { UsageTokenRow } from './UsageTokens'
 import {
+  dayWords,
   groupName,
   hasAny,
+  costOfWords,
+  isUnderOneCent,
+  moneyWords,
   percentWords,
   periodWords,
   SECOND_OF,
@@ -120,6 +126,42 @@ function Shares({
   )
 }
 
+function costWords(subject: UsageSubject, words: UsageWording): string {
+  const { t, locale } = words
+  const reported = reportedCost(subject)
+  if (reported?.all) {
+    return t('usagePage.list.costReported', 'Cost: {{cost}}, as {{name}} told it.', {
+      cost: costOfWords(reported.usd, words),
+      name: subjectName(subject, t)
+    })
+  }
+  const cost = listCost(subject.rows)
+  // "At least under 1 cent" says nothing.
+  if (!cost && reported?.usd && !isUnderOneCent(reported.usd)) {
+    return t(
+      'usagePage.list.costAtLeast',
+      'Cost: at least {{cost}}, as {{name}} told it. Some answers were broken off.',
+      { cost: moneyWords(reported.usd, locale), name: subjectName(subject, t) }
+    )
+  }
+  if (!cost) {
+    return t('usagePage.list.costUnknown', 'Cost: not available.')
+  }
+  const day = dayWords(Date.parse(`${cost.of}T12:00`), locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  })
+  return isUnderOneCent(cost.usd)
+    ? t('usagePage.list.costUnderOneCent', 'Cost: under 1 cent at its list prices of {{day}}.', {
+        day
+      })
+    : t('usagePage.list.costKnown', 'Cost: about {{cost}} at its list prices of {{day}}.', {
+        cost: moneyWords(cost.usd, locale),
+        day
+      })
+}
+
 /** What used the chosen agent, by bot, project, item, model or computer. */
 export function UsageBreakdown({
   subject,
@@ -148,7 +190,7 @@ export function UsageBreakdown({
   const ofLimit = period === 'now' && subject.weightPerPercent !== null
   const measure: Measure = canBeWeighed(subject) ? wanted : 'tokens'
   const groups = groupUsage(subject, rows, by, ofLimit)
-  const name = subjectName(subject)
+  const name = subjectName(subject, t)
   const about = periodWords(subject, period, words)
   const inTokens = (group: UsageGroup): string => formatTokens(bookTotal(group.tokens), locale)
   const valueOf = (group: UsageGroup): string =>
@@ -340,6 +382,7 @@ export function UsageBreakdown({
                     'Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more.',
                     { name, period: about }
                   )}
+            {subject.agent === 'opencode' ? ` ${costWords(subject, words)}` : null}
           </p>
         </>
       )}

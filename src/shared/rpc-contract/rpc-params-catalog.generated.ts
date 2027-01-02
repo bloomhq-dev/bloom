@@ -112,6 +112,7 @@ import {
   HostAccountSignInStartParams,
   HostAccountSignInWaitParams,
   ListAccountsParams,
+  NextAccountParams,
   RemoveAccountParams,
   RemoveDataAccountParams,
   RenameAccountParams,
@@ -137,6 +138,12 @@ import {
   AntigravityLoginUnsubscribeParams,
   AntigravityUnheldTerminalsParams
 } from './accounts/antigravity-accounts-params'
+import {
+  InferenceProviderGiveKeyParams,
+  InferenceProviderNameParams,
+  InferenceProviderParams,
+  InferenceProviderSaveKeyParams
+} from './accounts/inference-provider-params'
 import {
   UsageCredentialApiKeyParams,
   UsageCredentialSessionCookieParams
@@ -345,6 +352,12 @@ import {
   BotTakeOverParams
 } from './bots-params'
 import {
+  BotServicesChange,
+  BotServicesDevices,
+  BotServicesList,
+  BotServicesWaiting
+} from './bots-services-params'
+import {
   BotSharePartView,
   BotSharePrepare,
   BotSharePublish,
@@ -477,6 +490,7 @@ import {
 } from './browser/browser-screencast-params'
 import { BrowserOpenUrlParams, BrowserTabCreateParams } from './browser/browser-tab-create-params'
 import { CareDialGetParams, CareDialSetParams } from './care-dial/care-dial-params'
+import { ChatContextGetParams, ChatContextSetParams } from './chat-context/chat-context-params'
 import { ChatMoveCheckParams } from './chat-move/chat-move-check'
 import { ChatMoveStartParams, ChatMoveStep } from './chat-move/chat-move-start'
 import { ChatMoveTransferParams } from './chat-move/chat-move-transfer'
@@ -504,6 +518,19 @@ import {
   SaveImageAsTempFile,
   StartImageUpload
 } from './clipboard/clipboard-params'
+import {
+  CloudAgreeParams,
+  CloudConnectParams,
+  CloudJobParams,
+  CloudLimitsParams,
+  CloudMachineParams,
+  CloudProjectParams,
+  CloudProviderParams,
+  CloudTaskParams,
+  CloudViewParams,
+  CloudWorkersOnGetParams,
+  CloudWorkersOnSetParams
+} from './cloud-machines/cloud-machines-params'
 import {
   ComputerCapabilitiesParams,
   ComputerPermissionsStatusParams
@@ -1438,6 +1465,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'accounts.minimaxCredentialsStatus': null,
   'accounts.minimaxSaveApiKey': UsageCredentialApiKeyParams,
   'accounts.minimaxSaveSessionCookie': UsageCredentialSessionCookieParams,
+  'accounts.next': NextAccountParams,
   'accounts.removeClaude': RemoveAccountParams,
   'accounts.removeCodex': RemoveAccountParams,
   'accounts.removeData': RemoveDataAccountParams,
@@ -1753,6 +1781,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.resultPlaces': BotResultPlacesAsk,
   'bots.roster': BotRoster,
   'bots.sendRunAgain': BotRunSendAgainParams,
+  'bots.services.change': BotServicesChange,
+  'bots.services.devices': BotServicesDevices,
+  'bots.services.list': BotServicesList,
+  'bots.services.waiting': BotServicesWaiting,
   'bots.session.start': BotSessionStart,
   'bots.share.prepare': BotSharePrepare,
   'bots.share.publish': BotSharePublish,
@@ -1971,6 +2003,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'browser.zoom': PageZoom,
   'careDial.get': CareDialGetParams,
   'careDial.set': CareDialSetParams,
+  'chatContext.get': ChatContextGetParams,
+  'chatContext.set': ChatContextSetParams,
   'chatMove.check': ChatMoveCheckParams,
   'chatMove.start': ChatMoveStartParams,
   'chatMove.step': ChatMoveStep,
@@ -1981,6 +2015,21 @@ export const RPC_PARAMS_BY_METHOD = {
   'clipboard.commitImageUpload': CommitImageUpload,
   'clipboard.saveImageAsTempFile': SaveImageAsTempFile,
   'clipboard.startImageUpload': StartImageUpload,
+  'cloudMachines.agree': CloudAgreeParams,
+  'cloudMachines.agreed': CloudProjectParams,
+  'cloudMachines.bringHome': CloudTaskParams,
+  'cloudMachines.connect': CloudConnectParams,
+  'cloudMachines.disconnect': CloudProviderParams,
+  'cloudMachines.remove': CloudJobParams,
+  'cloudMachines.removeMachine': CloudMachineParams,
+  'cloudMachines.setLimits': CloudLimitsParams,
+  'cloudMachines.setWorkersOn': CloudWorkersOnSetParams,
+  'cloudMachines.sleep': CloudJobParams,
+  'cloudMachines.sleepMachine': CloudMachineParams,
+  'cloudMachines.stopAll': null,
+  'cloudMachines.view': CloudViewParams,
+  'cloudMachines.wake': CloudJobParams,
+  'cloudMachines.workersOn': CloudWorkersOnGetParams,
   'computer.capabilities': ComputerCapabilitiesParams,
   'computer.click': Click,
   'computer.drag': DragOfComputerSchemasParams,
@@ -2301,6 +2350,14 @@ export const RPC_PARAMS_BY_METHOD = {
   'hostedReview.labelCandidates': HostedReviewProperties,
   'hostedReview.properties': HostedReviewProperties,
   'hostedReview.reviewerCandidates': HostedReviewProperties,
+  'inferenceProviders.check': null,
+  'inferenceProviders.forgetKey': InferenceProviderParams,
+  'inferenceProviders.giveKey': InferenceProviderGiveKeyParams,
+  'inferenceProviders.goOn': InferenceProviderParams,
+  'inferenceProviders.rename': InferenceProviderNameParams,
+  'inferenceProviders.saveKey': InferenceProviderSaveKeyParams,
+  'inferenceProviders.status': null,
+  'inferenceProviders.test': InferenceProviderParams,
   'jira.addIssueComment': IssueCommentOfJiraParams,
   'jira.attachmentImage': AttachmentImage,
   'jira.cancelGenerateIssueSummary': CancelGenerateIssueSummary,

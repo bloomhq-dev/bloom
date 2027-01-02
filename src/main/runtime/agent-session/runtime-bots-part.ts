@@ -24,6 +24,11 @@ import {
   lookAroundFileIo,
   lookAroundStoreFile
 } from '../../bots/look-around/bot-look-around-store'
+import { botServicesFolder, configureServiceGate } from '../../bots/services/service-gate-source'
+import { configureStarters } from '../../bots/services/bot-that-started'
+import { panesOfConversation } from '../../bots/services/panes-of-conversation'
+import { botOfSession } from '../../bots/chats/bot-session-tabs'
+import { getBotMcpWorkspaceKey } from '../../bots/workspaces/bot-project-session-context'
 import { watchBotSettingsChangeSources } from '../../bots/settings/bot-settings-change-sources'
 import type { BotShareDownloadPolicy } from '../../bots/sharing/bot-share-receive'
 import type { BotShareService } from '../../bots/sharing/bot-share-service'
@@ -169,6 +174,30 @@ export class RuntimeBotsPart implements RuntimeBots, BotMessagingHosts {
     watchBotSettingsChangeSources((botId) =>
       this.notifyBotsChanged({ kinds: ['settings'], ...(botId ? { botIds: [botId] } : {}) })
     )
+    configureServiceGate({
+      bots: () => (host.store ? this.records.list() : null),
+      workspaceKey: (bot) => getBotMcpWorkspaceKey(bot, host.store ?? undefined),
+      folder: () => botServicesFolder(getProfileUserDataPath()),
+      changed: (botId) => this.notifyBotsChanged({ kinds: ['settings'], botIds: [botId] })
+    })
+    configureStarters({
+      db: () => orchestration.getExistingOrchestrationDb(),
+      homeBot: (sessionId) => botOfSession(this.records, sessionId)?.id ?? null,
+      workspaceBot: (workspaceId) => {
+        const owner = host.store?.getWorktreeMeta(workspaceId)?.botOwner
+        return owner?.how === 'created' && !owner.released ? owner.botId : null
+      },
+      openPane: ({ handle, paneKey }) => {
+        const { records } = host.service.parts
+        const open = (paneKey && records.getTerminalHandleForPaneKey(paneKey)) || handle
+        return open && records.getLivePtyForHandle(open)
+          ? records.getPaneKeyForTerminalHandle(open)
+          : null
+      },
+      panesOf: (conversation) => panesOfConversation(host.store, conversation),
+      bots: () => (host.store ? this.records.list() : null),
+      folder: () => botServicesFolder(getProfileUserDataPath())
+    })
     this.workspaces = new BotWorkspaces(deps, this.records, () => this.botChatTreeIndex)
     this.botGroupHomeIds = this.workspaces.groupHomeIds
     this.connectorCloud = new ConnectorCloudLink(() => commands().automationController)

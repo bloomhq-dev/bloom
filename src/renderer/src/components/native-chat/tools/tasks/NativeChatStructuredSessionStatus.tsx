@@ -34,6 +34,7 @@ import {
 import { pairedHostClientCapabilities } from '@/runtime/rpc/targets/paired-host-client-capabilities'
 import { useServerOwnedDockWorkers } from './dock/use-server-owned-dock-workers'
 import { WorkerDockHost } from './dock/use-worker-dock-place'
+import { useDockWithCloudJobs } from './dock/use-cloud-job-dock-rows'
 import { NativeChatBackgroundTasksStatus } from './NativeChatBackgroundTasksStatus'
 import { workerDockOpenerPane } from './dock/worker-dock-focus-return'
 import { structuredReadOwnerKey } from '@/runtime/native-chat/session-read/structured-agent-session-read-owner-registry'
@@ -220,6 +221,13 @@ export function NativeChatStructuredSessionStatus(props: {
   const failureFocus = useWorkerDockFailureFocusHandoff()
   const owner = useWorkerDockOwnerActions(target, feed.party, controlledWorkerIdentities, stopBlock)
   const { failure } = owner
+  const listed = useDockWithCloudJobs({
+    sessionId: props.sessionId,
+    target,
+    listedByHost: feed.snapshot?.identities,
+    rows: controlledWorkerRows,
+    identities: controlledWorkerIdentities
+  })
   // A cached detail can lag its identity: its reason belongs only to the settlement that detail
   // came with. Clicking an already-expanded row collapses it without another host round-trip.
   const expandedDetail = useWorkerDockExpandedDetail({
@@ -253,12 +261,14 @@ export function NativeChatStructuredSessionStatus(props: {
         <NativeChatBackgroundTasksStatus
           isVisible={props.isVisible}
           sessionId={props.sessionId}
-          workerRows={controlledWorkerRows}
-          workerIdentities={controlledWorkerIdentities}
-          onOpenWorker={expandedDetail.openOrToggle}
+          workerRows={listed.rows}
+          workerIdentities={listed.identities}
           expandedWorkerDetail={expandedDetail.active}
-          onWorkerAction={owner.action}
-          onClearAll={owner.clearAll}
+          {...listed.actions({
+            open: expandedDetail.openOrToggle,
+            act: owner.action,
+            clearAll: owner.clearAll
+          })}
           loadWindow={feed.loadWindow}
           elsewhere={elsewhere}
           onOpenElsewhere={elsewhereOpen}

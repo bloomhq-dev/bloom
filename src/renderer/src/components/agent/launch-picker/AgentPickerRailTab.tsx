@@ -12,6 +12,7 @@ export function AgentPickerRailTab({
   matched,
   disabledReason,
   variant = 'launch',
+  inBar = false,
   onClick,
   children,
   ref,
@@ -25,6 +26,8 @@ export function AgentPickerRailTab({
   matched?: boolean
   disabledReason?: string
   variant?: AgentPickerRailVariant
+  /** One of a row, where the rail stands beside the models. */
+  inBar?: boolean
   onClick: () => void
   children: ReactNode
 }) {
@@ -83,7 +86,9 @@ export function AgentPickerRailTab({
             }
           }}
           className={cn(
-            'relative mx-auto grid size-[30px] shrink-0 place-items-center rounded-[8px] outline-none transition-[color,background-color,opacity] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset',
+            'relative grid shrink-0 place-items-center',
+            inBar ? 'size-[26px] rounded-[7px]' : 'mx-auto size-[30px] rounded-[8px]',
+            'outline-none transition-[color,background-color,opacity] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset',
             disabledReason
               ? 'cursor-not-allowed text-foreground opacity-40'
               : cn(
@@ -107,7 +112,7 @@ export function AgentPickerRailTab({
       </TooltipTrigger>
       {/* Beside the rail, so the label never covers the list. */}
       <TooltipContent
-        side="left"
+        side={inBar ? 'top' : 'left'}
         sideOffset={6}
         onPointerDownOutside={(event) => {
           if (

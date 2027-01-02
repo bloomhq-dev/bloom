@@ -22,6 +22,7 @@ import { workerDockGlyph } from './worker-dock-card-order'
 import { ChevronRight } from 'lucide-react'
 import { ServerSign } from '@/components/bots/answer-card/ServerSign'
 import type { WorkerServer } from '@/components/bots/answer-card/worker-server'
+import type { CloudProviderId } from '#shared/cloud-machines/cloud-machines'
 import { useWorkerDockServer } from './use-worker-dock-place'
 import { WorkerDockRowTime } from './WorkerDockRowTime'
 import { useProgressNoteAge } from '@/lib/orchestration-progress-note-label'
@@ -53,6 +54,10 @@ export type WorkerDockRowView = WorkerDockEntry & {
   opensNothing?: boolean
   /** It ended before the user's latest send. */
   seen?: boolean
+  /** A worker whose machine at this provider is not there yet. */
+  cloud?: CloudProviderId
+  /** In place of the state's word while there is no machine, or why none came. */
+  startWords?: string
 }
 
 /** What the user opened in workflow trees, held by the list so windowing never forgets it. */
@@ -130,11 +135,14 @@ function failureLineDetail(state: string, reason: string): React.ReactNode {
 function WorkerDockRowMeta({
   row,
   server,
+  sign,
   visible,
   treeOpen
 }: {
   row: WorkerDockRowView
   server: WorkerServer | null
+  /** Draw where it runs here: nothing above the row says it. */
+  sign: boolean
   visible: boolean
   treeOpen: boolean
 }) {
@@ -142,11 +150,11 @@ function WorkerDockRowMeta({
     <span
       className={cn(
         'flex items-center',
-        server ? 'gap-1.5' : 'gap-1',
+        server && sign ? 'gap-1.5' : 'gap-1',
         row.workflow && 'justify-end @min-[24rem]/dock-row:min-w-24'
       )}
     >
-      {server ? <ServerSign server={server} isWorking={row.state === 'running'} /> : null}
+      {server && sign ? <ServerSign server={server} isWorking={row.state === 'running'} /> : null}
       {/* Out of reach, nobody knows how long it has run. */}
       {server?.contact === 'off' && row.state === 'running' ? null : (
         <WorkerDockRowTime row={row} visible={visible} />
@@ -176,7 +184,8 @@ export const WorkerDockRow = memo(function WorkerDockRow({
   expandedDetail,
   opened,
   onOpen,
-  onAction
+  onAction,
+  computerSaid = false
 }: {
   /** The identity's id, for a row whose details are still loading. */
   id?: string
@@ -189,6 +198,8 @@ export const WorkerDockRow = memo(function WorkerDockRow({
   /** `agentId`: one agent inside the row's workflow run. */
   onOpen: (row: WorkerDockRowView, opener: HTMLElement, agentId?: string) => void
   onAction: (row: WorkerDockRowView, action: 'stop' | 'clear') => void
+  /** The chip or the name above already says where it runs. */
+  computerSaid?: boolean
 }) {
   const t = useTranslate()
   const row = useWorkerDockShownRow(listed)
@@ -225,6 +236,7 @@ export const WorkerDockRow = memo(function WorkerDockRow({
     row && !expandedDetail && hasMoreToSay
       ? {
           ...words.card,
+          ultraFastModel: row.kind === 'worker' ? row.model : null,
           time: <WorkerDockRowTime row={row} visible={visible} />,
           run: treeOpen ? undefined : workflow
         }
@@ -250,7 +262,7 @@ export const WorkerDockRow = memo(function WorkerDockRow({
         <WorkerDockRowHoverCard
           details={details}
           worker={
-            row?.kind === 'worker' && !expandedDetail
+            row?.kind === 'worker' && !row.cloud && !expandedDetail
               ? (close) => (
                   <WorkerDockWorkerCard
                     row={row}
@@ -320,6 +332,7 @@ export const WorkerDockRow = memo(function WorkerDockRow({
                 <WorkerDockRowMeta
                   row={row}
                   server={server}
+                  sign={!computerSaid}
                   visible={visible}
                   treeOpen={treeOpen}
                 />

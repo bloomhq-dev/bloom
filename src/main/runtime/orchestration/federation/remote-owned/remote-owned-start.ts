@@ -278,7 +278,8 @@ export async function startRemoteOwnedWorker(
       dispatchId: started.data.dispatchId,
       taskId: task.id,
       workerAddress: `dispatch:${started.data.dispatchId}`,
-      task: task.spec
+      task: task.spec,
+      runsOn: { environmentId: server.environmentId, name: server.name }
     })
   }
   const answer = withRemoteStartWarning(

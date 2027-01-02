@@ -1,11 +1,19 @@
-import { ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, SlidersHorizontal, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useSystemHourCycle } from '@/i18n/use-system-hour-cycle'
+import { CareLotus } from '@/components/care-dial/CareLotus'
+import type { CareStep } from '#shared/care-dial/care-dial'
+import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
+import { ultraFastUntilWords } from '@/components/inference-providers/UltraFastUntilMark'
+import { useUltraFastUntilForModel } from '@/components/inference-providers/ultra-fast-status'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
+import type { usePressAndSlide } from '../menu/use-press-and-slide'
 import { NativeChatEffortLabel } from './NativeChatEffortLabel'
 
 export function NativeChatSessionOptionPickerTrigger({
@@ -18,7 +26,13 @@ export function NativeChatSessionOptionPickerTrigger({
   /** Said before the model: that the person chose it themselves. */
   leadLabel?: string | null
   executionHostId?: string
+  /** The step the chat is on, whose flower then stands for the agent's logo. */
+  step?: CareStep | null
+  /** Who runs the model, whose logo then stands for the agent's. */
+  source?: InferenceProvider
   modelLabel: string
+  /** The model id shown, for a free Ultra-fast mark on its account. */
+  ultraFastModel?: string
   answeringModel?: string
   /** The options' values, shown after the model; empty when there are none to show. */
   optionsLabel: string
@@ -32,14 +46,23 @@ export function NativeChatSessionOptionPickerTrigger({
   dispatched: boolean
   triggerRef: React.Ref<HTMLButtonElement>
   onKeyDown: React.KeyboardEventHandler<HTMLButtonElement>
+  press: ReturnType<typeof usePressAndSlide>
 }): React.JSX.Element {
   const t = useTranslate()
+  const locale = useIntlLocale()
+  const hourCycle = useSystemHourCycle()
   const { optionsLabel, effort, answeringModel } = props
+  const ultraFastUntil = useUltraFastUntilForModel(props.ultraFastModel)
+  const ultraFastWords =
+    ultraFastUntil === null ? null : ultraFastUntilWords(t, ultraFastUntil, locale, hourCycle)
   const answeringLabel = answeringModel
     ? t('components.native-chat.composer.answeringModel', 'Answering model: {{model}}', {
         model: answeringModel
       })
     : undefined
+  const accessibleLabel = [props.accessibleName, ultraFastWords, answeringLabel]
+    .filter(Boolean)
+    .join(', ')
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -49,16 +72,17 @@ export function NativeChatSessionOptionPickerTrigger({
             type="button"
             variant="chat-ghost"
             size="xs"
-            aria-label={
-              answeringLabel ? `${props.accessibleName}, ${answeringLabel}` : props.accessibleName
-            }
+            data-native-chat-model-button=""
+            aria-label={accessibleLabel}
             aria-description={props.ariaDescription || undefined}
             aria-disabled={props.disabled || undefined}
             className={
               answeringModel ? 'max-w-[min(24rem,100%)]' : props.agentIcon ? 'max-w-72' : 'max-w-64'
             }
+            onPointerDown={props.press.onPointerDown}
+            onMouseDown={props.press.onMouseDown}
             onClick={(event) => {
-              if (props.disabled) {
+              if (props.disabled || props.press.isEndOfPress()) {
                 event.preventDefault()
               }
             }}
@@ -74,7 +98,11 @@ export function NativeChatSessionOptionPickerTrigger({
           >
             {/* Why: -mx-0.5 keeps the px-1.5 inset a direct svg child used to give xs buttons. */}
             <span data-composer-label className="-mx-0.5 flex min-w-0 items-center gap-1">
-              {props.agentIcon ? (
+              {props.step ? (
+                <CareLotus step={props.step} className="h-3 w-4" />
+              ) : props.source ? (
+                <ProviderLogo provider={props.source} size={12} />
+              ) : props.agentIcon ? (
                 <span
                   data-agent-icon={props.agentIcon}
                   aria-hidden
@@ -87,8 +115,14 @@ export function NativeChatSessionOptionPickerTrigger({
                   />
                 </span>
               ) : null}
-              {props.leadLabel ? <span className="shrink-0">{props.leadLabel}</span> : null}
               <span className="truncate text-chat-foreground">{props.modelLabel}</span>
+              {ultraFastWords ? (
+                <Zap
+                  aria-hidden
+                  data-ultra-fast-sign=""
+                  className="size-3 shrink-0 text-muted-foreground"
+                />
+              ) : null}
               {optionsLabel ? (
                 <span className="shrink-0">
                   {effort ? (
@@ -119,7 +153,9 @@ export function NativeChatSessionOptionPickerTrigger({
                 data-effort-nudge={effort?.step?.direction}
                 className="grid size-full place-items-center"
               >
-                {!props.compactAgentIcon ? (
+                {props.source ? (
+                  <ProviderLogo provider={props.source} size={14} />
+                ) : !props.compactAgentIcon ? (
                   <SlidersHorizontal className="size-3.5" />
                 ) : isTuiAgent(props.compactAgentIcon) ? (
                   <AgentVariantIcon
@@ -144,6 +180,7 @@ export function NativeChatSessionOptionPickerTrigger({
       <TooltipContent side="top" sideOffset={4}>
         <div className="space-y-0.5">
           <div className="line-clamp-2 max-w-64 break-words">{props.tooltipLabel}</div>
+          {ultraFastWords ? <div className="max-w-64 break-words">{ultraFastWords}</div> : null}
           {answeringLabel ? <div className="max-w-64 break-words">{answeringLabel}</div> : null}
           {props.pendingSwitchHint ? <div>{props.pendingSwitchHint}</div> : null}
           {props.disabledReason ? <div>{props.disabledReason}</div> : null}

@@ -3,6 +3,7 @@ import type { Store } from '../../persistence/loading-store/store'
 import type { EphemeralVmRecipeDoctorResult } from '#shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipes'
 // Import the Node-only doctor directly so browser consumers of the barrel do not bundle fs/path.
 import { doctorEphemeralVmRecipe } from '#shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipe-doctor'
+import { reopenSandboxDoorsOnStartup } from '../../sandbox-providers/sandbox-startup'
 import { reconcileInterruptedEphemeralVmProvisionsOnStartup } from '../../ephemeral-vm/runtime-provisioning-persistence'
 import {
   getRecipeRepo,
@@ -12,6 +13,7 @@ import {
 } from './ephemeral-vm-recipe-context'
 import { registerEphemeralVmRuntimeHandlers } from './ephemeral-vm-runtime-handlers'
 import type { PluginService } from '../../plugins/plugin-service'
+import { getInstalledVmRecipes } from './installed-vm-recipes'
 import { getApprovedPluginVmRecipes } from '../../plugins/contributions/plugin-approved-vm-recipes'
 import type { IpcHandleRegistrar } from '../lazy-ipc-group'
 import {
@@ -34,13 +36,14 @@ export function registerEphemeralVmHandlers(
   registerEphemeralVmRuntimeHandlers(store, ipc)
   if (!options?.skipStartupReconcile) {
     reconcileInterruptedEphemeralVmProvisionsOnStartup(getAppEnvironment().getPath('userData'))
+    void reopenSandboxDoorsOnStartup(getAppEnvironment().getPath('userData'))
   }
 
   ipc.handle('ephemeralVm:listRecipes', async (_event, args: { repoId: string }) => {
     return listRecipes(
       store,
       args.repoId,
-      await getApprovedPluginVmRecipes(await resolvePluginService())
+      await getInstalledVmRecipes(await resolvePluginService())
     )
   })
 

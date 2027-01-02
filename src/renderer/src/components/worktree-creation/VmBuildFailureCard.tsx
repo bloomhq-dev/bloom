@@ -22,9 +22,10 @@ export function VmBuildFailureCard({
 }: {
   failure: VmBuildFailure | null
   canFixWithAgent: boolean
-  onFixWithAgent: () => void
+  /** Left out where there is no recipe of the person's own to mend. */
+  onFixWithAgent?: () => void
   onRetry: () => void
-  onEditRecipe: () => void
+  onEditRecipe?: () => void
   onOpenAnyway: () => void
   onDismiss: () => void
 }): React.JSX.Element {
@@ -53,8 +54,8 @@ export function VmBuildFailureCard({
           <div className="text-sm font-medium text-destructive">
             {checks
               ? t(
-                  'auto.components.worktree.creation.VmBuildSheet.checksFailed',
-                  'The VM is up, but its environment checks failed'
+                  'cloudMachines.checksFailed',
+                  'The machine is on, but something on it is not right'
                 )
               : t(
                   'auto.components.worktree.creation.WorktreeCreationPanel.ed2a664f8b',
@@ -71,20 +72,24 @@ export function VmBuildFailureCard({
             <p className="break-words text-xs text-muted-foreground">{visible.error}</p>
           )}
           <div className="flex flex-wrap items-center gap-1.5">
-            <Button type="button" size="xs" onClick={onFixWithAgent} disabled={!canFixWithAgent}>
-              <Bot />
-              {t('auto.components.worktree.creation.VmBuildSheet.fixWithAgent', 'Fix with agent')}
-            </Button>
+            {onFixWithAgent ? (
+              <Button type="button" size="xs" onClick={onFixWithAgent} disabled={!canFixWithAgent}>
+                <Bot />
+                {t('auto.components.worktree.creation.VmBuildSheet.fixWithAgent', 'Fix with agent')}
+              </Button>
+            ) : null}
             <Button type="button" variant="outline" size="xs" onClick={onRetry}>
               <RotateCcw />
               {checks
                 ? t('auto.components.worktree.creation.VmBuildSheet.retryChecks', 'Retry checks')
                 : t('auto.components.worktree.creation.WorktreeCreationPanel.34dd5ee38b', 'Retry')}
             </Button>
-            <Button type="button" variant="outline" size="xs" onClick={onEditRecipe}>
-              <Pencil />
-              {t('auto.components.worktree.creation.VmBuildSheet.editRecipe', 'Edit recipe')}
-            </Button>
+            {onEditRecipe ? (
+              <Button type="button" variant="outline" size="xs" onClick={onEditRecipe}>
+                <Pencil />
+                {t('auto.components.worktree.creation.VmBuildSheet.editRecipe', 'Edit recipe')}
+              </Button>
+            ) : null}
             {checks ? (
               <Button type="button" variant="outline" size="xs" onClick={onOpenAnyway}>
                 <SquareArrowOutUpRight />
@@ -98,8 +103,8 @@ export function VmBuildFailureCard({
           {checks ? (
             <p className="text-xs text-muted-foreground">
               {t(
-                'auto.components.worktree.creation.VmBuildSheet.openAnywayHint',
-                'Open anyway keeps this VM and creates the workspace on it as is. Dismiss destroys the VM.'
+                'cloudMachines.openAnywayHint',
+                'Open anyway keeps the machine as it is. Dismiss deletes it.'
               )}
             </p>
           ) : null}

@@ -25,6 +25,7 @@ import {
   agentMcpConfigLocations,
   type AgentMcpConfigContext
 } from '../agent-configs/agent-mcp-config-locations'
+import { outsidePrograms } from '../../bots/services/outside-programs'
 import { agentFilesOf, readHostEntries } from '../mcp-host-list'
 import { mcpServerSettingsOf } from '../mcp-host-list-launch'
 import { mcpHostListFolder } from '../mcp-host-list-folder'
@@ -339,6 +340,10 @@ export function startMcpAgentFileSync(): () => void {
       running = false
     }
   }
+  // Before the owner can allow one more agent, so only what was allowed already turns it on.
+  void outsidePrograms(folder).catch((error: unknown) =>
+    console.warn('[bot-services] the switch for programs outside Bloom could not be set', error)
+  )
   const stop = onMcpHostListChanged(() => void run())
   void run()
   return stop

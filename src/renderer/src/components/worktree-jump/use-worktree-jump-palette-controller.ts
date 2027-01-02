@@ -24,6 +24,8 @@ import { usePaletteSearchEvaluationContext } from '@/lib/workspace/search/palett
 import type { WorktreePaletteRequestGuard } from '@/lib/workspace/search/worktrees/worktree-palette-create-action'
 import { PendingWorkspaceEmojiShortcodes } from '@/lib/workspace/display/pending-workspace-emoji-shortcodes'
 import { pickPaletteViewFields } from './palette-view-fields'
+import { useWorktreeJumpPaletteMorePage } from './more/use-worktree-jump-palette-more-page'
+import type { PaletteItem } from './worktree-jump-palette-model'
 import { useMemo, useState } from 'react'
 
 export function useWorktreeJumpPaletteController({
@@ -42,6 +44,8 @@ export function useWorktreeJumpPaletteController({
   const localState = useWorktreeJumpPaletteLocalState({ createLookupGuard })
   // Showing only bots, every other section keeps the inputs it had, so none of its work reruns.
   const scoped = localState.scope === 'bots'
+  // An open page shows only its own rows; the sections behind it rest like they do behind the bots scope.
+  const narrowed = scoped || localState.morePage !== null
   const storeState = useWorktreeJumpPaletteStoreState({
     visible,
     lingering,
@@ -49,7 +53,7 @@ export function useWorktreeJumpPaletteController({
     settingsState: localState.settingsState,
     includesSettings: localState.includesSettings
   })
-  const othersLocal = scoped
+  const othersLocal = narrowed
     ? {
         ...localState,
         query: localState.scopeHeldQuery,
@@ -96,7 +100,7 @@ export function useWorktreeJumpPaletteController({
     ...storeState,
     ...othersLocal,
     ...filter,
-    visible: visible && !scoped
+    visible: visible && !narrowed
   })
   const worktrees = useWorktreeJumpPaletteWorktrees({
     ...storeState,
@@ -175,7 +179,8 @@ export function useWorktreeJumpPaletteController({
     ...openTabs,
     ...sections,
     ...taskSearch,
-    ...taskUrl
+    ...taskUrl,
+    commandOverview: quickActions.commandOverview
   })
   const selectionLifecycle = useWorktreeJumpPaletteSelectionLifecycle({
     ...storeState,
@@ -202,6 +207,13 @@ export function useWorktreeJumpPaletteController({
   const botScope = useWorktreeJumpPaletteBotScope({
     ...localState,
     visible,
+    handleQueryChange: selectionLifecycle.handleQueryChange
+  })
+  const morePage = useWorktreeJumpPaletteMorePage({
+    ...localState,
+    ...listEntries,
+    visible,
+    settingsResults: projectTargets.settingsResults,
     handleQueryChange: selectionLifecycle.handleQueryChange
   })
   const selectionActions = useWorktreeJumpPaletteSelectionActions({
@@ -266,7 +278,14 @@ export function useWorktreeJumpPaletteController({
       selectionLifecycle
     }),
     ...taskSearch,
-    handleSelectItem: selectionActions.handleSelectItem,
+    handleSelectItem: (item: PaletteItem): void => {
+      if (!morePage.choosesPage(item)) {
+        selectionActions.handleSelectItem(item)
+      }
+    },
+    morePage: morePage.morePage,
+    leaveMorePage: morePage.leaveMorePage,
+    hasMore: morePage.hasMore,
     handleSelectTask: selectionActions.handleSelectTask,
     botScope,
     botScopeNote: botScopeEntries.botScopeNote,

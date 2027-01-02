@@ -1612,6 +1612,14 @@
       },
       "Landing": {
         "6ca6ff404e": "ORCA"
+      },
+      "worktree": {
+        "creation": {
+          "VmBuildSheet": {
+            "checksFailed": "The VM is up, but its environment checks failed",
+            "openAnywayHint": "Open anyway keeps this VM and creates the workspace on it as is. Dismiss destroys the VM."
+          }
+        }
       }
     },
     "hooks": {
@@ -3494,7 +3502,9 @@
         "workerCount_one": "{{count}} worker",
         "workerCount_other": "{{count}} workers",
         "workflowCount_one": "{{count}} workflow",
-        "workflowCount_other": "{{count}} workflows"
+        "workflowCount_other": "{{count}} workflows",
+        "computerCount_one": "{{count}} computer",
+        "computerCount_other": "{{count}} computers"
       },
       "writeNotice": {
         "agentRefused": "The agent turned this down.",
@@ -3872,6 +3882,7 @@
     "moreRefs_other": "{{count}} more branches and tags"
   },
   "hostCopy": {
+    "accountAlreadyAdded": "{{login}} is already here, so nothing was added.",
     "antigravityIdentifyUnreachable": "Could not reach Google to identify the Antigravity account; nothing was saved.",
     "antigravityKeychainDenied": "Orca was denied access to agy's login in the keychain. Allow it when asked to show or switch accounts.",
     "antigravityKeychainUnanswered": "The keychain didn't answer. Unlock it and try again.",
@@ -4451,6 +4462,12 @@
       "summary": {
         "problems_one": "1 item needs you before you delete the app.",
         "problems_other": "{{count}} items need you before you delete the app."
+      }
+    },
+    "providers": {
+      "test": {
+        "title_one": "Send {{count}} small paid request?",
+        "title_other": "Send {{count}} small paid requests?"
       }
     }
   },
@@ -5063,5 +5080,15 @@
       "setting": "The tracking change could not be confirmed. Try changing it again.",
       "unavailable": "Usage is unavailable. Try Refresh to reconnect."
     }
+  },
+  "careDial": {
+    "workers_one": "1 worker",
+    "workers_other": "up to {{count}} workers"
+  },
+  "cloudMachines": {
+    "planAtATime_one": "1 machine at a time",
+    "planAtATime_other": "{{count}} machines at a time",
+    "stopAllTitle_one": "Stop this one?",
+    "stopAllTitle_other": "Stop all {{count}}?"
   }
 }

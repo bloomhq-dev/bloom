@@ -1,3 +1,4 @@
+// @protected-copy
 import { offersOpenCodeProviders } from '#shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { useState } from 'react'
 import { Copy, RefreshCw } from 'lucide-react'
@@ -13,15 +14,6 @@ import type {
 } from '../../../../../../shared/agent-accounts/managed-account-types'
 import { errorMessage } from '../../../../../../shared/errors/error-message'
 import { isSupersededClipboardWriteError } from '@/lib/clipboard/clipboard-write-failure'
-import { Button } from '../../../ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter
-} from '../../../ui/dialog'
 import { AccountProvider, useAccountFilter } from '../account-provider'
 import { AccountRowMoreMenu } from '../account-row-more-menu'
 import { joinAccountDetails } from '../scope/accounts-pane-runtime'
@@ -63,7 +55,6 @@ export function ManagedDataAccountsSection({
   )
   const busy = pending !== null
   const selecting = pending && typeof pending === 'object' ? pending.select : undefined
-  const [removeId, setRemoveId] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const environmentId = target.kind === 'environment' ? target.environmentId : null
 
@@ -121,7 +112,39 @@ export function ManagedDataAccountsSection({
       : accounts.find((account) => account.id === state?.activeAccountId)?.label
   const showSystem = state && match(system)
   const showSetup = !query || match(name)
-  const removing = accounts.find((account) => account.id === removeId)
+  const removalText = (removing: ManagedDataAccountSummary): string => {
+    if (provider !== 'opencode') {
+      return t(
+        'accounts.managedData.removeDescription',
+        'Stop agents using this profile first. Removal deletes its saved credentials and conversation data. Your system login stays unchanged.'
+      )
+    }
+    const anotherLogin = accounts.some(
+      (account) =>
+        account.id !== removing.id &&
+        account.signedOutAt === undefined &&
+        !pausedAccounts?.isPaused(provider, account.id) &&
+        offersOpenCodeProviders(account.integrations, removing.integrations)
+    )
+    return [
+      t(
+        'accounts.managedData.removeOpenCode',
+        'Running OpenCode chats on this account stop. Your chats stay and continue on another login.'
+      ),
+      anotherLogin
+        ? null
+        : t(
+            'accounts.managedData.systemHistory',
+            "OpenCode then saves them in this computer's own history."
+          ),
+      t(
+        'accounts.managedData.removeOpenCodeTerminalHistory',
+        'Conversations from OpenCode terminals on this account are deleted.'
+      )
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
 
   return (
     <AccountProvider
@@ -189,9 +212,8 @@ export function ManagedDataAccountsSection({
           </DropdownMenuItem>
         </AddAccountDropdown>
       }
-      current={
-        error && !state ? t('accounts.directory.loadError', 'Could not load accounts') : current
-      }
+      current={current}
+      failed={Boolean(error) && !state}
       configured={accounts.length > 0 || Boolean(error)}
       matches={Boolean(showSystem || showSetup)}
       matchedCount={
@@ -238,7 +260,14 @@ export function ManagedDataAccountsSection({
                   remove={{
                     label: t('accounts.managedData.remove', 'Remove'),
                     disabled: busy,
-                    onRemove: () => setRemoveId(account.id)
+                    question: {
+                      title: t('accounts.managedData.removeAccount', 'Remove {{account}}?', {
+                        account: account.label
+                      }),
+                      text: removalText(account),
+                      confirm: t('accounts.managedData.remove', 'Remove')
+                    },
+                    onRemove: () => void mutate('remove', account.id)
                   }}
                 />
               }
@@ -256,86 +285,6 @@ export function ManagedDataAccountsSection({
           selectDisabled={busy || state.activeAccountId === null}
         />
       )}
-      <Dialog
-        open={removeId !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setRemoveId(null)
-          }
-        }}
-      >
-        <DialogContent size="confirm" showCloseButton scrollable>
-          <DialogHeader>
-            <DialogTitle>
-              {t('accounts.managedData.removeTitle', 'Remove managed account?')}
-            </DialogTitle>
-            <DialogDescription asChild>
-              <div className="space-y-2">
-                {removing && (
-                  <p className="font-medium break-words text-foreground">
-                    {joinAccountDetails([name, removing.label])}
-                  </p>
-                )}
-                <p>
-                  {provider === 'opencode' ? (
-                    <>
-                      {t(
-                        'accounts.managedData.removeOpenCode',
-                        'Running OpenCode chats on this account stop. Your chats stay and continue on another login.'
-                      )}
-                      {!accounts.some(
-                        (account) =>
-                          account.id !== removeId &&
-                          account.signedOutAt === undefined &&
-                          !pausedAccounts?.isPaused(provider, account.id) &&
-                          offersOpenCodeProviders(
-                            account.integrations,
-                            removing?.integrations ?? []
-                          )
-                      ) && (
-                        <>
-                          {' '}
-                          {t(
-                            'accounts.managedData.systemHistory',
-                            "OpenCode then saves them in this computer's own history."
-                          )}
-                        </>
-                      )}{' '}
-                      {t(
-                        'accounts.managedData.removeOpenCodeTerminalHistory',
-                        'Conversations from OpenCode terminals on this account are deleted.'
-                      )}
-                    </>
-                  ) : (
-                    t(
-                      'accounts.managedData.removeDescription',
-                      'Stop agents using this profile first. Removal deletes its saved credentials and conversation data. Your system login stays unchanged.'
-                    )
-                  )}
-                </p>
-              </div>
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" size="sm" onClick={() => setRemoveId(null)}>
-              {t('accounts.managedData.cancel', 'Cancel')}
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => {
-                const id = removeId
-                setRemoveId(null)
-                if (id) {
-                  void mutate('remove', id)
-                }
-              }}
-            >
-              {t('accounts.managedData.remove', 'Remove')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </AccountProvider>
   )
 }

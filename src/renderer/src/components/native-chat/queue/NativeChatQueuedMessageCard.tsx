@@ -3,7 +3,7 @@ import {
   NativeChatReplyQuoteChip,
   nativeChatReplySummaryOmits
 } from '../composer/reply/NativeChatReplyQuoteChip'
-import { nativeChatReplyQuoteOf } from '@/store/native-chat/replies/native-chat-reply-quote'
+import { nativeChatReplyQuotesOf } from '@/store/native-chat/replies/native-chat-reply-quote'
 import type { QueuedMessageDragPresentation } from '@/components/native-chat/queue/NativeChatQueuedMessageRows'
 import { useId, useState } from 'react'
 import { AlertCircle, ListEnd } from 'lucide-react'
@@ -171,8 +171,9 @@ export function NativeChatQueuedMessageCard({
   const cardText = card.orca ? words || unnamed : words
   // A reply's card leads with the user's own words; its quote sits under them, muted, and opens
   // in full so the user can check what the agent will read.
-  const replyQuote = nativeChatReplyQuoteOf(cardText)
-  const line = replyQuote ? replyQuote.rest.trim() : cardText
+  const reply = nativeChatReplyQuotesOf(cardText)
+  const replyQuotes = reply?.quotes ?? []
+  const line = reply ? reply.rest.trim() : cardText
   const returned = card.state === 'returned'
   const attention = queuedMessageCardNeedsAttention(card)
   const failed = attention && caption !== null
@@ -270,7 +271,7 @@ export function NativeChatQueuedMessageCard({
         >
           {sender}
           {expanded ? (
-            <QueuedMessageFullText id={textId} text={line} quote={replyQuote} />
+            <QueuedMessageFullText id={textId} text={line} quotes={replyQuotes} />
           ) : (
             <>
               {line ? (
@@ -278,10 +279,10 @@ export function NativeChatQueuedMessageCard({
                   {line}
                 </p>
               ) : null}
-              {replyQuote ? (
+              {replyQuotes.length > 0 ? (
                 <NativeChatReplyQuoteChip
-                  quote={replyQuote}
-                  className="mb-0"
+                  quote={replyQuotes[0]}
+                  more={replyQuotes.length - 1}
                   measureExcerpt={measureQuote}
                 />
               ) : null}
@@ -332,7 +333,7 @@ export function NativeChatQueuedMessageCard({
           ) : null}
           {expanded ||
           clipped ||
-          (replyQuote && (quoteClipped || nativeChatReplySummaryOmits(replyQuote))) ? (
+          (reply && (quoteClipped || nativeChatReplySummaryOmits(replyQuotes))) ? (
             <QueuedMessageExpandToggle
               expanded={expanded}
               controls={expanded ? textId : undefined}

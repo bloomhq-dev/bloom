@@ -1523,7 +1523,6 @@
       "loadingHint": "Carregando issue do Linear…"
     },
     "renderCapOverflow": "mais {{value0}}",
-    "seeMore": "Ver mais",
     "filter": {
       "emptyTitle": "Nenhum resultado corresponde ao filtro ativo",
       "emptySubtitle": "Limpe o filtro acima, ou amplie-o para mais hosts e projetos.",
@@ -1560,7 +1559,6 @@
     },
     "goToWebsite": "Ir para {{value0}}",
     "openWebsiteInNewTab": "Abrir em uma nova aba do navegador",
-    "websiteBadge": "Site",
     "tasksHeader": "Tarefas",
     "taskCreate": "Criar espaço de trabalho",
     "retrySettings": "Buscar configurações novamente",
@@ -3347,8 +3345,6 @@
     "followSymlinkedDirectories": "Seguir diretórios com links simbólicos",
     "followSymlinkedDirectoriesDescription": "Inclua pastas vinculadas na Abertura Rápida e expanda links locais no Explorador de Arquivos.",
     "accounts": {
-      "codexRemoveHome": "O Orca exclui a pasta do Codex desta conta em {{host}}, incluindo o login e os logins de MCP. Isso não pode ser desfeito. Se ela estiver selecionada, o próximo Codex que você iniciar usará o login do Codex CLI.",
-      "claudeRemoveProfile": "O Orca exclui a pasta do Claude desta conta e o login salvo nela em {{host}}. Seu login do Claude CLI e o histórico de chats compartilhado com ele permanecem. Se ela estiver selecionada, o próximo Claude que você iniciar usará o login do Claude CLI.",
       "search": {
         "region": "região",
         "group": "grupo"
@@ -4303,7 +4299,7 @@
       "noTelegramBots": "Ainda não há bots no Telegram",
       "noLarkBots": "Ainda não há bots no Feishu / Lark",
       "queueFollowUps": "Enfileirar mensagens enquanto o bot trabalha",
-      "queueFollowUpsDescription": "Aguarda o bot terminar. Quando desativado, ele lê as mensagens seguintes na próxima etapa. Não afeta o Slack.",
+      "queueFollowUpsDescription": "Aguarda o bot terminar. Quando desativado, ele lê as mensagens seguintes na próxima etapa. Só para os chats neste aplicativo.",
       "askAgentSwitch": "Perguntar antes de trocar o agente de um bot",
       "askAgentSwitchDescription": "Trocar de agente no Home Chat também muda o agente padrão do bot."
     },
@@ -6930,7 +6926,6 @@
             "c35af53b73": "Entrar",
             "f19a63e7cd": "Entre para ver o uso",
             "5c938d39ac": "sem",
-            "54e8d6bb2d": "Fable",
             "a79c64f87e": "Fable",
             "11e2354daf": "Runtime de uso do Claude",
             "3dd7ddfae1": "Abrir detalhes do Claude e alternador de conta",
@@ -6960,7 +6955,6 @@
             "a95969101f_many": "{{value0}} créditos",
             "a95969101f_other": "{{value0}} créditos",
             "cursorUsageMenu": "Uso do Cursor",
-            "hiddenUsageProviders": "Também: {{value0}}",
             "zcodeUsageMenu": "Uso do ZCode",
             "rateLimitResetsUnsupportedWsl_one": "{{count}} redefinição disponível · ainda não no WSL",
             "rateLimitResetsUnsupportedWsl_other": "{{count}} redefinições disponíveis · ainda não no WSL",
@@ -7961,8 +7955,6 @@
         "AccountsPane": {
           "locationSaveFailed": "Não foi possível salvar o local das contas. Tente novamente.",
           "dbb9626ed1": "Cancelar",
-          "63843e37e2": "Remover Conta do Claude?",
-          "0d47394635": "Remover Conta do Codex?",
           "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
           "51c9104e13": "Encontre isso na URL depois de fazer login em opencode.ai (ex.:",
           "b398b834c9": "Limpar",
@@ -7981,12 +7973,10 @@
           "973741a871": "Mantenha as sessões existentes da Gemini CLI disponíveis. As credenciais do Gemini não permitem entrar no Antigravity.",
           "0c64dc2a64": "Gemini CLI (versão legada)",
           "3d245ef7d9": "O Codex informou que este login está desatualizado",
-          "94d351af4a": "Contas de IA",
           "ef91cfa06b": "Codex",
           "fcc4093fc1": "Usar o login do Codex em {{value0}}.",
           "26ef4b55be": "Claude",
           "2743cdc0af": "Falha ao atualizar a conta do Claude.",
-          "f921d32606": "Conta do Claude atualizada.",
           "5bf8764953": "Falha ao atualizar a conta do Codex.",
           "9baf45d071": "Este dispositivo",
           "2358ac71d2": "Padrão do WSL",
@@ -8080,8 +8070,6 @@
         "appearance": {
           "search": {
             "4d5b9427b5": "Feche a janela para manter o Orca na bandeja. No Linux sem bandeja detectada, o Orca minimiza.",
-            "468448bba4": "aquarela",
-            "f586abfa35": "azul",
             "651f35b2c6": "alternador",
             "e5bc35d59e": "janela",
             "d18b54ca90": "dock",
@@ -23169,13 +23157,10 @@
         "ac037cfac2": "Mover",
         "75499e01d9": "Fechar",
         "66b5a67bee": "Esc",
-        "45def60329": "Abrir",
-        "f65d992a11": "Enter",
         "c5081f2814": "Worktree Atual",
         "52404f8096": "Aba Atual",
         "739bda980c": "primária",
         "556e7232ca": "Atual",
-        "4ee378034d": "Ir para...",
         "f7fda8d562": "Crie uma worktree ou abra uma aba no Orca para começar.",
         "1628fd7dfa": "Nenhuma worktree ativa, configuração, ação, ou aba aberta",
         "b781ae05e3": "Digite para buscar worktrees, configurações, abas e ações.",
@@ -23184,21 +23169,18 @@
         "7726ce9970": "A aba do emulador móvel não existe mais",
         "d7d496a451": "A página do navegador não existe mais",
         "50a1d11d5b": "Abas Abertas",
-        "088d66d980": "Ações e Configurações",
         "34c8fbb46e": "SSH remoto",
         "63c2be1914": "SSH desconectado",
         "95be6587d3": "Criar worktree \"{{value0}}\"",
         "worktreesHeader": "Espaços de Trabalho",
         "recentWorktreesHeader": "Espaços de Trabalho Recentes",
         "settingsBadge": "Configurações",
-        "actionBadge": "Ação",
         "paletteHostBadge": "Host: {{value0}}",
         "workspaceTabMissing": "A aba não existe mais",
         "projectsGroupsHeader": "Projetos e Grupos",
         "projectBadge": "Projeto",
         "repoGroupBadge": "Grupo de repositório",
         "pluginCommandFailed": "Não foi possível executar o comando do plugin.",
-        "recentChatsTerminalsHeader": "Chats e Terminais Recentes",
         "2770f02910": "Buscar chats, terminais, espaços de trabalho, tarefas, configurações e ações",
         "lastActiveTime": "Última atividade há {{value0}}",
         "resultsFound_one": "{{count}} resultado encontrado.",
@@ -24508,8 +24490,8 @@
       "ZoomOverlay": {
         "uiZoom": "Zoom da interface",
         "editorZoom": "Zoom do editor",
-        "chatZoom": "Zoom do chat",
         "terminalZoom": "Zoom do terminal",
+        "chatZoom": "Zoom do chat",
         "browserZoom": "Zoom da página"
       },
       "issueCopy": {
@@ -25912,7 +25894,12 @@
         "previousMatch": "Ocorrência anterior",
         "nextMatch": "Próxima ocorrência",
         "close": "Fechar",
-        "incomplete": "Busca no chat incompleta"
+        "incomplete": "Busca no chat incompleta",
+        "onlyMine": "Somente minhas mensagens",
+        "labelMine": "Localizar nas minhas mensagens",
+        "mine": "Minhas",
+        "noneOfMine": "Nada nas suas mensagens",
+        "wholeChat": "Chat inteiro ({{count}})"
       },
       "transcriptLabel": "Conversa",
       "resumeInNewChat": {
@@ -27142,7 +27129,11 @@
         "loadingCommand": "Carregando comando",
         "output": "Saída",
         "preview": "Prévia",
-        "commandUnavailable": "Comando indisponível"
+        "commandUnavailable": "Comando indisponível",
+        "computerCount_one": "{{count}} computador",
+        "computerCount_other": "{{count}} computadores",
+        "computerCount_many": "{{count}} computadores",
+        "startingCount": "{{count}} iniciando"
       },
       "webhookSetup": {
         "heading": "Configurar um webhook",
@@ -29220,12 +29211,24 @@
       "chosenHint": "Clique com o botão direito em um link para ver os outros lugares.",
       "settingDescription": "Janela flutua sobre todo o app. Dividir abre ao lado do painel atual. Aba abre dentro dele.",
       "askTitle": "Perguntar onde abrir links da web",
-      "askDescription": "Desativado: um clique abre o link no último lugar escolhido. Clique com o botão direito para ver os outros lugares."
+      "askDescription": "Desativado: um clique abre o link no último lugar escolhido. Clique com o botão direito para ver os outros lugares.",
+      "sidebar": "Na barra lateral",
+      "sidebarShort": "Barra lateral",
+      "chosenSidebar": "Os links agora abrem na barra lateral",
+      "settingDescriptionSidebar": "A janela flutua sobre todo o app. A barra lateral abre o cartão Navegador à direita. A aba abre ao lado das outras."
     },
     "ownBrowserWindow": {
-      "backIntoBloom": "Voltar para o Bloom",
       "replaced": "A página que estava na janela agora está na aba dela",
-      "showReplaced": "Mostrar de novo"
+      "showReplaced": "Mostrar de novo",
+      "replacedInCard": "A página que estava na janela agora está na barra lateral"
+    },
+    "browserCard": {
+      "close": "Fechar esta página",
+      "newPage": "Nova página",
+      "pages": "{{count}} páginas na barra lateral",
+      "openInSplit": "Abrir em uma divisão",
+      "openInTab": "Abrir em uma aba",
+      "show": "Mostrar na barra lateral"
     }
   },
   "csv": {
@@ -29765,12 +29768,9 @@
       "addWsl": "Faça login com agy no seu terminal WSL para adicionar uma conta."
     },
     "claude": {
-      "added": "Conta adicionada. Selecione-a para usar no próximo Claude que iniciar.",
-      "nextLaunch": "{{value0}} → {{value1}}. O próximo terminal do Claude que você iniciar usará essa conta. Os terminais do Claude em execução mantêm suas contas.",
       "unnamedAccount": "Conta do Claude",
       "systemDefaultMissingSignIn": "Nenhum login do Claude foi encontrado para {{value0}}.",
       "systemDefaultExpiredSignIn": "O login do Claude para {{value0}} precisa de um novo login.",
-      "systemDefaultIsSaved": "O login do Claude CLI está conectado como {{value0}}, que também é uma conta salva. Uma versão anterior do Orca pode ter copiado esse login para lá. Se não for seu próprio login, selecione “Login do Claude CLI” e execute claude /login.",
       "systemDefaultIsSavedDismiss": "Dispensar",
       "signInRequired": "Entre novamente para usar esta conta",
       "usageSignInLabel": "Entrar novamente",
@@ -29781,7 +29781,7 @@
       "switchSessions": {
         "title": "Conta alterada para {{account}}",
         "dontAskAgain": "Não perguntar novamente (reiniciar automaticamente)",
-        "dontAskAgainHint": "Você pode desativar isso em Configurações → Contas de provedores de IA.",
+        "dontAskAgainHint": "Você pode desativar isso em Configurações → Contas.",
         "keep": "Manter como está",
         "restartOne": "Reiniciar sessão",
         "listLabel": "Sessões do Claude para reiniciar",
@@ -29848,7 +29848,6 @@
         "about": "Sobre a verificação de uso do Claude"
       },
       "organizationSuffix": "Organização ···{{suffix}}",
-      "personalOrganization": "Pessoal",
       "signedInAsOther": "Conectado como {{value0}} em vez desta conta. Entre novamente para usar esta conta",
       "signedInAsOtherShort": "Conectado como {{value0}} em vez desta conta",
       "systemDefaultSignInSteps": "Execute isto em um novo terminal em {{value0}} e depois atualize o uso."
@@ -29867,13 +29866,11 @@
       "refresh": "Atualizar contas",
       "upgrade": "Se as contas não aparecerem, atualize ou reinicie o host do Orca.",
       "remove": "Remover",
-      "removeTitle": "Remover conta gerenciada?",
       "removeFilesInUse": "Outro programa ainda está usando os arquivos desta conta. Feche-o e tente novamente.",
       "removeOpenCode": "Os chats do OpenCode em andamento nesta conta serão interrompidos. Seus chats serão mantidos e continuarão com outro login.",
       "removeOpenCodeTerminalHistory": "As conversas dos terminais do OpenCode desta conta serão excluídas.",
       "systemHistory": "O OpenCode então os salvará no histórico deste computador.",
       "removeDescription": "Primeiro, pare os agentes que usam este perfil. A remoção exclui as credenciais salvas e os dados de conversas. Seu login do sistema permanece igual.",
-      "cancel": "Cancelar",
       "system": "Padrão do sistema"
     },
     "hostSignIn": {
@@ -29919,7 +29916,6 @@
       "resultsStatus": "{{value0}} de {{value1}} contas"
     },
     "order": {
-      "handle": "Reordenar {{account}}",
       "moveDown": "Mover para baixo",
       "moveUp": "Mover para cima",
       "saveFailed": "Não foi possível salvar a ordem das contas",
@@ -29939,17 +29935,11 @@
     },
     "automaticSwitch": {
       "saveFailed": "Não foi possível salvar a troca automática de contas",
-      "title": "Trocar de conta automaticamente",
-      "offForOne": "Desativada para {{value0}}",
-      "offForTwo": "Desativada para {{value0}} e {{value1}}",
-      "offForMany": "Desativada para {{value0}} provedores"
+      "title": "Trocar de conta automaticamente"
     },
     "pause": {
-      "badge": "Pausada",
-      "badgeTooltip": "Pausada na troca automática",
       "pauseSwitching": "Pausar na troca automática",
-      "resumeSwitching": "Retomar a troca automática",
-      "inUse": "Em uso, pausada na troca automática"
+      "resumeSwitching": "Retomar a troca automática"
     },
     "rowMenu": {
       "moreActions": "Mais ações",
@@ -29971,7 +29961,6 @@
       "descriptionUnnamed": "O prompt dele pode ter texto não enviado."
     },
     "directory": {
-      "active": "Ativa",
       "addProvider": "Adicionar conta {{provider}}",
       "auto": "Tentar a próxima conta elegível quando um limite de uso for atingido.",
       "autoShort": "Troca automática",
@@ -29981,7 +29970,6 @@
       "details": "Detalhes",
       "done": "Concluído",
       "keep": "As sessões em execução permanecem na conta anterior.",
-      "loadError": "Não foi possível carregar as contas",
       "loading": "Carregando contas…",
       "more": "Mais provedores",
       "multiple": "{{value0}} ativas",
@@ -29997,10 +29985,9 @@
       "settings": "Configurações de {{provider}}",
       "signInClaude": "Entrar com Claude",
       "signInCodex": "Entrar com Codex",
-      "switch": "Trocar",
-      "usageOnly": "Somente uso",
       "openBrowser": "Abrir navegador",
-      "approveAccess": "O Orca adiciona a conta após você autorizar o acesso."
+      "approveAccess": "O Orca adiciona a conta após você autorizar o acesso.",
+      "title": "Contas"
     },
     "googleSignIn": {
       "title": "Entrar no Antigravity",
@@ -30042,18 +30029,7 @@
       "otherAccount": "Outra conta"
     },
     "cliLogin": {
-      "add": "Adicionar ao Orca",
-      "addHint": "Entre mais uma vez para que a troca automática possa usar esta conta.",
-      "name": "Login do {{agent}} CLI",
-      "here": "Login deste computador, não salvo no Orca",
-      "hereSaved": "Login deste computador, também salvo no Orca",
-      "hereSignedOut": "Login deste computador, desconectado",
-      "onHost": "Login em {{host}}, não salvo no Orca",
-      "onHostSaved": "Login em {{host}}, também salvo no Orca",
-      "onHostSignedOut": "Login em {{host}}, desconectado",
-      "signIn": "Entrar",
-      "hereOnly": "Login deste computador",
-      "onHostOnly": "Login em {{host}}"
+      "name": "Login do {{agent}} CLI"
     }
   },
   "fileSearch": {
@@ -30961,7 +30937,6 @@
   },
   "keybindings": {
     "title": {
-      "worktreePalette": "Buscar tudo",
       "worktreeNavigateUp": "Worktree anterior",
       "worktreeNavigateDown": "Próximo worktree",
       "workspaceCreate": "Criar worktree",
@@ -31075,7 +31050,8 @@
       "editorNavigateForward": "Navegar para frente",
       "editorGoToSymbolInWorkspace": "Ir para símbolo no espaço de trabalho",
       "chatMoveEarlier": "Mover chat para antes do painel anterior",
-      "chatMoveLater": "Mover chat para depois do próximo painel"
+      "chatMoveLater": "Mover chat para depois do próximo painel",
+      "chatFindMine": "Localizar no chat: somente minhas mensagens"
     },
     "group": {
       "global": "Global",
@@ -37432,6 +37408,17 @@
       "week": "Últimos 7 dias",
       "all": "Todos",
       "hidden": "Ocultar"
+    },
+    "server": {
+      "word": {
+        "starting": "Iniciando em {{server}}",
+        "connecting": "Conectando a {{server}}",
+        "asleep": "{{server}} está em repouso",
+        "off": "Não é possível acessar {{server}}",
+        "thisServer": "este servidor",
+        "thisMac": "este Mac",
+        "thisComputer": "este computador"
+      }
     }
   },
   "speechModelUpdate": {
@@ -39056,5 +39043,17 @@
     "notLinked": "Este {{review}} não está vinculado a este espaço de trabalho.",
     "openedAt": "Aberto em {{date}}",
     "refreshing": "Atualizando…"
+  },
+  "cloudMachines": {
+    "step": {
+      "prepare": "Preparando o projeto, só uma vez: cerca de 3 minutos",
+      "connect": "Conectando",
+      "project": "Levando o projeto",
+      "agent": "Iniciando o agente",
+      "machine": "Iniciando a máquina"
+    },
+    "waiting": "Aguardando uma vaga",
+    "failed": "Não iniciou",
+    "workersOnly": "Workers"
   }
 }

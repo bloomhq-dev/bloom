@@ -7,14 +7,19 @@ import {
   type UsageBookRow,
   type UsageBookTokens
 } from '#shared/usage-book/usage-book'
-import type { UsagePageAnswer, UsagePagePeriod } from '#shared/usage-book/usage-page'
+import type {
+  UsagePageAccount,
+  UsagePageAnswer,
+  UsagePagePeriod
+} from '#shared/usage-book/usage-page'
+import { rememberAccountNames } from '#shared/inference-providers/inference-providers'
 import type { UsageComputer } from './usage-page-model'
 
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
-const WEEK_MINUTES = 7 * 24 * 60
+export const HOUR = 3_600_000
+export const DAY = 24 * HOUR
+export const WEEK_MINUTES = 7 * 24 * 60
 
-const now = Date.now()
+export const now = Date.now()
 const today = new Date(now).setHours(0, 0, 0, 0)
 const startOf = (daysAgo: number): Date => {
   const date = new Date(today)
@@ -28,7 +33,7 @@ const dayName = (daysAgo: number): string => {
     .join('-')
 }
 
-const reading = (
+export const reading = (
   provider: ProviderRateLimits['provider'],
   more: Partial<ProviderRateLimits>
 ): ProviderRateLimits => ({
@@ -40,7 +45,7 @@ const reading = (
   status: 'ok',
   ...more
 })
-const window = (usedPercent: number, windowMinutes: number, leftMs: number) => ({
+export const window = (usedPercent: number, windowMinutes: number, leftMs: number) => ({
   usedPercent,
   windowMinutes,
   resetsAt: now + leftMs,
@@ -48,7 +53,7 @@ const window = (usedPercent: number, windowMinutes: number, leftMs: number) => (
 })
 
 /** A meter that climbs by day and rests at night, for two weeks back from now. */
-function climb(usedPercent: number, leftMs: number, before: number): UsageReadingPoint[] {
+export function climb(usedPercent: number, leftMs: number, before: number): UsageReadingPoint[] {
   const points: UsageReadingPoint[] = []
   for (const [reset, top] of [
     [now + leftMs - 7 * DAY, before],
@@ -76,7 +81,7 @@ function climb(usedPercent: number, leftMs: number, before: number): UsageReadin
   return points
 }
 
-type Work = {
+export type Work = {
   agent: UsageBookAgent
   model: string
   project: string | null
@@ -202,7 +207,7 @@ const pace = (daysAgo: number): number => {
   )
 }
 
-function rowsOf(works: readonly Work[], days: number): UsageBookRow[] {
+export function rowsOf(works: readonly Work[], days: number): UsageBookRow[] {
   return works.flatMap((work, index) =>
     Array.from({ length: days }, (_, daysAgo): UsageBookRow => {
       const size = work.size * pace(daysAgo) * (1 + 0.3 * Math.sin(daysAgo + index))
@@ -362,7 +367,7 @@ function withLimits(readings: readonly ProviderRateLimits[]): UsageComputer[] {
     }))
 }
 
-const NEW_SESSION = 4.98 * HOUR
+export const NEW_SESSION = 4.98 * HOUR
 const openCodeGo = reading('opencode-go', {
   session: window(0, 300, NEW_SESSION),
   weekly: window(100, WEEK_MINUTES, 2.87 * DAY),
@@ -432,5 +437,86 @@ export const madeUpSevenAgents = (): UsageComputer[] =>
         available: true,
         entries: [{ currencyCode: 'USD', total: 18.4, granted: 0, toppedUp: 18.4 }]
       }
+    })
+  ])
+
+/** One model through several providers, and older work that names none. */
+export function madeUpProviders(): UsageComputer[] {
+  const models = [
+    'relace/deepseek-ai/DeepSeek-V4.1-Flash-1214',
+    'routerplus/deepseek-v4.1-flash-1214',
+    'vercel-token-pass/deepseek/deepseek-v4.1-flash-1214',
+    'opencode-go/deepseek-v4.1-flash',
+    'deepseek-v4.1-flash',
+    'routerplus--work01/deepseek/deepseek-v4.1-flash-1214',
+    'routerplus--home01/deepseek/deepseek-v4.1-flash-1214'
+  ]
+  const account = (
+    accountId: string,
+    name: string,
+    usd: number,
+    left: number
+  ): UsagePageAccount => ({
+    accountId,
+    name,
+    usd,
+    requests: 1e6,
+    reported: true,
+    limits: { at: now - 3 * 60_000, limits: [{ left, of: 50, unit: 'usd', resetsAt: null }] }
+  })
+  const accounts = [
+    account('routerplus--work01', 'Work', 3.12, 37.2),
+    account('routerplus--home01', 'Private', 0.84, 49.1)
+  ]
+  rememberAccountNames(accounts)
+  const works = models.map((model, index): Work => ({
+    agent: 'opencode',
+    model,
+    project: index % 2 === 0 ? 'Atlas' : 'Storefront',
+    botId: ['fern', 'coder', 'poppy', 'fern', null][index] ?? null,
+    itemUid: null,
+    size: Math.max(0.5, 3 - index * 0.5)
+  }))
+  return madeUpComputers('now')
+    .slice(0, 1)
+    .map((computer) => ({
+      ...computer,
+      answer: computer.answer && {
+        ...computer.answer,
+        rows: rowsOf(works, 5),
+        accounts,
+        limits: computer.answer.limits.filter(({ reading: { provider } }) =>
+          ['token-pass'].includes(provider)
+        )
+      }
+    }))
+}
+
+/** Claude with its week, and with a model that has a limit of its own. */
+export const claudeWeek = (week: number, model: number | null, more = {}): ProviderRateLimits =>
+  reading('claude', {
+    planType: 'max_20x',
+    weekly: window(week, WEEK_MINUTES, 2.9 * DAY),
+    fableWeekly:
+      model === null ? null : { ...window(model, WEEK_MINUTES, 2.9 * DAY), modelName: 'Fable' },
+    ...more
+  })
+export const MODEL_LIMITS = {
+  weekOnly: claudeWeek(54, null),
+  weekAndModel: claudeWeek(64, 31),
+  modelNearlyUsed: claudeWeek(54, 91),
+  modelUsedUp: claudeWeek(64, 100),
+  weekUsedUp: claudeWeek(100, 72),
+  twoModels: claudeWeek(54, 31, {
+    modelWeeklies: [{ ...window(12, WEEK_MINUTES, 2.9 * DAY), modelName: 'Another model' }]
+  })
+}
+export const madeUpModelLimits = (claudeNow: ProviderRateLimits): UsageComputer[] =>
+  withLimits([
+    claudeNow,
+    reading('opencode-go', {
+      session: window(8, 300, 2.6 * HOUR),
+      weekly: window(35, WEEK_MINUTES, 2.87 * DAY),
+      monthly: window(41, 30 * 24 * 60, 15 * DAY)
     })
   ])

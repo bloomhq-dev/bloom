@@ -53,6 +53,7 @@ import type {
   NotificationsApi
 } from './api/desktop-permissions/os-permission-api'
 import type { BloodSidebarApi } from './api/blood-sidebar/blood-sidebar-api'
+import type { PrivateTerminalApi } from '#shared/cloud-machines/private-terminal'
 import type { PlayerApi } from './api/player/player-api'
 import type { PetApi, PetWindowApi } from './api/pets/pet-api'
 import type { AppIconApi } from './api/window-ui/app-icon-api'
@@ -170,6 +171,8 @@ export type PreloadApi = {
   petWindow: PetWindowApi
   bloodSidebar: BloodSidebarApi
   player: PlayerApi
+  /** Desktop only: where Claude's sign-in for cloud machines runs. */
+  privateTerminal?: PrivateTerminalApi
   appIcon: AppIconApi
   browser: BrowserApi
   browserPasswords: BrowserPasswordsApi

@@ -5,6 +5,10 @@ import { ChevronUp } from 'lucide-react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { cn } from '@/lib/class-names'
 import { observeElementResize } from '@/lib/dom/shared-resize-observer'
+import {
+  WorkerComputerWord,
+  type ShownComputer
+} from '@/components/bots/answer-card/worker-computer'
 import { WorkerDockGlyph, type WorkerDockChipMark as ChipMark } from './WorkerDockGlyph'
 import { workerChipAnchor } from './worker-chip-slot'
 import type { WorkerDockGlyph as Glyph } from './worker-dock-card-order'
@@ -51,6 +55,8 @@ export function WorkerDockPill({
   ariaLabel,
   mark,
   latest,
+  computer,
+  computers,
   total,
   expanded,
   listId,
@@ -69,6 +75,10 @@ export function WorkerDockPill({
   mark?: ChipMark
   /** The most relevant worker's title, for assistive technology. */
   latest: string
+  /** Where all listed workers run, when that is worth saying. */
+  computer?: ShownComputer
+  /** In its place when they run on several ("2 computers"). */
+  computers?: string
   total: number
   expanded: boolean
   listId: string
@@ -91,7 +101,7 @@ export function WorkerDockPill({
         (total === 0 || label === latest
           ? undefined
           : t('components.native-chat.workerDock.chipLabel', '{{label}}, latest: {{title}}', {
-              label: spokenLabel,
+              label: [spokenLabel, computer?.words ?? computers].filter(Boolean).join(', '),
               title: latest
             }))
       }
@@ -111,6 +121,16 @@ export function WorkerDockPill({
       {/* The worst state among the workers, marked as its row is; unread draws the hollow ring. */}
       <WorkerDockGlyph glyph={glyph || 'queued'} chip mark={mark} />
       <WorkerDockChipLabel label={label} />
+      {/* In a narrow pane the word gives way before the count does; its sign stays. */}
+      {computer ? <WorkerComputerWord shown={computer} className="min-w-3 shrink-[9999]" /> : null}
+      {computers ? (
+        <span
+          data-worker-computer="several"
+          className="min-w-3 shrink-[9999] truncate text-muted-foreground"
+        >
+          {computers}
+        </span>
+      ) : null}
       <ChevronUp
         aria-hidden="true"
         className={cn(

@@ -113,14 +113,15 @@ export class CodexAccountService {
       toSummary: (account) =>
         toCodexManagedAccountSummary(account, store.getSettings().managedAccountDisplayNames)
     })
+    const resolveSystemDefault = async () =>
+      this.identity.resolveSystemDefault(await this.configMirror.readHostLoginConfig())
     this.selection = new CodexAccountSelection({
       store,
       rateLimits,
       runtimeHome,
       configMirror: this.configMirror,
       lifecycle,
-      resolveSystemDefault: async () =>
-        this.identity.resolveSystemDefault(await this.configMirror.readHostLoginConfig()),
+      resolveSystemDefault,
       readIdentityFromHostHome: (path, accountId, validate) =>
         this.identity.readFromTrustedHome(
           this.managedHomePaths.assertHostOwnership(path, accountId),
@@ -138,6 +139,7 @@ export class CodexAccountService {
       configMirror: this.configMirror,
       managedHomePaths: this.managedHomePaths,
       managedHomes: this.managedHomes,
+      resolveSystemDefault,
       onAccountReauthenticated: lifecycle.onAccountReauthenticated
     })
     // Host homes finish within this tick; a WSL home's check runs in the distro, off the main thread.

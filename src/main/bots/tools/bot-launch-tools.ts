@@ -3,6 +3,8 @@
 import type { BotToolProblem, BotToolServer } from '#shared/bot-tools'
 import type { BotToolsCli } from './bot-tools-host'
 import { botToolRelay, MCP_HOST_LIST_RELAY_OWNER } from '../tool-relay/bot-tool-relay'
+import { ownServiceKey } from '../services/bot-service-list'
+import { servicesAtLaunch } from '../services/service-launch'
 import { SessionMcpTools, withSessionMcpToolsEnv } from '../../mcp-servers/session-mcp-tools'
 import { botHostMcpAccess } from '../../mcp-servers/bot-host-mcp-access'
 import { sharedMcpProcessIds } from '../../mcp-servers/mcp-shared-process-servers'
@@ -36,7 +38,11 @@ export async function cliWithLaunchTools(
               cli.hostRevocationGeneration ?? botToolRelay.hostRevocationGeneration(cli.botId)
           },
           // The bot's token is its running chats' too: a check keeps their reach to the host list.
-          { own: servers, host: botHostMcpAccess(cli.hostMcpServers === true) }
+          {
+            own: servers,
+            gated: servicesAtLaunch(cli.services, servers, ownServiceKey).gated,
+            host: botHostMcpAccess(cli.hostMcpServers === true)
+          }
         )
   return { cli: { ...cli, env: withSessionMcpToolsEnv(cli.env, tools) }, tools }
 }

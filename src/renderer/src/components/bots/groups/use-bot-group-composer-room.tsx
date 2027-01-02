@@ -17,7 +17,10 @@ import {
   botGroupSingleRecipient,
   formatBotGroupAudience
 } from '../../../../../shared/bots/groups/bot-group-mentions'
-import { useNativeChatReplyTarget } from '@/store/native-chat/replies/native-chat-reply-target'
+import {
+  nativeChatReplyBotIds,
+  useNativeChatReplyTarget
+} from '@/store/native-chat/replies/native-chat-reply-target'
 import type { NativeChatComposerRoom } from '../../native-chat/composer/native-chat-composer-types'
 import type { NativeChatComposerNotice } from '../../native-chat/composer/controls/native-chat-composer-notice'
 import { useOrcaAway } from '@/runtime/orca-away/orca-away-status'
@@ -63,7 +66,8 @@ export function useBotGroupComposerRoom(
     (listener: () => void) => subscribeToNativeChatComposerDraft(draftScope, listener),
     [draftScope]
   )
-  const replyBotId = useNativeChatReplyTarget(draftScope)?.groupBotId
+  const reply = useNativeChatReplyTarget(draftScope)
+  const replyBotIds = useMemo(() => nativeChatReplyBotIds(reply), [reply])
   const localBots = useMemo(
     () =>
       bots.filter(
@@ -75,8 +79,8 @@ export function useBotGroupComposerRoom(
   // A quoted reply is addressed as it is sent, so Cancel takes the address with it.
   const sentDraft = useCallback(
     (draft: string): string | null =>
-      group && replyBotId ? botGroupQuotedReplyDraft(replyBotId, draft, group, localBots) : draft,
-    [group, localBots, replyBotId]
+      group ? botGroupQuotedReplyDraft(replyBotIds, draft, group, localBots) : draft,
+    [group, localBots, replyBotIds]
   )
   // Model and permission controls belong to one bot, so they show only while exactly one would answer.
   const recipientId = useSyncExternalStore(subscribeDraft, () => {

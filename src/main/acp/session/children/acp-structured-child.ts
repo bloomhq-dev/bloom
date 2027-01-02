@@ -4,12 +4,16 @@ import type {
   StructuredAgentSessionProviderOpenInput,
   StructuredAgentSessionProviderOpenResult
 } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-provider-open-contract'
-import type { StructuredAgentSessionSetOptionInput } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
+import type {
+  StructuredAgentSessionAdapter,
+  StructuredAgentSessionSetOptionInput
+} from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { isAutoPermissionOmitted } from '../../launch/acp-launch-permission-modes'
 import { acpRunningPermission } from '../../options/acp-live-permission-mode'
 import { AcpAgentError } from '../../transport/acp-errors'
 import { acpAuthenticationRequired, acpSignInRequiredFailure } from '../../turns/acp-prompt-failure'
 import type { AcpStructuredSession } from '../acp-structured-session-contract'
+import { needsOtherProviderStart } from '../../../opencode/model-launch/opencode-provider-start'
 
 export type AcpStructuredChild = Pick<
   AcpStructuredSession,
@@ -63,6 +67,8 @@ export type AcpStructuredChild = Pick<
   authRetired?: boolean
   /** OpenCode 2.3.1+ background compaction setting applied at spawn (absent for kept reattaches). */
   backgroundCompactionApplied?: boolean
+  /** See `AcpStructuredLaunch.providerModel`. */
+  providerModel?: string
   closing?: Promise<boolean>
   releaseSpawnWindow?: () => void
   dispose: () => void
@@ -73,14 +79,18 @@ export function readWindowsPathext(env: Readonly<Record<string, string>>): strin
 }
 
 export function acpSpawnedChildFields(
-  launch: { visualsScratchFolder?: string; backgroundCompactionApplied?: boolean },
+  launch: Pick<
+    AcpStructuredChild,
+    'visualsScratchFolder' | 'backgroundCompactionApplied' | 'providerModel'
+  >,
   kept: unknown
-): Pick<AcpStructuredChild, 'visualsScratchFolder' | 'backgroundCompactionApplied'> {
+): typeof launch {
   return {
     ...(launch.visualsScratchFolder ? { visualsScratchFolder: launch.visualsScratchFolder } : {}),
     ...(!kept && launch.backgroundCompactionApplied !== undefined
       ? { backgroundCompactionApplied: launch.backgroundCompactionApplied }
-      : {})
+      : {}),
+    ...(launch.providerModel ? { providerModel: launch.providerModel } : {})
   }
 }
 
@@ -129,6 +139,10 @@ export function isAcpPermissionModeRefusedByPolicy(
   )
 }
 
+/** A resumed OpenCode chat names the model of its last answer, which another process may have run. */
+const providerModel = (session: AcpStructuredChild): string | undefined =>
+  session.providerModel ?? session.options.currentModel()
+
 export function canSetAcpOptionWhileIdle(
   session: AcpStructuredChild | undefined,
   input: StructuredAgentSessionSetOptionInput
@@ -141,8 +155,23 @@ export function canSetAcpOptionWhileIdle(
     !session.closeRequested &&
     !session.turns.running &&
     input.key === 'model' &&
+    !needsOtherProviderStart(session.spec.agent, providerModel(session), input.value) &&
     session.options.write('model', input.value)?.method === 'config'
   )
+}
+
+/** OpenCode reaches one provider Bloom sets up per process, so a pick of another one reopens it. */
+export function acpModelTransitionRestart(
+  childOf: (sessionId: string) => AcpStructuredChild | undefined
+): NonNullable<StructuredAgentSessionAdapter['requiresModelTransitionRestart']> {
+  return ({ sessionId, fence, executionOptions }) => {
+    const session = childOf(sessionId)
+    return Boolean(
+      isAcpReadySession(session) &&
+      session.fence === fence &&
+      needsOtherProviderStart(session.spec.agent, providerModel(session), executionOptions?.model)
+    )
+  }
 }
 
 export function acpStartupFailure(

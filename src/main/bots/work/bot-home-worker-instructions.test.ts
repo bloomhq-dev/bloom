@@ -226,3 +226,17 @@ it('leaves a linked project in a stopped WSL distro unread, and lists its skills
   const listed = await turnContext.plan(SESSION, TASK, null, 'send-2')
   expect(listed?.text).toContain('- Example repo: demo')
 })
+
+it('tells a worker and a bot apart from a chat a person watches', async () => {
+  const { wiring } = await launch()
+  const chat = (workspaceIdOfChat: string, sessionId = SESSION) => {
+    const record = agentSessionRecordFixture()
+    record.sessionId = sessionId
+    record.location.workspaceId = workspaceIdOfChat
+    return wiring.sessionWorksAlone(record)
+  }
+  expect(chat(workspaceId)).toBe(true)
+  expect(chat('elsewhere')).toBe(false)
+  WORKERS['registered by this process']?.()
+  expect(chat('elsewhere')).toBe(true)
+})

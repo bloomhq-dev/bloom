@@ -12,6 +12,7 @@ import {
 import type {
   NativeChatFindEntry,
   NativeChatFindHit,
+  NativeChatFindInput,
   NativeChatFindResult
 } from '#shared/native-chat/find/native-chat-session-find'
 import { isTextSearchQueryTooLarge } from '#shared/text-search/text-match-ranges'
@@ -24,6 +25,15 @@ import {
   NATIVE_CHAT_FIND_FOLD_ATTRIBUTE
 } from './native-chat-find-query'
 import { useLiveJournalItems } from '../../session/structured/read/streamed-reply-hold'
+import {
+  askForMatch,
+  askHost,
+  searchReason,
+  type Searched,
+  useLastMatchPlace,
+  useSearchRequest,
+  type SearchRequest
+} from './use-native-chat-host-search'
 import type { NativeChatFind } from './use-native-chat-find'
 import {
   useNativeChatFindMatches,
@@ -102,12 +112,13 @@ function hitAtPageEnd(
     : { ...entry, index, occurrence: index - entry.startIndex }
 }
 
-type DrawnRange = { from: number; to: number }
-type SearchRequest = { search: NativeChatHostFind['search'] | undefined; query: string }
+type DrawnRange = NonNullable<NativeChatFindInput['range']>
 type SearchAnswer = {
   request: SearchRequest
   result: (NativeChatFindResult & { range: DrawnRange | undefined }) | null
   landed?: NativeChatFindEntry
+  /** With nothing of the viewer's own found: how many matches the whole chat has. */
+  elsewhere?: number
 }
 
 function inRange(sequence: number, range: DrawnRange | undefined): boolean {
@@ -133,6 +144,25 @@ function withLandedRow(
   return { ...answer, landed: { itemId, sequence, startIndex: hit.index - hit.occurrence, count } }
 }
 
+function shownCount(
+  drawn: NativeChatFindMatches,
+  merge: ReturnType<typeof mergeNativeChatFindMatches> | null,
+  hostCount: number,
+  activePlace: number,
+  elsewhere: number | undefined
+): { matchCount: number; activeIndex: number; elsewhere: number } {
+  if (!merge) {
+    const { matchCount, activeIndex, otherCount } = drawn
+    return { matchCount, activeIndex, elsewhere: matchCount === 0 ? otherCount : 0 }
+  }
+  // Drawn-only hits keep the preceding message number, unless they're the only matches.
+  return {
+    matchCount: hostCount || merge.total,
+    activeIndex: hostCount ? nativeChatFindHostIndexAt(merge, activePlace + 1) - 1 : activePlace,
+    elsewhere: merge.total === 0 ? elsewhere || drawn.otherCount : 0
+  }
+}
+
 /** Whole-chat Find: the host counts settled stored messages, the drawn transcript adds live, tool
  *  and reasoning text, and a hit outside the drawn rows is brought in before it is selected. */
 export function useNativeChatHostFind({
@@ -147,13 +177,15 @@ export function useNativeChatHostFind({
 > & {
   incomplete: boolean
   searching: boolean
+  /** With `mine` and no match of it: how many the whole chat has. */
+  elsewhere: number
 } {
-  const { query, isVisible, rootRef, restoredQuery } = drawnArgs
+  const { query, mine: onlyMine = false, isVisible, rootRef, restoredQuery } = drawnArgs
   // A hidden window asks the host nothing, as a hidden pane doesn't.
   const windowShown = useSyncExternalStore(subscribeWindowParkVisibility, getWindowParkVisible)
-  const search = host?.search
   const setHostAvailable = host?.setHostAvailable
-  const request = useMemo(() => ({ search, query }), [search, query])
+  const { request, answers } = useSearchRequest(host, query, onlyMine)
+  const { search, mine } = request
   const [unsupportedSearch, setUnsupportedSearch] = useState<{ search: SearchRequest['search'] }>()
   const active =
     !!search &&
@@ -171,13 +203,16 @@ export function useNativeChatHostFind({
   const landingRef = useRef<Landing | null>(null)
   const stepRef = useRef<AbortController | null>(null)
   // A bar restored with its chat has searched already: it keeps the reader's place.
-  const searchedQueryRef = useRef<string | null>(restoredQuery ?? null)
+  const searchedRef = useRef<Searched>({ query: restoredQuery ?? null, onlyMine })
   const items = host?.items
   const itemOf = useMemo(() => new Map((items ?? []).map((item) => [item.itemId, item])), [items])
   const liveItems = useLiveJournalItems(host?.liveRead) ?? host?.liveItems
   const windowEnd = host?.windowEnd
   const extendableEnd = host?.windowEndIsFixed ? undefined : windowEnd
-  const settled = useMemo(() => (liveItems ? nativeChatFindSettledKey(liveItems) : ''), [liveItems])
+  const settled = useMemo(
+    () => (liveItems ? nativeChatFindSettledKey(liveItems, answers) : ''),
+    [liveItems, answers]
+  )
 
   const dropLanding = (): void => {
     landingRef.current?.open?.abort()
@@ -269,6 +304,7 @@ export function useNativeChatHostFind({
     foldSearchVariants: host?.foldSearchVariants,
     onSearched
   })
+  const placeRef = useLastMatchPlace(drawnMatches[drawn.activeIndex], itemOf)
   // Async answers land through the latest render's view, and only for the query they answer.
   const landRef = useRef((_hit: NativeChatFindHit, _for: string) => {})
   useLayoutEffect(() => {
@@ -319,32 +355,56 @@ export function useNativeChatHostFind({
     }
     const controller = new AbortController()
     const { signal } = controller
-    const fresh = searchedQueryRef.current === query
+    const reason = searchReason(searchedRef.current, { query, onlyMine })
+    const nothingDrawn = (): boolean => drawnMatchesRef.current.length === 0
     const timer = setTimeout(
       () => {
-        void (async () => {
-          // A far first hit lands before the whole chat is counted; one on screen needs no host.
-          if (!fresh && drawnMatchesRef.current.length === 0) {
-            const first = await search({ query, anchor: range?.from, firstOnly: true }, signal)
-            signal.throwIfAborted()
-            if (first.match && drawnMatchesRef.current.length === 0) {
+        const place = reason === 'switched' ? placeRef.current : null
+        void askHost(
+          {
+            search,
+            input: { query, mine, range, anchor: place ?? range?.from },
+            reason,
+            nothingDrawn,
+            onFirst: (match) => {
               setHostAvailable?.(true)
-              landRef.current(first.match, query)
-            }
-          }
-          const full = await search({ query, range, anchor: range?.from }, signal)
-          signal.throwIfAborted()
-          searchedQueryRef.current = query
-          setAnswer({ request, result: full.complete ? { ...full, range } : null })
-        })().catch((error: unknown) => fail(error, signal))
+              landRef.current(match, query)
+            },
+            onCounted: (full) => {
+              searchedRef.current = { query, onlyMine }
+              setAnswer({ request, result: full.complete ? { ...full, range } : null })
+              if (reason === 'switched' && full.match && nothingDrawn()) {
+                setHostActive({ request, index: full.match.index })
+                landRef.current(full.match, query)
+              }
+            },
+            onElsewhere: (elsewhere) =>
+              setAnswer((latest) =>
+                latest?.request === request ? { ...latest, elsewhere } : latest
+              )
+          },
+          signal
+        ).catch((error: unknown) => fail(error, signal))
       },
-      fresh ? REFRESH_DELAY_MS : QUERY_DELAY_MS
+      reason === 'refresh' ? REFRESH_DELAY_MS : QUERY_DELAY_MS
     )
     return () => {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [active, fail, search, request, query, range, settled, setHostAvailable])
+  }, [
+    active,
+    fail,
+    mine,
+    onlyMine,
+    search,
+    request,
+    query,
+    range,
+    settled,
+    placeRef,
+    setHostAvailable
+  ])
 
   const current = active && answer?.request === request ? answer : null
   useLayoutEffect(() => {
@@ -364,8 +424,9 @@ export function useNativeChatHostFind({
       setHostAvailable?.(!!current.result, current.result ? undefined : current.request.query)
     }
   }, [current, setHostAvailable])
-  const incomplete = current?.result === null
-  // No answer yet for this query: the host count is still on its way.
+  // An older host left out the stored messages that are not drawn.
+  const incomplete =
+    current?.result === null || (onlyMine && host?.findsOwnWords === false && query.length > 0)
   const searching = active && current === null
   const result = host?.localFallback ? null : current?.result
   const hit = current?.landed
@@ -373,9 +434,9 @@ export function useNativeChatHostFind({
   const merge = useMemo(
     () =>
       result
-        ? mergeNativeChatFindMatches(drawnMatches, result, result.range, itemOf, landed)
+        ? mergeNativeChatFindMatches(drawnMatches, result, result.range, itemOf, landed, answers)
         : null,
-    [drawnMatches, result, itemOf, landed]
+    [drawnMatches, result, itemOf, landed, answers]
   )
   const hostCount = result?.totalMatches ?? 0
   const pendingPlace =
@@ -425,44 +486,36 @@ export function useNativeChatHostFind({
       setHostActive({ request, index: hostIndex })
       const controller = new AbortController()
       stepRef.current = controller
-      const incompleteStep = (): void => {
-        // Only the answer that supplied this index can be invalidated by it.
-        setAnswer((latest) => (latest === current ? { request, result: null } : latest))
+      askForMatch(search, { query, mine, range, index: hostIndex }, controller.signal, (found) => {
+        if (found && found !== 'incomplete') {
+          landRef.current(found, query)
+          return
+        }
+        if (found === 'incomplete') {
+          // Only the answer that supplied this index can be invalidated by it.
+          setAnswer((latest) => (latest === current ? { request, result: null } : latest))
+        }
         setHostActive(null)
-      }
-      void search({ query, range, index: hostIndex }, controller.signal)
-        .then((answer) => {
-          if (!controller.signal.aborted) {
-            if (!answer.complete) {
-              incompleteStep()
-            } else if (answer.match) {
-              landRef.current(answer.match, query)
-            } else {
-              setHostActive(null)
-            }
-          }
-        })
-        .catch((error: unknown) => {
-          if (!controller.signal.aborted) {
-            if (error instanceof Error && error.name === 'AbortError') {
-              setHostActive(null)
-            } else {
-              incompleteStep()
-            }
-          }
-        })
+      })
     },
-    [activePlace, current, drawn, drawnMatches, extendableEnd, merge, query, range, request, search]
+    [
+      activePlace,
+      current,
+      drawn,
+      drawnMatches,
+      extendableEnd,
+      merge,
+      mine,
+      query,
+      range,
+      request,
+      search
+    ]
   )
 
-  if (!merge) {
-    return { ...drawn, incomplete, searching }
-  }
-  // Drawn-only hits keep the preceding message number, unless they're the only matches.
   return {
-    matchCount: hostCount || merge.total,
-    activeIndex: hostCount ? nativeChatFindHostIndexAt(merge, activePlace + 1) - 1 : activePlace,
-    step,
+    ...shownCount(drawn, merge, hostCount, activePlace, current?.elsewhere),
+    step: merge ? step : drawn.step,
     incomplete,
     searching
   }

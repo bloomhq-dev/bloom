@@ -1,8 +1,8 @@
+const ROWS = '[role="option"]:not([aria-disabled="true"]), button:enabled'
+
 /** Moves focus one enabled option up or down a submenu list, stopping at its ends. */
 export function stepSubmenuOptionFocus(list: HTMLElement, delta: 1 | -1): void {
-  const items = [
-    ...list.querySelectorAll<HTMLElement>('[role="option"]:not([aria-disabled="true"])')
-  ]
+  const items = [...list.querySelectorAll<HTMLElement>(ROWS)]
   if (items.length === 0) {
     return
   }
@@ -14,7 +14,7 @@ export function stepSubmenuOptionFocus(list: HTMLElement, delta: 1 | -1): void {
 
 /** Focuses a submenu list's first enabled option; false when it has none yet (still loading). */
 function focusFirstSubmenuOption(list: HTMLElement | null): boolean {
-  const first = list?.querySelector<HTMLElement>('[role="option"]:not([aria-disabled="true"])')
+  const first = list?.querySelector<HTMLElement>(ROWS)
   first?.focus()
   return Boolean(first)
 }

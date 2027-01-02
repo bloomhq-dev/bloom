@@ -7,6 +7,14 @@ import {
 import { BoundedMap } from '../../../shared/collections/bounded-map'
 import type { KnownPairedBotRoster } from '../hosts/paired-bot-rosters'
 import type { StructuredAgentSessionRuntimeDeps } from '../../runtime/agent-session/installation/structured-agent-session-runtime-contract'
+import {
+  isSameStarter,
+  rulesFor,
+  starterInHome,
+  starterOfChat,
+  type Starter
+} from '../services/bot-that-started'
+import { SessionMcpTools } from '../../mcp-servers/session-mcp-tools'
 import { botHomeFolder, localBotHomeFilesystem } from '../workspaces/bot-home'
 import { createBotContextClearedHook } from '../workspaces/bot-home-clear'
 import type { botEffectiveLaunchOptions } from './bot-start-options'
@@ -127,6 +135,7 @@ export function botStructuredSessionWiring(
     | 'resolveSessionToolServers'
     | 'launchTools'
     | 'resolveSessionLinkedSkills'
+    | 'sessionWorksAlone'
     | 'resolveSessionOwnSkills'
     | 'prepareSessionLinkedSkills'
     | 'reportSessionLinkedSkills'
@@ -183,6 +192,11 @@ export function botStructuredSessionWiring(
   const offlineSkills = createOfflineSkillsNotes()
   const launchedTools = createSessionLaunchedToolsStore()
   const launchedBotIds = new BoundedMap<string, string>({ maxEntries: 2_000 })
+  /** Chats outside a bot's home that a bot started; known from their start on. */
+  const startedByBot = new Set<string>()
+  /** Agents of a bot that had no choice yet as they started, by the bot. */
+  const withoutRules = new BoundedMap<string, Starter>({ maxEntries: 2_000 })
+  const gotRules = (id: string) => rulesFor(withoutRules.get(id) ?? null) !== 'own'
   const botKey = (id: string) => {
     const bot = botById(launchedBotIds.get(id) ?? '')
     return bot ? getBotMcpWorkspaceKey(bot, deps.store()) : undefined
@@ -302,11 +316,31 @@ export function botStructuredSessionWiring(
     onContextCleared: createBotContextClearedHook({ ...deps, botOfRecord }),
     // Every session: a bot's own tools in its home, and the host's MCP servers where they're on.
     resolveSessionToolServers: async (record, launchDirectory, relays, spawnToken) => {
-      const bot = botOfRecord(record)
+      const home = botOfRecord(record)
+      const starter = home ? starterInHome(record.sessionId) : starterOfChat(record.sessionId)
+      if (starter && starter !== 'unknown') {
+        startedByBot.add(record.sessionId)
+      }
+      const rules = rulesFor(starter)
+      withoutRules.delete(record.sessionId)
+      // In the home of another bot it gets the least of the two, which is nothing: no list has both.
+      const ofAnother =
+        home && starter && !isSameStarter(starter, { botId: home.id }) && rules !== 'own'
+      if (ofAnother || (!home && rules === 'nothing')) {
+        launchedTools.set(record.sessionId, null)
+        launchedBotIds.delete(record.sessionId)
+        return SessionMcpTools.nothing
+      }
+      if (!home && starter && rules === 'own') {
+        withoutRules.set(record.sessionId, starter)
+      }
+      const bot = home ?? (typeof rules === 'string' ? null : rules)
       const { tools, launched } = await sessionMcpLaunchTools(bot, record, launchDirectory, {
         relays,
         ...(spawnToken ? { spawnToken } : {}),
-        isHostMcpEnabled: () => botOfRecord(record)?.hostMcpServers === true,
+        isHostMcpEnabled: () => (bot ? botById(bot.id)?.hostMcpServers === true : false),
+        ...(bot && !home ? { startedFrom: botHomeFolder(bot) } : {}),
+        ...(!bot && starter && starter !== 'unknown' ? { startedBy: starter.botId } : {}),
         ...(bot ? { workspaceKey: getBotMcpWorkspaceKey(bot, deps.store()) } : {})
       })
       launchedTools.set(record.sessionId, launched)
@@ -319,12 +353,16 @@ export function botStructuredSessionWiring(
     },
     launchTools: {
       changed: async (id) => {
+        // Its bot got a choice since it started without one.
+        if (gotRules(id)) {
+          return true
+        }
         const l = launchedTools.get(id)
         return l ? sessionLaunchToolsChanged(l, sessionHostMcpDelivered(id), botKey(id)) : false
       },
       outdated: (id) => {
         const l = launchedTools.get(id)
-        return l !== undefined && sessionLaunchToolsOutdated(l)
+        return gotRules(id) || (l !== undefined && sessionLaunchToolsOutdated(l))
       },
       hostChanges: async (id) => {
         const l = launchedTools.getWithServers(id)
@@ -344,6 +382,10 @@ export function botStructuredSessionWiring(
       const bot = botOfRecord(record)
       return bot ? (await syncLinkedSkills(bot)).linked : NO_LINKED_SKILLS
     },
+    sessionWorksAlone: (record) =>
+      botOfRecord(record) !== null ||
+      startedByBot.has(record.sessionId) ||
+      isWorkerSession(record.sessionId, deps.orchestrationDb),
     resolveSessionLinkedSkills: async (record) => {
       const bot = botOfRecord(record)
       if (!bot) {

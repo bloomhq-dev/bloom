@@ -14,6 +14,7 @@ export type EphemeralVmRecipeOption = NonNullable<OrcaHooks['environmentRecipes'
 
 export const RUN_TARGET_ADD_HOST_KEY = 'add-host'
 export const RUN_TARGET_MANAGE_HOSTS_KEY = 'manage-hosts'
+export const RUN_TARGET_CLOUDS_KEY = 'cloud-machines'
 const RUN_TARGET_RECIPES_KEY = 'per-workspace-env'
 
 export type RunTargetHostOption = {
@@ -31,11 +32,18 @@ export type RunTargetHostOption = {
   trailing?: (select: () => void) => React.ReactNode
   onSelect?: () => void
   keepOpen?: boolean
+  /** One short line under the name; the detail stays a tooltip. */
+  line?: string
+  /** Stands under Cloud machines, after all computers. */
+  isCloud?: boolean
+  /** Choosing it is not choosing this computer, so a recipe stays chosen. */
+  keepsRecipe?: boolean
 }
 
-/** A row in the run-target list. Hosts commit; the last two open a submenu or settings. */
+/** A row in the run-target list. Hosts commit; the others open a submenu or settings. */
 export type RunTargetRowModel =
   | { key: string; kind: 'host'; option: RunTargetHostOption }
+  | { key: typeof RUN_TARGET_CLOUDS_KEY; kind: 'clouds'; options: RunTargetHostOption[] }
   | { key: typeof RUN_TARGET_RECIPES_KEY; kind: 'recipes' }
   | { key: typeof RUN_TARGET_ADD_HOST_KEY; kind: 'add-host' }
   | { key: typeof RUN_TARGET_MANAGE_HOSTS_KEY; kind: 'manage-hosts' }
@@ -83,9 +91,11 @@ function buildHostRows(
 
   const isReadyGroup = (option: RunTargetHostOption): boolean =>
     option.group ? option.group === 'ready' : option.available
-  const ready = hostOptions.filter((option) => isReadyGroup(option) && hostMatches(option))
+  const clouds = hostOptions.filter((option) => option.isCloud && hostMatches(option))
+  const computers = hostOptions.filter((option) => !option.isCloud)
+  const ready = computers.filter((option) => isReadyGroup(option) && hostMatches(option))
   const needsSetup = boundHostList(
-    hostOptions
+    computers
       .filter((option) => !isReadyGroup(option) && hostMatches(option))
       .map((option) => ({
         id: option.id,
@@ -96,9 +106,16 @@ function buildHostRows(
     // Why the query again: ranks an exact name first so typing it always reaches the host.
     { query }
   )
-  const rows: RunTargetRowModel[] = [...ready, ...needsSetup.shown.map(({ option }) => option)].map(
-    (option) => ({ key: `host:${option.id}`, kind: 'host', option })
-  )
+  // Typing finds a provider by its name, without the list beside the row.
+  const hasSideList = query === '' && clouds.length > 1
+  const rows = [
+    ...ready,
+    ...needsSetup.shown.map(({ option }) => option),
+    ...(hasSideList ? [] : clouds)
+  ].map((option): RunTargetRowModel => ({ key: `host:${option.id}`, kind: 'host', option }))
+  if (hasSideList) {
+    rows.push({ key: RUN_TARGET_CLOUDS_KEY, kind: 'clouds', options: clouds })
+  }
   return { rows, hiddenHostCount: needsSetup.hiddenCount }
 }
 

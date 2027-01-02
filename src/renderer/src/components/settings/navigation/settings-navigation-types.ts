@@ -52,6 +52,8 @@ const SETTINGS_NAV_TARGETS = [
   'linear',
   'setup-guide',
   'servers',
+  'inference-providers',
+  'cloud-machines',
   'mobile',
   'mobile-emulator',
   'project-settings',

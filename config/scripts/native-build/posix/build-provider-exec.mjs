@@ -19,8 +19,8 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import glibcVerification from '../linux/verify-linux-glibc-floor.cjs'
 import { linuxNativeToolchainImage } from '../linux/build-wayland-clipboard.mjs'
+import programNames from '../../../bloom-program-name.cjs'
 
-const PROVIDER_EXEC_EXECUTABLE = 'orca-provider-exec'
 // Equals the desktop's minimumSystemVersion; the pinned server Node needs a newer macOS anyway.
 export const MACOS_DEPLOYMENT_TARGET = '13.4'
 const SOURCE = 'native/provider-exec/provider-exec.c'
@@ -137,7 +137,8 @@ export function buildProviderExec({
   }
   const nativeDir = join(root, 'native', 'provider-exec')
   const outputDir = join(nativeDir, '.build', target)
-  const output = join(outputDir, PROVIDER_EXEC_EXECUTABLE)
+  const program = programNames.programName('orca-provider-exec', parsed.platform)
+  const output = join(outputDir, program)
   const fingerprint = providerExecFingerprint(root, target, toolchain)
   const stamp = `${output}.sha256`
   if (existsSync(output) && existsSync(stamp) && readFileSync(stamp, 'utf8') === fingerprint) {
@@ -190,7 +191,7 @@ export function buildProviderExec({
       image,
       'sh',
       '-ec',
-      `case "$1" in x64) compiler=x86_64-linux-gnu-gcc;; arm64) compiler=aarch64-linux-gnu-gcc;; esac; "$compiler" ${[...WARNINGS, ...LINUX_HARDENING].join(' ')} /source/provider-exec.c -o /output/${PROVIDER_EXEC_EXECUTABLE}`,
+      `case "$1" in x64) compiler=x86_64-linux-gnu-gcc;; arm64) compiler=aarch64-linux-gnu-gcc;; esac; "$compiler" ${[...WARNINGS, ...LINUX_HARDENING].join(' ')} /source/provider-exec.c -o /output/${program}`,
       'build',
       parsed.arch
     ])

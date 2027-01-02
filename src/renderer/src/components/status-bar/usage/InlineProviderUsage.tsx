@@ -8,6 +8,7 @@ import type {
   RateLimitWindow
 } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import { isSpendWithoutLimit } from '#shared/agent-usage/display/usage-provider-windows'
+import { modelLimitsOf } from '#shared/agent-usage/rate-limits/model-limits'
 import { getBlockedUsageWindows } from '#shared/agent-usage/rate-limits/rate-limit-spent-windows'
 import { normalizeUsagePercentageDisplay } from '#shared/agent-usage/display/usage-percentage-display'
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
@@ -50,7 +51,7 @@ export function InlineUsageBars({
   const now = useResetCountdownClock([
     limits.session?.resetsAt,
     limits.weekly?.resetsAt,
-    limits.fableWeekly?.resetsAt,
+    ...modelLimitsOf(limits).map(({ resetsAt }) => resetsAt),
     // Monthly also when hidden: a spent month names its reset in blocked rows' hover text.
     limits.monthly?.resetsAt
   ])
@@ -73,15 +74,16 @@ export function InlineUsageBars({
           source: limits.weekly
         }
       : null,
-    limits.fableWeekly
-      ? {
-          key: 'fableWeekly',
-          used: limits.fableWeekly.usedPercent,
-          label: t('auto.components.status.bar.StatusBar.54e8d6bb2d', 'Fable'),
-          resetsAt: limits.fableWeekly.resetsAt,
-          source: limits.fableWeekly
-        }
-      : null,
+    ...modelLimitsOf(limits).map((source) => {
+      const { label } = fullUsageSection(limits, source, t)
+      return {
+        key: `model:${label}`,
+        used: source.usedPercent,
+        label,
+        resetsAt: source.resetsAt,
+        source
+      }
+    }),
     // Why: matches the status bar chip; monthly is the only limit when there is no 5h/7d window.
     limits.monthly && !limits.session && !limits.weekly
       ? {
@@ -167,7 +169,7 @@ export function isUnavailableInactiveUsage(limits: ProviderRateLimits | null | u
     limits?.status === 'error' &&
     !limits.session &&
     !limits.weekly &&
-    !limits.fableWeekly &&
+    modelLimitsOf(limits).length === 0 &&
     !limits.monthly
   )
 }

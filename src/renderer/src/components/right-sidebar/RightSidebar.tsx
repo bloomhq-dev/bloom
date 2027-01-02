@@ -59,6 +59,7 @@ import {
 } from './layout/right-sidebar-titlebar-drag-regions'
 import { useRightSidebarBotActivityItems } from './activity-bar/use-right-sidebar-bot-activity-items'
 import { useRightSidebarTabRouting } from './activity-bar/use-right-sidebar-tab-routing'
+import { useSidebarWidthSlide } from './layout/use-sidebar-width-slide'
 import { useRightSidebarPanelWidth } from './layout/use-right-sidebar-panel-width'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { appStoreActions } from '@/store/actions'
@@ -87,7 +88,6 @@ function RightSidebarInner(): React.JSX.Element {
   const settingsFocusRequested = useAppStoreKey('aiVaultSearchFocusRequested')
   const lastRouteRequestId = useRef(seenVaultFocusRouteRequestId)
   const [focusVaultSearch, setFocusVaultSearch] = useState(false)
-  const setRightSidebarWidth = appStoreActions.setRightSidebarWidth
   const toggleRightSidebar = appStoreActions.toggleRightSidebar
   const pendingBot = useSharedBotPendingBot()
   const checksStatus = useAppStore((s) =>
@@ -159,7 +159,12 @@ function RightSidebarInner(): React.JSX.Element {
   useCancelVaultSearchFocusOnPress(focusVaultSearch, setFocusVaultSearch)
 
   const activityBarSideWidth = selectRightSidebarActivityBarWidth({ activityBarPosition })
-  const { maxWidth, renderedWidth: renderedRightSidebarWidth } = useRightSidebarPanelWidth()
+  const {
+    maxWidth,
+    renderedWidth: renderedRightSidebarWidth,
+    keepWidth,
+    hasPage
+  } = useRightSidebarPanelWidth()
   const resizeHandleRef = useRef<HTMLDivElement | null>(null)
   const announceDraftWidth = useWidthReadout(resizeHandleRef)
   const { containerRef, isResizing, onResizeStart } = useSidebarResize<HTMLDivElement>({
@@ -169,9 +174,10 @@ function RightSidebarInner(): React.JSX.Element {
     maxWidth,
     deltaSign: -1,
     renderedExtraWidth: activityBarSideWidth,
-    setWidth: setRightSidebarWidth,
+    setWidth: keepWidth,
     onDraftWidthChange: announceDraftWidth
   })
+  useSidebarWidthSlide(containerRef, rightSidebarOpen, hasPage)
   const studio = useWindowLook() === 'studio'
   const topActivityStripRef = useMeasuredWidth(setTopActivityStripWidth)
   // The grab continues 4 px past the handle into the panel; the workspace's scrollbars sit right at the seam.
@@ -373,7 +379,7 @@ function RightSidebarInner(): React.JSX.Element {
             width={renderedRightSidebarWidth}
             maxWidth={maxWidth}
             onResizeStart={onResizeStart}
-            onWidthChange={setRightSidebarWidth}
+            onWidthChange={keepWidth}
           />
         ) : null}
 

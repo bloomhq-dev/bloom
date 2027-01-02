@@ -57,6 +57,9 @@ function applyMainWindowViewRequest(
     case 'team':
       store.openTeamPage()
       return
+    case 'services':
+      store.openServicesPage()
+      return
     case 'activity':
       store.openActivityPage()
       return

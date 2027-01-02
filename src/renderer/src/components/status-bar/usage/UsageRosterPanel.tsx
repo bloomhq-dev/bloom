@@ -59,7 +59,7 @@ export function UsageRow({
   state: UsageRosterRowState
   showSignInAction: boolean
   now: number
-  /** Detailed also lists the limits of a single model or tool. */
+  /** Detailed also lists the limits of a tool. */
   mode?: StatusBarUsageMode
   onRefresh?: () => void
   isRefreshing?: boolean
@@ -354,7 +354,7 @@ export function UsageRosterPanel({
         onSelect={onManageAccounts}
         className="w-full cursor-pointer justify-between rounded-none px-4 py-2.5 text-[13px] text-foreground"
       >
-        {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}
+        {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage accounts…')}
         <ChevronRight size={14} className="text-muted-foreground" />
       </DropdownMenuItem>
       <DropdownMenuLateItemsFocus />

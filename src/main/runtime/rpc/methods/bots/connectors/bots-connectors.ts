@@ -1,5 +1,6 @@
 // `orca bot connectors`: what a bot can use where, merged live from desktop connectors and Orca Cloud.
 import { readBotOwnNames } from '../../../../../bots/access/bot-own-names'
+import { orcaAccountOff } from '#shared/bloom/bloom-build'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../../../shared/schema/lazy-zod-schema'
 import {
@@ -19,6 +20,9 @@ import { listsTeams } from '#shared/connector-cloud-features'
 import { CONNECTOR_SOURCE_NAMES } from '../../../../../../shared/connectors/external-conversation-link'
 import { hasUsableLinearAccess } from '#shared/linear/linear-usable-access'
 import { pluginWorkspaceRef } from '#shared/connectors/plugin-chat-accounts'
+import { cloudConnectorLine } from '#shared/bots/connectors/cloud-offer'
+import { cloudMachinesOf } from '../../../../../cloud-machines/cloud-machines'
+import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import { BotConnectors } from '../../../../../../shared/rpc-contract/bots-look-around-params'
 import { readGhSignIn } from '../../../../../bots/connectors/bot-local-sign-ins'
 import { orcaSignInServer } from '../../../../../bots/hosts/orca-sign-in-server'
@@ -248,6 +252,17 @@ async function ownerGitHubLogins(
   return state?.ok ? gitHubLinkedAccounts(state.value).map(({ login }) => login) : []
 }
 
+/** InstaBox always, as a bot may offer it; another one only once it is connected. */
+async function cloudMachineLines(runtime: OrcaRuntimeService): Promise<string[]> {
+  if (runtime.parts.host.servesWithoutWindow()) {
+    return []
+  }
+  const { providers } = await (await cloudMachinesOf(runtime)).view(true)
+  return providers
+    .filter(({ id, connected }) => connected || id === 'instabox')
+    .map(cloudConnectorLine)
+}
+
 export const BOT_CONNECTORS_METHOD = defineMethod({
   name: 'bots.connectors',
   permission: 'workspace',
@@ -302,15 +317,17 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
     const mergedWorkspaces = [...(listed?.workspaces ?? []), ...localChat.workspaces]
     const workspaces: Workspaces = listed
       ? { workspaces: mergedWorkspaces }
-      : {
-          workspaces: mergedWorkspaces,
-          workspacesNote:
-            places instanceof Error
-              ? places.message
-              : places && !places.ok
+      : orcaAccountOff
+        ? { workspaces: mergedWorkspaces }
+        : {
+            workspaces: mergedWorkspaces,
+            workspacesNote:
+              places instanceof Error
                 ? places.message
-                : 'Orca Cloud could not list them.'
-        }
+                : places && !places.ok
+                  ? places.message
+                  : 'Orca Cloud could not list them.'
+          }
     const googleConnect = await resolveGoogleConnect()
     const cloudHasTeams = listsTeams(runtime.parts.bots.getConnectorCloud()?.cloudFeatures())
     return {
@@ -332,10 +349,12 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
           google: (await googleConnect?.accounts()) ?? [],
           googleApp: Boolean(await googleConnect?.client()),
           googleDefault: googleConnect ? await readGoogleDefaultAccount() : { email: null },
-          localChat: localChat.services
+          localChat: localChat.services,
+          noOrcaCloud: orcaAccountOff
         },
         sources
       ),
+      cloudMachines: await cloudMachineLines(runtime).catch(() => []),
       ...workspaces
     }
   }

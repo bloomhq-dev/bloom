@@ -34,9 +34,15 @@ export type PluginApproveConsent = (pluginKey: string, reviewedFingerprint: stri
 
 const sourceIdSchema = lazyZodSchema(() => z.string().regex(PLUGIN_MARKETPLACE_SOURCE_ID_PATTERN))
 const removeMarketplaceSchema = lazyZodSchema(() => z.strictObject({ sourceId: sourceIdSchema }))
-/** The catalog browser waits (bounded) for fresh listings; other readers take the cached ones. */
+/** The catalog browser waits (bounded) for fresh listings; other readers take the cached ones.
+ *  `cachedOnly` also starts no fetch. */
 const listMarketplaceSchema = lazyZodSchema(() =>
-  z.strictObject({ waitForRefresh: z.literal(true).optional() }).default({})
+  z
+    .strictObject({
+      waitForRefresh: z.literal(true).optional(),
+      cachedOnly: z.literal(true).optional()
+    })
+    .default({})
 )
 const refreshMarketplaceSchema = lazyZodSchema(() =>
   z.strictObject({ sourceId: sourceIdSchema.optional() })
@@ -136,7 +142,11 @@ export function registerPluginMarketplaceHandlers(
       : services.marketplace.refreshAll()
   })
   ipc.handle('plugins:listMarketplacePlugins', async (_event, args: unknown) => {
-    await ensureOfficialSeed(listMarketplaceSchema.parse(args).waitForRefresh === true)
+    const { cachedOnly, waitForRefresh } = listMarketplaceSchema.parse(args)
+    if (cachedOnly) {
+      return (await services.marketplace.listCachedPlugins()).map(pluginViewListing)
+    }
+    await ensureOfficialSeed(waitForRefresh === true)
     return (await services.marketplace.listPlugins()).map(pluginViewListing)
   })
   ipc.handle('plugins:previewMarketplacePlugin', async (_event, args: unknown) => {

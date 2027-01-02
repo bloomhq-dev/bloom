@@ -349,6 +349,7 @@ export class InactiveClaudeUsage {
       {
         ...fresh,
         fableWeekly: fresh.fableWeekly === undefined ? live.fableWeekly : fresh.fableWeekly,
+        modelWeeklies: fresh.modelWeeklies === undefined ? live.modelWeeklies : fresh.modelWeeklies,
         planType: fresh.planType === undefined ? live.planType : fresh.planType,
         usageMetadata: {
           authProvenance: live.usageMetadata?.authProvenance,

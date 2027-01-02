@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { NativeChatToolRun } from '../tools/runs/NativeChatToolRun'
+import { NativeChatPersonHead } from './NativeChatSpeakerHead'
 import type {
   NativeChatBlock,
   NativeChatMessage,
@@ -577,4 +579,19 @@ it('leaves the time out only for a turn that took none and went well', () => {
   expect(nativeChatTurnWasInstant({ ...time, workedSeconds: 1 })).toBe(false)
   expect(nativeChatTurnWasInstant({ ...time, workedSeconds: 0, verdict: 'failure' })).toBe(false)
   expect(nativeChatTurnWasInstant({ ...time, workedSeconds: null })).toBe(false)
+})
+
+it('shortens the time, not the name You, when a narrow chat has no room for both', () => {
+  const markup = renderToStaticMarkup(
+    createElement(
+      TooltipProvider,
+      null,
+      createElement(NativeChatPersonHead, { timestamp: Date.UTC(2026, 0, 2) })
+    )
+  )
+  const name = /<span class="([^"]*)">You<\/span>/.exec(markup)?.[1]?.split(' ')
+  const time = /<time [^>]*class="([^"]*)"/.exec(markup)?.[1]?.split(' ')
+  expect(name).toContain('shrink-0')
+  expect(name).not.toContain('truncate')
+  expect(time).toEqual(expect.arrayContaining(['min-w-0', 'truncate']))
 })

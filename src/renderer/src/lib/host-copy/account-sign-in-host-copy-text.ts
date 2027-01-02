@@ -18,6 +18,11 @@ function slotText(message: string, english: string): string | null {
     : null
 }
 
+/** Whether a sign-in ended on an account that is already here. */
+export function isAccountAlreadyAddedMessage(message: string): boolean {
+  return slotText(message, COPY.accountAlreadyAdded) !== null
+}
+
 /** A failed sign-in in the UI language; null for any other message. Reads the English, not a code:
  *  Electron IPC drops codes, and callers still match a paired host's English to offer a retry. */
 export function accountSignInMessageText(message: string, t: Translate): string | null {
@@ -42,6 +47,10 @@ export function accountSignInMessageText(message: string, t: Translate): string 
       return t('hostCopy.claudePastedCodeRejected', COPY.claudePastedCodeRejected)
     case COPY.claudeLoginWithoutEmail:
       return t('hostCopy.claudeLoginWithoutEmail', COPY.claudeLoginWithoutEmail)
+  }
+  const already = slotText(message, COPY.accountAlreadyAdded)
+  if (already) {
+    return t('hostCopy.accountAlreadyAdded', COPY.accountAlreadyAdded, { login: already })
   }
   const codexExit = slotText(message, COPY.codexLoginExited)
   if (codexExit) {

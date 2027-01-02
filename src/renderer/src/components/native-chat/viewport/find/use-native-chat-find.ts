@@ -28,6 +28,9 @@ export type NativeChatFind = {
   isOpen: boolean
   query: string
   setQuery: (query: string) => void
+  /** Only what the viewer wrote; starts off each time the bar opens. */
+  mine: boolean
+  setMine: (mine: boolean) => void
   close: () => void
   /** Opens the bar, or refocuses it when open; absent where the chat's find does not run. */
   open: ((returnFocusTo?: Element | null) => void) | undefined
@@ -77,6 +80,7 @@ export function useNativeChatFind(
   // Kept with the chat tab: a released view returns with Find open on the same query.
   const [isOpen, setIsOpen] = useNativeChatViewState('find-open', false)
   const [query, setQuery] = useNativeChatViewState('find-query', '')
+  const [mine, setMine] = useNativeChatViewState('find-mine', false)
   const barRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const focusBeforeOpenRef = useRef<HTMLElement | null>(null)
@@ -160,9 +164,10 @@ export function useNativeChatFind(
         ? returnFocusTo.closest<HTMLElement>('[data-native-chat-row-key]')?.dataset.nativeChatRowKey
         : undefined
       openedHereRef.current = focusOwner
+      setMine(false)
       setIsOpen(true)
     },
-    [focusOwner, rootRef, setIsOpen]
+    [focusOwner, rootRef, setIsOpen, setMine]
   )
 
   useEffect(() => {
@@ -176,19 +181,28 @@ export function useNativeChatFind(
       if (e.defaultPrevented || !root || !(e.target instanceof Node) || !root.contains(e.target)) {
         return
       }
-      if (!keybindingMatchesAction('chat.find', e, platform, useAppStore.getState().keybindings)) {
+      const { keybindings } = useAppStore.getState()
+      const switchesMine = keybindingMatchesAction('chat.findMine', e, platform, keybindings)
+      if (!switchesMine && !keybindingMatchesAction('chat.find', e, platform, keybindings)) {
         return
       }
       e.preventDefault()
       e.stopPropagation()
       // A subagent sheet covers the conversation this would search.
       if (!e.repeat && !root.querySelector(`[${NATIVE_CHAT_SUBAGENT_SHEET_ATTRIBUTE}]`)) {
-        open()
+        if (switchesMine && isOpen) {
+          setMine((current) => !current)
+        } else if (switchesMine) {
+          open()
+          setMine(true)
+        } else {
+          open()
+        }
       }
     }
     addAppKeyListener('keydown', onKeyDown)
     return () => removeAppKeyListener('keydown', onKeyDown)
-  }, [enabled, open, rootRef])
+  }, [enabled, isOpen, open, rootRef, setMine])
 
   // Root capture precedes composer interruption; document-level layers still claim Escape before find.
   const onKeyDownCapture = useCallback(
@@ -236,6 +250,8 @@ export function useNativeChatFind(
     isOpen,
     query,
     setQuery,
+    mine,
+    setMine,
     close,
     open: isWebClientLocation() ? undefined : open,
     onKeyDownCapture,

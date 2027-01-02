@@ -320,6 +320,10 @@ def checks(pair):
              'lint': ['pnpm', 'exec', 'oxlint', '--threads=2', *lint], 'format': ['pnpm', 'exec', 'oxfmt', '--threads=2', '--check', *lint]}
     start = lambda group: {name: subprocess.Popen(command, cwd=code, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for name, command in group.items()}
     failed = []
+    # build.sh goes on without it, but then no machine in the cloud can start.
+    if not os.path.isdir(f'{code}/out/orcad-template'):
+        say(f'   FAILED  the Linux server for cloud machines; the end of {pair.dev.at("build.log")} says why')
+        failed.append('the Linux server for cloud machines')
 
     def finish(running):
         for name, one in running.items():
@@ -447,6 +451,9 @@ def rollback(pair, yes, data):
         say('Threads and settings stay as they are today, also threads made since then. An older version can fail to read what a\n'
             'newer one wrote. If it does not open, Bloom goes back to the version of now by itself.')
     say('Projects, files and sign-ins (the folder home) stay as they are, either way.')
+    if not os.path.isfile(f'{before}/code/src/main/bots/services/service-gate.ts'):
+        say('That version has no Services: there every bot uses all its services again without asking.'
+            + (' The choices you made since then are lost.' if data else ' Your choices are kept, and count again once Bloom is back on this version or a later one.'))
     refuse_when_busy(bloom, back=True)
     confirm('rollback', info['commit'], yes)
     remove(bloom.at('next'))

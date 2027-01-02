@@ -51,6 +51,8 @@ export function registerLazyEphemeralVmHandlers(
     const { reconcileInterruptedEphemeralVmProvisionsOnStartup } =
       await import('../../ephemeral-vm/runtime-provisioning-persistence')
     reconcileInterruptedEphemeralVmProvisionsOnStartup(getAppEnvironment().getPath('userData'))
+    const { reopenSandboxDoorsOnStartup } = await import('../../sandbox-providers/sandbox-startup')
+    void reopenSandboxDoorsOnStartup(getAppEnvironment().getPath('userData'))
   }
 
   registerLazyIpcGroup(registrar, EPHEMERAL_VM_IPC_CHANNELS, async (ipc) => {

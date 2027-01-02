@@ -10,12 +10,15 @@ import type {
 import type { HourCycle } from '#shared/i18n/system-hour-cycle'
 import { dayOf } from '@/components/bots/work/finished-worker-time'
 import { formatBlockedUsageReason } from '../usage-blocked-reason'
-import { isScopedUsageWindow, usedSections } from '../usage-headline-sections'
+import {
+  HIGH_USAGE_PERCENT,
+  isModelUsageWindow,
+  isScopedUsageWindow,
+  usedSections
+} from '../usage-headline-sections'
 import type { Translate } from '@/i18n/use-translate'
 import { limitOutlook, type LimitOutlook } from './forecast-words'
 
-/** Used % from which a limit counts as nearly used up. */
-const HIGH_PERCENT = 85
 /** Readings come every 15 minutes; two missed ones make the last one old. */
 const OLD_READING_MS = 30 * 60_000
 
@@ -111,7 +114,7 @@ function usageLimit(
     window,
     usedPercent,
     left: over ? null : formatAmountLeft(section.window, clock.locale, t),
-    high: usedPercent !== null && usedPercent >= HIGH_PERCENT,
+    high: usedPercent !== null && usedPercent >= HIGH_USAGE_PERCENT,
     reset:
       resetsAt === null
         ? null
@@ -145,7 +148,7 @@ function readingNote(p: ProviderRateLimits, clock: UsageClock, t: Translate): st
     : null
 }
 
-/** One reading's limits. Those of a single model only count once they get in the way, unless `every` is asked for. */
+/** One reading's limits. One for tools only counts once it gets in the way, unless `every` is asked for. */
 export function readingLimits(
   p: ProviderRateLimits,
   clock: UsageClock,
@@ -158,7 +161,10 @@ export function readingLimits(
       section,
       limit: usageLimit(p, section, blocked.get(section.window), clock, t)
     }))
-    .filter(({ section, limit }) => every || limit.high || !isScopedUsageWindow(p, section.window))
+    .filter(
+      ({ section: { window }, limit }) =>
+        every || limit.high || isModelUsageWindow(p, window) || !isScopedUsageWindow(p, window)
+    )
     .map(({ limit }) => limit)
   return { limits, note: limits.length > 0 ? readingNote(p, clock, t) : null }
 }

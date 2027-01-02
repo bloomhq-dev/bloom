@@ -1,3 +1,4 @@
+import type { ChatTeamSettings } from '#shared/team/team-roles'
 import type { ApprovalCoordinator } from '../../../native-chat/agent-session-wire/observations/structured-agent-session-coordinator-approval-hold'
 import type { TargetAccount } from '../launch/structured-agent-account-route'
 import type { StructuredAgentLaunchSources } from '../launch/structured-agent-launch-composition'
@@ -76,6 +77,8 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   nativeChatBackgroundCompaction?: () => boolean
   /** This host's choice to keep every new Codex chat out of the Codex and ChatGPT apps' lists. */
   hideCodexChatsFromCodexApp?: () => boolean
+  /** How much context each model works with, read at every start. */
+  teamSettings?: ChatTeamSettings
   /** How this host delivers Pi Chat subagent status. */
   piExtensionPolicy?: () => PiExtensionPolicy
   /** This host's preference for agents' suggested next prompts, read when a chat starts one. */
@@ -134,6 +137,8 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   ) => Promise<SessionMcpTools>
   /** See `StructuredAgentLaunchSources.resolveLinkedSkills`. */
   resolveSessionLinkedSkills?: (record: AgentSessionRecord) => Promise<LinkedSkills>
+  /** See `StructuredAgentLaunchSources.worksAlone`. */
+  sessionWorksAlone?: (record: AgentSessionRecord) => boolean
   /** See `StructuredAgentLaunchSources.resolveOwnSkills`. */
   resolveSessionOwnSkills?: (record: AgentSessionRecord) => Promise<readonly string[]>
   /** The chat's bot folder brought up to date, as a launch would load it, with no launch

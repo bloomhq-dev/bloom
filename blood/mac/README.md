@@ -35,7 +35,7 @@ python3 ~/bloom/blood/mac/bloom.py setup      # makes the commands in ~/.local/b
 
 `promote` refuses a build with changes that were not committed, a build whose checks failed, and refuses while an agent works in Bloom. It can be started in Bloom itself: the rest runs apart, waits until no agent works in Bloom, closes it, keeps the old version, and opens the new one. If that does not open well, the old version, its threads and its settings come back by themselves. If the Mac stops halfway, `rollback` puts back what was there. Terminals in Bloom end, as at every update; chats stay.
 
-**Threads after a rollback.** Before each promote and rollback, the threads and settings are copied to `~/Applications/OrcaBlood/saved-data`; the last five copies stay. `rollback` puts back the app and the code, and keeps today's threads, also those made after the promote. An older version can fail to read what a newer one wrote; if it does not open, the newer one comes back. `rollback --data` also puts back the threads and settings of that moment: threads made since then are then no longer in Bloom, only in that folder. Projects, files and the agents' sign-ins are in `home`; neither command changes or copies that folder.
+**Threads after a rollback.** Before each promote and rollback, the threads and settings are copied to `~/Applications/OrcaBlood/saved-data`; the last five copies stay. `rollback` puts back the app and the code, and keeps today's threads, also those made after the promote. An older version can fail to read what a newer one wrote; if it does not open, the newer one comes back. `rollback --data` also puts back the threads and settings of that moment: threads made since then are then no longer in Bloom, only in that folder. Projects, files and the agents' sign-ins are in `home`; neither command changes or copies that folder. A version from before the page Services lets every bot use all its services without asking; the choices are kept and count again after the next promote, except with `--data`.
 
 ## Try things in a test copy
 
@@ -55,6 +55,10 @@ What the app shows inside is in `resources/bloom`, and these come straight from 
 
 - `flower-light.svg`, `flower-dark.svg`: the flower beside the name in the top bar.
 - `tile-name-light.svg`, `tile-name-dark.svg`: the tile with the word Bloom in it, for the start page and other places of 96 pixels or more. Never for the Dock, Finder, the menu bar or the top bar.
+
+The helper apps inside Bloom are called "Bloom Helper" (in Bloom Dev "Bloom Dev Helper", as Electron looks for the app's own name) and carry the icon; `helpers.cjs` does that, for the app on your Mac and for the DMG.
+
+`pnpm check:bloom-icons` fails when a picture of Orca, or the old red icon, comes back. It knows them by their fingerprint, listed in `config/scripts/static-analysis/bloom-icons/old-pictures.json`.
 
 `docs/bloom/social-preview.png` is the picture for sharing the project on GitHub, made with `tile-name-light.svg`; the owner sets it there by hand.
 
@@ -83,7 +87,7 @@ How it is put together comes from Orca's own `config/electron-builder.config.cjs
 | Thing       | The Bloom from the DMG                                                                          |
 | ----------- | ----------------------------------------------------------------------------------------------- |
 | App ID      | `blood.bloom.app`                                                                               |
-| Data        | `~/Library/Application Support/blood.bloom.app`; keys and connections in `~/.bloom`             |
+| Data        | `~/Library/Application Support/blood.bloom`; keys and connections in `~/.bloom`                 |
 | Home folder | the person's own, so their shell, git, ssh and signed-in agents work                            |
 | Shared      | `~/.orca/agent-hooks`: one set of scripts for every Orca on a Mac; Bloom leaves those of others |
 | Links       | none; `orca://` stays with an installed Orca                                                    |
@@ -101,7 +105,7 @@ How it is put together comes from Orca's own `config/electron-builder.config.cjs
 
 ### Signed and notarized
 
-Then a Mac opens it with one question and no detour. You need:
+This is how a version for others is made: a Mac then opens it with one question and no detour. You need:
 
 1. Membership of the [Apple Developer Program](https://developer.apple.com/programs/), 99 US dollars a year.
 2. A certificate "Developer ID Application", made in Xcode (Settings, Accounts, Manage Certificates) and exported with its key as a `.p12` file with a password.
@@ -114,7 +118,13 @@ export APPLE_ID=... APPLE_APP_SPECIFIC_PASSWORD=... APPLE_TEAM_ID=...
 blood/mac/dmg.sh --sign
 ```
 
-Keep the file and passwords out of this checkout. This path has not been tried, because there is no certificate yet.
+Keep the file and passwords out of this checkout. Everyone who has the app can read the name on the certificate (`codesign -dv --verbose=2`), so choose the account with that in mind.
+
+`dmg.sh --sign` signs the app, its helpers and the DMG, has Apple check the app and the DMG, puts Apple's answer in both, and stops when `stapler` or `spctl` does not accept one of them. Only the steps that sign get the passwords, and the log leaves them out. The certificate goes into a keychain of its own, which is gone again after the build; your own keychain is not used. Only a signed Bloom keeps its terminals in `Bloom Agents.app`, a part of the app that macOS starts by itself, so look at a terminal and at a chat too. Before the first one goes out, try on a Mac, with the DMG downloaded in a browser:
+
+1. A first start, also of a terminal and a chat.
+2. An update over a Bloom without a certificate: the question about the keychain, then a saved key, a folder such as Documents, the microphone and the use of the screen. macOS ties those to the signature, and that one is new.
+3. An update from one signed Bloom to the next. macOS should then ask for none of it again.
 
 ## Checks at GitHub
 
@@ -124,11 +134,11 @@ Three workflows of Bloom's own run on the machines of GitHub, never on one of ou
 | --------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `bloom-check.yml`           | every pull request, every push to `main`  | types, lint, format, the name Bloom, and all tests in 12 parts side by side                         |
 | `bloom-safety.yml`          | the same, and Monday morning              | keys in the new commits; on Monday, and when the packages changed, serious holes that have a repair |
-| `bloom-release.yml`         | only by hand, from `main`, with a version | `dmg.sh` on a Mac of GitHub, and a release as a draft with its checksum; a person publishes it      |
+| `bloom-release.yml`         | only by hand, from `main`, with a version | `dmg.sh` on a Mac of GitHub, and a draft with its checksum, to try: GitHub cannot sign it           |
 
 - **Tests that fail through no fault of ours** stand in `blood/checks/known-failures.json`, each with its reason. The check is red for a new one, and also for one in the list that passes again or is gone. `"sometimes": true` is for a test that does both.
 - **A package with a serious hole** that cannot be updated yet goes into `blood/checks/accepted-packages.json`, with a reason and a last day.
-- **The DMG from GitHub** is made with another Xcode than here, so it is not the same file. It is not searched for the names of the owner, because those never go online: search it here before it is published.
+- **The DMG from GitHub** is not signed, so it is not the one to publish: replace it in the draft with the one of `dmg.sh --sign`. It is made with another Xcode than here, and it is not searched for the names of the owner, because those never go online.
 
 ## Install Bloom
 
@@ -138,12 +148,10 @@ The part for a README of a repository.
 >
 > **Install**
 >
-> 1. Open `Bloom-2027.1.2-arm64.dmg` and drag Bloom to Applications. Then eject the disk image.
-> 2. Open Bloom. The first time macOS says: _"Bloom" Not Opened. Apple could not verify "Bloom" is free of malware that may harm your Mac or compromise your privacy._ Click **Done**, not Move to Trash. It says this because Bloom has no paid Apple certificate yet.
-> 3. Open System Settings, Privacy & Security, and scroll down to Security. Next to _"Bloom" was blocked to protect your Mac_, click **Open Anyway**. The button is there for about an hour after step 2.
-> 4. Confirm with **Open Anyway** and your password. From then on Bloom opens normally.
+> 1. Open the DMG and drag Bloom to Applications. Then eject the disk image.
+> 2. Open Bloom. The first time, macOS asks whether you want to open an app from the internet. Click **Open**.
 >
-> Do this only with a DMG from a place you trust. Compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-2027.1.2-arm64.dmg`. A company Mac can forbid Open Anyway.
+> Bloom is signed with an Apple certificate and checked by Apple for harmful software. Does macOS say that Apple could not check it? Then do not open it: download it again, and compare it with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-*-arm64.dmg`. A company Mac can still forbid apps from the internet.
 >
 > **Your own accounts.** Bloom comes empty: no accounts, chats or projects of anyone else. You sign in with your own accounts, and pay for them as you do now. Bloom uses the command line tools that are already on your Mac, such as `claude`, `codex`, `git` and `gh`. If you are signed in to one of those in Terminal, you are in Bloom too; if not, Bloom asks you to sign in. What you do in Bloom is kept in your own home folder, so another user of the same Mac does not see it.
 >
@@ -159,15 +167,15 @@ The part for a README of a repository.
 >
 > **In Terminal.** Bloom's own terminals have the command `orca`. Settings can add it to your other terminals under the name `bloom`. Nothing else adds it.
 >
-> **Update.** Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applications and choose Replace. Chats and settings stay. macOS asks steps 2 to 4 again, and may ask once whether Bloom may use "Bloom Safe Storage" in your keychain: choose Always Allow. Both end when Bloom has an Apple certificate.
+> **Update.** Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applications and choose Replace. Chats and settings stay. macOS may ask step 2 again. From version 2027.1.2 or older, which had no Apple certificate, it may ask once whether Bloom may use "Bloom Safe Storage" in your keychain: choose Always Allow. It may also ask again for what you allowed before, such as a folder, the microphone or your screen.
 >
 > **Remove.** In Bloom, Settings, General, Advanced, Uninstall takes its scripts out of the settings of your agents. Skip that when you also use Orca, which needs them. Then choose Quit Completely in the menu Bloom, because a plain Quit leaves your terminals running. Move Bloom from Applications to the Trash, and delete these folders; your chats are in the first:
 >
 > ```sh
-> rm -rf ~/Library/"Application Support"/blood.bloom.app ~/.bloom ~/Library/Logs/blood.bloom.app ~/Library/Caches/blood.bloom.app ~/Library/Preferences/blood.bloom.app.plist
+> rm -rf ~/Library/"Application Support"/blood.bloom ~/Library/"Application Support"/blood.bloom.app ~/.bloom ~/Library/Logs/blood.bloom.app ~/Library/Caches/blood.bloom.app ~/Library/Preferences/blood.bloom.app.plist
 > ```
 >
-> Your projects stay where they are. `~/orca/projects` and `~/orca/workspaces` hold the ones made in Bloom, but also those of an installed Orca: look before you delete anything there.
+> Your projects stay where they are. `~/bloom/projects` and `~/bloom/workspaces` hold the ones made in Bloom (`~/bloom-app` when there was a `~/bloom` already). A Bloom from before 2027.1.3 keeps using `~/orca`, which can also hold those of an installed Orca. Look before you delete anything there.
 >
 > **Questions.** Docs, Changelog, GitHub, Discord and X in the menu Resources belong to Orca. The people there do not know Bloom, so ask about Bloom where you got it.
 >
@@ -185,6 +193,8 @@ git merge-tree --write-tree --merge-base=7ab6a84d2861e2ce12952b36a4c42b488b8d867
 ```
 
 Then set `ORCA` in `blood/mac/bloom.py` and `orca_commit` in `blood/mac/dmg.sh` to the new commit: `dev` checks the files that differ from it.
+
+**Bloom's server for Linux goes along in the app**, for cloud machines: 78 MB, 31 MB of it in the DMG. `linux-server.sh` makes it on the Mac in about 20 seconds, without a Linux compiler: the few small programs that need one are kept ready-made in `linux-server/` with a mark of their sources. When those sources change it says so, and `linux-server.sh parts` makes them again with Docker. `dmg.sh` stops without it; `dev` goes on and says so.
 
 **A server never fetches Orca.** From 1.4.329 a Linux server of Orca replaces itself with Orca's newest release. A server built from this checkout does not: `orcad-command-startup.ts` never starts that updater and tells apps that updates are off, and `bloom-server-never-fetches-orca.test.ts` fails when a merge brings it back. A server with Orca itself, also one that Bloom is connected to, keeps Orca's own rule.
 

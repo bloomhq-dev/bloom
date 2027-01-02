@@ -6,9 +6,11 @@ import {
   madeUpComputers,
   madeUpEmpty,
   madeUpFirstTime,
+  madeUpProviders,
   madeUpSevenAgents,
   madeUpThreeAgents
 } from './usage-page-made-up.test-fixture'
+import { madeUpEveryCase } from './usage-page-every-case.test-fixture'
 import { UsagePageView } from './UsagePage'
 import {
   DropdownMenu,
@@ -77,6 +79,11 @@ export const limitsOfThree = page(madeUpThreeAgents)
 export const limitsOfThreeNarrow = page(madeUpThreeAgents, { width: 400 })
 export const limitsOfSeven = page(madeUpSevenAgents)
 export const limitsOfSevenNarrow = page(madeUpSevenAgents, { width: 400 })
+
+export const everyCase = page(madeUpEveryCase)
+export const everyCaseNarrow = page(madeUpEveryCase, { width: 400 })
+export const providers = page(madeUpProviders, { interact: (frame) => click(frame, 'Relace') })
+export const providersNarrow = page(madeUpProviders, { width: 400 })
 
 const noop = (): void => undefined
 export const popUpOfThree = defineFixture({

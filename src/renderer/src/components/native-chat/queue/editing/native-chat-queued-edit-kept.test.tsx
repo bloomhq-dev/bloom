@@ -261,7 +261,10 @@ it.each([
 })
 
 it('the message of an unsaved edit goes only once its reply quote outlives a crash', () => {
-  const reply = { id: 'r', messageId: '', author: 'agent' as const, excerpt: 'Which tests?' }
+  const reply = {
+    id: 'r',
+    quotes: [{ messageId: '', author: 'agent' as const, excerpt: 'Which tests?' }]
+  }
   const body = {
     kind: 'message' as const,
     role: 'user' as const,

@@ -62,6 +62,7 @@ export function WorkspaceCleanupStatusChip(): React.JSX.Element | null {
     (activeModal) => activeModal === 'workspace-cleanup'
   )
   const [fading, setFading] = useState(false)
+  const [tooltipOpen, setTooltipOpen] = useState(false)
 
   // Why: the open dialog already scans every row per update; a hidden chip must not scan them again.
   const shownRun = dialogOpen ? null : run
@@ -118,7 +119,7 @@ export function WorkspaceCleanupStatusChip(): React.JSX.Element | null {
           {running ? runningTitle : finishedTitle}
         </span>
       ) : null}
-      <Tooltip>
+      <Tooltip open={tooltipOpen && minimized} onOpenChange={setTooltipOpen}>
         <TooltipTrigger asChild>
           <button
             type="button"

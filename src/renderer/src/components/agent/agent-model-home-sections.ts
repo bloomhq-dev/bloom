@@ -4,7 +4,7 @@ import {
   type AgentModelPickerRow as Row,
   type AgentModelPickerSectionContent as Section
 } from './AgentModelPickerSection'
-import { pickerModelName, rowDetail } from './agent-launch-model-label'
+import { pickerModelName, pickerRowLabel, rowDetail } from './agent-launch-model-label'
 import { agentStartBlocked, agentUnavailableLabel } from './agent-model-start-detail'
 import { AGENT_SETTINGS_CHOICE, type AgentPickerChoice } from './agent-picker-search-rows'
 import { savedModelLabel } from '#shared/agent-session/options/model-catalog/model-id-label'
@@ -102,11 +102,14 @@ export function agentModelHomeSections({
     for (const { name, provider } of named) {
       seen.set(nameKey(name, provider), (seen.get(nameKey(name, provider)) ?? 0) + 1)
     }
-    return named.map(({ model, name, provider }) => ({
+    return named.map(({ model, name, provider, source }) => ({
       ...agentRow(entry),
+      source,
       key: agentPickerModelRowKey(entry.agent, model.id),
-      label: name,
-      detail: rowDetail((seen.get(nameKey(name, provider)) ?? 0) > 1 ? model.id : provider),
+      label: pickerRowLabel(name, source),
+      detail: rowDetail(
+        (seen.get(nameKey(name, provider)) ?? 0) > 1 ? model.id : source ? undefined : provider
+      ),
       legacy: model.isLegacy,
       current: isCurrent(entry.agent, model.id),
       setup: { entry, patch: { model: model.id } },

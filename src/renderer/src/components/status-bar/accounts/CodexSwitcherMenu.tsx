@@ -4,30 +4,31 @@ import {
   CodexResetCredits,
   CodexResetConfirmation
 } from './CodexResetCredits'
-import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   AccountRuntimeToggle,
   CodexRestartStatusPrompt
 } from '../composition/StatusBarAccountControls'
-import { AccountUsageReading, AccountUsageUnavailable } from './AccountUsageGauge'
-import { InlineUsageSignInAction, isUnavailableInactiveUsage } from '../usage/InlineProviderUsage'
+import { AccountUsageMissing, AccountUsageReading } from './AccountUsageGauge'
+import { isUnavailableInactiveUsage } from '../usage/InlineProviderUsage'
 import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
 import { ProviderDetailsMenu } from '../usage/ProviderDetailsMenu'
 import { canOfferReset } from '../usage/usage-row-actions'
 import { useResetExpiryClock } from '../usage/useResetCountdownClock'
 import { usageResetTimes } from '#shared/agent-usage/rate-limits/without-reset-windows'
-import { formatDetailWithPlan } from '@/lib/provider-accounts/usage-roster-formatting'
 import { hasAccountLimits, LiveAccountUsage, UnlistedAccountUsage } from './AccountUsageList'
-import { AccountSignedOutNote } from './claude-account-card-sign-in'
+import { AccountNeedsSignIn } from './claude-account-card-sign-in'
+import { accountRowDetail, rowsWithSharedName } from './account-row-words'
+import { UseSavedSignInAction } from './UseSavedSignInAction'
 import { AccountSwitchRowItem } from './AccountSwitchRowItem'
 import { AccountSwitchSection } from './AccountSwitchList'
 import { useCodexSwitcherController } from './use-codex-switcher-controller'
 import type { OwnerUsageRateLimits } from '../usage/use-owner-usage-rate-limits'
 import { isCodexUsageSignInRequired } from '#shared/agent-accounts/codex/codex-auth-errors'
 import { hostSystemDefaultUsageId } from '#shared/agent-accounts/host-system-default-usage'
-import { findLiveUsage, getCodexStatusRuntimeKey } from './status-bar-runtime-targets'
+import { findLiveUsage, getCodexStatusRuntimeKey, rowSlotId } from './status-bar-runtime-targets'
 import { scopeCodexAuthFailure } from './status-bar-codex-accounts'
 import type { AccountOwner } from '@/runtime/provider-accounts/ownership/wsl-host-account-owner'
 import { getAccountOwnerKey } from './owner-account-rows'
@@ -82,6 +83,7 @@ function CodexSwitcherForOwner({
     inactiveCodexAccounts,
     isRedeemingReset,
     isSwitching,
+    nextAccountId,
     open,
     openSettingsPage,
     openSettingsTarget,
@@ -107,7 +109,7 @@ function CodexSwitcherForOwner({
   const authFailureMatchesActive =
     authFailureAccount !== undefined &&
     activeTarget !== undefined &&
-    authFailureAccount.accountId === activeTarget.id &&
+    authFailureAccount.accountId === rowSlotId(activeTarget) &&
     getCodexStatusRuntimeKey(authFailureAccount) ===
       getCodexStatusRuntimeKey(activeTarget.runtimeTarget)
   const displayedCodex = scopeCodexAuthFailure(
@@ -122,12 +124,18 @@ function CodexSwitcherForOwner({
   )
   const rows = (open ? (selectedGroup?.targets ?? []) : []).map((target) => {
     const usageId = target.id ?? hostSystemDefaultUsageId('codex', target.runtimeTarget)
-    const inactiveUsage = usageId ? cached.get(usageId) : null
+    const ownUsageId =
+      target.alsoOwnLogin === undefined
+        ? null
+        : hostSystemDefaultUsageId('codex', target.runtimeTarget)
+    // One account has one usage, whichever of its two sign-ins it was read with.
+    const inactiveUsage =
+      (usageId ? cached.get(usageId) : null) ?? (ownUsageId ? cached.get(ownUsageId) : null)
     const limits = target === live.target ? live.limits : inactiveUsage?.rateLimits
     // Why: sign-in spawns a local `codex login`, so a remote-owned account can't be re-authed from this desktop.
     const showSignInAction =
       !hasActiveRuntimeEnvironment &&
-      target.id !== null &&
+      rowSlotId(target) !== null &&
       (target.active
         ? activeSignInRequired && canSignInLocally
         : isUnavailableInactiveUsage(limits) ||
@@ -167,10 +175,14 @@ function CodexSwitcherForOwner({
       ? t('accounts.codex.usageSignInMessage', 'Sign in to see usage.')
       : t('accounts.codex.usageSignInSettingsMessage', 'Open Settings → Accounts to sign in.')
     : undefined
-  // The active row stays in place; only inactive rows move under "Usage unavailable".
-  const isUnavailableUsageRow = (row: (typeof rows)[number]): boolean =>
-    row.showSignInAction && !row.target.active
-  const unavailableUsageRows = rows.filter(isUnavailableUsageRow)
+  const sharedNames = rowsWithSharedName(
+    rows.map(({ target }) => ({ id: target.id, label: target.name }))
+  )
+  const isPaused = (accountId: string | null, onHost: boolean): boolean =>
+    owner.wslHostDistro === null &&
+    onHost &&
+    accountId !== null &&
+    ownerUsage.pausedAccounts?.codex?.has(accountId) === true
   const renderRow = ({
     target,
     inactiveUsage,
@@ -180,14 +192,17 @@ function CodexSwitcherForOwner({
   }: (typeof rows)[number]): React.JSX.Element => (
     <AccountSwitchRowItem
       label={target.name}
-      detail={formatDetailWithPlan(target.detail, limits)}
+      detail={accountRowDetail(
+        target,
+        {
+          reading: limits,
+          next: target.id !== null && target.id === nextAccountId
+        },
+        t
+      )}
+      factsDiffer={sharedNames.has(target.id ?? '')}
       active={target.active}
-      paused={
-        owner.wslHostDistro === null &&
-        target.runtimeTarget.runtime === 'host' &&
-        target.id !== null &&
-        ownerUsage.pausedAccounts?.codex?.has(target.id)
-      }
+      paused={isPaused(target.id, target.runtimeTarget.runtime === 'host')}
       key={`${selectedGroup?.key}:${target.id ?? 'system'}`}
       onSelect={(event) => {
         // Why: keep the menu open so the follow-up "restart live Codex tabs" prompt stays in this interaction.
@@ -199,7 +214,8 @@ function CodexSwitcherForOwner({
       disabled={isBusy}
       action={
         showSignInAction ? (
-          <InlineUsageSignInAction
+          <AccountNeedsSignIn
+            compact
             accountLabel={target.label}
             isSigningIn={reauthenticatingAccountId === target.id}
             disabled={isBusy}
@@ -211,15 +227,22 @@ function CodexSwitcherForOwner({
           />
         ) : undefined
       }
-      footer={target === live.target ? resetCredits : undefined}
+      footer={
+        target.ownLoginInUse || (target === live.target && resetCredits) ? (
+          <>
+            {target.ownLoginInUse ? (
+              <UseSavedSignInAction
+                account={target.label}
+                disabled={isBusy}
+                onUse={() => void handleSelectAccount(target.id, target.runtimeTarget)}
+              />
+            ) : null}
+            {target === live.target ? resetCredits : null}
+          </>
+        ) : undefined
+      }
     >
-      {showSignInAction ? (
-        target.active ? (
-          <AccountSignedOutNote />
-        ) : null
-      ) : (
-        renderUsage(target, inactiveUsage, usageId)
-      )}
+      {showSignInAction ? null : renderUsage(target, inactiveUsage, usageId)}
     </AccountSwitchRowItem>
   )
   function renderUsage(
@@ -246,7 +269,7 @@ function CodexSwitcherForOwner({
     }
     // Why: a remote host may predate per-account readings, and an unread id is never read.
     return hasActiveRuntimeEnvironment || !usageId || target.active ? null : (
-      <AccountUsageUnavailable />
+      <AccountUsageMissing tried={Boolean(inactiveUsage)} />
     )
   }
 
@@ -310,10 +333,7 @@ function CodexSwitcherForOwner({
         <CodexRestartStatusPrompt />
       ) : null}
       <AccountSwitchSection
-        readings={[
-          live.target ? null : live.limits,
-          ...rows.map((row) => (rosterKnown && !row.showSignInAction ? row.limits : null))
-        ]}
+        withLimits
         unlisted={
           live.target ? null : <UnlistedAccountUsage limits={live.limits} footer={resetCredits} />
         }
@@ -329,15 +349,7 @@ function CodexSwitcherForOwner({
           openSettingsPage()
         }}
       >
-        {rows.filter((row) => !isUnavailableUsageRow(row)).map(renderRow)}
-        {unavailableUsageRows.length > 0 ? (
-          <>
-            <DropdownMenuLabel className="mt-1">
-              {t('auto.components.status.bar.tooltip.f8b8dbed85', 'Usage unavailable')}
-            </DropdownMenuLabel>
-            {unavailableUsageRows.map(renderRow)}
-          </>
-        ) : null}
+        {rows.map(renderRow)}
       </AccountSwitchSection>
     </ProviderDetailsMenu>
   )

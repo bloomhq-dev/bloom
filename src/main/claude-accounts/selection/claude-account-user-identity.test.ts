@@ -35,14 +35,34 @@ import type { ClaudeCommandConfig } from '../sign-in/claude-command-process'
 
 vi.mock('../../macos-keychain/generic-password', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  readKeychainPassword: async () => null,
+  readKeychainPassword: async () => {
+    if (hooks.keychainLocked) {
+      throw new Error('locked')
+    }
+    return null
+  },
   execSecurityCommand: async () => {
     throw Object.assign(new Error('not found'), { code: 44 })
   }
 }))
 
-const hooks = vi.hoisted((): { duringSignInRead: (() => void) | undefined } => ({
-  duringSignInRead: undefined
+type Hooks = {
+  duringSignInRead: (() => void) | undefined
+  keychainLocked: boolean
+  shellEnv: NodeJS.ProcessEnv
+}
+const hooks = vi.hoisted((): Hooks => ({
+  duringSignInRead: undefined,
+  keychainLocked: false,
+  shellEnv: {}
+}))
+vi.mock('../../shell-environment/login-shell-environment', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  captureLoginShellEnvironment: async () => ({
+    status: 'captured',
+    env: { ...process.env, ...hooks.shellEnv }
+  }),
+  resolveLoginShellEnvironment: async () => ({ ...process.env, ...hooks.shellEnv })
 }))
 vi.mock('../sign-in/claude-account-folder', async (importOriginal) => {
   const original = await importOriginal<typeof ClaudeAccountFolder>()
@@ -253,6 +273,49 @@ function savedAccounts(rows: Partial<ClaudeManagedAccount>[], configDir?: string
       })
   }
 }
+
+it.each<{ own: string; rows?: 1; inUse?: true; arrange?: (ownDir: string) => void }>([
+  { own: 'no login', inUse: true },
+  { own: 'a saved account that is not in use, and no login', rows: 1, inUse: true },
+  { own: 'a login', arrange: (dir) => writeLogin(dir, 'own@example.test') },
+  {
+    own: 'a login without an address',
+    arrange: (dir) =>
+      writeFileSync(
+        join(dir, '.credentials.json'),
+        JSON.stringify({ claudeAiOauth: { refreshToken: 'made-up' } })
+      )
+  },
+  {
+    own: 'an API key in the shell',
+    arrange: () => void (hooks.shellEnv = { ANTHROPIC_API_KEY: 'made-up' })
+  },
+  {
+    own: 'a login file that cannot be read',
+    arrange: (dir) => writeFileSync(join(dir, '.credentials.json'), 'not json')
+  },
+  { own: 'a locked Keychain', arrange: () => void (hooks.keychainLocked = true) }
+])('puts a new account in use only when surely nothing was: $own', async (row) => {
+  const platform = process.platform
+  Object.defineProperty(process, 'platform', { value: 'darwin' })
+  const ownDir = mkdtempSync(join(tmpdir(), 'claude-own-'))
+  cleanups.push(() => {
+    Object.defineProperty(process, 'platform', { value: platform })
+    Object.assign(hooks, { keychainLocked: false, shellEnv: {} })
+    rmSync(ownDir, { recursive: true, force: true })
+  })
+  vi.stubEnv('CLAUDE_CONFIG_DIR', ownDir)
+  row.arrange?.(ownDir)
+  const { service, signInAs } = savedAccounts(row.rows ? [{}] : [], ownDir)
+  signInAs('first@example.test', 'user-first')
+  const first = await service.addAccount()
+  const added = first.accounts.find(({ email }) => email === 'first@example.test')
+  expect(added).toBeDefined()
+  expect(first.activeAccountId).toBe(row.inUse ? added?.id : null)
+  signInAs('second@example.test', 'user-second')
+  expect((await service.addAccount()).activeAccountId).toBe(first.activeAccountId)
+})
+
 const known = { claudeUser: { id: 'user-secret', organizationUuid: 'org-a' } }
 
 it('keeps the end of an answer in shared history when its account is removed mid-turn', async () => {

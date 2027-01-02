@@ -12,8 +12,11 @@ import { isAgentCliUpdateAgent } from '#shared/agent-launch/installation/agent-c
 import { isRemoteServerOlderThanClientVersion } from '#shared/remote-runtime/host-updates/remote-server-version-skew'
 import {
   AgentLaunchPickerDropdown,
-  type AgentLaunchPickerDropdownPick
+  type AgentLaunchPickerDropdownPick,
+  type AgentPickerParts
 } from '../../../../agent/AgentLaunchPickerDropdown'
+import type { ModelTuneParts } from '../../../../agent/AgentLaunchModelTune'
+import type { ChosenModel } from '../../../../agent/AgentPickerModelRow'
 import { retryAgentPickerCatalog } from '../../../../agent/agent-launch-picker-acquisition'
 import { useAgentPickerDraftScope } from '../../../../agent/agent-launch-picker-drafts'
 import { agentLaunchSetupShownChoices } from '../../../../agent/agent-launch-setup-state'
@@ -35,6 +38,7 @@ import {
   useNativeChatCliUpdate
 } from '../../../host-access/native-chat-cli-update'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
+import { useClientAppVersion } from './use-client-app-version'
 import { HarnessPendingSwitchNotice } from './HarnessPendingSwitchNotice'
 import { NativeChatModelCliUpdatePrompt } from './NativeChatModelCliUpdatePrompt'
 import { resolveModelCliUpdatePrompt } from '#shared/native-chat/input/session-options/native-chat-model-cli-update'
@@ -52,45 +56,6 @@ import {
 
 type Agent = AgentPickerEntry['agent']
 
-let cachedClientAppVersion: string | null = null
-let clientAppVersionPromise: Promise<string | null> | null = null
-
-function readClientAppVersionOnce(): Promise<string | null> {
-  if (cachedClientAppVersion !== null) {
-    return Promise.resolve(cachedClientAppVersion)
-  }
-  clientAppVersionPromise ??= Promise.resolve(window.api?.updater?.getVersion?.())
-    .then((version) => {
-      const trimmed = typeof version === 'string' ? version.trim() : ''
-      cachedClientAppVersion = trimmed || null
-      return cachedClientAppVersion
-    })
-    .catch(() => null)
-    .finally(() => {
-      clientAppVersionPromise = null
-    })
-  return clientAppVersionPromise
-}
-
-function useClientAppVersion(enabled: boolean): string | null {
-  const [version, setVersion] = useState<string | null>(() => cachedClientAppVersion)
-  useEffect(() => {
-    if (!enabled || cachedClientAppVersion !== null) {
-      return
-    }
-    let cancelled = false
-    void readClientAppVersionOnce().then((resolved) => {
-      if (!cancelled && resolved !== null) {
-        setVersion(resolved)
-      }
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [enabled])
-  return cachedClientAppVersion ?? version
-}
-
 type NativeChatHarnessSwitcherPopoverProps = {
   harnessSwitch: NativeChatHarnessSwitchControl
   model: SessionOptionDescriptor
@@ -101,6 +66,14 @@ type NativeChatHarnessSwitcherPopoverProps = {
   onSetOption: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void
   onClose: () => void
   onNotePick: () => void
+  chosen?: ChosenModel
+  /** What else holds for the chosen model. */
+  contextRow?: React.ReactNode
+  /** Counts the presses on a step; after each the models follow the chat again. */
+  turns: number
+  /** Places the parts of the menu, with the notes under them. */
+  arrange: (parts: AgentPickerParts, notes: React.ReactNode) => React.ReactNode
+  tune: (parts: ModelTuneParts) => React.ReactNode
 }
 
 function ClaudeUpdateSettingsButton({
@@ -160,6 +133,11 @@ function HarnessSwitcherBody({
   onSetOption,
   onClose,
   onNotePick,
+  turns,
+  chosen,
+  contextRow,
+  arrange,
+  tune,
   paneAgent,
   onPaneChange,
   loadingAgents
@@ -172,7 +150,7 @@ function HarnessSwitcherBody({
   onPaneChange: (agent: Agent) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const draftScope = useAgentPickerDraftScope()
+  const draftScope = useAgentPickerDraftScope(turns, true)
   const { activeAgent, selectedAgent, pickedTargetSelection, unavailable, target } = harnessSwitch
   const [searchQuery, setSearchQuery] = useState('')
   const hostName = useAppStateValue((state) =>
@@ -370,6 +348,20 @@ function HarnessSwitcherBody({
       : undefined
     applyActive(picked, entry, modelPicked)
   }
+  const notes = (
+    <>
+      {contextRow}
+      <HarnessPendingSwitchNotice harnessSwitch={harnessSwitch} onNotePick={onNotePick} />
+      {lockReason ? (
+        <div
+          role="status"
+          className="shrink-0 border-t border-border px-2.5 py-1.5 text-xs text-muted-foreground"
+        >
+          {lockReason}
+        </div>
+      ) : null}
+    </>
+  )
   return (
     <AgentLaunchPickerDropdown
       entries={chatEntries}
@@ -441,6 +433,9 @@ function HarnessSwitcherBody({
       browseOnTab
       flatModelList
       variant="switcher"
+      arrange={(parts) => arrange(parts, notes)}
+      tune={tune}
+      chosen={chosen}
       inPopover
       effortDefault={false}
       agentDisabledReason={agentDisabledReason}
@@ -461,19 +456,7 @@ function HarnessSwitcherBody({
       }
       onPick={pick}
       onClose={close}
-      footer={
-        <>
-          <HarnessPendingSwitchNotice harnessSwitch={harnessSwitch} onNotePick={onNotePick} />
-          {lockReason ? (
-            <div
-              role="status"
-              className="shrink-0 border-t border-border px-2.5 py-1.5 text-xs text-muted-foreground"
-            >
-              {lockReason}
-            </div>
-          ) : null}
-        </>
-      }
+      footer={notes}
     />
   )
 }

@@ -312,7 +312,7 @@ it('keeps a picked reply on Alice when the draft quotes another recipient', () =
     'Rewrite ‘@Bob it’s fine’ for me',
     "Translate 's’il vous plaît @everyone, vérifiez' for me"
   ]) {
-    const reply = botGroupQuotedReplyDraft('bot-alice', text, group, bots) ?? ''
+    const reply = botGroupQuotedReplyDraft(['bot-alice'], text, group, bots) ?? ''
     expect(botGroupPostReach(reply, 0, group, bots).audience, text).toEqual(['bot-alice'])
   }
 })
@@ -334,7 +334,7 @@ it.each([
 
 it('keeps a picked reply on its recipient after a longer paired name joins', () => {
   const draft = botGroupReplyDraft('bot-alice', 'review this with @Bob', group, bots)
-  const quoted = botGroupQuotedReplyDraft('bot-alice', 'review this', group, bots)
+  const quoted = botGroupQuotedReplyDraft(['bot-alice'], 'review this', group, bots)
   const room = {
     ...group,
     remoteMembers: [{ environmentId: 'host', botId: 'review', name: 'Alice Review' }]
@@ -346,6 +346,14 @@ it('keeps a picked reply on its recipient after a longer paired name joins', () 
   expect(botGroupPostReach('@Alice Review this', 0, room, bots).audience).toEqual([
     'remote:host:review'
   ])
+})
+
+it('asks every quoted member that is still in the room, and no one else', () => {
+  const quoted = ['bot-alice', 'bot-gone', 'bot-bob', 'bot-alice']
+  const room = { ...group, replyMode: { kind: 'bot' as const, botId: 'bot-gone' } }
+  const draft = botGroupQuotedReplyDraft(quoted, 'compare these', room, bots) ?? ''
+  expect(botGroupPostReach(draft, 0, room, bots).audience).toEqual(['bot-alice', 'bot-bob'])
+  expect(botGroupQuotedReplyDraft(quoted, '@Bob you', room, bots)).toBe('@Bob you')
 })
 
 describe('mentions followed by closing punctuation or emphasis', () => {

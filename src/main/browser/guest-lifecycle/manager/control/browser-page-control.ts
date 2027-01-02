@@ -100,6 +100,12 @@ export class BrowserPageControl {
     return true
   }
 
+  /** The same for the page a guest shows; false when no tab shows it. */
+  setGuestHold(guestWebContentsId: number, held: boolean): boolean {
+    const pageId = this.guests.owningPageId(guestWebContentsId)
+    return pageId !== null && this.setPersonHold(pageId, held)
+  }
+
   /** Waits while the person has the page; true when it was free all along. */
   waitForPersonHold(browserPageId: string, lifetime?: AbortSignal): Promise<boolean> {
     return this.personHold.waitUntilFree(

@@ -29,6 +29,6 @@ export function resolveMacOSComputerUseExecutablePath(): string | null {
   if (!appPath) {
     return null
   }
-  const executablePath = join(appPath, 'Contents', 'MacOS', 'orca-computer-use-macos')
+  const executablePath = join(appPath, 'Contents', 'MacOS', 'bloom-computer-use-macos')
   return existsSync(executablePath) ? executablePath : null
 }

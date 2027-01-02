@@ -67,6 +67,7 @@ import { useBotComputerName } from './BotComputerPage'
 import type { BotSettingsPage } from '@/lib/bots/settings/bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
+import { BotWorkersOnRow } from '../../cloud-machines/BotWorkersOnRow'
 import { BotWorkChoiceRows } from '../../settings/bots/BotWorkChoiceRows'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
 import { useBotProjectsOpen } from './use-shared-bot-projects'
@@ -416,6 +417,7 @@ export function BotSettingsRoot({
       </SettingsInsetGroup>
       <SettingsInsetGroup>
         <BotWorkChoiceRows bot={bot} update={update} />
+        {bot.hostId === 'local' && <BotWorkersOnRow botId={bot.id} />}
         <BotItemsSettingsGroup bot={bot} update={update} />
       </SettingsInsetGroup>
       {projectsOpen ? (

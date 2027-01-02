@@ -82,6 +82,7 @@
     "check:focus-read-ratchet": "node config/scripts/static-analysis/ratchets/renderer-state/check-focus-read-ratchet.mjs",
     "check:layout-writer-ratchets": "node config/scripts/static-analysis/ratchets/renderer-state/check-layout-writer-ratchets.mjs",
     "check:bloom-name": "node config/scripts/static-analysis/bloom-name/check-bloom-name.mjs",
+    "check:bloom-icons": "node config/scripts/static-analysis/bloom-icons/check-bloom-icons.mjs",
     "check:readme-local-links": "node config/scripts/static-analysis/repository-layout/check-readme-local-links.mjs",
     "check:has-restyle-scope": "node config/scripts/static-analysis/renderer-styles/check-has-restyle-scope.mjs",
     "check:daemon-protocol-crossing": "node config/scripts/daemon-protocol/admission/check-daemon-protocol-crossing.mjs",
@@ -247,6 +248,7 @@
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.346",
+    "@boxd-sh/sdk": "0.3.11",
     "@orca/process-host": "workspace:*",
     "@parcel/watcher": "^2.6.0",
     "i18next": "^26.7.2",

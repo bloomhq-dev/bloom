@@ -9,6 +9,7 @@ import {
   AttachmentButton,
   NativeChatTextAttachments
 } from '../../media/text/NativeChatTextAttachments'
+import type { NativeChatOwnWordsAttributes } from '../../viewport/find/native-chat-find-own-words'
 import { NativeChatUserMessageFold } from './NativeChatUserMessageFold'
 import { nativeChatAttachmentPaths } from '#shared/native-chat/attachments/native-chat-text-attachment-references'
 import { isAgentInlineImagePath } from '#shared/native-chat/input/composer/agent-inline-image-types'
@@ -19,17 +20,18 @@ const MAX_PATH_LINK_TEXT_LENGTH = 16_000
 export function NativeChatUserMessageBody({
   messageId,
   prose,
-  replyQuote,
+  replyQuotes,
   markdown,
   drawnMarkdown,
   structuredAttachments = false,
   runtimeContext,
   stagedScope,
-  onRefolded
+  onRefolded,
+  ownWords
 }: {
   messageId: string
   prose?: NativeChatBlock[]
-  replyQuote?: ReactNode
+  replyQuotes?: readonly ReactNode[]
   markdown: string
   /** A Slack message's drawn form; copy and folding keep `markdown`. */
   drawnMarkdown?: string
@@ -37,6 +39,8 @@ export function NativeChatUserMessageBody({
   runtimeContext?: RuntimeFileOperationArgs | null
   stagedScope?: string | null
   onRefolded?: () => void
+  /** Marks words the viewer wrote, for Find. */
+  ownWords?: NativeChatOwnWordsAttributes
 }): React.JSX.Element {
   const content = drawnMarkdown ?? markdown
   // A launch prompt is text only, so its images arrive as `@` paths.
@@ -85,7 +89,9 @@ export function NativeChatUserMessageBody({
           }
         />
       ) : null}
-      {replyQuote}
+      {replyQuotes?.length ? (
+        <div className="mb-1.5 flex flex-col items-start gap-0.5">{replyQuotes}</div>
+      ) : null}
       <NativeChatUserMessageFold
         messageId={messageId}
         markdown={markdown}
@@ -104,6 +110,7 @@ export function NativeChatUserMessageBody({
             <NativeChatMarkdown
               rowKey={messageId}
               data-native-chat-find-entry={messageId}
+              {...ownWords}
               content={text}
               imageCount={imageCount && text.includes('[Image #') ? imageCount : 0}
               variant="document"

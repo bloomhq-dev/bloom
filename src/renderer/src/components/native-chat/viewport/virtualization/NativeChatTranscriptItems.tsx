@@ -24,6 +24,10 @@ import {
   NativeChatSaveFallbackContext,
   useNativeChatReplyReveals
 } from '../../markdown/native-chat-reply-reveals'
+import {
+  NativeChatRepeatedStartComputers,
+  useRepeatedStartComputers
+} from '../../messages/rows/native-chat-start-computer'
 import { NativeChatImageGallery } from '../../media/images/gallery/NativeChatImageGallery'
 import type { NativeChatNavigationRequest } from '../navigation/use-native-chat-transcript-navigation'
 import { NativeChatFindLayoutAnchor } from '../find/NativeChatFindLayoutAnchor'
@@ -64,6 +68,7 @@ export function NativeChatTranscriptItems({
     context.heldTextSession
   )
   const placed = useNativeChatTimedRows(slots, timedRows)
+  const repeatedComputers = useRepeatedStartComputers(slots)
   const rowContext = useMemo(
     () => (placed ? { ...context, timedRows: placed.afterMessage } : context),
     [context, placed]
@@ -88,75 +93,77 @@ export function NativeChatTranscriptItems({
               isFollowingEnd={isFollowingEnd}
               restore={window.restoreFindAnchor}
             >
-              <div
-                ref={setTranscript}
-                data-native-chat-window
-                data-native-chat-gallery-root=""
-                className="relative w-full"
-              >
-                {/* Removing a focused row can force layout while the old window is being unmounted. */}
-                <div aria-hidden style={{ height: Math.max(0, firstStart - scrollMargin) }} />
-                {virtualItems.map((item, position) => {
-                  const slot = slots[item.index]
-                  if (!slot) {
-                    return null
-                  }
-                  const previous = virtualItems[position - 1]
-                  const leavesWhole = nativeChatSlotLeavesWhole(slot)
-                  return (
-                    <Fragment key={item.key}>
-                      {previous && (
-                        <div
-                          aria-hidden
-                          style={{ height: Math.max(0, item.start - previous.end) }}
-                        />
-                      )}
-                      {/* A leaving row's negative top margin passes through to close the gap before it. */}
-                      <div
-                        data-index={item.index}
-                        data-native-chat-row-key={rowKeys[item.index]}
-                        data-native-chat-message-id={
-                          slot.kind === 'message' ? slot.message.id : undefined
-                        }
-                        ref={measureRow}
-                        className={leavesWhole ? 'w-full' : 'flow-root w-full'}
-                      >
-                        <NativeChatTranscriptRow
-                          slot={slot}
-                          revealedMember={
-                            item.index === revealIndex && railJump?.offset === undefined
-                              ? railJump?.messageId
-                              : undefined
-                          }
-                          context={rowContext}
-                          newRowsMarker={
-                            rowKeys[item.index] === newRowsMarker?.key ? newRowsMarker : undefined
-                          }
-                          newRowsMarkerBelow={
-                            newRowsMarker?.place === 'above-row' &&
-                            rowKeys[item.index + 1] === newRowsMarker.key
-                          }
-                          joinsActivityAbove={nativeChatSlotJoinsActivityAbove({
-                            slot,
-                            previous: slots[item.index - 1],
-                            timedRowsAfter: placed?.afterMessage,
-                            markerKey: newRowsMarker?.key
-                          })}
-                        />
-                      </div>
-                    </Fragment>
-                  )
-                })}
+              <NativeChatRepeatedStartComputers value={repeatedComputers}>
                 <div
-                  aria-hidden
-                  style={{
-                    height: Math.max(
-                      0,
-                      totalSize - ((virtualItems.at(-1)?.end ?? scrollMargin) - scrollMargin)
+                  ref={setTranscript}
+                  data-native-chat-window
+                  data-native-chat-gallery-root=""
+                  className="relative w-full"
+                >
+                  {/* Removing a focused row can force layout while the old window is being unmounted. */}
+                  <div aria-hidden style={{ height: Math.max(0, firstStart - scrollMargin) }} />
+                  {virtualItems.map((item, position) => {
+                    const slot = slots[item.index]
+                    if (!slot) {
+                      return null
+                    }
+                    const previous = virtualItems[position - 1]
+                    const leavesWhole = nativeChatSlotLeavesWhole(slot)
+                    return (
+                      <Fragment key={item.key}>
+                        {previous && (
+                          <div
+                            aria-hidden
+                            style={{ height: Math.max(0, item.start - previous.end) }}
+                          />
+                        )}
+                        {/* A leaving row's negative top margin passes through to close the gap before it. */}
+                        <div
+                          data-index={item.index}
+                          data-native-chat-row-key={rowKeys[item.index]}
+                          data-native-chat-message-id={
+                            slot.kind === 'message' ? slot.message.id : undefined
+                          }
+                          ref={measureRow}
+                          className={leavesWhole ? 'w-full' : 'flow-root w-full'}
+                        >
+                          <NativeChatTranscriptRow
+                            slot={slot}
+                            revealedMember={
+                              item.index === revealIndex && railJump?.offset === undefined
+                                ? railJump?.messageId
+                                : undefined
+                            }
+                            context={rowContext}
+                            newRowsMarker={
+                              rowKeys[item.index] === newRowsMarker?.key ? newRowsMarker : undefined
+                            }
+                            newRowsMarkerBelow={
+                              newRowsMarker?.place === 'above-row' &&
+                              rowKeys[item.index + 1] === newRowsMarker.key
+                            }
+                            joinsActivityAbove={nativeChatSlotJoinsActivityAbove({
+                              slot,
+                              previous: slots[item.index - 1],
+                              timedRowsAfter: placed?.afterMessage,
+                              markerKey: newRowsMarker?.key
+                            })}
+                          />
+                        </div>
+                      </Fragment>
                     )
-                  }}
-                />
-              </div>
+                  })}
+                  <div
+                    aria-hidden
+                    style={{
+                      height: Math.max(
+                        0,
+                        totalSize - ((virtualItems.at(-1)?.end ?? scrollMargin) - scrollMargin)
+                      )
+                    }}
+                  />
+                </div>
+              </NativeChatRepeatedStartComputers>
             </NativeChatFindLayoutAnchor>
             {placed?.unplaced.map(({ key, node }) => (
               <div key={key}>{node}</div>

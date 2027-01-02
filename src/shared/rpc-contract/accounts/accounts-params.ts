@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import { ORDERED_ACCOUNT_PROVIDERS } from '../../agent-accounts/provider-account-order'
 
 export const ManagedDataAccountProviderParams = lazyZodSchema(() =>
   z.object({
@@ -222,6 +223,10 @@ export const HostAccountSignInCodeParams = lazyZodSchema(() =>
       // Why: the code becomes one line on the login's stdin; a newline inside it would answer twice.
       .regex(/^[^\s\p{Cc}]+$/u, 'That code has spaces or line breaks in it. Copy it again.')
   })
+)
+
+export const NextAccountParams = lazyZodSchema(() =>
+  z.object({ provider: z.enum(ORDERED_ACCOUNT_PROVIDERS) }).strict()
 )
 
 export const UsageLimitedAgentsParams = lazyZodSchema(() =>

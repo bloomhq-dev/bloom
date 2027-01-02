@@ -1578,7 +1578,8 @@ static int started_by_wrapper(const struct proc_row *cli) {
         return -1;
     }
     return size == sizeof parent &&
-           strncmp(parent.kp_proc.p_comm, "orca-provider-exec", MAXCOMLEN) == 0;
+           (strncmp(parent.kp_proc.p_comm, "bloom-provider-exec", MAXCOMLEN) == 0 ||
+            strncmp(parent.kp_proc.p_comm, "orca-provider-exec", MAXCOMLEN) == 0);
 }
 
 // Copies the CLI's own tag. The environment follows the arguments, so its entry is the last one.

@@ -1,3 +1,5 @@
+import { codexContextWindow } from '#shared/team/context-sizes'
+import type { ChatTeamSettings } from '#shared/team/team-roles'
 import { allowedAgentPermission } from '../../../../shared/agent-launch/permissions/agent-full-access-policy'
 import { withoutBlockedFullAccessWords } from '../../../../shared/agent-launch/permissions/agent-full-access-args'
 import { checkNamedEnvironment } from '../../../codex-accounts/runtime-home/routing/named-codex-launch-home'
@@ -50,7 +52,10 @@ import { codexStructuredPermissionPolicy } from '../../../../shared/agent-launch
 import * as launchArgs from './codex-structured-launch-args'
 import { codexUntrustedFolderThreadConfig } from './codex-structured-workspace-trust'
 import type { StructuredChatWorkspaceTrust } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
-import { codexReadOnlyThreadConfig } from '../prompts/codex-read-only-thread-config'
+import {
+  CODEX_OWNER_LEFT_OUT,
+  codexReadOnlyThreadConfig
+} from '../prompts/codex-read-only-thread-config'
 
 import {
   LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV,
@@ -87,6 +92,8 @@ export type CodexStructuredLaunchPartDeps = {
   backgroundCompaction?: () => boolean
   /** Whether new chats in this workspace stay out of the Codex and ChatGPT apps' lists. */
   hideFromCodexApp?: (workspaceId: string) => boolean
+  /** How much context each model works with, read at each thread start/resume. */
+  teamSettings?: ChatTeamSettings
 }
 
 export type CodexStructuredInvocationDeps = Pick<
@@ -240,28 +247,41 @@ export function codexStructuredLaunchPart(
     // none; a launch given one runs on its own relayed app-server even with sharing on (opener).
     // A passive reattach asks too: without a front, a kept agent's tools read as ending with this app.
     const offered = await basis.toolServers(!configuredProgram && !kept)
-    const tools = await deliverHostMcpServers(record.sessionId, 'Codex', offered, async () => [
+    const ownNames = async () => [
       ...(await agentOwnMcpServerNames(
         'codex',
         { ...environment, CODEX_HOME: codexHome, ORCA_CODEX_HOME: undefined },
         launchDirectory
       )),
       ...launchArgs.codexArgsMcpServerNames(args)
-    ])
+    ]
+    const tools = await deliverHostMcpServers(
+      record.sessionId,
+      'Codex',
+      // The owner's are only switched off in the thread, where one of the same name would still merge.
+      offered.ownerLeftOut ? offered.namedApartFrom(await ownNames()) : offered,
+      ownNames
+    )
     // A front only the skipped host servers needed isn't this launch's: it may share a server.
     if (offered.front !== null && !tools.usesRelay) {
       pinProviderRelayFront(record.sessionId, null)
     }
+    const contextWindow = codexContextWindow(
+      await deps.teamSettings?.(record.sessionId, kept || basis.start?.passive === true),
+      model
+    )
     const toolsConfig = basis.readOnly
       ? codexReadOnlyThreadConfig(basis.readOnly)
-      : tools.servers.length > 0
+      : tools.servers.length > 0 || tools.ownerLeftOut
         ? await import('../../../bots/tools/bot-tools-codex').then(
-            async ({ codexBotToolsThreadConfig, readCodexStdioToolNames }) =>
-              codexBotToolsThreadConfig(
+            async ({ codexBotToolsThreadConfig, readCodexStdioToolNames }) => ({
+              ...codexBotToolsThreadConfig(
                 tools,
                 await readCodexStdioToolNames(codexHome),
                 record.sessionId
-              )
+              ),
+              ...(tools.ownerLeftOut ? CODEX_OWNER_LEFT_OUT : {})
+            })
           )
         : null
     const untrusted = await codexUntrustedFolderThreadConfig(
@@ -270,7 +290,14 @@ export function codexStructuredLaunchPart(
       launchDirectory,
       codexHome
     )
-    const threadConfig = toolsConfig || untrusted ? { ...toolsConfig, ...untrusted } : null
+    const threadConfig =
+      toolsConfig || untrusted || contextWindow !== null
+        ? {
+            ...toolsConfig,
+            ...untrusted,
+            ...(contextWindow === null ? {} : { model_context_window: contextWindow })
+          }
+        : null
     // Codex saves a thread at its first turn; one that exchanged a turn lost its history, not nothing.
     // Turns written since this thread's creation fence ran on it, even before Codex echoed the send.
     // Ephemeral read-only threads are never saved to disk, so a cold retry always replaces them.
@@ -327,6 +354,7 @@ export function codexStructuredLaunchPart(
           : {}),
         ...(threadConfig ? { threadConfig } : {}),
         ...(basis.readOnly && threadConfig ? { readOnly: basis.readOnly } : {}),
+        ...(tools.ownerLeftOut ? { onlyServers: tools.servers.map(({ name }) => name) } : {}),
         ...(basis.readOnly ? { ephemeral: true as const } : {}),
         ...(deps.hideFromCodexApp?.(record.location.workspaceId)
           ? { hideFromCodexApp: true as const }

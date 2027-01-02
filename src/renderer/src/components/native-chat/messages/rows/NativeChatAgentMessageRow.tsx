@@ -218,7 +218,7 @@ export function NativeChatAgentMessageRow({
           NATIVE_CHAT_TIMELINE_ROW_CLASS,
           'group/agent-row',
           toggles && NATIVE_CHAT_TIMELINE_ROW_INTERACTIVE_CLASS,
-          '@max-[400px]/agent-row:has-[[data-agent-start-items]]:items-start',
+          '@max-[400px]/agent-row:has-[[data-agent-start-items],[data-agent-start-computer]]:items-start',
           previewShown &&
             '@max-[400px]/agent-row:flex-wrap @max-[400px]/agent-row:gap-y-0 @max-[400px]/agent-row:pb-1'
         )}
@@ -261,9 +261,9 @@ export function NativeChatAgentMessageRow({
           className={cn(
             content,
             'flex min-w-0 shrink items-center gap-1.5 whitespace-nowrap',
-            // A narrow row moves item chips that can't fit beside the name under it, to the kind
+            // A narrow row moves item chips and a computer that can't fit beside the name under it, to the kind
             // word's edge, which is the first line's edge too: the names join this box to wrap in it.
-            '@max-[400px]/agent-row:max-w-fit @max-[400px]/agent-row:grow @max-[400px]/agent-row:basis-0 @max-[400px]/agent-row:gap-1 @max-[400px]/agent-row:overflow-x-clip @max-[400px]/agent-row:has-[[data-agent-start-items]]:flex-wrap'
+            '@max-[400px]/agent-row:max-w-fit @max-[400px]/agent-row:grow @max-[400px]/agent-row:basis-0 @max-[400px]/agent-row:gap-1 @max-[400px]/agent-row:overflow-x-clip @max-[400px]/agent-row:has-[[data-agent-start-items],[data-agent-start-computer]]:flex-wrap'
           )}
         >
           {kind ? (

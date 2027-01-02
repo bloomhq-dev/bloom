@@ -182,7 +182,7 @@ export async function whoChanges(
 }
 
 /** What an edit may change of anybody's automation: whether and when it runs, and its name. */
-const TIME_AND_NAME =
+export const TIME_AND_NAME =
   /^(enabled|name|rrule|dtstart|timezone(Explicit)?|missedRunGraceMinutes|once)$/
 
 /** Whether whoever asks for a change is the person the automation is for already. */

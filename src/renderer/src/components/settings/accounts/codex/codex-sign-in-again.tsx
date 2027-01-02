@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { ProviderDirectory } from '../account-provider'
+import { ProviderDirectory } from '../provider-directory-context'
 import type { CodexRateLimitAccountsState } from '#shared/agent-accounts/managed-account-types'
 import { getCodexAccountAuthWarning } from '#shared/agent-accounts/codex/codex-account-auth-warning'
 import { getObservedAccountUsage } from '#shared/agent-usage/rate-limits/account-usage-observations'
@@ -98,7 +98,7 @@ export function CodexSignInAgain({
         model.codexAction !== 'idle' || !!model.codexLoginUrl || model.accountRuntimeUnavailable
       }
       onSignIn={() => {
-        directory?.reveal('accounts-codex')
+        directory?.choose('accounts-codex')
         reauthenticateCodexAccount(account, model)
       }}
     />

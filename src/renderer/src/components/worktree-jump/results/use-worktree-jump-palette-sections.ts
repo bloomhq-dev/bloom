@@ -21,6 +21,7 @@ import {
   EMPTY_QUERY_RECENT_TAB_CAP,
   EMPTY_QUERY_ROW_BUDGET,
   EMPTY_QUERY_WORKTREE_CAP,
+  TYPED_SETTINGS_ROW_CAP,
   type OpenTabPaletteItem,
   type PaletteItem,
   type WorktreePaletteItem
@@ -174,7 +175,12 @@ export function useWorktreeJumpPaletteSections({
   )
 
   const openTabsCap = PALETTE_SECTION_RENDER_CAP + (expandedSectionCaps['open-tabs'] ?? 0)
-  const middleCap = PALETTE_SECTION_RENDER_CAP + (expandedSectionCaps.middle ?? 0)
+  // Every command that fits shows; of the settings a few, the rest behind Show more.
+  const middleSettingsEnd = useMemo(() => {
+    const settings = middleItems.flatMap((item, index) => (item.type === 'settings' ? [index] : []))
+    return Math.min(settings[TYPED_SETTINGS_ROW_CAP] ?? Infinity, PALETTE_SECTION_RENDER_CAP)
+  }, [middleItems])
+  const middleCap = middleSettingsEnd + (expandedSectionCaps.middle ?? 0)
   const middleIndexById = useMemo(
     () => new Map(middleItems.map((item, index) => [item.id, index])),
     [middleItems]

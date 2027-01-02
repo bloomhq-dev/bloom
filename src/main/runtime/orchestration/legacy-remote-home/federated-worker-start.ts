@@ -176,7 +176,12 @@ export async function startFederatedWorker(
   const recordStarted = (ready: boolean) => {
     const agent = workerLaunchAgent(launch) ?? workerLaunchAgent(requestedLaunch)
     if (!params.terminal) {
-      recordStart(dispatchWorkerStarted(ready, started.dispatch.id, taskForRemote, agent))
+      recordStart(
+        dispatchWorkerStarted(ready, started.dispatch.id, taskForRemote, agent, {
+          environmentId: server.environmentId,
+          name: server.name
+        })
+      )
     }
   }
 

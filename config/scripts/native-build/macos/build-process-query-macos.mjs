@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds native/process-query-macos for one darwin target into
-// native/process-query-macos/.build/<target>/orca-process-query.
+// native/process-query-macos/.build/<target>/bloom-process-query.
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import {
@@ -18,7 +18,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { MACOS_DEPLOYMENT_TARGET } from '../posix/build-provider-exec.mjs'
 
-export const PROCESS_QUERY_EXECUTABLE = 'orca-process-query'
+export const PROCESS_QUERY_EXECUTABLE = 'bloom-process-query'
 const SOURCE = 'native/process-query-macos/main.c'
 const SCRIPT = 'config/scripts/native-build/macos/build-process-query-macos.mjs'
 const WARNINGS = ['-std=c11', '-O2', '-Wall', '-Wextra', '-Werror']

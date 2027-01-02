@@ -141,3 +141,19 @@ export function planOpenCodeRootModelRewrite(
     ...(options.probeNeutral ? { probeExecutable: head } : {})
   }
 }
+
+/** The model a command names anywhere, for a check only; the command is never rewritten from this. */
+export function modelInOpenCodeCommand(command: string, shell: AgentStartupShell): string | null {
+  const parsed = tokenizeStartupCommand(command, shell)
+  return modelInOpenCodeArguments(parsed.ok ? parsed.tokens : command.split(/\s+/))
+}
+
+export function modelInOpenCodeArguments(tokens: readonly string[]): string | null {
+  for (const [index, token] of tokens.entries()) {
+    const flag = MODEL_FLAGS.find((name) => token === name || token.startsWith(`${name}=`))
+    if (flag) {
+      return (token === flag ? tokens[index + 1] : token.slice(flag.length + 1)) ?? null
+    }
+  }
+  return null
+}

@@ -76,6 +76,11 @@ function stateOf(row: ServerOwnedRow): WorkerDockEntry['state'] {
   return row.status === 'pending' || row.worker_state === 'starting' ? 'starting' : 'running'
 }
 
+const runsOnOf = (row: ServerOwnedRow) => ({
+  environmentId: row.server_environment_id,
+  ...(row.server_name ? { name: row.server_name } : {})
+})
+
 function identityOf(source: string, row: ServerOwnedRow): Identity {
   return {
     id: JSON.stringify([row.server_environment_id, source, 'worker', row.id]),
@@ -85,7 +90,8 @@ function identityOf(source: string, row: ServerOwnedRow): Identity {
     ownerActionsAvailable: true,
     settlement: isLive(row) ? null : row.settlement,
     hasModel: false,
-    hostEnvironmentId: row.server_environment_id
+    hostEnvironmentId: row.server_environment_id,
+    runsOn: runsOnOf(row)
   }
 }
 
@@ -121,7 +127,8 @@ function entryOf(source: string, row: ServerOwnedRow): WorkerDockEntry {
     stoppable: isOpen,
     ownerActionsAvailable: true,
     hostEnvironmentId: row.server_environment_id,
-    ...(row.server_name ? { hostName: row.server_name } : {})
+    ...(row.server_name ? { hostName: row.server_name } : {}),
+    runsOn: runsOnOf(row)
   }
 }
 

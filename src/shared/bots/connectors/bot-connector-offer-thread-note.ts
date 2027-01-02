@@ -4,7 +4,8 @@ import {
   conversationPlaceText,
   type ExternalConversationLink
 } from '../../connectors/external-conversation-link'
-import { CONNECTOR_OFFER_NAMES, addAccessWhat, type ConnectorOffer } from './bot-connector-offer'
+import { isCloudProvider } from '../../cloud-machines/cloud-machines'
+import { OFFER_NAMES, addAccessWhat, type ConnectorOffer } from './bot-connector-offer'
 
 type ThreadLink = Pick<ExternalConversationLink, 'source' | 'bot' | 'place'>
 
@@ -23,10 +24,10 @@ function connectorOfferOpenLine(offer: ConnectorOffer, kind: ConnectorOfferCardK
   if (offer.source === 'google' && kind.googleAnotherAccount) {
     return 'Open Orca to add another Google account.'
   }
-  if (offer.addAccess && offer.source !== 'google') {
+  if (offer.addAccess && offer.source !== 'google' && !isCloudProvider(offer.source)) {
     return `Open Orca to add ${addAccessWhat(offer.source)}.`
   }
-  return `Open Orca to connect ${CONNECTOR_OFFER_NAMES[offer.source]}.`
+  return `Open Orca to connect ${OFFER_NAMES[offer.source]}.`
 }
 
 /**

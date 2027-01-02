@@ -175,13 +175,15 @@ async function constructCatalogOwner(
           const [
             { createAgentModelCatalogService },
             { agentDrivesSession },
-            { chatPassiveReadFolder }
+            { chatPassiveReadFolder },
+            { withInferenceProviders }
           ] = await Promise.all([
             import('../../../native-chat/agent-model-catalog/agent-model-catalog-service'),
             import('../../../native-chat/agent-session-wire/providers/structured-agent-session-provider-support'),
-            import('../records/agent-session-passive-read-folder')
+            import('../records/agent-session-passive-read-folder'),
+            import('../../../native-chat/agent-model-catalog/provider-model-catalog')
           ])
-          return createAgentModelCatalogService({
+          const service = createAgentModelCatalogService({
             store: agentModelCatalogStore,
             getConversation: (id) => access?.store.getConversation(id) ?? undefined,
             getRecord: (id) => access?.store.getRecord(id) ?? undefined,
@@ -196,6 +198,7 @@ async function constructCatalogOwner(
               (access?.store.listConversations() ?? []).some((record) => record.provider === agent),
             ...discovery
           })
+          return withInferenceProviders(service)
         })()
       : undefined
     return {

@@ -3,7 +3,7 @@ import type {
   AgentModelPickerRow as Row,
   AgentModelPickerSectionContent as Section
 } from '../AgentModelPickerSection'
-import { pickerModelName, rowDetail } from '../agent-launch-model-label'
+import { pickerModelName, pickerRowLabel, rowDetail } from '../agent-launch-model-label'
 import { agentStartBlocked } from '../agent-model-start-detail'
 import {
   AGENT_SETTINGS_CHOICE,
@@ -61,8 +61,9 @@ export function agentModelSearchSections({
     shownNames.set(shownName(setup), (shownNames.get(shownName(setup)) ?? 0) + 1)
   }
   const models = setups.map((setup): Row => {
-    const { name, provider } = pickerModelName(setup.entry, setup.model)
-    const source = (shownNames.get(shownName(setup)) ?? 0) > 1 ? setup.model.id : provider
+    const { name, provider, source } = pickerModelName(setup.entry, setup.model)
+    const apart =
+      (shownNames.get(shownName(setup)) ?? 0) > 1 ? setup.model.id : source ? undefined : provider
     const key = setupRowKey(setup)
     const named = setup.choices.options?.effort
     const effort = named && key === edited ? currentEffort : named
@@ -70,9 +71,10 @@ export function agentModelSearchSections({
     return {
       ...agentRow(setup.entry),
       key,
-      label: name,
+      source,
+      label: pickerRowLabel(name, source),
       // The agent before the provider, which gives way first: two agents can list one model.
-      detail: rowDetail(level, setup.entry.label, source),
+      detail: rowDetail(level, source ? undefined : setup.entry.label, apart),
       // A row that names a level is the pick only while that level is.
       current:
         agentPickerModelRowKey(setup.entry.agent, setup.model.id) === currentKey &&

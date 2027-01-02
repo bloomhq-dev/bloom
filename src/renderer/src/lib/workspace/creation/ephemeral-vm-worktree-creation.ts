@@ -8,6 +8,7 @@ import {
   isRepoKeyedProjectId,
   isProjectRemoteIdentityPending
 } from '#shared/project/host-setup/project-host-setup-projection'
+import { cloudProviderOfRecipe } from '#shared/cloud-machines/cloud-machines'
 import type { Repo } from '#shared/repository/repo-types'
 import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
@@ -115,7 +116,7 @@ async function prepareEphemeralVmRecipeRequest(
       provisionId: creationId,
       ...(approvedRecipeHash ? { approvedRecipeHash } : {}),
       setupExistingFolder: async (args) => {
-        const setup = await store.setupProjectExistingFolder(args)
+        const setup = await store.setupProjectExistingFolder(args, { quiet: true })
         if (setup) {
           // Why: until the create adopts it, the VM's primary checkout is not a workspace; the pending row stands for it.
           hideVmCreateCheckout(creationId, { repoId: setup.repo.id, path: setup.repo.path })
@@ -207,7 +208,8 @@ async function prepareEphemeralVmRecipeRequest(
       (await gateVmCreateOnEnvironmentCheck(
         creationId,
         preparedTarget.environmentId,
-        preparedTarget.setup.repo.path
+        preparedTarget.setup.repo.path,
+        cloudProviderOfRecipe(request.ephemeralVmRecipe?.recipeId) !== null
       )))
   const routedRequest =
     proceed && preparedTarget.environmentId

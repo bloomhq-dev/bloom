@@ -476,6 +476,7 @@ describe('the work record through the bots DB worker', () => {
       const cardA = await prepareWorkerStartCard(runtime, caller)
       cardA({
         ready: true,
+        runsOn: {},
         reusedTerminal: true,
         dispatchId: dA2,
         taskId: `task-${dA2}`,
@@ -497,6 +498,7 @@ describe('the work record through the bots DB worker', () => {
       const cardB = await prepareWorkerStartCard(runtime, caller)
       cardB({
         ready: true,
+        runsOn: {},
         reusedTerminal: false,
         dispatchId: dB1,
         taskId: `task-${dB1}`,
@@ -540,6 +542,7 @@ describe('the work record through the bots DB worker', () => {
       const cardLong = await prepareWorkerStartCard(runtime, caller)
       cardLong({
         ready: true,
+        runsOn: {},
         reusedTerminal: false,
         dispatchId: longNext,
         taskId: `task-${longNext}`,
@@ -680,6 +683,7 @@ describe('the work record through the bots DB worker', () => {
         workerById.set(dRace0, { ...worker(followUpId), state: 'working', worktreeId: BOT_HOME })
         cardRace({
           ready: true,
+          runsOn: {},
           reusedTerminal: true,
           dispatchId: followUpId,
           taskId: `task-${followUpId}`,

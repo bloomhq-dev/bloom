@@ -4,7 +4,7 @@ import {
   BOT_OFFER_DISMISS_ANSWER,
   BotOfferAnswerParams
 } from '#shared/bots/requests/bot-offer-answers'
-import { CONNECTOR_OFFER_NAMES } from '#shared/bots/connectors/bot-connector-offer-sources'
+import { OFFER_NAMES } from '#shared/bots/connectors/bot-connector-offer-sources'
 import { SHARE_BY_BOT } from '#shared/bots/sharing/bot-share-rpc-methods'
 import { runtimeBotChats } from '../../../../../bots/chats/bot-chat-session'
 import { botOfSession } from '../../../../../bots/chats/bot-session-tabs'
@@ -71,7 +71,7 @@ export const BOT_OFFER_ANSWER_METHOD = defineMethod({
     // Keep the shared-bot check on the literal answer. Only the host supplies the extra words.
     const line =
       text === BOT_OFFER_DISMISS_ANSWER && dismissedConnector
-        ? `The user dismissed the ${CONNECTOR_OFFER_NAMES[dismissedConnector]} connection offer.`
+        ? `The user dismissed the ${OFFER_NAMES[dismissedConnector]} connection offer.`
         : text
     return tellBotCardAnswer(context.runtime, botId, sessionId, line)
   }

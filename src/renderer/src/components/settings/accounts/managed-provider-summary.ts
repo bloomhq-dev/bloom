@@ -5,7 +5,7 @@ import {
   getProviderAccountRuntime,
   providerAccountIsActiveInView
 } from '../../provider-accounts/provider-account-visibility'
-import { cliLoginLabel } from '#shared/agent-accounts/cli-login-label'
+import { ownLoginWords } from './own-login'
 import type { AccountsPaneSectionModel } from './accounts-pane-types'
 
 export function managedProviderSummary(
@@ -47,7 +47,7 @@ export function managedProviderSummary(
         : current
           ? getManagedAccountPrimaryLabel(current)
           : systemActive
-            ? cliLoginLabel(provider, t)
+            ? ownLoginWords(model, t).start
             : undefined,
     limits:
       selected.length > 1 || warning

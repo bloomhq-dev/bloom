@@ -77,16 +77,20 @@ export function loadClaudeAccountSwitchSessions(): Promise<ClaudeAccountSwitchSe
   })
 }
 
-/** Fire-and-forget `handleRunningClaudeSessionsAfterSwitch` that loads the session moves first. */
-export function handleRunningClaudeSessionsAfterSwitchLazily(args: ClaudeSwitchArgs): void {
-  void loadClaudeAccountSwitchSessions().then(
+/** `handleRunningClaudeSessionsAfterSwitch` that loads the session moves first, and never rejects. */
+export function handleRunningClaudeSessionsAfterSwitchLazily(
+  args: ClaudeSwitchArgs
+): Promise<'show-confirmation' | 'handled'> {
+  return loadClaudeAccountSwitchSessions().then(
     (sessions) =>
       sessions.handleRunningClaudeSessionsAfterSwitch(args).catch((error: unknown) => {
         console.error('Failed to handle running Claude sessions after switch:', error)
+        return 'handled' as const
       }),
     (error: unknown) => {
       console.error('Failed to load the running Claude session handler:', error)
       warnRunningClaudeSessionsUnchecked(args)
+      return 'handled' as const
     }
   )
 }

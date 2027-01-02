@@ -1,7 +1,12 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { BOT_REPLY_COMMAND_SPEC } from './bot-reply'
+import { orcaAccountOff } from '../../shared/bloom/bloom-build'
 import { BOT_CHATS_CLOSE_COMMAND_SPEC } from './bot-chats-close'
+
+const OFFERS = orcaAccountOff
+  ? 'google|instabox|boxd'
+  : 'slack|linear|github|google|instabox|boxd|webhook'
 
 const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.orca/bots/<folder>.']
 
@@ -179,13 +184,15 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       section: 'Bots',
       summary: 'Show which tool each service uses and whether it is signed in'
     },
-    usage:
-      'orca bot connectors [--offer <slack|linear|github|google|webhook> [--workspace <org>]] [--json]',
+    usage: `orca bot connectors [--offer <${OFFERS}>${orcaAccountOff ? '' : ' [--workspace <org>]'}] [--json]`,
     allowedFlags: [...GLOBAL_FLAGS, 'offer', 'workspace'],
     notes: [
       "Run it from a bot's chat. GitHub and Linear act as the bot's owner (gh, orca linear); Slack is the bot itself (orca slack). A service that isn't signed in prints the one line to tell its owner.",
       "Lists each workspace the bot is in (and each Linear workspace's teams) as refs for automations.",
-      '--offer shows the owner a Connect card in this chat; when the turn answers a Slack, Linear or GitHub thread, the answer says what to tell the owner there (on Slack, a line that gets an Open in Orca link). --workspace is for GitHub orgs only (ignored for Slack and Linear). Signed out of Orca: a connector the bot has, or webhook, shows a Sign in line instead.'
+      orcaAccountOff
+        ? '--offer shows the owner a Connect card in this chat.'
+        : '--offer shows the owner a Connect card in this chat; when the turn answers a Slack, Linear or GitHub thread, the answer says what to tell the owner there (on Slack, a line that gets an Open in Orca link). --workspace is for GitHub orgs only (ignored for Slack and Linear). Signed out of Orca: a connector the bot has, or webhook, shows a Sign in line instead.',
+      '--offer instabox (or boxd) shows a card with a field for the key of that provider of cloud machines. Use it instead of sending the owner to Settings. The key goes from the card to the keychain and never to you; you are woken once it is connected, with the number of machines the plan allows.'
     ]
   },
   {

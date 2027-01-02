@@ -1,4 +1,5 @@
 import { computeAgentSessionPayloadFingerprint } from '../../../../../../shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
+import { noteChatGoesOnWith } from '../../../../../bots/services/bot-that-started'
 import type { NewChatTabPerson } from '../../../../../bots/team-share/teammate-rules'
 import { withCreateTabPerson, type ChatAuthor } from './structured-agent-session-create-tab-person'
 import type { StructuredSessionSurface } from '../../../../agent-session/lifecycle/structured-agent-session-close'
@@ -95,6 +96,9 @@ export async function prepareStructuredAgentSessionCreateForWorktree(args: {
       : undefined)
   // Adoption replay may need the record loaded from disk before source discovery can be skipped.
   let host = args.resumeFrom || args.forkFrom ? await args.ensureHost() : null
+  if (args.resumeFrom) {
+    noteChatGoesOnWith(args.envelope.sessionId, args.resumeFrom.providerSessionId)
+  }
   const resolved = await args.runtime.parts.chatHost.resolveStructuredAgentSessionCreateIntent({
     seedSource: args.seedSource,
     envelope: args.envelope,

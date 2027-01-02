@@ -107,6 +107,7 @@ export function ProviderDetailsMenu({
           onRefresh={providerRefresh}
           isRefreshing={isRefreshing}
           hasSavedLimits={hasSavedLimits}
+          overAccounts
         />
       ) : provider && variant === 'account' ? (
         <div className="p-2">

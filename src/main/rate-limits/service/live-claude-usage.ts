@@ -123,7 +123,7 @@ function inheritedLiveBaseline(
   }
 }
 
-/** Statusline posts carry no plan, Fable scope or credits; keep the ones read for this same login, with its account. */
+/** Statusline posts carry no plan, single models or credits; keep the ones read for this same login, with its account. */
 function liveClaudeReading(
   windows: Pick<ProviderRateLimits, 'session' | 'weekly'>,
   login: ReportedClaudeLogin,
@@ -137,6 +137,7 @@ function liveClaudeReading(
     provider: 'claude',
     ...windows,
     fableWeekly: kept?.fableWeekly ?? null,
+    modelWeeklies: kept?.modelWeeklies ?? null,
     extraUsage: kept?.extraUsage ?? null,
     ...(kept?.planType ? { planType: kept.planType } : {}),
     updatedAt: now,

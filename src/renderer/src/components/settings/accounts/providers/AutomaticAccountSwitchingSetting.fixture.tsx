@@ -101,7 +101,6 @@ function AccountsSwitchFixture({ initialEnabled }: { initialEnabled: boolean }):
     claudeAction: 'idle',
     visibleClaudeAccounts: SEEDED_CLAUDE_ACCOUNTS,
     systemClaudeActive: activeId === null,
-    setRemoveClaudeTarget: () => {},
     setRenameTarget: () => {},
     renameAccount: async () => {},
     renamingAccountKeys: new Set(),
@@ -127,7 +126,6 @@ function AccountsSwitchFixture({ initialEnabled }: { initialEnabled: boolean }):
     codexRateLimitTarget: { runtime: 'host', wslDistro: null },
     claudeAccountUsage,
     codexAccountUsage: new Map(),
-    setRemoveCodexTarget: () => {},
     runCodexAccountAction: async () => {},
     recordOpenCodeSettingEdit: () => {}
   }

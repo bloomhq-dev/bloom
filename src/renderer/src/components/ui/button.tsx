@@ -84,6 +84,11 @@ const buttonVariants = cva(
         'choice-chip': `${mutedGhostButtonClasses} font-normal aria-expanded:bg-accent aria-expanded:text-foreground`,
         'choice-toggle': `${outlineButtonClasses} dark:bg-transparent ${choiceToggleClasses}`,
         'choice-toggle-quiet': `${mutedGhostButtonClasses} border border-transparent ${choiceToggleClasses}`,
+        // A choice whose ground is drawn under it (`SlidingGround`), so only the others fill on hover.
+        'choice-ground': `text-muted-foreground hover:bg-foreground/7 dark:hover:bg-foreground/8 aria-pressed:hover:bg-transparent dark:aria-pressed:hover:bg-transparent ${insetFocusRingClasses}`,
+        // `ghost` for a toggle that is on: the selected row's own fill, as in the sidebar.
+        'ghost-toggle':
+          'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 aria-pressed:bg-worktree-sidebar-accent aria-pressed:text-worktree-sidebar-accent-foreground dark:aria-pressed:bg-worktree-sidebar-accent',
         // `outline` for a toggle that stays filled while its panel is open.
         'outline-disclosure': `${outlineButtonClasses} aria-expanded:bg-accent dark:aria-expanded:bg-accent`,
         // `outline-disclosure` for a form field, whose dark border also turns red while invalid.
@@ -108,6 +113,9 @@ const buttonVariants = cva(
         // foreground, always underlined, at the sentence's weight.
         'link-underlined':
           'font-normal text-foreground underline underline-offset-2 focus-visible:ring-2',
+        // The same, for the one thing to do in a sentence on a card, in the accent's readable ink.
+        'link-accent':
+          'font-normal text-worktree-sidebar-accent-foreground underline underline-offset-2 focus-visible:ring-2',
         // A quiet secondary link, such as a dialog footer's "Manual steps".
         'link-muted':
           'text-muted-foreground underline-offset-4 hover:text-foreground hover:underline',
@@ -186,6 +194,9 @@ const buttonVariants = cva(
           "h-7 justify-start gap-2 px-2 text-[13px] font-normal has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         'choice-row':
           'h-auto min-h-13 w-full justify-start gap-3 px-2 py-1.75 text-left leading-5 font-normal whitespace-normal has-[>svg]:px-2',
+        // A row of a menu with its sign in the first column: one line, two where the menu is wide.
+        'menu-choice':
+          'h-7 gap-0 rounded-md py-0 pr-2 pl-0 text-left font-normal whitespace-normal has-[>svg]:px-0 @xl/menu:h-9',
         'code-chip':
           "h-6 gap-1.5 rounded-sm px-1.75 text-xs has-[>svg]:px-1.75 [&_svg:not([class*='size-'])]:size-3",
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",

@@ -4,6 +4,8 @@ import {
   launchAntigravityChatAuth
 } from '../../antigravity/chat/antigravity-chat-auth-environment'
 import { resolveAcpVersionedSpec } from './acp-launch-version'
+import { managedChoice } from '#shared/agent-session/options/model-catalog/model-origin'
+import { withInferenceProviderEnv, withProviderRelease } from './acp-provider-environment'
 import { botToolsOffInstruction } from '../../bots/tools/bot-launch-tools'
 import { withSessionMcpToolsEnv } from '../../mcp-servers/session-mcp-tools'
 import { acpSpecRelays } from '../process/acp-relay-work-markers'
@@ -149,6 +151,7 @@ export function acpStructuredLaunchPart(
 ): StructuredAgentLaunchPartResolver<AcpStructuredLaunch> {
   return withAcpToolFreeFolder(deps, async (basis, identity) => {
     const { record } = basis
+    const startModel = basis.startModel ?? record.options?.model
     const movedHome = await homeBeforeFirstTurn(agentSpec, record, basis, deps.dataDirectory)
     const accountHome = movedHome ?? record.accountHome
     const invocation = await resolveAcpLaunchInvocation(agentSpec, accountHome, {
@@ -176,7 +179,11 @@ export function acpStructuredLaunchPart(
     const versioned = await resolveAcpVersionedSpec(
       invocation,
       basis,
-      { cwd, chat: identity.sessionId, wantVersion: roots.length > 0 },
+      {
+        cwd,
+        chat: identity.sessionId,
+        wantVersion: roots.length > 0 || managedChoice(spec.agent, startModel).kind !== 'unmanaged'
+      },
       deps.probeVersion
     )
     const { probedVersion, launchedVersion, spec: effectiveSpec } = versioned
@@ -235,10 +242,21 @@ export function acpStructuredLaunchPart(
           ? undefined
           : agentPermissionEnv(spec.agent, 'ask')
     )
-    const launched = withOpenCodeBackgroundCompactionEnv(withInstructions, {
+    const beforeProvider = withOpenCodeBackgroundCompactionEnv(withInstructions, {
       agent: spec.agent,
       version: launchedVersion,
       backgroundCompaction: deps.backgroundCompaction,
+      inherited
+    })
+    const launched = await withInferenceProviderEnv(beforeProvider, {
+      agent: spec.agent,
+      sessionId: identity.sessionId,
+      model: startModel ?? null,
+      version: launchedVersion,
+      kept: kept !== undefined,
+      ...(basis.worksAlone ? { worksAlone: basis.worksAlone } : {}),
+      homePath: deps.homePath,
+      cwd,
       inherited
     })
     const { mcpServers, orcaMcpServerNames, toolsKey } = await launchMcp.resolveAcpLaunchMcpServers(
@@ -279,6 +297,7 @@ export function acpStructuredLaunchPart(
         fullAccess,
         ...(allowUserOverrides ? {} : { allowUserOverrides: false }),
         ...visualsPack.fields,
+        ...withProviderRelease(launched, visualsPack.fields),
         ...(mcpServers.length > 0 ? { mcpServers } : {}),
         orcaMcpServerNames,
         ...(tools.botId || basis.readOnly ? { botScopedMcp: true as const } : {}),
@@ -287,8 +306,10 @@ export function acpStructuredLaunchPart(
           : {}),
         ...(toolsKey ? { toolsKey } : {}),
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
-        ...(tools.appBound ? { appBoundGrants: true as const } : {}),
+        // The same for its way to a provider through this app.
+        ...(tools.appBound || launched.releaseProvider ? { appBoundGrants: true as const } : {}),
         ...(model ? { launchModel: model } : {}),
+        ...(!kept && startModel ? { providerModel: startModel } : {}),
         ...(record.providerHandoff ? { handoffFrom: record.providerHandoff.fromProvider } : {}),
         ...(record.options?.model || record.options?.effort
           ? { intendedOptions: { model: record.options.model, effort: record.options.effort } }

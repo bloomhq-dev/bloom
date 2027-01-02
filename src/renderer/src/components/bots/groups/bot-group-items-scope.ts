@@ -10,12 +10,11 @@ import {
   type BotGroupItemsScope
 } from '#shared/bots/groups/bot-group-items-scope'
 import {
+  botItemGroupOf,
   botItemsByDispatch,
-  botItemsNeedingOwner,
   type BotItemFilter
 } from '#shared/bots/bot-item-groups'
 import type { BotItem } from '#shared/bots/items/bot-items'
-import { botNeedsYouCount } from '#shared/bots/needs-you/bot-now'
 import { botAutomationCardRows, botNextRun } from '../automations/bot-automation-card'
 import { botItemOwnerCheckError, type OwnerCheckResult } from '../items/bot-item-owner-check'
 import type {
@@ -26,6 +25,7 @@ import type { StoppedForSignIn } from '../needs-you/BotNeedRow'
 import { useBotActivity } from '../work/use-bot-activity'
 import { useBotChatTree } from '../chat-tree/use-bot-chat-tree'
 import type { BotHostReadState } from '../hosts/use-bot-host-read'
+import { useBotNeedsYouItems } from '../hosts/use-bot-needs-you-items'
 import { useBotNeedsYouCount, useBotNow, type BotNeedView } from '../needs-you/use-bot-now'
 import {
   groupClosedReports,
@@ -40,17 +40,43 @@ export type ResolvedNeedChat = { chatId: string | null; chat: BotChatTreeChat | 
 const NO_NEEDS: readonly BotNeedView[] = []
 const NO_NEED_CHATS: ReadonlyMap<string, ResolvedNeedChat> = new Map()
 const NO_STOPPED: readonly StoppedForSignIn[] = []
+const NO_ITEMS: readonly BotItem[] = []
+
+/** A scoped member's list with the items that wait for the owner in its other chats, which the group's number counts. */
+export function useMemberItemsWithNeeds<
+  T extends Pick<BotItemsShownList, 'items' | 'shown' | 'staleDays'>
+>(bot: Bot, chatIds: readonly string[] | null, list: T, now: number) {
+  const { read, state, retry } = useBotNeedsYouItems(chatIds === null ? null : bot)
+  const { items: own, shown: ownShown, staleDays } = list
+  const elsewhere = useMemo(() => {
+    const listed = new Set(own.map((item) => item.uid))
+    const more = (read?.items ?? NO_ITEMS).filter(
+      (item) => !listed.has(item.uid) && botItemGroupOf(item, staleDays, now) === 'needs_you'
+    )
+    return more.length > 0 ? more : NO_ITEMS
+  }, [read, own, staleDays, now])
+  const items = useMemo(() => (elsewhere.length ? [...own, ...elsewhere] : own), [own, elsewhere])
+  const shown = useMemo(
+    () => (elsewhere.length ? [...ownShown, ...elsewhere] : ownShown),
+    [ownShown, elsewhere]
+  )
+  return {
+    items,
+    shown,
+    needs: chatIds === null ? null : { ready: read !== null, state, retry }
+  }
+}
 
 export function useScopedMemberNow(
   bot: Bot,
   memberKey: string,
   chatIds: readonly string[] | null,
   readItems: readonly BotItem[] | undefined,
-  list: Pick<BotItemsShownList, 'items' | 'staleDays'>,
+  /** The read of its items that wait in every chat; null while the list itself has them. */
+  needsRead: ReturnType<typeof useMemberItemsWithNeeds>['needs'],
   shownRead: BotItemsShownReadState,
   now: number
 ) {
-  const { items: listItems, staleDays } = list
   const botNow = useBotNow(bot)
   const botNeedsYou = useBotNeedsYouCount(bot, botNow)
   const activity = useBotActivity(bot)
@@ -68,13 +94,21 @@ export function useScopedMemberNow(
         ? 'failed'
         : shownRead.state
   const itemsFailed = itemsState === 'failed'
+  const needsReady = needsRead === null || needsRead.ready
+  const needsFailed = needsRead?.state === 'failed'
   const state: BotHostReadState =
-    itemsFailed || chatFailed ? 'failed' : !chatReady ? 'loading' : itemsState
+    itemsFailed || chatFailed || needsFailed
+      ? 'failed'
+      : !chatReady || !needsReady
+        ? 'loading'
+        : itemsState
   const { retry: itemsRetry } = shownRead
+  const needsRetry = needsRead?.retry
   const retry = useCallback(() => {
     void (itemsFailed && itemsRetry())
     void (chatFailed && chatRetry())
-  }, [itemsFailed, itemsRetry, chatFailed, chatRetry])
+    void (needsFailed && needsRetry?.())
+  }, [itemsFailed, itemsRetry, chatFailed, chatRetry, needsFailed, needsRetry])
   const nextAt = botNextRun(botAutomationCardRows(bot, activity, now))?.nextAt ?? null
   const computed = useMemo(() => {
     const byDispatch = botItemsByDispatch(readItems ?? [])
@@ -90,11 +124,9 @@ export function useScopedMemberNow(
     const needs: BotNeedView[] = []
     for (const n of botNow.needs) {
       const chatId = botNeedChat(n, lookup)
-      if (matches(chatId)) {
-        const key = `${memberKey}:${n.key}`
-        needs.push({ ...n, key })
-        needChats.set(key, { chatId, chat: chatId ? (chatById.get(chatId) ?? null) : null })
-      }
+      const key = `${memberKey}:${n.key}`
+      needs.push({ ...n, key })
+      needChats.set(key, { chatId, chat: chatId ? (chatById.get(chatId) ?? null) : null })
     }
     const stoppedForSignIn =
       chatIds || botNow.stoppedForSignIn.length === 0
@@ -116,30 +148,12 @@ export function useScopedMemberNow(
       needs: needs.length === 0 ? NO_NEEDS : needs,
       needChats: needChats.size === 0 ? NO_NEED_CHATS : needChats,
       stoppedForSignIn,
-      needsYou:
-        chatIds === null
-          ? botNeedsYou
-          : chatIds.length > 0
-            ? botNeedsYouCount(own.asks, botItemsNeedingOwner(listItems, staleDays, now))
-            : 0,
+      needsYou: botNeedsYou,
       working: chatIds === null ? botNow.working : own.working,
       countedNeeds: own.countedNeeds,
       countedWorking: own.countedWorking
     }
-  }, [
-    bot,
-    memberKey,
-    chatIds,
-    readItems,
-    listItems,
-    staleDays,
-    now,
-    botNow,
-    botNeedsYou,
-    activity,
-    others,
-    chats
-  ])
+  }, [bot, memberKey, chatIds, readItems, botNow, botNeedsYou, activity, others, chats])
   const { needs, needChats, stoppedForSignIn } = computed
   const { needsYou, working, countedNeeds, countedWorking } = computed
   const counts = useMemo(
@@ -154,10 +168,11 @@ export function useScopedMemberNow(
       ...counts,
       nextAt,
       chatReady,
+      needsReady,
       state,
       retry
     }),
-    [needs, needChats, stoppedForSignIn, counts, nextAt, chatReady, state, retry]
+    [needs, needChats, stoppedForSignIn, counts, nextAt, chatReady, needsReady, state, retry]
   )
 }
 

@@ -26,6 +26,11 @@ export function isAwaitingAgent(value: Pick<WorkerStartAgentReceipt, 'state'>): 
   return value.state === 'starting'
 }
 
+/** Accepted and written down; its worker starts once the cloud machine is there. */
+export function isWaitingForMachine(value: Pick<WorkerStartAgentReceipt, 'state'>): boolean {
+  return value.state === 'waiting_for_machine'
+}
+
 /** A start whose worker is or may be live: a non-zero exit would read as a failure to retry. */
 export function isLiveWorkerStart(value: WorkerStartAgentReceipt): boolean {
   return value.state === 'ready' || isUnobservedTurnStart(value) || isAwaitingAgent(value)
@@ -114,7 +119,7 @@ export const WORKER_START_VIEW: OrchestrationAgentView<WorkerStartAgentReceipt, 
         ? `${formatLinkedItem(linkedItem)}\n${formatAgentFieldsText(fields)}`
         : formatAgentFieldsText(fields),
     failure: (value) =>
-      value.state === 'ready'
+      value.state === 'ready' || isWaitingForMachine(value)
         ? undefined
         : isAwaitingAgent(value)
           ? {

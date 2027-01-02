@@ -7,6 +7,8 @@ import { Terminal } from 'lucide-react'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
+import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
@@ -67,6 +69,8 @@ export const AgentLaunchPicker = memo(
     triggerDetail,
     triggerIcon,
     triggerNamesAgent,
+    triggerSource,
+    triggerModel,
     effort,
     chatModel,
     stepEffortRef,
@@ -110,6 +114,10 @@ export const AgentLaunchPicker = memo(
     triggerIcon?: ReactNode
     /** The triggerIcon is the picked agent's own, so the label is no placeholder. */
     triggerNamesAgent?: boolean
+    /** Who runs the model triggerLabel names: its logo stands for the agent's. */
+    triggerSource?: InferenceProvider
+    /** The model id triggerLabel names, for an account's Ultra-fast mark. */
+    triggerModel?: string
     /** Model already resolved by the owning settings page, for the trigger summary only. */
     defaultModelLabel?: string
     /** The start page's model pill, for a box that becomes a chat: opens the flat model-and-bot picker
@@ -267,23 +275,30 @@ export const AgentLaunchPicker = memo(
         : cli
           ? 'terminal'
           : undefined
-    const { label, detail, spokenName, surfaceAside, terminalPill } = useAgentLaunchPickerFieldText(
-      {
-        agent,
-        executionHostId:
-          model.state === 'settled' ? model.pickerContext?.executionHostId : model.executionHostId,
-        entry,
-        draft,
-        surface,
-        chip,
-        setupDisabled,
-        labelOverride: triggerLabel,
-        overrideDetail: triggerDetail,
-        emptyLabel,
-        defaultModelLabel,
-        chosenOnly: !LaunchDefaultsFields && !suppliedEntries && (chip ? 'options' : true)
-      }
-    )
+    const {
+      label,
+      detail,
+      modelId,
+      spokenName,
+      surfaceAside,
+      terminalPill,
+      source: pickedSource
+    } = useAgentLaunchPickerFieldText({
+      executionHostId:
+        model.state === 'settled' ? model.pickerContext?.executionHostId : model.executionHostId,
+      agent,
+      entry,
+      draft,
+      surface,
+      chip,
+      setupDisabled,
+      labelOverride: triggerLabel,
+      overrideDetail: triggerDetail,
+      emptyLabel,
+      defaultModelLabel,
+      chosenOnly: !LaunchDefaultsFields && !suppliedEntries && (chip ? 'options' : true)
+    })
+    const source = triggerSource ?? pickedSource
     const close = useCallback(() => setOpen(false), [setOpen])
     useEffect(() => AgentLaunchPickerPopupBody.preload(), [])
     const searchable = setupDisabled || entries.length > 0
@@ -322,14 +337,20 @@ export const AgentLaunchPicker = memo(
             settled={settled || !!getPendingEntries}
             icon={
               triggerIcon ??
-              (agent ? <AgentVariantIcon agent={agent} size={chip ? 12 : 14} /> : null)
+              (source ? (
+                <ProviderLogo provider={source} size={chip ? 12 : 14} />
+              ) : agent ? (
+                <AgentVariantIcon agent={agent} size={chip ? 12 : 14} />
+              ) : null)
             }
             label={label}
             detail={detail}
             effortOf={{ agent, model: chatModel, effort }}
             muted={Boolean(triggerIcon) && !triggerNamesAgent}
             surface={surfaceAside}
+            wide={Boolean(source)}
             terminalBadge={terminalPill}
+            ultraFastModel={triggerModel ?? modelId}
             isDefault={defaultChoice !== null && defaultAgent === defaultChoice}
             onSetDefault={
               !disabled && settled && onSetDefault && defaultChoice !== null

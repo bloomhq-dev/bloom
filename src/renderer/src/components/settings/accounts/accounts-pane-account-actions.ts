@@ -7,7 +7,11 @@ import type {
   CodexRateLimitAccountsState
 } from '#shared/agent-accounts/managed-account-types'
 import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
-import { readCodexAccountsIfSwitched } from '@/runtime/provider-accounts/observations/runtime-provider-account-selection'
+import {
+  readCodexAccountsIfSwitched,
+  selectClaudeProviderAccount,
+  selectCodexProviderAccount
+} from '@/runtime/provider-accounts/observations/runtime-provider-account-selection'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { uncodedFailureToastText } from '@/runtime/errors/ipc-error'
@@ -29,7 +33,19 @@ import type {
 } from './accounts-pane-types'
 import type { LocalAccountRuntime } from '../../../lib/provider-accounts/account-runtime-label'
 import * as errors from '@/lib/provider-accounts/provider-account-action-errors'
-import { getClaudeAccountLabel } from '@/lib/provider-accounts/claude-account-label'
+import {
+  getClaudeAccountLabel,
+  getClaudeAccountOrganizationLabel
+} from '@/lib/provider-accounts/claude-account-label'
+import { claudeOwnLoginTwin, codexOwnLoginTwin } from '#shared/agent-accounts/own-login-twin'
+import { getManagedAccountPrimaryLabel } from '#shared/agent-accounts/managed-account-display-names'
+import { switchUndoTarget } from '../../provider-accounts/account-standing'
+import {
+  addedNoticeText,
+  showAddedNotice,
+  showAlreadyHereNotice,
+  showSwitchedNotice
+} from '../../provider-accounts/account-action-notices'
 import { handleRunningClaudeSessionsAfterSwitch } from '@/lib/provider-accounts/claude-account-switch-sessions'
 import { createAccountRenameRunner, type AccountRenameContext } from './account-rename-runner'
 import { PartialAccountUpdateError, toRuntimeList } from './accounts-pane-partial-update'
@@ -64,6 +80,26 @@ export function createRetryTarget(key: string) {
     waiting.forEach((run, provider) => retry(provider, run))
     return () => void mounted.delete(pane)
   }
+}
+
+/** Runs on the page as it is now; on the runners it started with once that page is gone. */
+function onShownPage(provider: Provider, owner: RuntimeClientTarget, own: PaneRunners, run: Retry) {
+  const key = getProviderAccountsOwnerKey(owner)
+  const pane = [...mounted].findLast((entry) => entry.key === key)
+  if (pane) {
+    pane.retry(provider, run)
+  } else {
+    void run(own)
+  }
+}
+
+/** The one account a sign-in added; undefined when the roster before it was not known. */
+function onlyAdded<T extends { id: string }>(
+  before: { accounts: readonly T[] },
+  next: { accounts: readonly T[] }
+): T | undefined {
+  const added = next.accounts.filter(({ id }) => !before.accounts.some((prior) => prior.id === id))
+  return added.length === 1 ? added[0] : undefined
 }
 
 const latestAction = new WeakMap<ActionSetter, symbol>()
@@ -134,6 +170,70 @@ export function createCodexAccountActionRunner(
     }
   }
 
+  const announceCodex = (
+    action: ProviderAccountAction,
+    before: CodexRateLimitAccountsState,
+    next: CodexRateLimitAccountsState,
+    runtimes: readonly ProviderAccountRuntimeView[],
+    addedId: string | undefined
+  ): void => {
+    const runtime = runtimes[0]
+    // A login that also reset other lanes can't be put back with one switch.
+    if (!runtime || runtimes.length > 1) {
+      return
+    }
+    const activeAccountId = getProviderAccountActiveIdForView(next, runtime)
+    if (addedId) {
+      const text = addedNoticeText('codex', {
+        addedId,
+        activeAccountId,
+        rows: next.accounts.map((account) => ({
+          id: account.id,
+          name: getManagedAccountPrimaryLabel(account),
+          facts: account.workspaceLabel ? [account.workspaceLabel] : []
+        })),
+        ownLogin: codexOwnLoginTwin(next)
+      })
+      if (text) {
+        showAddedNotice('codex', text)
+      }
+      return
+    }
+    const undo = action.startsWith('select:')
+      ? switchUndoTarget(
+          {
+            accounts: before.accounts,
+            activeAccountId: getProviderAccountActiveIdForView(before, runtime)
+          },
+          { accounts: next.accounts, activeAccountId }
+        )
+      : null
+    if (undo) {
+      showSwitchedNotice({
+        provider: 'codex',
+        account:
+          activeAccountId && resolveCodexRestartPromptAccountLabel(next.accounts, activeAccountId),
+        onUndo: () =>
+          onShownPage(
+            'codex',
+            accountOwner,
+            { codex: run, claude: () => Promise.resolve() },
+            (pane) =>
+              pane.codex(
+                `select:${undo.accountId ?? 'system'}`,
+                () =>
+                  selectCodexProviderAccount(accountOwner, {
+                    accountId: undo.accountId,
+                    runtime: runtime.runtime,
+                    wslDistro: runtime.wslDistro
+                  }),
+                runtime
+              )
+          )
+      })
+    }
+  }
+
   const applyCodexResult = async (
     action: ProviderAccountAction,
     before: CodexRateLimitAccountsState,
@@ -148,8 +248,9 @@ export function createCodexAccountActionRunner(
       const previousActiveAccountId = previousSelection ?? null
       const nextActiveAccountId = nextSelection ?? null
       const shouldPromptRestart =
-        action === 'adding' ||
-        (action.startsWith('select:') && previousSelection !== nextSelection) ||
+        // An added account is only in use where nothing was.
+        ((action === 'adding' || action.startsWith('select:')) &&
+          previousSelection !== nextSelection) ||
         (action.startsWith('reauth:') &&
           nextActiveAccountId !== null &&
           action === `reauth:${nextActiveAccountId}`) ||
@@ -158,21 +259,14 @@ export function createCodexAccountActionRunner(
         ? [{ runtime, previousSelection, previousActiveAccountId, nextActiveAccountId }]
         : []
     })
+    const addedAccount = action === 'adding' ? onlyAdded(before, next) : undefined
+    announceCodex(action, before, next, runtimes, addedAccount?.id)
     // One prompt per action: several lanes share one owner's panes, so per-lane calls would rescan and overwrite.
     const shown = changed.at(-1)
     if (!shown) {
       return
     }
     const { runtime, previousActiveAccountId, nextActiveAccountId } = shown
-    // Find the newly created account’s concrete distro from the roster diff; the row may say WSL default and active-ID lookup becomes ambiguous across distro slots.
-    const newAccounts =
-      action === 'adding'
-        ? next.accounts.filter(
-            (account) => !before.accounts.some((prior) => prior.id === account.id)
-          )
-        : []
-    // Require exactly one addition; unloaded prior rosters make all accounts look new, so retain the existing row fallback when ambiguous.
-    const addedAccount = newAccounts.length === 1 ? newAccounts[0] : undefined
     // Lanes leaving different accounts share one prompt, so name each and claim no single launch ID.
     const previousIds = Array.from(new Set(changed.map((lane) => lane.previousActiveAccountId)))
     const mixedPrevious =
@@ -189,6 +283,7 @@ export function createCodexAccountActionRunner(
       nextAccountId: nextActiveAccountId ?? null,
       // Only this runtime slot changed; other lanes retain their launch accounts.
       owner: accountOwner,
+      // The added account names its distro; the row may only say WSL default.
       target: addedAccount ? getProviderAccountRuntime(addedAccount) : runtime,
       // Clearing distro-less WSL resets every distro slot.
       clearsEveryWslDistro: action === 'select:system'
@@ -219,7 +314,11 @@ export function createCodexAccountActionRunner(
   }
 
   // Remote Windows combines host/WSL rows; compare the selected row’s runtime slot, not the forced host view.
-  return async (action, operation, actionRuntime = accountRuntime): Promise<void> => {
+  const run: CodexAccountActionRunner = async (
+    action,
+    operation,
+    actionRuntime = accountRuntime
+  ): Promise<void> => {
     const started = beginAction('codex', accountOwner, action, context.setCodexAction)
     const before = current
     const runtimes = toRuntimeList(actionRuntime)
@@ -238,6 +337,16 @@ export function createCodexAccountActionRunner(
       }
       if (errors.isCodexSignInClosedEarly(error)) {
         return started.retry(error, (pane) => pane.codex(action, operation, actionRuntime))
+      }
+      if (action === 'adding' && errors.isAccountAlreadyAdded(error)) {
+        return showAlreadyHereNotice('codex', errors.getCodexAccountErrorDescription(error), () =>
+          onShownPage(
+            'codex',
+            accountOwner,
+            { codex: run, claude: () => Promise.resolve() },
+            (pane) => pane.codex(action, operation, actionRuntime)
+          )
+        )
       }
       toast.error(
         ...uncodedFailureToastText(
@@ -259,6 +368,7 @@ export function createCodexAccountActionRunner(
       started.finish()
     }
   }
+  return run
 }
 
 type ClaudeActionContext = SharedActionContext & {
@@ -282,7 +392,11 @@ export function createClaudeAccountActionRunner(
     }
   }
 
-  return async (action, operation, actionRuntime = accountRuntime): Promise<void> => {
+  const run: ClaudeAccountActionRunner = async (
+    action,
+    operation,
+    actionRuntime = accountRuntime
+  ): Promise<void> => {
     const started = beginAction('claude', accountOwner, action, context.setClaudeAction)
     const before = current
     const previousActiveAccountId = getProviderAccountActiveIdForView(before, actionRuntime)
@@ -292,25 +406,64 @@ export function createClaudeAccountActionRunner(
       context.recordFeatureInteraction('claude-account-switching')
       const nextActiveAccountId = getProviderAccountActiveIdForView(next, actionRuntime)
       const switched = previousActiveAccountId !== nextActiveAccountId
-      const showUpdatedToast = (): void => {
-        toast.info(
-          translate('auto.components.settings.AccountsPane.f921d32606', 'Claude account updated.'),
-          {
-            description: switched
-              ? translate(
-                  'accounts.claude.nextLaunch',
-                  '{{value0}} → {{value1}}. The next Claude terminal you start uses it. Running Claude terminals keep their account.',
-                  {
-                    value0: getClaudeAccountLabel(before, previousActiveAccountId),
-                    value1: getClaudeAccountLabel(next, nextActiveAccountId)
-                  }
+      const undo = action.startsWith('select:')
+        ? switchUndoTarget(
+            { accounts: before.accounts, activeAccountId: previousActiveAccountId },
+            { accounts: next.accounts, activeAccountId: nextActiveAccountId }
+          )
+        : null
+      const canUndo =
+        undo &&
+        // A server has no way back to the own login of its WSL.
+        !(isRemoteAccountScope && actionRuntime.runtime === 'wsl' && undo.accountId === null)
+      const announceSwitch = (runningKeep: boolean): void =>
+        showSwitchedNotice({
+          provider: 'claude',
+          account: nextActiveAccountId && getClaudeAccountLabel(next, nextActiveAccountId),
+          description: runningKeep
+            ? translate(
+                'accounts.notice.claudeNext',
+                'For the next Claude you start. Running Claude terminals keep their account.'
+              )
+            : undefined,
+          onUndo: canUndo
+            ? () =>
+                onShownPage(
+                  'claude',
+                  accountOwner,
+                  { claude: run, codex: () => Promise.resolve() },
+                  (pane) =>
+                    pane.claude(
+                      `select:${undo.accountId ?? 'system'}`,
+                      () =>
+                        selectClaudeProviderAccount(accountOwner, {
+                          accountId: undo.accountId,
+                          runtime: actionRuntime.runtime,
+                          wslDistro: actionRuntime.wslDistro
+                        }),
+                      actionRuntime
+                    )
                 )
-              : translate(
-                  'accounts.claude.added',
-                  'Account added. Select it to use it for the next Claude you start.'
-                )
-          }
-        )
+            : undefined
+        })
+      const added = action === 'adding' ? onlyAdded(before, next) : undefined
+      const addedText =
+        added &&
+        addedNoticeText('claude', {
+          addedId: added.id,
+          activeAccountId: nextActiveAccountId,
+          rows: next.accounts.map((account) => {
+            const organization = getClaudeAccountOrganizationLabel(account)
+            return {
+              id: account.id,
+              name: getManagedAccountPrimaryLabel(account),
+              facts: organization ? [organization] : []
+            }
+          }),
+          ownLogin: claudeOwnLoginTwin(next)
+        })
+      if (addedText) {
+        showAddedNotice('claude', addedText)
       }
       // A server's report counts even when this view already showed the account it switched to.
       if (switched || runningSessions) {
@@ -321,12 +474,10 @@ export function createClaudeAccountActionRunner(
           after: { state: next, accountId: nextActiveAccountId },
           ...(runningSessions ? { hostMove: runningSessions } : {})
         }).then((outcome) => {
-          if (outcome === 'show-confirmation' && switched) {
-            showUpdatedToast()
+          if (switched && !addedText) {
+            announceSwitch(outcome === 'show-confirmation')
           }
         })
-      } else if (action === 'adding') {
-        showUpdatedToast()
       }
     } catch (error) {
       if (errors.isClaudeAccountCancellation(error)) {
@@ -334,6 +485,16 @@ export function createClaudeAccountActionRunner(
       }
       if (errors.isClaudeSignInClosedEarly(error)) {
         return started.retry(error, (pane) => pane.claude(action, operation, actionRuntime))
+      }
+      if (action === 'adding' && errors.isAccountAlreadyAdded(error)) {
+        return showAlreadyHereNotice('claude', errors.getClaudeAccountErrorDescription(error), () =>
+          onShownPage(
+            'claude',
+            accountOwner,
+            { claude: run, codex: () => Promise.resolve() },
+            (pane) => pane.claude(action, operation, actionRuntime)
+          )
+        )
       }
       toast.error(
         ...uncodedFailureToastText(
@@ -348,6 +509,7 @@ export function createClaudeAccountActionRunner(
       started.finish()
     }
   }
+  return run
 }
 
 export function createAccountsPaneRunners(

@@ -12,6 +12,8 @@ import {
 } from '#shared/care-dial/care-dial'
 import { botHomeOfSession, botHomes } from '#shared/bots/chats/bot-home-of'
 import type { CareDialGetParams } from '#shared/rpc-contract/care-dial/care-dial-params'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
+import { readCloudSettings } from '../cloud-machines/cloud-settings'
 import { botOfSession } from '../bots/chats/bot-session-tabs'
 import { botHomeRootOf } from '../bots/workspaces/bot-home-chat-name'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
@@ -208,12 +210,14 @@ function createCareDial(runtime: OrcaRuntimeService) {
       for (;;) {
         const seen = roomChanges
         const orchestration = db()
+        const onCloudMachines = await cloudTasks()
         const open = orchestration
           ? openWorkers(
               await orchestrationReader().read(orchestration, 'openWorkersUnder', {
                 sessionIds: lineage,
                 exceptTaskId: taskId ?? null
-              })
+              }),
+              onCloudMachines
             )
           : []
         // A start that got or left its place meanwhile may be counted twice, or not at all.
@@ -235,14 +239,27 @@ function createCareDial(runtime: OrcaRuntimeService) {
   }
 }
 
-const openWorkers = ({ here, onServers }: OrchestrationReads['openWorkersUnder']['value']) => [
+/** The dial keeps the person's own computers free; cloud machines have a number of their own. */
+async function cloudTasks(): Promise<ReadonlySet<string>> {
+  const settings = await readCloudSettings(getAppEnvironment().getPath('userData')).catch(
+    () => null
+  )
+  return new Set(settings?.jobs.map((job) => job.taskId))
+}
+
+const openWorkers = (
+  { here, onServers }: OrchestrationReads['openWorkersUnder']['value'],
+  onCloudMachines: ReadonlySet<string>
+) => [
   ...here,
   ...onServers.flatMap((placed) =>
-    placed.dispatch_id === null
-      ? [placed.task_id]
-      : isRemoteDispatchTerminal(placed) || placed.task_settled_here === ABANDONED_HERE
-        ? []
-        : [placed.dispatch_id]
+    onCloudMachines.has(placed.task_id)
+      ? []
+      : placed.dispatch_id === null
+        ? [placed.task_id]
+        : isRemoteDispatchTerminal(placed) || placed.task_settled_here === ABANDONED_HERE
+          ? []
+          : [placed.dispatch_id]
   )
 ]
 

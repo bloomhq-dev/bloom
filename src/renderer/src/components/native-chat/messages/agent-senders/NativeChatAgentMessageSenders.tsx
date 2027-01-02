@@ -28,6 +28,7 @@ import {
 } from '@/lib/agent-session/senders/native-chat-agent-message-sender-label'
 import { useAgentMessageSenderOpens } from './native-chat-agent-message-sender-view'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
+import { onDemandServerKind } from '#shared/remote-runtime/ssh/managed-orcad-ssh-owner'
 
 /** Link a sender only where its one resolution can open something; otherwise a plain name. */
 export function NativeChatAgentMessageSenders({
@@ -101,7 +102,10 @@ export function NativeChatAgentMessageSenders({
           />
           {sender.host ? (
             // The paired computer it came from, as the sidebar marks a remote bot.
-            <WorktreeHostContextBadge label={sender.host} className="shrink-0" />
+            <WorktreeHostContextBadge
+              label={onDemandServerKind(sender.host)}
+              className="shrink-0"
+            />
           ) : null}
           {/* Outside compact, pulled back over the name's padding so it reads "A, B". */}
           {index < shown.length - 1 ? (
@@ -181,7 +185,8 @@ export function NativeChatAgentMessageSenderNames({
   spoken,
   name,
   label,
-  title
+  title,
+  computerSaid = false
 }: {
   from: AgentMessageSource
   shown: readonly AgentMessageSender[]
@@ -194,6 +199,8 @@ export function NativeChatAgentMessageSenderNames({
   label: string
   /** The name where it stands alone on hover; a recipient's reads "an Eule" in German. */
   title: string
+  /** The row names the computer itself, once for all the starts that share it. */
+  computerSaid?: boolean
 }): React.JSX.Element {
   // The message's Dispatch is its one sender's; mail from several opens its first by its own address.
   const senderDispatchId = shown.length > 1 ? undefined : dispatchId
@@ -220,8 +227,11 @@ export function NativeChatAgentMessageSenderNames({
             label={label}
             title={title}
           />
-          {first.host ? (
-            <WorktreeHostContextBadge label={first.host} className="inline-flex shrink-0" />
+          {first.host && !computerSaid ? (
+            <WorktreeHostContextBadge
+              label={onDemandServerKind(first.host)}
+              className="inline-flex shrink-0"
+            />
           ) : null}
         </>
       ) : null}

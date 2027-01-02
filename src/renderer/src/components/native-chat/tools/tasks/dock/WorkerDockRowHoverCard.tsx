@@ -4,6 +4,7 @@ import { useAnswerCardHold } from '@/components/bots/answer-card/use-answer-card
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { UltraFastSign } from '@/components/inference-providers/UltraFastUntilMark'
 import type {
   WorkflowRunAgent,
   WorkflowRunView
@@ -25,6 +26,8 @@ export type WorkerDockRowDetails = {
   failure?: string
   /** What it runs on and has used. */
   facts?: string
+  /** The model id, for a free Ultra-fast sign behind the facts. */
+  ultraFastModel?: string | null
   run?: WorkflowRunView
 }
 
@@ -53,7 +56,7 @@ function AgentError({ agent }: { agent: WorkflowRunAgent }) {
 
 function WorkerDockRowDetailsCard({ details }: { details: WorkerDockRowDetails }) {
   const t = useTranslate()
-  const { title, state, failed, time, doing, note, failure, facts, run } = details
+  const { title, state, failed, time, doing, note, failure, facts, ultraFastModel, run } = details
   const errors = run ? workflowErrors(run) : null
   const named = errors ? [...errors.values()].flat() : []
   // A failed run's own errors are the news; its counts are in the row beside the card.
@@ -69,7 +72,12 @@ function WorkerDockRowDetailsCard({ details }: { details: WorkerDockRowDetails }
           {/* `time` can render nothing (a row with no known time), so the dot shows only beside text. */}
           <span className="not-empty:before:content-['_·_']">{time}</span>
         </p>
-        {facts ? <p className="text-muted-foreground tabular-nums">{facts}</p> : null}
+        {facts ? (
+          <p className="text-muted-foreground tabular-nums">
+            {facts}
+            <UltraFastSign model={ultraFastModel} className="ml-0.5 align-baseline" />
+          </p>
+        ) : null}
       </div>
       {reason ? <p className="line-clamp-6">{reason}</p> : null}
       {phases.length === 0

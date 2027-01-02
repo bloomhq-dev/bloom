@@ -7,6 +7,8 @@ export type CodexBotLaunchOptions = {
   developerInstructions?: string
   /** A bot's look-around or tidy-up: the host answers its approvals by this mode. */
   readOnly?: ReadOnlySessionMode
+  /** Of a bot without what its owner set up in their own Codex: the servers it does get. */
+  onlyServers?: readonly string[]
   /** Keep the thread out of Codex's persisted history and conversation list (a bot's look-around or tidy-up). */
   ephemeral?: true
   /** Keep a saved thread out of the Codex and ChatGPT apps' chat lists. */

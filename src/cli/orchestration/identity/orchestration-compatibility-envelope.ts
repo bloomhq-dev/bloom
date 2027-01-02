@@ -71,6 +71,7 @@ const NAMES_CHAT_OR_TERMINAL: ReadonlySet<string> = new Set([
   'automation.delete',
   'automation.rerun',
   'automation.update',
+  'mcpServers.connect',
   ...BOT_ITEM_READ_METHOD_NAMES
 ])
 

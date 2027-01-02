@@ -98,6 +98,7 @@ export function makeCodex(
   const rateLimits = {
     ...resets,
     refreshForCodexAccountChange: vi.fn(async () => createEmptyRateLimitState()),
+    fetchInactiveCodexAccountsOnOpen: async () => {},
     evictInactiveCodexCache: vi.fn(),
     deleteAccountReadings: vi.fn()
   }

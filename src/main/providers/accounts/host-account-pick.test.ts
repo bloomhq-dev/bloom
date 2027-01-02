@@ -160,10 +160,13 @@ describe('host account pick provenance', () => {
     })
     syncSpy.mockRestore()
 
+    // Adding takes nothing over from the account in use, nor who picked it.
     const added = await codex.addAccountFromHome(sourceHome, { runtime: 'host' })
-    expect(store.getSettings().activeCodexManagedAccountIdsByRuntime?.hostPick).toEqual({
-      id: added.activeAccountId,
-      by: 'person'
+    expect(added.accounts).toHaveLength(3)
+    expect(store.getSettings().activeCodexManagedAccountIdsByRuntime).toEqual({
+      host: 'b',
+      wsl: {},
+      hostPick: { id: 'b', by: 'automatic' }
     })
 
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})

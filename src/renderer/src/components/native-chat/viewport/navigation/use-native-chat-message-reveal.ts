@@ -3,6 +3,8 @@ import {
   useNativeChatMessageRevealAnswer,
   type NativeChatRevealMessage
 } from '../../composer/reply/native-chat-reply-context'
+import { isNativeChatMessageForgotten } from '../../composer/reply/native-chat-quoted-message'
+import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import { nativeChatSlotIndexOf } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 
@@ -11,10 +13,12 @@ import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-c
  *  unavailable. */
 export function useNativeChatMessageReveal({
   slots,
+  conversation,
   scrollRef,
   subagentId,
   jumpToMessage
 }: {
+  conversation: readonly NativeChatMessage[]
   slots: readonly NativeChatTranscriptSlot[]
   scrollRef: React.RefObject<HTMLDivElement | null>
   subagentId: string | null
@@ -33,7 +37,14 @@ export function useNativeChatMessageReveal({
     [jumpToMessage, slots]
   )
   // A subagent's view holds no conversation messages.
-  useNativeChatMessageRevealAnswer(scrollRef, subagentId === null ? revealMessage : null)
+  useNativeChatMessageRevealAnswer(
+    scrollRef,
+    subagentId === null ? revealMessage : null,
+    useCallback(
+      (messageId: string) => isNativeChatMessageForgotten(conversation, messageId),
+      [conversation]
+    )
+  )
   // Marks a subagent's view, whose rows offer no Reply; every render, as the scroller can mount late.
   useLayoutEffect(() => {
     scrollRef.current?.toggleAttribute('data-native-chat-subagent-view', subagentId !== null)

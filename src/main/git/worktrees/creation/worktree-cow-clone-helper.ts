@@ -8,8 +8,9 @@ import {
   hashMachineIdentityTag,
   readCowTemplateMachineIdentity
 } from './worktree-cow-config-fingerprint'
+import { programName } from '#shared/bloom/program-name'
 
-const HELPER_EXECUTABLE = 'orca-worktree-cow-clone'
+const HELPER_EXECUTABLE = programName('orca-worktree-cow-clone')
 const COW_PROBE_TIMEOUT_MS = 5_000
 const COW_CLONE_TIMEOUT_MS = 180_000
 const DEVICE_PAIR_CACHE_MAX = 128

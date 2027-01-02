@@ -63,6 +63,7 @@ import { prepareAgentLaunchSmoke, verifyAgentLaunch } from './orcad-agent-launch
 import { recordOrcadAotOrderProfile, resolveOrcadAotOrderConfig } from './orcad-aot-order.mjs'
 import { runBunAotBuild } from '../../desktop-build/bun-aot-compile.mjs'
 import { orcadBunBuildConfig } from './orcad-bun-build-config.mjs'
+import programNames from '../../../bloom-program-name.cjs'
 
 const ROOT = join(import.meta.dirname, '../../..', '..')
 const argv = process.argv.slice(2)
@@ -149,14 +150,13 @@ const formatOptions = targetLibc ? { libc: targetLibc } : {}
 const exeSuffix = isWindowsTarget ? '.exe' : ''
 const orcadBinPath = join(outDir, `orcad${exeSuffix}`)
 
+// A Mac builds these under Bloom's name; in a server they keep the name other versions look for.
 const resolveRustBinary = (crateName, binName) =>
-  findOrcadNativeHelper(crateName, `${binName}${exeSuffix}`, {
-    root: ROOT,
-    serverTarget,
-    buildTargetKey,
-    targetArch,
-    isHostTarget
-  })
+  findOrcadNativeHelper(
+    crateName,
+    `${programNames.programName(binName, targetPlatform)}${exeSuffix}`,
+    { root: ROOT, serverTarget, buildTargetKey, targetArch, isHostTarget }
+  )
 
 const allowUnsafeOutDir =
   argv.includes('--allow-unsafe-out-dir') || process.env.ORCAD_BUN_ALLOW_UNSAFE_OUT_DIR === '1'

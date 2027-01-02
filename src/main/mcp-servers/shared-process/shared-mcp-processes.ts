@@ -222,6 +222,15 @@ export class SharedMcpProcesses {
     }
   }
 
+  /** Stops every child of `folder`, whose servers nobody may reach under the choice they ran with. */
+  stopAll(folder: string): void {
+    for (const [key, process] of this.running) {
+      if (key.startsWith(`${folder}\0`)) {
+        process.stop()
+      }
+    }
+  }
+
   /** Orca is quitting: every child is killed now. */
   close(): void {
     for (const process of this.running.values()) {

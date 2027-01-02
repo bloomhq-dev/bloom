@@ -23,7 +23,7 @@ const STATIC_TITLE_COPY = {
   'worktree.quickOpen': () => translate('keybindings.title.1d1d2ec47b', 'Go to file'),
   'app.settings': () => translate('keybindings.title.e316152321', 'Open settings'),
   'app.forceReload': () => translate('keybindings.title.8a1982d598', 'Force reload'),
-  'worktree.palette': () => translate('keybindings.title.worktreePalette', 'Search everything'),
+  'worktree.palette': () => translate('keybindings.title.commandK', 'Commands and search'),
   'worktree.navigateUp': () =>
     translate('keybindings.title.worktreeNavigateUp', 'Previous worktree'),
   'worktree.navigateDown': () =>
@@ -161,6 +161,9 @@ const STATIC_TITLE_COPY = {
     translate('keybindings.title.chatMoveEarlier', 'Move chat before previous pane'),
   'chat.moveLater': () => translate('keybindings.title.chatMoveLater', 'Move chat after next pane'),
   'chat.find': () => translate('keybindings.title.chatFind', 'Find in chat'),
+  'chat.findMine': () =>
+    translate('keybindings.title.chatFindMine', 'Find in chat: only my messages'),
+  'chat.reply': () => translate('components.native-chat.reply.action', 'Reply'),
   'chat.increaseEffort': () =>
     translate('keybindings.title.chatIncreaseEffort', 'Increase reasoning effort'),
   'chat.decreaseEffort': () =>

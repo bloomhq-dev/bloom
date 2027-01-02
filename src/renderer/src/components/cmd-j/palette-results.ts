@@ -13,9 +13,11 @@ import {
   isCmdJPaletteSingleCharacterQuery,
   keepCmdJPaletteTitleStartCandidates,
   normalizeCmdJPaletteQuery,
+  tokenizeCmdJPaletteQuery,
   uniqueCmdJPaletteQueryTokens,
   uniqueNormalizedCmdJPaletteKeywords
 } from './palette-query-tokens'
+import { isNearPaletteWord, paletteInitials } from './palette-near-words'
 import {
   paletteResultQualityClassRank,
   type PaletteResultQualityClass
@@ -52,7 +54,7 @@ type RankedResult = {
   score: number
 }
 
-/** Rules 1-3 need an exact title or keyword hit, 4-5 only a prefix, 6 is the token-score fallback, 7 uses entryKeywords. */
+/** Rules 1-3 need an exact title or keyword hit, 4-5 only a prefix, 6 is the token-score fallback, 7 uses entryKeywords, 8 first letters or a small mistake. */
 function middleRuleQualityClass(rule: number): PaletteResultQualityClass {
   if (rule <= 3) {
     return 'exact-intent'
@@ -209,6 +211,29 @@ export function buildCmdJActionResults(actions: readonly CmdJQuickAction[]): Cmd
   }))
 }
 
+/** "nb" for New bot. */
+function isInitialsOf(queryTokens: readonly string[], title: string): boolean {
+  return (
+    queryTokens.length === 1 && paletteInitials(tokenizeCmdJPaletteQuery(title)) === queryTokens[0]
+  )
+}
+
+/** 2 for small mistakes in the name, 1 for small mistakes in its other words, else 0. */
+function looseScore(
+  queryTokens: readonly string[],
+  title: string,
+  values: readonly string[]
+): number {
+  const isNear = (words: readonly string[]): boolean =>
+    queryTokens.every((typed) =>
+      words.some((word) => word.startsWith(typed) || isNearPaletteWord(typed, word))
+    )
+  if (isNear(tokenizeCmdJPaletteQuery(title))) {
+    return 2
+  }
+  return isNear(values.flatMap((value) => tokenizeCmdJPaletteQuery(value))) ? 1 : 0
+}
+
 function startsOrIsStartedBy(query: string, keyword: string): boolean {
   return keyword.startsWith(query) || query.startsWith(keyword)
 }
@@ -230,12 +255,20 @@ function rankingForCandidate(
       ? [candidate.title, ...candidate.configKeywords]
       : [candidate.title, ...candidate.verbKeywords]
   const score = cmdJPaletteTokenScore(queryTokens, values)
+  if (isInitialsOf(queryTokens, candidate.title)) {
+    // Above letters that only happen to stand inside a word, below a word that starts with them.
+    return { result: candidate, rule: 6, score: Math.max(score, 1.5) }
+  }
   if (score === 0) {
     // Keep these behind every direct match, and too weak to move the section above others.
-    return candidate.kind === 'settings' &&
+    if (
+      candidate.kind === 'settings' &&
       candidate.entryKeywords?.some((keyword) => keyword.startsWith(query))
-      ? { result: candidate, rule: 7, score: 0 }
-      : null
+    ) {
+      return { result: candidate, rule: 7, score: 0 }
+    }
+    const loose = looseScore(queryTokens, candidate.title, values)
+    return loose > 0 ? { result: candidate, rule: 8, score: loose } : null
   }
 
   if (
@@ -283,11 +316,12 @@ function compareRanked(a: RankedResult, b: RankedResult): number {
   if (a.rule !== b.rule) {
     return a.rule - b.rule
   }
-  if (a.rule === 6 && a.score !== b.score) {
+  if ((a.rule === 6 || a.rule === 8) && a.score !== b.score) {
     return b.score - a.score
   }
   if (a.result.kind !== b.result.kind) {
-    return a.result.kind === 'settings' ? -1 : 1
+    // A guess at what was meant is a command sooner than a line on a settings page.
+    return (a.result.kind === 'settings') === (a.rule !== 8) ? -1 : 1
   }
   if (a.result.order !== b.result.order) {
     return a.result.order - b.result.order
@@ -342,6 +376,30 @@ export function rankCmdJMiddleResults({
     )
     .filter((entry): entry is RankedResult => entry !== null)
     .sort(compareRanked)
+    .filter(({ result }, index, ranked) => {
+      if (result.kind !== 'settings') {
+        return true
+      }
+      // A page and a part of it with the same name are one thing to the person: the better match stays.
+      const name = normalizeCmdJPaletteQuery(result.title)
+      const double = ranked.findIndex(
+        (other) =>
+          other.result.kind === 'settings' &&
+          other.result.sectionId === result.sectionId &&
+          normalizeCmdJPaletteQuery(other.result.title) === name
+      )
+      if (double !== index) {
+        return false
+      }
+      // A page that is also a command shows once, as the command.
+      return (
+        result.targetSectionId !== undefined ||
+        !ranked.some(
+          (other) =>
+            other.result.kind === 'action' && other.result.settingsPane === result.sectionId
+        )
+      )
+    })
     .map((entry) => ({
       ...entry.result,
       qualityClass: isSingleCharacter ? 'partial-evidence' : middleRuleQualityClass(entry.rule)

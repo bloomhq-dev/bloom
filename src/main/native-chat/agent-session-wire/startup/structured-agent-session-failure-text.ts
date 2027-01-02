@@ -112,7 +112,8 @@ export function launchPreparationDiagnosticOf(error: unknown): ProviderDiagnosti
   for (let depth = 0; depth < 6 && root.cause instanceof Error; depth += 1) {
     root = root.cause
   }
-  return providerDiagnostic(root.message, 'log')
+  // Such a refusal already says in plain words what to do, so it is the sentence itself.
+  return providerDiagnostic(root.message, root.name === 'ProviderStartRefusal' ? 'person' : 'log')
 }
 
 /** The words Details shows for a failed start: the provider's, else the host error behind it. */

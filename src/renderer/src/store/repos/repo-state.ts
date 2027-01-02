@@ -200,7 +200,9 @@ export type RepoSlice = {
     options?: AddRepoPathOptions
   ) => Promise<Repo | null>
   setupProjectExistingFolder: (
-    args: ProjectHostSetupExistingFolderArgs
+    args: ProjectHostSetupExistingFolderArgs,
+    /** For a machine Bloom made itself: the person added nothing. */
+    options?: { quiet?: boolean }
   ) => Promise<ProjectHostSetupResult | null>
   createProjectHostSetup: (
     args: ProjectHostSetupCreateArgs

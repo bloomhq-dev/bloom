@@ -11,6 +11,7 @@ import type {
   NativeChatFindInput,
   NativeChatFindResult
 } from '#shared/native-chat/find/native-chat-session-find'
+import { NATIVE_CHAT_FIND_ANSWER_ATTRIBUTE } from './native-chat-find-own-words'
 
 /** A structured chat's whole stored history, searched on its host; absent where Find stays on screen. */
 export type NativeChatHostFind = {
@@ -18,6 +19,10 @@ export type NativeChatHostFind = {
   /** Drawn highlights must use the same folding as the host's occurrence counts. */
   foldSearchVariants: FindFoldMode
   localFallback: boolean
+  /** Whether the host can search the viewer's own words, answers included; null while unknown. */
+  findsOwnWords: boolean | null
+  /** The viewer's Orca account, which tells their messages from another person's. */
+  viewerAccountId?: string
   setHostAvailable: (available: boolean, forQuery?: string) => void
   /** The rows the transcript draws now: the live tail, or an older window. */
   items: readonly AgentJournalRenderItem[]
@@ -38,7 +43,13 @@ export type NativeChatHostFind = {
 export const NativeChatHostFindContext = createContext<NativeChatHostFind | null>(null)
 
 const ENTRY_ATTRIBUTE = 'data-native-chat-find-entry'
-const ENTRY_SELECTOR = `[${ENTRY_ATTRIBUTE}]`
+const ENTRY_SELECTOR = `[${ENTRY_ATTRIBUTE}], [${NATIVE_CHAT_FIND_ANSWER_ATTRIBUTE}]`
+
+/** A comment's words are a message body too, so its row's own id comes first. */
+const entryIdOf = (element: Element | null | undefined): string | null =>
+  element?.getAttribute(NATIVE_CHAT_FIND_ANSWER_ATTRIBUTE) ??
+  element?.getAttribute(ENTRY_ATTRIBUTE) ??
+  null
 
 // The host skips math, even when a typesetting error leaves the source visible.
 function matchOwner(match: Range): Element | null {
@@ -48,7 +59,7 @@ function matchOwner(match: Range): Element | null {
 }
 
 export function nativeChatFindEntryOf(match: Range): string | null {
-  return matchOwner(match)?.getAttribute(ENTRY_ATTRIBUTE) ?? null
+  return entryIdOf(matchOwner(match))
 }
 
 /** The drawn messages' sequences, first to last, which the host lists its rows between. */
@@ -58,7 +69,7 @@ export function nativeChatFindDrawnRange(
 ): { from: number; to: number } | undefined {
   let range: { from: number; to: number } | undefined
   for (const element of root.querySelectorAll(ENTRY_SELECTOR)) {
-    const sequence = itemOf.get(element.getAttribute(ENTRY_ATTRIBUTE) ?? '')?.sequence
+    const sequence = itemOf.get(entryIdOf(element) ?? '')?.sequence
     if (sequence !== undefined) {
       range = {
         from: Math.min(range?.from ?? sequence, sequence),
@@ -86,12 +97,29 @@ export function nativeChatFindIsSettled(item: AgentJournalRenderItem): boolean {
   )
 }
 
-/** Changes only when a stored message settles: streaming words never ask the host again. */
-export function nativeChatFindSettledKey(items: readonly AgentJournalRenderItem[]): string {
+/** A row the host's Find lists: a settled message and, on a host that reads `answers`, a settled
+ *  question, approval or item note. */
+function isStored(item: AgentJournalRenderItem, answers: boolean): boolean {
+  const { body } = item
+  return (
+    nativeChatFindIsSettled(item) ||
+    (answers &&
+      isRootAgentJournalItem(item) &&
+      (body.kind === 'bot-item-note' ||
+        ((body.kind === 'question' || body.kind === 'approval') &&
+          body.resolution.state === 'resolved')))
+  )
+}
+
+/** Changes only when a stored row settles: streaming words never ask the host again. */
+export function nativeChatFindSettledKey(
+  items: readonly AgentJournalRenderItem[],
+  answers: boolean
+): string {
   let count = 0
   let last = ''
   for (const item of items) {
-    if (nativeChatFindIsSettled(item)) {
+    if (isStored(item, answers)) {
       count++
       last = `${item.itemId}:${item.revision}`
     }
@@ -114,7 +142,8 @@ export function mergeNativeChatFindMatches(
   result: NativeChatFindResult,
   range: { from: number; to: number } | undefined,
   itemOf: ReadonlyMap<string, AgentJournalRenderItem>,
-  landed?: NativeChatFindEntry
+  landed: NativeChatFindEntry | undefined,
+  answers: boolean
 ): NativeChatFindMerge {
   const covered = new Map(result.covered.map((entry) => [entry.itemId, entry]))
   if (landed) {
@@ -130,7 +159,7 @@ export function mergeNativeChatFindMatches(
   let waitingFrom = landed ? 0 : -1
   for (const match of matches) {
     const owner = matchOwner(match)
-    const itemId = owner?.getAttribute(ENTRY_ATTRIBUTE) ?? null
+    const itemId = entryIdOf(owner)
     const entry = itemId === null ? undefined : covered.get(itemId)
     const item = itemId === null ? undefined : itemOf.get(itemId)
     let settled = false
@@ -139,7 +168,7 @@ export function mergeNativeChatFindMatches(
       if (cached !== undefined) {
         settled = cached
       } else {
-        settled = nativeChatFindIsSettled(item)
+        settled = isStored(item, answers)
         settledOf.set(itemId, settled)
       }
     }
@@ -169,7 +198,7 @@ export function mergeNativeChatFindMatches(
     } else if (waitingFrom !== -1) {
       positions.push(-1)
     } else {
-      const parentId = !itemId && owner?.closest(ENTRY_SELECTOR)?.getAttribute(ENTRY_ATTRIBUTE)
+      const parentId = !itemId && entryIdOf(owner?.closest(ENTRY_SELECTOR))
       const row = parentId && covered.get(parentId)
       let before = hostBefore
       if (row) {

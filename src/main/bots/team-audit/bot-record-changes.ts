@@ -30,6 +30,7 @@ const FIELDS: Record<keyof Bot, TeamBotSetting | 'app' | 'no'> = {
   projectId: 'project',
   projectSecretGrants: 'project_secrets',
   skillProjects: 'skills',
+  services: 'computer_tools',
   hostMcpServers: 'computer_tools',
   googleAccounts: 'google_accounts',
   slackMirror: 'slack_posts',

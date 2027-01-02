@@ -67,6 +67,11 @@ async function runVmEnvironmentCheck(
   }
 }
 
+function withoutGitChecks(result: EnvironmentDoctorResult): EnvironmentDoctorResult {
+  const checks = result.checks.filter(({ category }) => category !== 'git')
+  return { ...result, checks, ok: checks.every(({ status }) => status !== 'fail') }
+}
+
 /**
  * Check the freshly provisioned VM before creating the workspace. A failure pauses the create on the
  * build sheet; it resolves true to continue (passed, unsupported, or "Open anyway") and false to cancel.
@@ -75,7 +80,9 @@ async function runVmEnvironmentCheck(
 export async function gateVmCreateOnEnvironmentCheck(
   creationId: string,
   environmentId: string,
-  path: string
+  path: string,
+  /** On a machine that gets its code from this computer and gives it back, GitHub is never asked. */
+  codeComesFromHere = false
 ): Promise<boolean> {
   const update = useAppStore.getState().updatePendingWorktreeCreation
   const isPending = (): boolean =>
@@ -90,7 +97,8 @@ export async function gateVmCreateOnEnvironmentCheck(
       return false
     }
     update(creationId, { environmentCheck: { status: 'running' } })
-    const result = await runVmEnvironmentCheck(creationId, environmentId, path)
+    const told = await runVmEnvironmentCheck(creationId, environmentId, path)
+    const result = codeComesFromHere ? withoutGitChecks(told) : told
     if (!isPending()) {
       return false
     }

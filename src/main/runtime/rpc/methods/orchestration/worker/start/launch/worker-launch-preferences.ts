@@ -17,8 +17,48 @@ import { isTuiAgent } from '../../../../../../../../shared/agent-launch/catalog/
 import type { RuntimeHostPart } from '../../../../../../construction/runtime-host-part'
 import type { AgentMailPart } from '../../../../../../orchestration/mailbox/agent-mail-part'
 import type { AgentMessageSender } from '../../../../../../../../shared/agent-session/journal/agent-session-message-source'
+import {
+  modelRefusal,
+  terminalRefusal
+} from '../../../../../../../opencode/model-launch/opencode-provider-start'
+import { INFERENCE_ACCOUNTS_RUNTIME_CAPABILITY } from '#shared/remote-runtime/protocol/account-runtime-capabilities'
+import { managedChoice } from '#shared/agent-session/options/model-catalog/model-origin'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 import { structuredWorkerSession } from '../../../../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
+
+/** A worker on a provider Bloom sets up never goes on without it: another one would answer. */
+export function assertProviderKept(
+  agent: string | null | undefined,
+  model: string | undefined,
+  reason: string
+): void {
+  const choice = managedChoice(agent, model)
+  if (choice.kind !== 'unmanaged') {
+    throw new OrchestrationError(
+      'capability_unsupported',
+      `${choice.provider.name} was not started, and nothing else took its place: ${reason}`
+    )
+  }
+}
+
+/** A Bloom from before the accounts could not tell who answered, or not know this one at all. */
+function assertProviderRulesThere(
+  agent: string | null,
+  model: string | undefined,
+  capabilities: readonly string[] | undefined,
+  serverName: string
+): void {
+  const choice = managedChoice(agent, model)
+  if (choice.kind === 'refused') {
+    throw new OrchestrationError('invalid_argument', modelRefusal(choice.provider, choice.model))
+  }
+  if (choice.kind === 'allowed' && !capabilities?.includes(INFERENCE_ACCOUNTS_RUNTIME_CAPABILITY)) {
+    throw new OrchestrationError(
+      'capability_unsupported',
+      `${choice.provider.name} needs a newer version of Bloom on ${serverName}. Nothing was started there.`
+    )
+  }
+}
 
 export type OrchestrationWorkerLaunchSelection = {
   agent: string | null
@@ -142,6 +182,10 @@ export function settleWorkerLaunchPreferencesForMode(
   ) {
     return { launch, warning }
   }
+  const managed = managedChoice(agent, launch.preferences.model)
+  if (managed.kind !== 'unmanaged') {
+    throw new OrchestrationError('capability_unsupported', terminalRefusal(managed.provider))
+  }
   const message =
     launch.terminalRefusal ??
     (isStructuredOnlyWorkerLaunchPreferences(agent)
@@ -264,6 +308,7 @@ export function resolveFederatedWorkerLaunchPreferences(args: {
   let { model, effort } = params
   let warning: string | undefined
   const tuiAgent = isTuiAgent(params.agent) ? params.agent : null
+  assertProviderRulesThere(tuiAgent, model, capabilities, serverName)
   if ((model || effort) && tuiAgent && (tuiAgent !== 'opencode' || createsWorktree)) {
     const checked = checkAgentLaunchModelPreferences({
       agent: tuiAgent,
@@ -277,6 +322,7 @@ export function resolveFederatedWorkerLaunchPreferences(args: {
       if (!params.inheritedLaunchPreferences) {
         throw new OrchestrationError(checked.refusal.code, checked.refusal.message)
       }
+      assertProviderKept(tuiAgent, model, checked.refusal.message)
       warning = formatDroppedInheritedLaunchWarning({ model, effort }, checked.refusal.message)
       model = undefined
       effort = undefined
@@ -289,6 +335,11 @@ export function resolveFederatedWorkerLaunchPreferences(args: {
     if (!params.inheritedLaunchPreferences) {
       assertWorkerLaunchPreferencesRuntimeSupported({ model, effort, capabilities, serverName })
     }
+    assertProviderKept(
+      tuiAgent,
+      model,
+      `connected server ${serverName} does not take a model for a worker.`
+    )
     warning = formatDroppedInheritedLaunchWarning(
       { model, effort },
       `Connected server ${serverName} does not support worker model or effort overrides.`

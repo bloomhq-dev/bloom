@@ -25,7 +25,19 @@ import {
   usePickedAgentModel
 } from '../agent-launch-setup-state'
 
-type LaunchSummary = { model?: string; options: string[]; parts: string[] }
+import { pickerRowLabel } from '../agent-launch-model-label'
+import { routedModelWords } from '#shared/agent-session/options/model-catalog/model-origin'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
+
+type LaunchSummary = {
+  model?: string
+  /** The exact model id, for an account's Ultra-fast mark. */
+  modelId?: string
+  /** Who runs the model, where the agent leaves that open. */
+  source?: InferenceProvider
+  options: string[]
+  parts: string[]
+}
 
 type ShownPick = {
   agent: string | null
@@ -43,12 +55,14 @@ type ShownPick = {
 type FieldText = {
   label: string
   detail?: string
+  modelId?: string
   /** What screen readers and voice control call the button. */
   spokenName: string
   /** Where the agent opens, as an icon at the field's right edge. */
   surfaceAside?: AgentPickerSurface
   /** The chip opens a terminal, not a chat. */
   terminalPill: boolean
+  source?: InferenceProvider
 }
 
 function launchSummary(
@@ -87,7 +101,17 @@ function launchSummary(
   )
   const speed = fast || chip ? speedLabel : undefined
   const options = [level, speed].filter((part): part is string => Boolean(part))
-  return { model, options, parts: model ? [model, ...options] : options }
+  const routed =
+    model && state.currentModel
+      ? routedModelWords(entry.agent, { id: state.currentModel, label: model })
+      : null
+  return {
+    model: routed ? pickerRowLabel(routed.name, routed.source) : model,
+    modelId: state.currentModel,
+    source: routed?.source,
+    options,
+    parts: model ? [model, ...options] : options
+  }
 }
 
 function fieldText(
@@ -109,10 +133,12 @@ function fieldText(
           ? `${baseLabel} ${t('agentPicker.chatTag', '(Chat)')}`
           : baseLabel
   const terminalPill = chip && agent && labelOverride === undefined && surface === 'terminal'
-  const label = labelOverride ?? (terminalPill ? (summary.model ?? baseLabel) : agentLabel)
+  const routed = agent && labelOverride === undefined && summary.source ? summary.model : undefined
+  const label =
+    labelOverride ?? routed ?? (terminalPill ? (summary.model ?? baseLabel) : agentLabel)
   const detail = labelOverride
     ? overrideDetail
-    : terminalPill
+    : terminalPill || routed
       ? summary.options.join(' ')
       : agent
         ? summary.parts.join(' · ')
@@ -120,8 +146,16 @@ function fieldText(
   const spokenName =
     label === selectLabel
       ? selectLabel
-      : `${selectLabel}, ${[label, detail].filter(Boolean).join(' ')}${surfaceAside ? `, ${agentSurfaceName(surfaceAside, t)}` : terminalPill ? `, ${t('agentPicker.inTerminal', 'in terminal')}` : ''}`
-  return { label, detail, spokenName, surfaceAside, terminalPill: Boolean(terminalPill) }
+      : `${selectLabel}, ${[routed && baseLabel, label, detail].filter(Boolean).join(' ')}${surfaceAside ? `, ${agentSurfaceName(surfaceAside, t)}` : terminalPill ? `, ${t('agentPicker.inTerminal', 'in terminal')}` : ''}`
+  return {
+    label,
+    detail: detail || undefined,
+    modelId: summary.modelId,
+    spokenName,
+    surfaceAside,
+    terminalPill: Boolean(terminalPill),
+    source: routed ? summary.source : undefined
+  }
 }
 
 /** The agent's name, also after its host renames a custom agent while the field shows it. */
@@ -182,5 +216,6 @@ export function useAgentLaunchPickerFieldText(
     const [, parsed]: [unknown, AgentPickerDraft] = JSON.parse(summaryKey)
     return launchSummary(entry, parsed, pickedModel, defaultModelLabel, chosenOnly, chip)
   }, [entry, summaryKey, pickedModel, defaultModelLabel, chosenOnly, chip])
-  return fieldText(pick, useAgentName(pick.agent, pick.executionHostId), summary, t)
+  const text = fieldText(pick, useAgentName(pick.agent, pick.executionHostId), summary, t)
+  return text.modelId ? text : { ...text, modelId: draft?.choices.model ?? pickedModel?.id }
 }

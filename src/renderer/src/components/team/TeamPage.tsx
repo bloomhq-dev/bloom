@@ -14,6 +14,7 @@ import type { CareStep } from '#shared/care-dial/care-dial'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import type { TeamRoles as Roles } from '#shared/team/team-roles'
 import { NeedsNewer, TeamComputer } from './TeamComputers'
+import { TeamContext } from './TeamContext'
 import { TeamMoreForWorkers } from './TeamMoreForWorkers'
 import { TeamRoles } from './TeamRoles'
 import { TeamRoomLeft } from './TeamRoomLeft'
@@ -90,6 +91,10 @@ export default function TeamPage(): React.JSX.Element {
   }
   const together = servers.filter(({ environmentId }) => follows.get(environmentId)?.start === true)
   const older = servers.filter(({ environmentId }) => teams[environmentId]?.roles === null)
+  const withoutContext = servers.filter(({ environmentId }) => {
+    const team = teams[environmentId]
+    return team !== undefined && team.roles !== null && !team.takesContext
+  })
 
   return (
     <RailPage>
@@ -131,7 +136,14 @@ export default function TeamPage(): React.JSX.Element {
                   onStart={(next, nextStep) => void changeStart(next, nextStep)}
                   onRoles={(next) => void changeRoles(next)}
                 />
-                <NeedsNewer names={[...new Set(older.map(({ label }) => label))]} />
+                <TeamContext
+                  start={start}
+                  roles={roles}
+                  bots={bots}
+                  onRoles={(next) => void changeRoles(next)}
+                />
+                <NeedsNewer names={older.map(({ label }) => label)} />
+                <NeedsNewer names={withoutContext.map(({ label }) => label)} onlyContext />
                 {computers.map((computer) => {
                   const own = servers.filter(
                     ({ environmentId }) =>

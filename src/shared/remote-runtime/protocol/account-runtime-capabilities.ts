@@ -29,6 +29,10 @@ export const PHONE_PROVIDER_ACCOUNT_SWITCH_RUNTIME_CAPABILITY =
   'accounts.phone-provider-switch.v1' as const
 // Why: MiniMax and GLM Coding Plan keys saved on the host its usage poller reads.
 export const USAGE_CREDENTIALS_RUNTIME_CAPABILITY = 'accounts.usage-credentials.v1' as const
+// Why: older hosts cannot keep a provider's key, and would run its models without Bloom's setup.
+export const INFERENCE_PROVIDERS_RUNTIME_CAPABILITY = 'inference-providers.v1' as const
+/** Several accounts per provider, asked through Bloom's relay, with a check and a test. */
+export const INFERENCE_ACCOUNTS_RUNTIME_CAPABILITY = 'inference-accounts.v1' as const
 // Why: a paired client adds a Claude/Codex account whose login runs on this host (#20009).
 export const HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY = 'accounts.host-sign-in.v1' as const
 // Why: older hosts drop an unknown accountId and would add a second account instead of re-authenticating.
@@ -53,6 +57,8 @@ export const ACCOUNT_RUNTIME_CAPABILITIES = [
   PHONE_PROVIDER_ACCOUNT_SWITCH_RUNTIME_CAPABILITY,
   CODEX_RESET_CREDIT_RUNTIME_CAPABILITY,
   USAGE_CREDENTIALS_RUNTIME_CAPABILITY,
+  INFERENCE_PROVIDERS_RUNTIME_CAPABILITY,
+  INFERENCE_ACCOUNTS_RUNTIME_CAPABILITY,
   HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY,
   HOST_ACCOUNT_REAUTH_RUNTIME_CAPABILITY,
   MOBILE_HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY

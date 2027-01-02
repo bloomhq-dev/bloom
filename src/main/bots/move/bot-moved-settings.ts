@@ -66,6 +66,7 @@ const FIELDS: Record<keyof Bot, 'goes' | 'chat' | 'event' | 'here' | 'made'> = {
   pluginAccounts: 'here',
   google: 'here',
   googleAccounts: 'here',
+  services: 'here',
   hostMcpServers: 'here',
   projectId: 'here',
   projectByTeammate: 'here',

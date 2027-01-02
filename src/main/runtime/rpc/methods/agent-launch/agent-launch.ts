@@ -1,6 +1,7 @@
 /** Capability-gated surface routing; callers must inspect outcome.kind and receipt for fallback reasons.
  * Keep worktree.create's PTY/handle contract for older clients.
  * operationId adds durable at-most-once execution and recorded replay; unknown outcomes refuse, while stranded-surface recovery remains separate. */
+import { startingForCaller } from '../../callers/starting-for-caller'
 import { agentLaunchFeatureRequirement } from '../../startup/agent-launch-feature-requirement'
 import { AgentLaunchTabClosedError } from '../../../../../shared/agent-launch/contracts/agent-launch-tab-closed'
 import { computeAgentLaunchFingerprint } from '../../../../../shared/agent-launch/contracts/agent-launch-operation'
@@ -301,7 +302,7 @@ export const AGENT_LAUNCH_METHODS = [
       }
       assertAgentLaunchTargetAuthorized(params.target, context)
       try {
-        return await runReplaySafeAgentLaunch(params, context)
+        return await startingForCaller(context, () => runReplaySafeAgentLaunch(params, context))
       } catch (error) {
         throw agentLaunchReplayAnswer(error, context)
       }
@@ -326,10 +327,17 @@ export const AGENT_LAUNCH_METHODS = [
 ]
 
 /** In-process schedules and RPC callers share admission, factories and prompt settlement. */
-export async function launchAgentOnHost(
-  { operationId, ...params }: AgentLaunchParams,
+export const launchAgentOnHost = (
+  params: AgentLaunchParams,
   context: RpcContext,
   policy?: HostLaunchContext['agentLaunchPolicy']
+): Promise<AgentLaunchResult> =>
+  startingForCaller(context, () => launchForStarter(params, context, policy))
+
+async function launchForStarter(
+  { operationId, ...params }: AgentLaunchParams,
+  context: RpcContext,
+  policy: HostLaunchContext['agentLaunchPolicy'] | undefined
 ): Promise<AgentLaunchResult> {
   const host = { ...context, agentLaunchPolicy: policy }
   if (!supportsAgentLaunch(host)) {

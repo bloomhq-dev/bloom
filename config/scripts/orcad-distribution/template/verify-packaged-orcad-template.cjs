@@ -281,7 +281,10 @@ function verifyTarget(resourcesDir, templateDir, target, value, schemaVersion, s
 }
 
 /** `targets` narrows the inventory for a CI-only partial template; packaging checks them all. */
-function verifyPackagedOrcadTemplate(resourcesDir, targets = ORCAD_TEMPLATE_TARGETS) {
+// Bloom's DMG brings only the server for Linux (blood/mac/linux-server.sh).
+const builtTargets = () => process.env.BLOOM_SERVER_TARGETS?.split(',') ?? ORCAD_TEMPLATE_TARGETS
+
+function verifyPackagedOrcadTemplate(resourcesDir, targets = builtTargets()) {
   const templateDir = join(resourcesDir, 'orcad-template')
   const manifest = requireRecord(readManifest(templateDir), 'manifest')
   if (![TEMPLATE_SCHEMA_VERSION, 4, 5, 6].includes(manifest.schemaVersion)) {

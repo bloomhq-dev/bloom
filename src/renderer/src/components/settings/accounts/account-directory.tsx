@@ -1,9 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, RefreshCw, Search, X } from 'lucide-react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { ChevronRight, RefreshCw, Search, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { ImeInput } from '@/lib/text-input/ime/ime-text-field'
 import { Button } from '../../ui/button'
-import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { SettingsHostBadge, settingsHostSentenceName } from '../host-scope/SettingsHostBadge'
 import { useIsNarrowerThan } from '../../rail-page/use-is-narrower-than'
@@ -14,43 +13,26 @@ import { AccountSwitchingBehavior } from './account-switching-behavior'
 import { AUTOMATIC_ACCOUNT_SWITCH_PROVIDERS } from '#shared/agent-accounts/automatic-switch-providers'
 import { ProviderSettings } from './provider-settings-dialog'
 import { AccountQuery } from './account-filter'
-import { ProviderDirectory } from './account-provider'
+import { ACCOUNTS_SECTION_IDS } from './accounts-search'
+import { ProviderDirectory } from './provider-directory-context'
+import { SettingsPageLink } from './settings-page-link'
 import { AccountRowActionButton } from './provider-account-list'
 import { appStoreActions } from '@/store/actions'
 import { CodexLoginLinkNotice } from './codex/CodexLoginLinkNotice'
 import type { AccountsPaneSectionModel } from './accounts-pane-types'
 
-function revealHeader(group: HTMLElement | null, focus: boolean) {
-  requestAnimationFrame(() => {
-    const header = group?.querySelector<HTMLButtonElement>('[data-slot="collapsible-trigger"]')
-    if (!header || !group) {
-      return
-    }
-    if (focus) {
-      header.focus({ preventScroll: true })
-    }
-    const scroll = () => {
-      header.scrollIntoView({ block: 'nearest' })
-      group.querySelector('[data-account-sign-in]')?.scrollIntoView({ block: 'nearest' })
-    }
-    scroll()
-    const transitions = group.parentElement
-      ?.getAnimations({ subtree: true })
-      .filter(
-        (animation) =>
-          animation instanceof CSSTransition &&
-          animation.transitionProperty === 'grid-template-rows'
-      )
-    if (!transitions?.length) {
-      return
-    }
-    const active = document.activeElement
-    void Promise.allSettled(transitions.map((animation) => animation.finished)).then(() => {
-      if (document.activeElement === active && header.isConnected) {
-        scroll()
-      }
-    })
-  })
+const OTHERS = 'others'
+
+type Reported = { setup: boolean; found: boolean }
+
+/** The providers in the order of the page; one that is not named here comes last. */
+const PAGE_ORDER = ['accounts-codex', 'accounts-claude', ACCOUNTS_SECTION_IDS.antigravity]
+
+function firstFound(reported: ReadonlyMap<string, Reported>): string | null {
+  const ids = [...reported].filter(([, { found }]) => found).map(([id]) => id)
+  const rank = (id: string): number =>
+    PAGE_ORDER.includes(id) ? PAGE_ORDER.indexOf(id) : PAGE_ORDER.length
+  return ids.sort((a, b) => rank(a) - rank(b))[0] ?? null
 }
 
 export function AccountDirectory({
@@ -69,34 +51,63 @@ export function AccountDirectory({
   const t = useTranslate()
   const input = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
-  const [selection, select] = useState<string | null | undefined>()
-  const [all, setAll] = useState(false)
+  /** A provider, or the list of the ones without a sign-in. */
+  const [chosen, setChosen] = useState<string>()
+  const [reported, setReported] = useState<ReadonlyMap<string, Reported>>(() => new Map())
+  const [panels, setPanels] = useState<HTMLElement | null>(null)
+  const [others, setOthers] = useState<HTMLElement | null>(null)
   const root = useRef<HTMLDivElement>(null)
-  const body = useRef<HTMLDivElement>(null)
-  const narrow = useIsNarrowerThan(root, 576)
-  const initial =
+  const narrow = useIsNarrowerThan(root, 600)
+  const report = useCallback((id: string, state: Reported | null) => {
+    setReported((current) => {
+      const next = new Map(current)
+      if (state) {
+        next.set(id, state)
+      } else {
+        next.delete(id)
+      }
+      return next
+    })
+  }, [])
+  const searchingSettings = Boolean(model.searchQuery.trim())
+  const filter = searchingSettings ? '' : query.trim()
+  const searching = searchingSettings || Boolean(filter)
+  const start =
     model.visibleCodexAccounts.length || !model.visibleClaudeAccounts.length
       ? 'accounts-codex'
       : 'accounts-claude'
-  const crowded =
-    narrow && Math.max(model.visibleCodexAccounts.length, model.visibleClaudeAccounts.length) > 4
-  const expanded = selection === undefined ? (crowded ? null : initial) : selection
-  const reveal = (id: string | null, focus = false) => {
-    const group = id && document.getElementById(id)
-    if (group && group.hasAttribute('data-provider-setup')) {
-      setAll(true)
+  const wanted = chosen === undefined || (searching && chosen === OTHERS) ? start : chosen
+  const showsOthers = wanted === OTHERS
+  const shown = showsOthers ? null : reported.get(wanted)?.found ? wanted : firstFound(reported)
+  const setupCount = [...reported].filter(([id, { setup }]) => setup && id !== shown).length
+  const choose = (id: string) => {
+    const moved = !reported.get(id)?.found || reported.get(id)?.setup
+    setChosen(id)
+    if (!reported.get(id)?.found) {
+      setQuery('')
     }
-    select(id)
-    setQuery('')
-    if (group) {
-      revealHeader(group, focus)
+    if (moved) {
+      // Its button moves to the left column, and the focus goes with it.
+      requestAnimationFrame(() => {
+        const item = root.current?.querySelector<HTMLElement>(`[data-provider-item="${id}"]`)
+        if (item && (document.activeElement === document.body || !document.activeElement)) {
+          item.focus({ preventScroll: true })
+        }
+      })
     }
   }
   const revealAddition = (id: string) => {
     if (model.searchQuery.trim()) {
       appStoreActions.setSettingsSearchQuery('')
     }
-    reveal(id)
+    setQuery('')
+    setChosen(id)
+    requestAnimationFrame(() =>
+      document
+        .getElementById(id)
+        ?.querySelector('[data-account-sign-in]')
+        ?.scrollIntoView({ block: 'nearest' })
+    )
   }
   const codex = useAddAccount(model, 'codex', revealAddition)
   const claude = useAddAccount(model, 'claude', revealAddition)
@@ -118,13 +129,29 @@ export function AccountDirectory({
       <ProviderSettings provider={provider} model={model} canRotate={rotates(provider)} />
     ) : null
   }
-  const searchingSettings = Boolean(model.searchQuery.trim())
-  const filter = searchingSettings ? '' : query.trim()
   const clear = () => {
     setQuery('')
     input.current?.focus()
   }
   const usage = model.usageActions
+  const refreshBlocked = model.wslCapabilitiesLoading || model.accountRuntimeUnavailable
+  const refresh = (id: string) => {
+    const codexShown = id === 'accounts-codex'
+    return usage && (codexShown || id === 'accounts-claude') ? (
+      <AccountRowActionButton
+        className="size-8"
+        icon={<RefreshCw className="size-3.5" />}
+        label={
+          codexShown
+            ? t('accounts.directory.refreshCodex', 'Read the Codex limits again')
+            : t('accounts.directory.refreshClaude', 'Read the Claude limits again')
+        }
+        pending={codexShown ? usage.refreshingCodex : usage.refreshingClaude}
+        disabled={refreshBlocked}
+        onClick={codexShown ? usage.refreshCodex : usage.refreshClaude}
+      />
+    ) : null
+  }
   const label = t('accounts.directory.search', 'Search all providers and accounts')
   return (
     <div
@@ -135,7 +162,7 @@ export function AccountDirectory({
     >
       <div className="flex flex-wrap items-center gap-3 pb-2">
         <h2 className="mr-auto flex min-w-0 flex-wrap items-center gap-2 text-2xl font-semibold leading-tight">
-          {t('auto.components.settings.AccountsPane.94d351af4a', 'AI Accounts')}
+          {t('accounts.directory.title', 'Accounts')}
           {model.isRemoteAccountScope && (
             <SettingsHostBadge
               hostName={model.remoteServerName}
@@ -206,7 +233,7 @@ export function AccountDirectory({
               icon={<RefreshCw className="size-3.5" />}
               label={t('accounts.directory.refresh', 'Refresh Claude and Codex usage')}
               pending={usage.refreshingClaude || usage.refreshingCodex}
-              disabled={model.wslCapabilitiesLoading || model.accountRuntimeUnavailable}
+              disabled={refreshBlocked}
               onClick={() => {
                 usage.refreshCodex()
                 usage.refreshClaude()
@@ -218,55 +245,78 @@ export function AccountDirectory({
       <AccountQuery value={filter}>
         <ProviderDirectory
           value={{
-            expanded,
-            reveal,
-            revealAddition,
-            all,
-            searchingSettings,
+            shown,
+            choose,
+            searching,
+            panels,
+            others,
+            report,
             settings,
+            refresh,
             add,
             signInNew,
-            signIn
+            signIn,
+            revealAddition
           }}
         >
-          <SettingsGroup bodyRef={body} className="not-has-[[data-provider-result]]:hidden">
-            {children}
-            {!filter && !searchingSettings && (
-              <div className="-mx-5 hidden border-t border-border [[data-settings-group-body]:has(>[data-provider-setup])>&]:block">
-                <Button
-                  variant="ghost-muted-inset"
-                  size="inline"
-                  className="h-11 w-full justify-between"
-                  aria-expanded={all}
-                  onClick={() => {
-                    setAll(!all)
-                    if (!all) {
-                      revealHeader(
-                        body.current?.querySelector<HTMLElement>('[data-provider-setup]') ?? null,
-                        true
-                      )
-                    } else if (
-                      expanded &&
-                      document.getElementById(expanded)?.hasAttribute('data-provider-setup')
-                    ) {
-                      reveal(null)
-                    }
-                  }}
+          <div
+            hidden={searching && !shown}
+            className="grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-card shadow-xs @min-[600px]/providers:grid-cols-[13.25rem_minmax(0,1fr)]"
+          >
+            <nav
+              aria-label={t('accounts.directory.providers', 'Providers')}
+              className="flex min-w-0 flex-wrap gap-0.5 p-1.5 @min-[600px]/providers:flex-col @min-[600px]/providers:flex-nowrap"
+            >
+              {children}
+              {setupCount > 0 && !searching ? (
+                <button
+                  type="button"
+                  aria-current={showsOthers ? 'true' : undefined}
+                  onClick={() => setChosen(OTHERS)}
+                  className="flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 text-left text-[13px] text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset aria-[current]:bg-worktree-sidebar-accent aria-[current]:text-worktree-sidebar-accent-foreground"
                 >
-                  <span className="ml-5">
-                    {all
-                      ? t('sessionHistory.settings.showFewer', 'Show fewer')
-                      : t('accounts.directory.more', 'More providers')}
+                  <span className="min-w-0 flex-1">
+                    {t('accounts.directory.more', 'More providers')}
                   </span>
-                  <ChevronDown className="mr-6.5 motion-safe:transition-transform motion-safe:duration-200 [[aria-expanded=true]>&]:rotate-180" />
-                </Button>
-              </div>
-            )}
-          </SettingsGroup>
-          {filter && (
+                  <span
+                    className="text-xs tabular-nums"
+                    aria-label={t('accounts.directory.moreCount', '{{count}} not signed in', {
+                      count: setupCount
+                    })}
+                  >
+                    {setupCount}
+                  </span>
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </button>
+              ) : null}
+            </nav>
+            <div className="min-w-0 border-t border-border @min-[600px]/providers:border-t-0 @min-[600px]/providers:border-l">
+              <div ref={setPanels} className="contents" />
+              <section
+                hidden={!showsOthers}
+                aria-label={t('accounts.directory.more', 'More providers')}
+                className="p-3"
+              >
+                <h3 className="pl-2 text-[15px] leading-8 font-semibold">
+                  {t('accounts.directory.more', 'More providers')}
+                </h3>
+                <p className="pb-1 pl-2 text-xs text-muted-foreground">
+                  {t(
+                    'accounts.directory.moreAbout',
+                    'Bloom found no sign-in for these. Choose one to see how to sign in.'
+                  )}
+                </p>
+                <div
+                  ref={setOthers}
+                  className="grid grid-cols-2 gap-0.5 @max-[340px]/providers:grid-cols-1"
+                />
+              </section>
+            </div>
+          </div>
+          {filter && !shown && (
             <div
               role="status"
-              className="hidden flex-col items-center gap-2 py-4 text-sm text-muted-foreground [[data-settings-group]:not(:has([data-provider-result]))+&]:flex"
+              className="flex flex-col items-center gap-2 py-4 text-sm text-muted-foreground"
             >
               {t('accounts.search.noMatches', 'No accounts match “{{value0}}”', { value0: filter })}
               <Button variant="outline" size="toolbar" onClick={clear}>
@@ -276,6 +326,16 @@ export function AccountDirectory({
           )}
         </ProviderDirectory>
       </AccountQuery>
+      {searchingSettings ? null : (
+        <SettingsPageLink
+          pane="inference-providers"
+          text={t(
+            'accounts.directory.toProviders',
+            'These are sign-ins with a subscription. Keys for OpenCode have a page of their own.'
+          )}
+          link={t('settings.providers.title', 'Providers')}
+        />
+      )}
     </div>
   )
 }

@@ -3150,7 +3150,7 @@
       "noTelegramBots": "Telegram'da henüz bot yok",
       "noLarkBots": "Feishu / Lark üzerinde henüz bot yok",
       "queueFollowUps": "Bot çalışırken takip mesajlarını sıraya al",
-      "queueFollowUpsDescription": "Takip mesajları, botun işini bitirmesini bekler. Kapalıyken bot bunları bir sonraki adımda okur. Slack etkilenmez.",
+      "queueFollowUpsDescription": "Takip mesajları, botun işini bitirmesini bekler. Kapalıyken bot bunları bir sonraki adımda okur. Yalnızca bu uygulamadaki sohbetler için.",
       "askAgentSwitch": "Bir botun ajanını değiştirmeden önce sor",
       "askAgentSwitchDescription": "Ana sohbette ajanı değiştirmek, botun varsayılan ajanını da değiştirir."
     },
@@ -3170,8 +3170,6 @@
       "teamRequired": "Ekibiniz tarafından zorunlu tutuluyor"
     },
     "accounts": {
-      "codexRemoveHome": "Orca, bu hesaba ait Codex klasörünü {{host}} üzerinden siler. Kayıtlı oturum açma bilgileri ve MCP oturumları da silinir. Bu işlem geri alınamaz. Bu hesap seçiliyse başlatacağınız bir sonraki Codex, Codex CLI oturumunu kullanır.",
-      "claudeRemoveProfile": "Orca, bu hesaba ait Claude klasörünü ve klasörde saklanan oturum açma bilgilerini {{host}} üzerinden siler. Claude CLI oturumunuz ve onunla paylaşılan sohbet geçmişi korunur. Bu hesap seçiliyse başlatacağınız bir sonraki Claude, Claude CLI oturumunu kullanır.",
       "search": {
         "region": "bölge",
         "group": "grup"
@@ -4061,7 +4059,6 @@
   "worktreeJumpPalette": {
     "goToWebsite": "{{value0}} adresine git",
     "openWebsiteInNewTab": "Yeni tarayıcı sekmesinde aç",
-    "websiteBadge": "Web sitesi",
     "matchLabel": {
       "comment": "Yorum",
       "issue": "Sorun",
@@ -4079,7 +4076,6 @@
       "loadingHint": "Linear sorunu yükleniyor…"
     },
     "renderCapOverflow": "{{value0}} tane daha",
-    "seeMore": "Daha fazla gör",
     "filter": {
       "emptyTitle": "Etkin filtreyle eşleşen sonuç yok",
       "emptySubtitle": "Yukarıdaki filtreyi temizleyin veya daha fazla sunucu ve projeyi kapsayacak şekilde genişletin.",
@@ -6684,13 +6680,10 @@
         "ac037cfac2": "Gezin",
         "75499e01d9": "Kapat",
         "66b5a67bee": "Esc",
-        "45def60329": "Aç",
-        "f65d992a11": "Enter",
         "c5081f2814": "Geçerli Worktree",
         "52404f8096": "Geçerli Sekme",
         "739bda980c": "birincil",
         "556e7232ca": "Geçerli",
-        "4ee378034d": "Şuraya atla…",
         "f7fda8d562": "Başlamak için Orca'da bir worktree oluşturun veya bir sekme açın.",
         "1628fd7dfa": "Aktif worktree, ayar, işlem veya açık sekme yok",
         "b781ae05e3": "Worktree'lerde, ayarlarda, sekmelerde ve işlemlerde aramak için yazın.",
@@ -6699,21 +6692,18 @@
         "7726ce9970": "Mobil emülatör sekmesi artık mevcut değil",
         "d7d496a451": "Tarayıcı sayfası artık mevcut değil",
         "50a1d11d5b": "Açık Sekmeler",
-        "088d66d980": "İşlemler ve Ayarlar",
         "34c8fbb46e": "SSH uzak sunucusu",
         "63c2be1914": "SSH bağlantısı kesildi",
         "95be6587d3": "\"{{value0}}\" worktree'sini oluştur",
         "worktreesHeader": "Çalışma Alanları",
         "recentWorktreesHeader": "Son Çalışma Alanları",
         "settingsBadge": "Ayarlar",
-        "actionBadge": "İşlem",
         "paletteHostBadge": "Sunucu: {{value0}}",
         "workspaceTabMissing": "Sekme artık mevcut değil",
         "projectsGroupsHeader": "Projeler ve Gruplar",
         "projectBadge": "Proje",
         "repoGroupBadge": "Repo grubu",
         "pluginCommandFailed": "Eklenti komutu çalıştırılamadı.",
-        "recentChatsTerminalsHeader": "Son Sohbetler ve Terminaller",
         "2770f02910": "Sohbetlerde, terminallerde, çalışma alanlarında, görevlerde, ayarlarda ve işlemlerde ara",
         "lastActiveTime": "Son aktivite: {{value0}} önce",
         "resultsFound_other": "{{count}} sonuç bulundu.",
@@ -8027,7 +8017,6 @@
             "c35af53b73": "Oturum aç",
             "f19a63e7cd": "Kullanımı görmek için oturum açın",
             "5c938d39ac": "hf",
-            "54e8d6bb2d": "Fable",
             "a79c64f87e": "Fable",
             "11e2354daf": "Claude kullanım çalışma zamanı",
             "3dd7ddfae1": "Claude ayrıntılarını ve hesap değiştiriciyi aç",
@@ -8055,7 +8044,6 @@
             "codexSignInSuccessOnRuntime": "Codex'te {{runtime}} üzerinde oturum açıldı",
             "codexSignInFailedOnRuntime": "Codex'te {{runtime}} üzerinde oturum açılamadı.",
             "cursorUsageMenu": "Cursor Kullanımı",
-            "hiddenUsageProviders": "Ayrıca: {{value0}}",
             "zcodeUsageMenu": "ZCode Kullanımı",
             "rateLimitResetsAvailable_other": "{{count}} hız sınırı sıfırlama hakkı kullanılabilir",
             "rateLimitResetsAvailable_one": "{{count}} hız sınırı sıfırlama hakkı kullanılabilir",
@@ -11044,8 +11032,6 @@
         "AccountsPane": {
           "locationSaveFailed": "Hesap konumu kaydedilemedi. Tekrar deneyin.",
           "dbb9626ed1": "İptal",
-          "63843e37e2": "Claude Hesabı Kaldırılsın mı?",
-          "0d47394635": "Codex Hesabı Kaldırılsın mı?",
           "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
           "51c9104e13": "opencode.ai'de oturum açtıktan sonra bunu URL'de bulun (örn.",
           "b398b834c9": "Temizle",
@@ -11067,12 +11053,10 @@
           "973741a871": "Mevcut Gemini CLI oturumlarını kullanılabilir tutun. Gemini kimlik bilgileri Antigravity'de oturum açmanızı sağlamaz.",
           "0c64dc2a64": "Gemini CLI (eski)",
           "3d245ef7d9": "Codex, bu girişin güncel olmadığını bildirdi",
-          "94d351af4a": "Yapay zekâ hesapları",
           "ef91cfa06b": "Codex",
           "fcc4093fc1": "{{value0}} üzerindeki Codex oturumunu kullanın.",
           "26ef4b55be": "Claude",
           "2743cdc0af": "Claude hesabı güncellemesi başarısız oldu.",
-          "f921d32606": "Claude hesabı güncellendi.",
           "5bf8764953": "Codex hesabı güncellemesi başarısız oldu.",
           "9baf45d071": "Bu cihaz",
           "2358ac71d2": "WSL varsayılanı",
@@ -13264,8 +13248,6 @@
         "appearance": {
           "search": {
             "4d5b9427b5": "Pencereyi kapattığınızda Orca tepside çalışmaya devam eder. Linux'ta tepsi algılanmazsa Orca küçültülür.",
-            "468448bba4": "suluboya",
-            "f586abfa35": "mavi",
             "651f35b2c6": "değiştirici",
             "e5bc35d59e": "pencere",
             "d18b54ca90": "dock",
@@ -23084,8 +23066,8 @@
       "ZoomOverlay": {
         "uiZoom": "Arayüz Yakınlaştırması",
         "editorZoom": "Düzenleyici Yakınlaştırması",
-        "chatZoom": "Sohbet Yakınlaştırması",
         "terminalZoom": "Terminal Yakınlaştırması",
+        "chatZoom": "Sohbet Yakınlaştırması",
         "browserZoom": "Sayfa Yakınlaştırması"
       },
       "issueCopy": {
@@ -24377,7 +24359,12 @@
         "previousMatch": "Önceki eşleşme",
         "nextMatch": "Sonraki eşleşme",
         "close": "Kapat",
-        "incomplete": "Sohbet araması tamamlanamadı"
+        "incomplete": "Sohbet araması tamamlanamadı",
+        "onlyMine": "Yalnızca mesajlarım",
+        "labelMine": "Mesajlarımda bul",
+        "mine": "Benim",
+        "noneOfMine": "Mesajlarınızda yok",
+        "wholeChat": "Tüm sohbet ({{count}})"
       },
       "transcriptLabel": "Sohbet",
       "toggle": {
@@ -25776,7 +25763,10 @@
         "loadingCommand": "Komut yükleniyor",
         "output": "Çıktı",
         "preview": "Önizleme",
-        "commandUnavailable": "Komut kullanılamıyor"
+        "commandUnavailable": "Komut kullanılamıyor",
+        "computerCount_one": "{{count}} bilgisayar",
+        "computerCount_other": "{{count}} bilgisayar",
+        "startingCount": "{{count}} başlatılıyor"
       },
       "webhookSetup": {
         "heading": "Webhook kur",
@@ -27822,12 +27812,24 @@
       "chosenHint": "Diğer yerler için bağlantıya sağ tıklayın.",
       "settingDescription": "Pencere tüm uygulamanın üzerinde durur. Bölünmüş, geçerli bölmenin yanında açar. Sekme, içinde açar.",
       "askTitle": "Web bağlantılarının nerede açılacağını sor",
-      "askDescription": "Kapalı: tıklama, bağlantıyı son seçtiğiniz yerde açar. Diğer yerler için sağ tıklayın."
+      "askDescription": "Kapalı: tıklama, bağlantıyı son seçtiğiniz yerde açar. Diğer yerler için sağ tıklayın.",
+      "sidebar": "Kenar çubuğunda",
+      "sidebarShort": "Kenar çubuğu",
+      "chosenSidebar": "Bağlantılar artık kenar çubuğunda açılıyor",
+      "settingDescriptionSidebar": "Pencere tüm uygulamanın üzerinde durur. Kenar çubuğu sağdaki Tarayıcı kartında açar. Sekme diğer sekmelerin yanında açılır."
     },
     "ownBrowserWindow": {
-      "backIntoBloom": "Bloom’a geri koy",
       "replaced": "Penceredeki sayfa artık kendi sekmesinde",
-      "showReplaced": "Yeniden göster"
+      "showReplaced": "Yeniden göster",
+      "replacedInCard": "Penceredeki sayfa artık kenar çubuğunda"
+    },
+    "browserCard": {
+      "close": "Bu sayfayı kapat",
+      "newPage": "Yeni sayfa",
+      "pages": "Kenar çubuğunda {{count}} sayfa",
+      "openInSplit": "Bölünmüş görünümde aç",
+      "openInTab": "Sekmede aç",
+      "show": "Kenar çubuğunda göster"
     }
   },
   "dashboardPopout": {
@@ -29205,12 +29207,9 @@
       "dismissVerification": "Kapat"
     },
     "claude": {
-      "added": "Hesap eklendi. Başlatacağınız bir sonraki Claude'da kullanmak için bu hesabı seçin.",
-      "nextLaunch": "{{value0}} → {{value1}}. Başlatacağınız bir sonraki Claude terminali bu hesabı kullanır. Çalışan Claude terminalleri mevcut hesaplarını korur.",
       "unnamedAccount": "Claude hesabı",
       "systemDefaultMissingSignIn": "{{value0}} için Claude girişi bulunamadı.",
       "systemDefaultExpiredSignIn": "{{value0}} için Claude girişinin yenilenmesi gerekiyor.",
-      "systemDefaultIsSaved": "Claude CLI oturumu, kayıtlı hesaplarınız arasında da bulunan {{value0}} ile açılmış. Önceki bir Orca sürümü bu oturumu oraya kopyalamış olabilir. Bu sizin hesabınız değilse Claude CLI oturumu seçeneğini seçip claude /login komutunu çalıştırın.",
       "systemDefaultIsSavedDismiss": "Kapat",
       "signInRequired": "Bu hesabı kullanmak için yeniden oturum açın",
       "usageSignInLabel": "Yeniden oturum aç",
@@ -29221,7 +29220,7 @@
       "switchSessions": {
         "title": "{{account}} hesabına geçildi",
         "dontAskAgain": "Bir daha sorma (otomatik yeniden başlat)",
-        "dontAskAgainHint": "Bunu Ayarlar → Yapay Zeka Sağlayıcı Hesapları bölümünden kapatabilirsiniz.",
+        "dontAskAgainHint": "Bunu Ayarlar → Hesaplar bölümünden kapatabilirsiniz.",
         "keep": "Olduğu gibi bırak",
         "restartOne": "Oturumu yeniden başlat",
         "listLabel": "Yeniden başlatılacak Claude oturumları",
@@ -29285,7 +29284,6 @@
         "about": "Claude kullanım kontrolleri hakkında"
       },
       "organizationSuffix": "Kuruluş ···{{suffix}}",
-      "personalOrganization": "Kişisel",
       "signedInAsOther": "Bunun yerine {{value0}} olarak oturum açıldı. Bu hesabı kullanmak için yeniden oturum açın",
       "signedInAsOtherShort": "Bunun yerine {{value0}} olarak oturum açıldı",
       "systemDefaultSignInSteps": "Bunu {{value0}} üzerinde yeni bir terminalde çalıştırın, ardından kullanımı yenileyin."
@@ -29304,13 +29302,11 @@
       "refresh": "Hesapları yenile",
       "upgrade": "Hesaplar görünmüyorsa Orca ana makinesini güncelleyin veya yeniden başlatın.",
       "remove": "Kaldır",
-      "removeTitle": "Yönetilen hesap kaldırılsın mı?",
       "removeFilesInUse": "Başka bir program hâlâ bu hesabın dosyalarını kullanıyor. Programı kapatıp tekrar deneyin.",
       "removeOpenCode": "Bu hesapta çalışan OpenCode sohbetleri durur. Sohbetleriniz korunur ve başka bir oturumla devam eder.",
       "removeOpenCodeTerminalHistory": "Bu hesaptaki OpenCode terminallerinde yapılan konuşmalar silinir.",
       "systemHistory": "OpenCode bunları bu bilgisayarın kendi geçmişine kaydeder.",
       "removeDescription": "Önce bu profili kullanan ajanları durdurun. Kaldırma işlemi kayıtlı kimlik bilgilerini ve konuşma verilerini siler. Sistem oturumunuz değişmez.",
-      "cancel": "İptal",
       "system": "Sistem varsayılanı"
     },
     "hostSignIn": {
@@ -29356,7 +29352,6 @@
       "resultsStatus": "{{value1}} hesaptan {{value0}} tanesi"
     },
     "order": {
-      "handle": "{{account}} hesabının sırasını değiştir",
       "moveDown": "Aşağı taşı",
       "moveUp": "Yukarı taşı",
       "saveFailed": "Hesap sırası kaydedilemedi",
@@ -29376,17 +29371,11 @@
     },
     "automaticSwitch": {
       "saveFailed": "Otomatik hesap değiştirme kaydedilemedi",
-      "title": "Hesapları otomatik değiştir",
-      "offForOne": "{{value0}} için kapalı",
-      "offForTwo": "{{value0}} ve {{value1}} için kapalı",
-      "offForMany": "{{value0}} sağlayıcı için kapalı"
+      "title": "Hesapları otomatik değiştir"
     },
     "pause": {
-      "badge": "Duraklatıldı",
-      "badgeTooltip": "Otomatik geçişin dışında bırakıldı",
       "pauseSwitching": "Otomatik geçişte duraklat",
-      "resumeSwitching": "Otomatik geçişi sürdür",
-      "inUse": "Kullanımda, otomatik geçişte duraklatıldı"
+      "resumeSwitching": "Otomatik geçişi sürdür"
     },
     "rowMenu": {
       "moreActions": "Diğer işlemler",
@@ -29408,7 +29397,6 @@
       "descriptionUnnamed": "İsteminde gönderilmemiş metin olabilir."
     },
     "directory": {
-      "active": "Etkin",
       "addProvider": "{{provider}} hesabı ekle",
       "auto": "Kullanım sınırına ulaşıldığında sonraki uygun hesabı dene.",
       "autoShort": "Otomatik geçiş",
@@ -29418,7 +29406,6 @@
       "details": "Ayrıntılar",
       "done": "Bitti",
       "keep": "Çalışan oturumlar önceki hesapta kalır.",
-      "loadError": "Hesaplar yüklenemedi",
       "loading": "Hesaplar yükleniyor…",
       "more": "Diğer sağlayıcılar",
       "multiple": "{{value0}} etkin",
@@ -29434,10 +29421,9 @@
       "settings": "{{provider}} ayarları",
       "signInClaude": "Claude ile oturum aç",
       "signInCodex": "Codex ile oturum aç",
-      "switch": "Değiştir",
-      "usageOnly": "Yalnızca kullanım",
       "openBrowser": "Tarayıcıyı aç",
-      "approveAccess": "Erişimi onayladığınızda Orca hesabı ekler."
+      "approveAccess": "Erişimi onayladığınızda Orca hesabı ekler.",
+      "title": "Hesaplar"
     },
     "googleSignIn": {
       "title": "Antigravity'de oturum aç",
@@ -29479,18 +29465,7 @@
       "otherAccount": "Başka bir hesap"
     },
     "cliLogin": {
-      "add": "Orca'ya ekle",
-      "addHint": "Otomatik geçişin bu hesabı kullanabilmesi için bir kez daha oturum açın.",
-      "name": "{{agent}} CLI oturumu",
-      "here": "Bu bilgisayarın oturumu, Orca'da kayıtlı değil",
-      "hereSaved": "Bu bilgisayarın oturumu, Orca'da da kayıtlı",
-      "hereSignedOut": "Bu bilgisayarın oturumu, kapalı",
-      "onHost": "{{host}} üzerindeki oturum, Orca'da kayıtlı değil",
-      "onHostSaved": "{{host}} üzerindeki oturum, Orca'da da kayıtlı",
-      "onHostSignedOut": "{{host}} üzerindeki oturum, kapalı",
-      "signIn": "Oturum aç",
-      "hereOnly": "Bu bilgisayarın oturumu",
-      "onHostOnly": "{{host}} üzerindeki oturum"
+      "name": "{{agent}} CLI oturumu"
     }
   },
   "fileSearch": {
@@ -30468,7 +30443,6 @@
   },
   "keybindings": {
     "title": {
-      "worktreePalette": "Her şeyde ara",
       "worktreeNavigateUp": "Önceki worktree",
       "worktreeNavigateDown": "Sonraki worktree",
       "workspaceCreate": "Worktree oluştur",
@@ -30582,7 +30556,8 @@
       "editorNavigateForward": "İleri git",
       "editorGoToSymbolInWorkspace": "Çalışma alanında sembole git",
       "chatMoveEarlier": "Sohbeti önceki bölmenin önüne taşı",
-      "chatMoveLater": "Sohbeti sonraki bölmenin arkasına taşı"
+      "chatMoveLater": "Sohbeti sonraki bölmenin arkasına taşı",
+      "chatFindMine": "Sohbette bul: yalnızca mesajlarım"
     },
     "group": {
       "global": "Genel",
@@ -36599,6 +36574,17 @@
       "week": "Son 7 gün",
       "all": "Tümü",
       "hidden": "Gizle"
+    },
+    "server": {
+      "word": {
+        "starting": "{{server}} üzerinde başlatılıyor",
+        "connecting": "{{server}} ile bağlantı kuruluyor",
+        "asleep": "{{server}} uykuda",
+        "off": "{{server}} erişilemiyor",
+        "thisServer": "bu sunucu",
+        "thisMac": "bu Mac",
+        "thisComputer": "bu bilgisayar"
+      }
     }
   },
   "plugins": {
@@ -38338,5 +38324,17 @@
     "notLinked": "Bu {{review}} bu çalışma alanına bağlı değil.",
     "openedAt": "Açıldı: {{date}}",
     "refreshing": "Yenileniyor…"
+  },
+  "cloudMachines": {
+    "step": {
+      "prepare": "Proje bir kez hazırlanıyor: yaklaşık 3 dakika",
+      "connect": "Bağlanıyor",
+      "project": "Proje aktarılıyor",
+      "agent": "Ajan başlatılıyor",
+      "machine": "Makine başlatılıyor"
+    },
+    "waiting": "Boş yer bekliyor",
+    "failed": "Başlamadı",
+    "workersOnly": "Çalışanlar"
   }
 }

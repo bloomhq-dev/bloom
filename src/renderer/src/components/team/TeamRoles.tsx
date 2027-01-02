@@ -45,7 +45,7 @@ function stepChoices(
   onTurn: (step: CareStep) => void
 ): AgentPickerChoice[] {
   return isCareAgent(agent)
-    ? careStepChoices(held, t, onTurn).map((choice, index) => {
+    ? careStepChoices(agent, held, t, onTurn).map((choice, index) => {
         const step = (['light', 'balanced', 'thorough'] as const)[index]!
         const { model, effort } = CARE_SETUPS[agent][step]
         return { ...choice, detail: `${modelWords(agent, model, undefined).name} · ${effort}` }
@@ -143,8 +143,8 @@ export function TeamRoles({
                 value={{ agent, launch: launchOfStart(start) }}
                 trigger={
                   step
-                    ? { label: careStepName(step, t), detail: words.label }
-                    : { label: words.label, detail: words.detail }
+                    ? { label: careStepName(step, t), detail: words.label, model: words.model }
+                    : words
                 }
                 care={{
                   stepName: null,
@@ -262,9 +262,7 @@ function SetupPicker({
         {...picker}
         value={{ agent, launch: launchOfStart(start) }}
         trigger={
-          step
-            ? { label: careStepName(step, t), detail: words.label }
-            : { label: words.label, detail: words.detail }
+          step ? { label: careStepName(step, t), detail: words.label, model: words.model } : words
         }
         care={{
           stepName: null,

@@ -38,13 +38,15 @@ fi
 # Committed because the macOS packaging runners' default Xcode cannot compile .icon files.
 CATALOG_DIR="$TMP_DIR/catalog"
 mkdir -p "$CATALOG_DIR"
+# The catalog names the icon after its file, and the app asks for "bloom".
+cp -R "$ICON_SOURCE" "$CATALOG_DIR/bloom.icon"
 xcrun actool \
   --compile "$CATALOG_DIR" \
   --platform macosx \
   --minimum-deployment-target 13.4 \
-  --app-icon icon \
+  --app-icon bloom \
   --output-partial-info-plist "$CATALOG_DIR/partial.plist" \
-  "$ICON_SOURCE" >/dev/null
+  "$CATALOG_DIR/bloom.icon" >/dev/null
 cp "$CATALOG_DIR/Assets.car" "$BUILD_DIR/Assets.car"
 echo "  -> resources/build/Assets.car"
 

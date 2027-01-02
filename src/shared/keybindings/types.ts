@@ -92,6 +92,8 @@ export type KeybindingActionId =
   | 'chat.moveEarlier'
   | 'chat.moveLater'
   | 'chat.find'
+  | 'chat.findMine'
+  | 'chat.reply'
   | 'chat.increaseEffort'
   | 'chat.decreaseEffort'
   | 'browser.back'
@@ -192,6 +194,8 @@ export type KeybindingDefinition = {
   defaultBindings: PlatformBindings
   // 'non-default-chords': under Terminal first, only chords the user chose run.
   allowInTerminal?: boolean | 'non-default-chords'
+  /** Chords that never run this action while a terminal has the keyboard. */
+  shellKeepsInTerminal?: Partial<PlatformBindings>
   // Leaving it out means a focused text field keeps every key.
   allowInTextField?: 'non-default-chords'
   // The chat prompt mirrors the terminal, so it yields even the default chords.

@@ -62,9 +62,16 @@ const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
   {
     id: 'accounts',
     group: 'agents',
-    titleKey: 'auto.hooks.useSettingsNavigationMetadata.f70ac54d38',
-    titleDefault: 'AI Provider Accounts',
+    titleKey: 'accounts.directory.title',
+    titleDefault: 'Accounts',
     members: ['accounts']
+  },
+  {
+    id: 'inference-providers',
+    group: 'agents',
+    titleKey: 'settings.providers.title',
+    titleDefault: 'Providers',
+    members: ['inference-providers']
   },
   {
     id: 'bots',
@@ -121,6 +128,13 @@ const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     titleKey: 'settings.pages.remoteHosts',
     titleDefault: 'Remote hosts',
     members: ['servers', 'ssh']
+  },
+  {
+    id: 'cloud-machines',
+    group: 'connections',
+    titleKey: 'cloudMachines.settings.title',
+    titleDefault: 'Cloud machines',
+    members: ['cloud-machines']
   },
   {
     id: 'mobile',

@@ -1,3 +1,4 @@
+import { VERCEL_TOKEN_PASS } from '#shared/inference-providers/inference-providers'
 // Keep Electron imports out: both desktop and orcad bundle these account services.
 import { isTuiAgentEnabled } from '#shared/agent-launch/catalog/tui-agent-selection'
 import { setAntigravityAccountSwitchingEnabled } from '../../antigravity/accounts/native-account-host'
@@ -299,7 +300,17 @@ export function createProviderAccountServices(
   })
   rateLimits.setTokenPassApiKeyResolver(async () => {
     const { readTokenPassApiKey } = await import('../../token-pass/token-pass-api-key-store')
-    return readTokenPassApiKey()
+    const { keptAccounts, readProviderKey } =
+      await import('../../inference-providers/provider-key-store')
+    // The key for the models reads their limits too, so it is entered once.
+    const own = await readTokenPassApiKey()
+    if (own) {
+      return own
+    }
+    const account = (await keptAccounts()).find(
+      ({ providerId, key }) => providerId === VERCEL_TOKEN_PASS.id && key === 'saved'
+    )
+    return account ? readProviderKey(account.accountId).catch(() => null) : null
   })
   rateLimits.setGeminiCliOAuthEnabledResolver(() => store.getSettings().geminiCliOAuthEnabled)
   rateLimits.setClaudeOAuthUsageEnabledResolver(() => store.getSettings().claudeOAuthUsageEnabled)

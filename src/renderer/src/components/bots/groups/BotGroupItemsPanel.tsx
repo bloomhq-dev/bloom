@@ -25,6 +25,7 @@ import type { BotItem } from '../../../../../shared/bots/items/bot-items'
 import { botNeedWaits, botNeedsYouCount } from '../../../../../shared/bots/needs-you/bot-now'
 import { BotGroupItemsFilteredEmpty } from './BotGroupItemsFilteredEmpty'
 import { BotGroupPanelHeader } from './BotGroupPanelHeader'
+import { botGroupSourceLabels } from './bot-group-source-labels'
 import { shareGroupAvatarUploads } from '../avatars/bot-avatar-image'
 import { useBotGroupMemberResolution } from './use-bot-group-members'
 import { BotItemsFilterButton } from '../items/list/BotItemsFilter'
@@ -121,7 +122,7 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
     !latest.ready && !latest.failedRetry
   )
   const offline = merged.offline || latest.offline
-  const allGroups = useBotGroups(shownScope === 'all')
+  const allGroups = useBotGroups()
   const pictures = useBotGroupFacePictures()
   const facePictures = useMemo(() => shareGroupAvatarUploads(pictures), [pictures])
   useEffect(() => facePictures.retain(members), [facePictures, members])
@@ -251,19 +252,14 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
   const rows = merged.shown.length > 0 || asking
   const { botOf, needBot, needChatOf, itemOf } = merged
   const { placeOf, placed, needPlaceOf } = useMemo(() => {
-    if (shownScope === 'group') {
-      return { placeOf: () => null, placed: null, needPlaceOf: null }
-    }
     const groupIds = new Set(groupChatIds)
-    const labels = {
-      home: t('bots.items.homeChat', 'Home Chat'),
-      chatFallback: t('bots.items.chatFallback', 'Chat'),
-      botSettings: t('bots.groups.items.sourceBotSettings', 'Bot settings')
-    }
+    const labels = botGroupSourceLabels(t)
     const onHost = (hostId?: string) =>
       hostId ? allGroups.filter((e) => e.hostId === hostId) : allGroups
+    // In the group's own list only what waits for the owner can be from elsewhere.
     const outside = (item: BotItem) =>
-      botOf(item)?.hostId !== group.hostId || !botGroupItemInGroup(item, groupIds)
+      (shownScope === 'all' || item.status === 'needs_you') &&
+      (botOf(item)?.hostId !== group.hostId || !botGroupItemInGroup(item, groupIds))
     return {
       placeOf: (item: BotItem) =>
         outside(item) ? botGroupItemSource(item, onHost(botOf(item)?.hostId), labels) : null,
@@ -282,6 +278,7 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
     !shownFilter.botIds &&
     !shownFilter.needsYou &&
     !asking &&
+    merged.needsYou === 0 &&
     !offline &&
     !hasUnresolvedRemotes &&
     merged.list.groups.needs_you.length + merged.list.groups.working.length === 0
@@ -299,11 +296,16 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
     if (rows) {
       return null
     }
+    // The number says something waits, so its row is on its way.
+    if (merged.needsYou > 0 && shownBots.length === 0 && !offline) {
+      return <BotItemsLoading />
+    }
     if (shownScope === 'all' || shownBots.length > 0 || shownFilter.needsYou) {
       return (
         <BotGroupItemsFilteredEmpty
           bots={shownBots}
-          needsYou={shownFilter.needsYou}
+          // Out of reach, nobody knows.
+          needsYou={shownFilter.needsYou && !offline && !hasUnresolvedRemotes}
           groupName={shownScope === 'group' ? group.name : null}
           onClear={clearFilters}
         />

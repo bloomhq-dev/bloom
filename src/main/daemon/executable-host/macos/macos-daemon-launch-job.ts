@@ -55,7 +55,7 @@ export function buildMacDaemonLaunchJob(
     // The copy, never the installed app: an update replaces that while this daemon still runs.
     const resources = join(dirname(bundle.execPath), '..', 'Resources')
     env[ORCA_APP_RESOURCES_PATH_ENV] = resources
-    env.ORCA_TERMINAL_HOST_BIN = join(dirname(bundle.execPath), 'orca-terminal-host')
+    env.ORCA_TERMINAL_HOST_BIN = join(dirname(bundle.execPath), 'bloom-terminal-host')
     Object.assign(env, MAC_BUN_DAEMON_MEMORY_ENV)
     delete env.BUN_BE_BUN
     delete env[ORCA_DESKTOP_BUN_AOT_RUNTIME_ENV]

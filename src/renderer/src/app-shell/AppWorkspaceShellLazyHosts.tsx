@@ -28,6 +28,7 @@ import { TeamsSetupMount } from '@/components/bots/teams/TeamsSetupMount'
 import { TelegramSetupMount } from '@/components/bots/telegram/TelegramSetupMount'
 import { SharedBotPendingPage } from '@/components/bots/sharing/SharedBotPendingPage'
 import { LazyBotNowProbe } from '@/components/bots/needs-you/LazyBotNowProbe'
+import { useRightSidebarWantedWidth } from '../components/right-sidebar/layout/use-right-sidebar-wanted-width'
 import {
   clampRightSidebarPanelWidth,
   computeMaxRightSidebarPanelWidth,
@@ -126,7 +127,6 @@ function RightSidebarLoadingFallback({
   onRetry?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const savedWidth = useAppStoreKey('rightSidebarWidth')
   const bot = useRightSidebarActivityBot(true)
   const items = useRightSidebarActivityItems({ rightSidebarOpen: true, bot })
   const { effectiveTab, awaitsWorkspace } = useRightSidebarTabSelection(items)
@@ -140,7 +140,6 @@ function RightSidebarLoadingFallback({
     }
   }, [hasWorkspace, isFolderWorkspace, onRetry, panel])
   const activityBarPosition = useAppStoreKey('activityBarPosition')
-  const setRightSidebarWidth = appStoreActions.setRightSidebarWidth
   const toggleRightSidebar = appStoreActions.toggleRightSidebar
   const activityBarWidth = selectRightSidebarActivityBarWidth({ activityBarPosition })
   const leftColumnWidth =
@@ -149,8 +148,9 @@ function RightSidebarLoadingFallback({
     (layout.sidebarFloats ? 2 * FLOATING_SIDEBAR_GAP : 0)
   const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : null
   const reservedWidth = activityBarWidth + leftColumnWidth
+  const { width, keepWidth } = useRightSidebarWantedWidth(viewportWidth, reservedWidth)
   const maxWidth = computeMaxRightSidebarPanelWidth(viewportWidth, reservedWidth)
-  const panelWidth = clampRightSidebarPanelWidth(savedWidth, viewportWidth, reservedWidth)
+  const panelWidth = clampRightSidebarPanelWidth(width, viewportWidth, reservedWidth)
   const resizeHandleRef = useRef<HTMLDivElement | null>(null)
   const announceDraftWidth = useWidthReadout(resizeHandleRef)
   const { containerRef, isResizing, onResizeStart } = useSidebarResize<HTMLDivElement>({
@@ -160,7 +160,7 @@ function RightSidebarLoadingFallback({
     maxWidth,
     deltaSign: -1,
     renderedExtraWidth: activityBarWidth,
-    setWidth: setRightSidebarWidth,
+    setWidth: keepWidth,
     onDraftWidthChange: announceDraftWidth,
     onResizeEnd: () => onResizingChange?.(false)
   })
@@ -241,7 +241,7 @@ function RightSidebarLoadingFallback({
           onResizingChange?.(true)
           onResizeStart(event)
         }}
-        onWidthChange={setRightSidebarWidth}
+        onWidthChange={keepWidth}
       />
       {activityBarPosition === 'side' ? (
         <div className="flex flex-col items-center w-10 min-w-[40px] bg-app-canvas side-activity-bar-windows-inset" />

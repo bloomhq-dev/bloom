@@ -27,6 +27,7 @@ import {
   NATIVE_CHAT_ROW_SHARE
 } from '../messages/events/native-chat-inline-chip'
 import { NativeChatUserBubble } from '../messages/rows/NativeChatUserBubble'
+import { nativeChatOwnAnswerAttributes } from '../viewport/find/native-chat-find-own-words'
 import { NativeChatUserMessageBody } from '../messages/rows/NativeChatUserMessageBody'
 import { useBotItemChipPreview } from './bot-item-live-read'
 import { useNativeChatItemBot } from './native-chat-item-bot'
@@ -299,12 +300,15 @@ function QuietLine({
 function CommentRow({
   line,
   messageId,
+  itemId,
   belowAnother,
   ownerName,
   ownerBotId
 }: {
   line: BotItemNoteLine & { kind: 'comment' }
   messageId: string
+  /** The note's journal id, which Find's host counts the comment under. */
+  itemId?: string
   belowAnother: boolean
   ownerName?: string | null
   ownerBotId?: string
@@ -332,7 +336,13 @@ function CommentRow({
             </span>
           ) : null}
         </div>
-        {text.trim() ? <NativeChatUserMessageBody messageId={messageId} markdown={text} /> : null}
+        {text.trim() ? (
+          <NativeChatUserMessageBody
+            messageId={messageId}
+            markdown={text}
+            ownWords={nativeChatOwnAnswerAttributes(itemId)}
+          />
+        ) : null}
       </NativeChatUserBubble>
     </div>
   )
@@ -340,10 +350,12 @@ function CommentRow({
 
 function Lines({
   note,
+  itemId,
   at,
   ownerName
 }: {
   note: BotItemNoteView
+  itemId?: string
   at?: number
   ownerName?: string | null
 }): React.JSX.Element {
@@ -358,6 +370,7 @@ function Lines({
             key={`comment:${line.item.uid}`}
             line={line}
             messageId={`item-comment:${note.noteId}:${line.item.uid}`}
+            itemId={itemId}
             belowAnother={index > 0}
             ownerName={firstActivityIndex === -1 && index === 0 ? ownerName : null}
             ownerBotId={note.owner?.botId}
@@ -378,9 +391,11 @@ function Lines({
 
 export function NativeChatBotItemNoteRow({
   note,
+  itemId,
   timestamp
 }: {
   note: BotItemNoteView
+  itemId?: string
   timestamp?: number
 }): React.JSX.Element {
   const t = useTranslate()
@@ -388,7 +403,7 @@ export function NativeChatBotItemNoteRow({
   if (!note.run) {
     return (
       <div className="flex flex-col gap-1.5">
-        <Lines note={note} at={note.at ?? timestamp} ownerName={ownerName} />
+        <Lines note={note} itemId={itemId} at={note.at ?? timestamp} ownerName={ownerName} />
       </div>
     )
   }

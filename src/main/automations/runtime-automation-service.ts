@@ -21,6 +21,14 @@ import { createRuntimeTerminalBlockedNotifier } from './observation/automation-r
 import { bindBotAutomations, botAutomationServiceOptions } from './bot-automation-service-wiring'
 import { runtimeBotRunsNotLaunched } from '../bots/automations/bot-could-not-finish'
 import { automationSystemSettled } from './dispatch/automation-wake-settle'
+import type { AutomationRun } from '../../shared/automations/history/automation-run'
+import {
+  isSameStarter,
+  starterOfAutomation,
+  starterOfChat,
+  starterOfPane,
+  startingFor
+} from '../bots/services/bot-that-started'
 import type { AutomationLaunch, AutomationLauncher } from './launch/automation-launch'
 import type { launchAutomationChatAgent } from './launch/automation-chat-agent-launch'
 import type { launchAutomationTerminalAgent } from './launch/automation-terminal-launch'
@@ -103,13 +111,27 @@ export function createRuntimeAutomationService(input: {
       ))
     }
   }
+  /** A run gets what its automation's maker may, and goes on only in a chat or terminal of the same. */
+  const forMakerOf = <T>(id: string, launch: (runs: AutomationRun[]) => T): T => {
+    const maker = starterOfAutomation(id)
+    const runs = store
+      .listAutomationRuns(id)
+      .filter((run) =>
+        isSameStarter(
+          maker,
+          run.chatSessionId
+            ? starterOfChat(run.chatSessionId)
+            : starterOfPane(run.terminalPaneKey ?? null)
+        )
+      )
+    return startingFor(maker, () => launch(runs))
+  }
   const chatDispatcher: AutomationLauncher = Object.assign(
     async (request: Parameters<AutomationLauncher>[0]) => {
       const deps = chatLaunchDeps ?? (await loadChatLaunchDeps())
-      const opened = await deps.launchAutomationChatAgent(runtime, {
-        ...request,
-        runs: store.listAutomationRuns(request.automation.id)
-      })
+      const opened = await forMakerOf(request.automation.id, (runs) =>
+        deps.launchAutomationChatAgent(runtime, { ...request, runs })
+      )
       return finishLaunch(deps, request, opened)
     },
     {
@@ -121,10 +143,9 @@ export function createRuntimeAutomationService(input: {
   const launchTerminal: AutomationLauncher = Object.assign(
     async (request: Parameters<AutomationLauncher>[0]) => {
       const deps = terminalLaunchDeps ?? (await loadTerminalLaunchDeps())
-      const opened = await deps.launchAutomationTerminalAgent(runtime, {
-        ...request,
-        runs: store.listAutomationRuns(request.automation.id)
-      })
+      const opened = await forMakerOf(request.automation.id, (runs) =>
+        deps.launchAutomationTerminalAgent(runtime, { ...request, runs })
+      )
       // Let the watcher retry wait timeouts until completion or its observation deadline.
       return finishLaunch(deps, request, opened)
     },

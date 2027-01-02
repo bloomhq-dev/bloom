@@ -20,10 +20,7 @@ import {
 } from '@/lib/bot-host-orca-account'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import type { Bot } from '#shared/bot-types'
-import {
-  CONNECTOR_OFFER_NAMES,
-  type ConnectorOffer
-} from '#shared/bots/connectors/bot-connector-offer'
+import { OFFER_NAMES, type ConnectorOffer } from '#shared/bots/connectors/bot-connector-offer'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { OrcaCloudSignInLine } from '../bots/connectors/orca-cloud-sign-in'
 import {
@@ -50,7 +47,7 @@ function signInReason(offer: ConnectorOffer, t: Translate): string {
     : t(
         'bots.cloudSignIn.eventsChat',
         '{{source}} events need Orca Cloud sign-in. I’ll save this rule once you’re in.',
-        { source: CONNECTOR_OFFER_NAMES[offer.source] }
+        { source: OFFER_NAMES[offer.source] }
       )
 }
 
@@ -179,7 +176,7 @@ function serverSignInReason(offer: ConnectorOffer, host: string, t: Translate): 
     : t(
         'bots.cloudSignIn.eventsHostChat',
         '{{source}} events need {{host}} signed in to Orca Cloud. I’ll save this rule once it is.',
-        { source: CONNECTOR_OFFER_NAMES[offer.source], host }
+        { source: OFFER_NAMES[offer.source], host }
       )
 }
 

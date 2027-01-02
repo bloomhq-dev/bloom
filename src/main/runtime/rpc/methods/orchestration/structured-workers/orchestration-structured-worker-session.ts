@@ -1,3 +1,4 @@
+import { noteStarted } from '../../../../../bots/services/bot-that-started'
 import { stampWorkerChatActsFor } from '../../../../../bots/team-share/bot-share-chats'
 import { closeStructuredAgentSessionChild } from '../../../../agent-session/lifecycle/structured-agent-session-close'
 /** Create structured workers directly; attach is not readiness, so hold the preamble until the agent takes it.
@@ -123,6 +124,10 @@ async function stampWorkerChat(
   if (dispatch) {
     await runtime.parts.chatHost.ensureStructuredAgentSessionHost()
     stampWorkerChatActsFor(runtime, worktreeId, sessionId, dispatch.starter_person ?? 'owner')
+    noteStarted(sessionId, {
+      sessionId: dispatch.creator_orca_session_id,
+      paneKey: dispatch.creator_pane_key
+    })
   }
 }
 

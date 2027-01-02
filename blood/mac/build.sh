@@ -103,6 +103,8 @@ quiet node config/scripts/desktop-build/execution/run-electron-vite-build.mjs
 quiet node config/scripts/cli-build/build-cli.mjs
 quiet node config/scripts/cli-build/verify-cli-bin.mjs --fix-executable --fix-package-json
 ls out/renderer/assets/sidebar-*.wasm > /dev/null 2>&1 || stop "the Blood sidebar is not in the build; see $log."
+# Without it the app is whole, only no machine in the cloud can be made with it.
+quiet "$here/linux-server.sh" || { rm -rf out/orcad-template; echo "   Without the server for cloud machines; the end of $log says why."; }
 
 say "5/7 Making $name.app"
 step="making the app"

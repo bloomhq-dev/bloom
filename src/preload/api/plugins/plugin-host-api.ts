@@ -226,6 +226,8 @@ export type PluginsApi = {
   refreshMarketplaces: (args?: { sourceId?: string }) => Promise<PluginMarketplaceHostSourceState[]>
   listMarketplacePlugins: (args?: {
     waitForRefresh?: true
+    /** Only what is stored already; starts no fetch. */
+    cachedOnly?: true
   }) => Promise<PluginMarketplaceHostListing[]>
   /** A catalog plugin that opens this file type, from cached catalogs only; never installs. */
   /** `editor` for a file Orca already opens as text: only custom editors are suggested. */

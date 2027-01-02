@@ -64,8 +64,8 @@ function countedSessionsKey(counted: readonly (BotScopeNeed | BotScopeRow)[]): s
     .join('\n')
 }
 
-/** What of a member's own work the header counts in the chats `matches` takes, with the sessions each
- *  count includes, one per line (ids hold no line breaks). */
+/** What of a member's own work the header counts as working in the chats `matches` takes, with the sessions
+ *  that count and the one of every ask include, one per line (ids hold no line breaks). */
 export function botScopedOwnWork(member: {
   ownNeeds: readonly BotScopeNeed[]
   activity: Pick<BotActivity, 'workers' | 'inProgress'>
@@ -73,17 +73,15 @@ export function botScopedOwnWork(member: {
   hostId: ExecutionHostId
   lookup: BotChatLookup
   matches: (chatId: string | null) => boolean
-}): { asks: number; working: number; countedNeeds: string; countedWorking: string } {
+}): { working: number; countedNeeds: string; countedWorking: string } {
   const { lookup, matches } = member
   const activity = scopeBotActivityForStatus(member.activity, member.others, member.hostId)
-  const needs = member.ownNeeds.filter((need) => matches(botNeedChat(need, lookup)))
   const working = [...activity.workers, ...activity.inProgress].filter(
     (row) => !botActivityRowWaitsOnOwner(row.dot) && matches(botActivityRowChat(row, lookup))
   )
   return {
-    asks: needs.length,
     working: working.length,
-    countedNeeds: countedSessionsKey(needs),
+    countedNeeds: countedSessionsKey(member.ownNeeds),
     countedWorking: countedSessionsKey(working)
   }
 }

@@ -25,6 +25,7 @@ import type { AddedReplyField } from '#shared/rpc-contract/added-reply-field'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { recordAutomationSavedCard } from '../../../automation-saved-card'
 import { deleteAutomationRecordingCancelledWait } from '../../../../bots/automations/bot-wait-cancel'
+import { automationRewrittenByOwner, changeWithMaker, keepMakerOfNew } from './automation-maker'
 import { LOOK_AROUND_REFUSAL } from '../../../../bots/bot-look-around-policy'
 import { automationForClient, rulesFromClient } from '../../automation-rules-for-client'
 import {
@@ -177,6 +178,10 @@ export const AUTOMATION_METHODS = [
       await assertBotGroupRoomAutomationCaller(theirs, caller, context)
       const bot = theirs && (await withWhomItIsFor(context, caller, theirs, params.precheck))
       const { plugin } = context
+      // A repeated create answers with the one that is there, which keeps its maker.
+      const asked = Date.now()
+      // So that its maker is written down right after it is made, before it can run.
+      await context.runtime.parts.chatHost?.ensureStructuredAgentSessionHost()
       const input = { ...params, bot, ...(await resultPlaceAskers(context, caller, bot)) }
       const automation = plugin
         ? await context.runtime.parts.commands.automations.create(
@@ -187,6 +192,11 @@ export const AUTOMATION_METHODS = [
             plugin.assertActive
           )
         : await context.runtime.parts.commands.automations.create(input)
+      if (automation.createdAt === undefined || automation.createdAt >= asked) {
+        await keepMakerOfNew(context, caller, automation, async () =>
+          context.runtime.parts.commands.automations.delete(automation.id)
+        )
+      }
       recordAutomationSavedCard(caller, 'created', automation)
       return {
         automation: automationForClient(withLiveBotChatTitle(automation, context.runtime), context),
@@ -208,26 +218,29 @@ export const AUTOMATION_METHODS = [
       const expectedOwner = mutationOwner(params.id, params.expectedOwner, context)
       const current = context.runtime.parts.commands.automations.show(params.id, expectedOwner)
       await assertBotGroupRoomAutomationCaller(current.bot, caller, context)
-      const automation = await context.runtime.parts.commands.automations.update(
-        params.id,
-        {
-          ...params.updates,
-          ...(await editedFor(context, caller, current, params.updates)),
-          on: rulesFromClient(current, params.updates, context),
-          ...(await resultPlaceAskers(
-            context,
-            caller,
-            // Anyone may pause it: that posts nothing.
-            isPause(params.updates) ? undefined : editedTarget(params.updates.bot, current.bot)
-          ))
-        },
-        {
-          expectedOwner,
-          destination: params.destination,
-          expectedWorkspaceMode: params.expectedWorkspaceMode,
-          unchangedSince: current
-        }
+      const automation = await changeWithMaker(context, caller, current, params.updates, async () =>
+        context.runtime.parts.commands.automations.update(
+          params.id,
+          {
+            ...params.updates,
+            ...(await editedFor(context, caller, current, params.updates)),
+            on: rulesFromClient(current, params.updates, context),
+            ...(await resultPlaceAskers(
+              context,
+              caller,
+              // Anyone may pause it: that posts nothing.
+              isPause(params.updates) ? undefined : editedTarget(params.updates.bot, current.bot)
+            ))
+          },
+          {
+            expectedOwner,
+            destination: params.destination,
+            expectedWorkspaceMode: params.expectedWorkspaceMode,
+            unchangedSince: current
+          }
+        )
       )
+      automationRewrittenByOwner(context, current, params.updates)
       recordAutomationSavedCard(caller, 'updated', automation)
       return {
         automation: automationForClient(withLiveBotChatTitle(automation, context.runtime), context),

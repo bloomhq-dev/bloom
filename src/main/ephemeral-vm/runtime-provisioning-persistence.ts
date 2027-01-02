@@ -36,12 +36,14 @@ export function isEphemeralVmProvisionLive(instanceId: string): boolean {
   return liveProvisionInstanceIds.has(instanceId)
 }
 
+export const newEphemeralVmInstanceId = (): string => `orca-${randomUUID()}`
+
 /** Persist the `provisioning` record before spawning create so a crash cannot leak an untracked VM. */
 export function beginEphemeralVmProvisioning(
   args: ProvisionEphemeralVmRuntimeArgs
 ): EphemeralVmWriteAhead {
   const writeAhead: EphemeralVmWriteAhead = {
-    instanceId: `orca-${randomUUID()}`,
+    instanceId: args.instanceId ?? newEphemeralVmInstanceId(),
     createdAt: args.now ?? Date.now(),
     launched: false
   }

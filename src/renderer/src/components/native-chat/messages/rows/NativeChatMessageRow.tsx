@@ -267,6 +267,7 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
       <div ref={rowRef} data-native-chat-message-id={message.id}>
         <NativeChatBotItemNoteRow
           note={message.botItemNote}
+          itemId={message.id}
           timestamp={message.timestamp ?? undefined}
         />
       </div>

@@ -21,8 +21,8 @@ const {
   giveMacExecutableUniqueUuid
 } = require('../../desktop-distribution/macos/macos-executable-uuid.cjs')
 
-const MAC_TERMINAL_HOST_NAME = 'Orca Agents'
-const MAC_TERMINAL_HOST_EXECUTABLE = 'Orca Agents'
+const MAC_TERMINAL_HOST_NAME = 'Bloom Agents'
+const MAC_TERMINAL_HOST_EXECUTABLE = 'Bloom Agents'
 // The name macOS shows; the file keeps its own, which the running app looks for.
 const MAC_TERMINAL_HOST_SHOWN_NAME = `${process.env.ORCA_MACOS_APP_NAME ?? 'Orca'} Agents`
 const macTerminalHostSignIgnore = [`/Contents/Helpers/${MAC_TERMINAL_HOST_NAME}\\.app(/|$)`]
@@ -69,13 +69,13 @@ function macTerminalHostPaths(appPath) {
     bundle,
     infoPlist: join(contents, 'Info.plist'),
     executable: join(contents, 'MacOS', MAC_TERMINAL_HOST_EXECUTABLE),
-    processQueryBin: join(contents, 'MacOS', 'orca-process-query'),
+    processQueryBin: join(contents, 'MacOS', 'bloom-process-query'),
     icon: join(contents, 'Resources', 'icon.icns'),
     daemon,
     entry: join(daemon, 'out', 'main', 'daemon-entry.js'),
     outPackageJson: join(daemon, 'out', 'package.json'),
     // Beside the main executable, so macOS finds this bundle's name and usage descriptions for it.
-    terminalHostBin: join(contents, 'MacOS', 'orca-terminal-host'),
+    terminalHostBin: join(contents, 'MacOS', 'bloom-terminal-host'),
     nodePty: join(daemon, 'node_modules', 'node-pty'),
     ptyNode: join(ptyRelease, 'pty.node'),
     spawnHelper: join(ptyRelease, 'spawn-helper')
@@ -304,8 +304,8 @@ function assembleMacTerminalHost({ appPath, nodeExecutable, iconPath, info }) {
   const resourcesDir = join(appPath, 'Contents', 'Resources')
   const daemonOut = join(resourcesDir, 'app.asar.unpacked', 'out')
   const nodePty = join(resourcesDir, 'node_modules', 'node-pty')
-  const sourceTerminalHostBin = join(resourcesDir, 'bin', 'orca-terminal-host')
-  const sourceProcessQueryBin = join(appPath, 'Contents', 'MacOS', 'orca-process-query')
+  const sourceTerminalHostBin = join(resourcesDir, 'bin', 'bloom-terminal-host')
+  const sourceProcessQueryBin = join(appPath, 'Contents', 'MacOS', 'bloom-process-query')
   for (const required of [
     join(daemonOut, 'main', 'daemon-entry.js'),
     nodePty,
@@ -360,7 +360,7 @@ function assembleMacTerminalHost({ appPath, nodeExecutable, iconPath, info }) {
 
 /** Copies the Rust host in with the app's UUID, because macOS holds it responsible for its terminals. */
 function placeTerminalHost(appPath, target, appId) {
-  cpSync(join(appPath, 'Contents', 'Resources', 'bin', 'orca-terminal-host'), target)
+  cpSync(join(appPath, 'Contents', 'Resources', 'bin', 'bloom-terminal-host'), target)
   chmodSync(target, 0o755)
   giveMacExecutableUniqueUuid(target, appId, macAppExecutableName(appPath))
 }
@@ -497,10 +497,10 @@ async function verifyMacTerminalHost({ appPath, arch, usageDescriptions, expecte
     problems.push('spawn-helper is not executable')
   }
   if (problems.length === 0 && (statSync(paths.terminalHostBin).mode & 0o111) === 0) {
-    problems.push('orca-terminal-host is not executable')
+    problems.push('bloom-terminal-host is not executable')
   }
   if (problems.length === 0 && (statSync(paths.processQueryBin).mode & 0o111) === 0) {
-    problems.push('orca-process-query is not executable')
+    problems.push('bloom-process-query is not executable')
   }
   if (problems.length > 0) {
     throw new Error(`[macos-terminal-host] ${problems.join('; ')}`)

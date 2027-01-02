@@ -7,6 +7,7 @@ import {
   type HostedProviderSpawn,
   type HostedProviderSpawnResult
 } from '../protocol/daemon-provider-process-protocol'
+import { isProgram } from '#shared/bloom/program-name'
 
 const CONNECT_TIMEOUT_MS = 5_000
 const PROVIDER_OWNER_EXECUTABLE = 'orca-provider-exec'
@@ -23,7 +24,7 @@ function validLaunch(spec: HostedProviderSpawn | undefined): spec is HostedProvi
     isAbsolute(spec.path) &&
     launchString(spec.program) &&
     isAbsolute(spec.program) &&
-    basename(spec.program) === PROVIDER_OWNER_EXECUTABLE &&
+    isProgram(basename(spec.program), PROVIDER_OWNER_EXECUTABLE) &&
     Array.isArray(spec.args) &&
     spec.args.every(launchString) &&
     launchString(spec.cwd) &&

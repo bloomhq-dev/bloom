@@ -12,6 +12,7 @@ import {
 } from '../../../../../orchestration/addressing/orchestration-caller-identity'
 import {
   agentCommandOverrideRefusal,
+  assertProviderKept,
   createWorkerLaunchReceipt,
   resolveWorkerLaunchPreferences,
   type ResolvedWorkerLaunch
@@ -46,6 +47,7 @@ export async function withoutBotLaunchChoicesOffHost(args: {
   }
   const { model, effort } = launch.preferences
   if (modelFromBotChat) {
+    assertProviderKept(agent, model, 'the agent does not run on this computer itself.')
     // Refuses an effort the caller named, which cannot apply without a model.
     return resolveWorkerLaunchPreferences({
       agent,

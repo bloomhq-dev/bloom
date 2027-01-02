@@ -6,12 +6,14 @@ import {
 import { Check } from 'lucide-react'
 import { nativeChatModelDuplicateNameDetails } from '#shared/native-chat/input/session-options/native-chat-model-duplicate-names'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
+import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
 import { CommandEmpty, CommandItem } from '@/components/ui/command'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { translateClaudeBuiltinModelDescription } from '../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-claude-codex'
 import { translateGrokBuiltinModelDescription } from '../../../../shared/agent-session/options/catalog-providers/agent-session-option-catalog-grok'
-import { piModelProviderDetail } from './agent-launch-model-label'
+import { pickerRowLabel, piModelProviderDetail } from './agent-launch-model-label'
+import { routedModelWords } from '#shared/agent-session/options/model-catalog/model-origin'
 import { AgentDefaultContextMenu } from './agent-combobox-items'
 import { chatUnavailableLabel, entrySetupLabel } from './launch-menu/agent-menu-row-presentation'
 import { HighlightedText } from '@/components/ui/highlighted-text'
@@ -240,7 +242,9 @@ export function AgentPickerSearchResults({
         const effort = setup.model.efforts.find(
           (choice) => choice.value === setup.choices.options?.effort
         )
-        const label = [setup.model.label, effort?.label].filter(Boolean).join(' · ')
+        const routed = routedModelWords(setup.entry.agent, setup.model)
+        const name = routed ? pickerRowLabel(routed.name, routed.source) : setup.model.label
+        const label = [name, effort?.label].filter(Boolean).join(' · ')
         const provider = piModelProviderDetail(setup.entry, setup.model)
         const detail = details.get(setup)
         return (
@@ -254,7 +258,11 @@ export function AgentPickerSearchResults({
             onMouseDown={(event) => event.preventDefault()}
             onSelect={() => onPick(setup)}
           >
-            <AgentVariantIcon agent={setup.entry.agent} size={14} className="size-3.5 shrink-0" />
+            {routed ? (
+              <ProviderLogo provider={routed.source} size={14} />
+            ) : (
+              <AgentVariantIcon agent={setup.entry.agent} size={14} className="size-3.5 shrink-0" />
+            )}
             {provider ? (
               <span className="flex min-w-0 flex-1 items-baseline" title={`${label} ${provider}`}>
                 <span className="min-w-0 truncate">{highlight(setup.model.label)}</span>

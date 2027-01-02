@@ -4,6 +4,7 @@ import type { StructuredAgentSessionThreadGoal } from '../../session/goals/use-s
 import type { NativeChatImageRuntimeContext } from '../../media/images/native-chat-image-runtime-context'
 import { NativeChatTextAttachments } from '../../media/text/NativeChatTextAttachments'
 import type { NativeChatStructuredComposerTransport } from '../../composer/submit/native-chat-structured-composer-transport'
+import { ProjectSettingsOffNote } from '@/components/inference-providers/ProjectSettingsOffNote'
 import { NativeChatMcpTray } from '../../mcp/NativeChatMcpTray'
 import { NativeChatComposerTrayStack } from '../../composer/tray/NativeChatComposerTrayStack'
 import { NativeChatQueuedMessageList } from '../../queue/NativeChatQueuedMessageList'
@@ -58,6 +59,7 @@ export function NativeChatStructuredComposerTabStrips(props: {
   workingStartedAt: number | null | undefined
 }): React.JSX.Element {
   const { mcpPanel, sessionId } = props.transport
+  const model = props.transport.optionSnapshot?.find(({ category }) => category === 'model')?.kind
   const mcpOpen = !props.hidden && Boolean(mcpPanel?.isOpen && !props.transport.sessionPending)
   return (
     <>
@@ -73,6 +75,12 @@ export function NativeChatStructuredComposerTabStrips(props: {
               agent={panel.agent}
               agentLabel={panel.agentLabel}
               opens={panel.opens}
+              note={
+                <ProjectSettingsOffNote
+                  agent={panel.agent}
+                  model={model?.type === 'select' ? model.currentValue : undefined}
+                />
+              }
               onClose={() => {
                 panel.close()
                 props.focusComposer()

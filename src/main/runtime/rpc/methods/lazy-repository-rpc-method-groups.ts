@@ -11,6 +11,10 @@ export const LAZY_REPOSITORY_RPC_METHOD_GROUPS = [
       ])
     return [...ACCOUNT_METHODS, ...ANTIGRAVITY_ACCOUNT_METHODS, ...USAGE_CREDENTIAL_METHODS]
   }),
+  group(
+    ['inferenceProviders.'],
+    async () => (await import('./accounts/inference-providers')).INFERENCE_PROVIDER_METHODS
+  ),
   group(['orcaAccount.'], async () => (await import('./orca-account')).ORCA_ACCOUNT_METHODS),
   group(['github.'], async () => (await import('./source-control/github/github')).GITHUB_METHODS),
   group(['stats.'], async () => (await import('./host-management/stats')).STATS_METHODS),

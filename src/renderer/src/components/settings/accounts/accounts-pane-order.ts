@@ -94,8 +94,7 @@ export function orderedAccountList<
   provider: OrderedAccountProvider,
   roster: readonly T[],
   visible: readonly T[],
-  disabled: boolean,
-  paused?: (account: T) => boolean
+  disabled: boolean
 ): { accounts: readonly T[]; reorder?: SavedAccountReorder<T> } {
   if (!ordering) {
     return { accounts: visible }
@@ -111,7 +110,6 @@ export function orderedAccountList<
     reorder: {
       label: getManagedAccountPrimaryLabel,
       saving: disabled || ordering.saving,
-      paused,
       move: (next) => save(provider, applyProviderAccountViewOrder(roster, ids, next))
     }
   }

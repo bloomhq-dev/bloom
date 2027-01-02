@@ -1,3 +1,4 @@
+import { startingForCaller } from '../../callers/starting-for-caller'
 import { notPendingMessage } from '../../../../../shared/git/branches/preserved-branch-force-delete-refusal'
 import { differentCheckoutAtPathError } from '#shared/worktree/removal/removal'
 import { readCallerStoreInstallationId } from '../../../hosts/platform-probe/host-descriptor'
@@ -166,19 +167,21 @@ export const WORKTREE_METHODS = [
             })
           // Reserve provenance before create for recovery, but release failed reservations so retry is safe.
           try {
-            const result = await createWorktreeWithStartupAgent(
-              runtime,
-              buildManagedWorktreeCreateArgs(
-                params,
-                {
-                  automationProvenance,
-                  cliProvenance: buildCliWorkspaceProvenance(params.cliProvenanceRequest, {
-                    startupAgent: params.startupAgent ?? params.createdWithAgent,
-                    createdAt: Date.now()
-                  }),
-                  creatorProvenance: resolveRpcWorkspaceCreatorProvenance(context)
-                },
-                context
+            const result = await startingForCaller(context, () =>
+              createWorktreeWithStartupAgent(
+                runtime,
+                buildManagedWorktreeCreateArgs(
+                  params,
+                  {
+                    automationProvenance,
+                    cliProvenance: buildCliWorkspaceProvenance(params.cliProvenanceRequest, {
+                      startupAgent: params.startupAgent ?? params.createdWithAgent,
+                      createdAt: Date.now()
+                    }),
+                    creatorProvenance: resolveRpcWorkspaceCreatorProvenance(context)
+                  },
+                  context
+                )
               )
             )
             finishAutomationWorkspaceProvenanceRequest(params.automationProvenanceRequest)

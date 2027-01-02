@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Command,
   CommandEmpty,
@@ -21,7 +22,10 @@ import {
 import { sayNativeChatSessionOptionTranslated as say } from './native-chat-session-option-labels-text'
 import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWriteGroup'
 import { modelPickerSections } from '../../../../../../../shared/agent-session/options/model-catalog/legacy-agent-models'
-import { AgentPickerModelRow } from '../../../../agent/AgentPickerModelRow'
+import { pickerRowLabel } from '../../../../agent/agent-launch-model-label'
+import { routedModelWords } from '#shared/agent-session/options/model-catalog/model-origin'
+import { AgentPickerModelRow, type ChosenModel } from '../../../../agent/AgentPickerModelRow'
+import { modelLine, modelRowsLayout } from '../../../../agent/model-line'
 import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLegacyModelsToggle'
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { useSetupModelHighlight } from '../../../../agent/use-setup-model-highlight'
@@ -29,6 +33,8 @@ import { NativeChatModelCliUpdatePrompt } from './NativeChatModelCliUpdatePrompt
 import { resolveModelCliUpdatePrompt } from '#shared/native-chat/input/session-options/native-chat-model-cli-update'
 
 type NativeChatModelComboboxProps = {
+  /** Whose models these are; some leave open who runs them. */
+  agent?: string
   choices: readonly SessionOptionSelectChoice[]
   currentValue: string | undefined
   /** Choices stay listed and searchable, but cannot be picked. */
@@ -40,11 +46,14 @@ type NativeChatModelComboboxProps = {
   onSelect: (value: string) => void
   /** The chat host's own CLI, too old for models on Orca's list. */
   cliUpdate?: SessionOptionsCliUpdate
-  /** Override search placeholder, e.g. "Search Claude models…" inside the many-harness switcher. */
-  placeholder?: string
+  chosen?: ChosenModel
+  /** Where the search stands, apart from the list. */
+  searchSlot: HTMLElement | null
+  onSearching: (searching: boolean) => void
 }
 
 export function NativeChatModelCombobox({
+  agent = '',
   choices,
   currentValue,
   readOnly,
@@ -52,11 +61,12 @@ export function NativeChatModelCombobox({
   busy,
   onSelect,
   cliUpdate,
-  placeholder
+  chosen,
+  searchSlot,
+  onSearching
 }: NativeChatModelComboboxProps): React.JSX.Element {
   const t = useTranslate()
-  const searchLabel =
-    placeholder ?? t('components.native-chat.composer.searchModels', 'Search models…')
+  const searchLabel = t('components.native-chat.composer.searchModels', 'Search models…')
   const search = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
@@ -95,17 +105,24 @@ export function NativeChatModelCombobox({
     [...sections.rows, ...(sections.legacy?.rows ?? [])],
     (choice) => nativeChatSessionChoiceLabel(choice, say)
   )
+  const lineOf = (choice: SessionOptionSelectChoice) =>
+    modelLine(agent, { ...choice, id: choice.value }, t)
+  const hasLines = sections.rows.some(lineOf)
   const renderChoice = (choice: SessionOptionSelectChoice) => {
     const label = nativeChatSessionChoiceLabel(choice, say)
     const current = choice.value === currentValue
+    const routed = routedModelWords(agent, { id: choice.value, label })
     return (
       <AgentPickerModelRow
         key={choice.value}
         value={choice.value}
-        label={label}
+        source={routed?.source}
+        label={routed ? pickerRowLabel(routed.name, routed.source) : label}
         detail={duplicateDetails.get(choice.value)}
+        line={lineOf(choice) ?? ''}
         legacy={Boolean(searching && choice.legacy)}
         current={current}
+        chosen={chosen}
         disabled={readOnly}
         onSelect={() => onSelect(choice.value)}
       />
@@ -123,7 +140,7 @@ export function NativeChatModelCombobox({
       <Command
         ref={list}
         surface="inline"
-        density="model"
+        density="rows"
         // The agent picker's flat surface, so this list matches every other agent's.
         data-agent-launch-setup=""
         label={searchLabel}
@@ -131,18 +148,27 @@ export function NativeChatModelCombobox({
         {...highlight.command}
         onKeyDown={highlight.onKeyDown}
       >
-        <CommandInput
-          ref={search}
-          placeholder={searchLabel}
-          value={query}
-          onValueChange={setQuery}
-        />
+        {searchSlot
+          ? createPortal(
+              <CommandInput
+                ref={search}
+                variant="field"
+                placeholder={searchLabel}
+                value={query}
+                onValueChange={(next) => {
+                  setQuery(next)
+                  onSearching(nativeChatModelSearchMatcher(next) !== null)
+                }}
+              />,
+              searchSlot
+            )
+          : null}
         {readOnly && readOnlyReason ? (
           <div className="px-3 py-1.5 text-xs text-muted-foreground">{readOnlyReason}</div>
         ) : null}
         <CommandList
-          animateHeight
-          className="max-h-[min(233px,60vh)] h-[min(var(--cmdk-list-height),233px,60vh)]"
+          variant="rows"
+          data-rows={modelRowsLayout(sections.rows.length, hasLines)}
           // cmdk rows override inherited aria-disabled, so announce pending writes on the list too.
           aria-busy={busy}
           // Keep focus in search; model changes can remove or disable the clicked option.

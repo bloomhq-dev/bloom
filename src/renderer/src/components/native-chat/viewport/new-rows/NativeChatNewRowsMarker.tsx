@@ -4,7 +4,7 @@ import { cn } from '@/lib/class-names'
 import { observeElementResize } from '@/lib/dom/shared-resize-observer'
 import { useNativeChatMessageTimeWords } from '../../messages/rows/NativeChatMessageTimestamp'
 
-/** Stands between what the person saw last and what came since. */
+/** Stands between what the person saw last and what came since; without a time, over what they never saw. */
 export function NativeChatNewRowsMarker({
   marker: { at, done = false },
   className
@@ -14,9 +14,11 @@ export function NativeChatNewRowsMarker({
   className?: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const words = t('components.native-chat.leftOff.line', 'You left here, {{time}}', {
-    time: useNativeChatMessageTimeWords(at)
-  })
+  const time = useNativeChatMessageTimeWords(at)
+  const words =
+    at > 0
+      ? t('components.native-chat.leftOff.line', 'You left here, {{time}}', { time })
+      : t('components.native-chat.leftOff.lineNew', 'Not seen yet')
   const rule = (
     <span
       aria-hidden

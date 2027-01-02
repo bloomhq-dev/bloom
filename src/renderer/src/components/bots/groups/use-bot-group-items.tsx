@@ -6,7 +6,6 @@ import { botRefKey } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../../shared/bot-types'
 import { isOpenBotItemStatus, type BotItem } from '../../../../../shared/bots/items/bot-items'
 import {
-  botItemInChats,
   botItemsByDispatch,
   groupBotsItems,
   botItemsClosedInTimeOrder,
@@ -17,6 +16,7 @@ import { botGroupCountedSessions } from '../../../../../shared/bots/groups/bot-g
 import type { BotGroupCountedSessions } from '../../../../../shared/bots/groups/bot-group-status'
 import {
   useGroupPagedClosedItems,
+  useMemberItemsWithNeeds,
   useScopedMemberNow,
   type ResolvedNeedChat
 } from './bot-group-items-scope'
@@ -45,11 +45,11 @@ type MemberRead = GroupClosedMemberRead & {
   seenEventId: string | null
   needsYouOnly: boolean
   list: Omit<BotItemsShownList, 'groups' | 'chatRead'>
-  /** Its asks in the active chat scope, keys made unique across members. */
+  /** Its asks in any chat, keys made unique across members. */
   needs: readonly BotNeedView[]
   needChats: ReadonlyMap<string, ResolvedNeedChat>
   stoppedForSignIn: readonly StoppedForSignIn[]
-  /** Its Needs you count in the active chat scope (reader-owned asks plus Needs you items). */
+  /** Its Needs you count, as its own tab and the sidebar say it. */
   needsYou: number
   working: number
   /** The chat sessions those two counts include, one per line. */
@@ -59,6 +59,8 @@ type MemberRead = GroupClosedMemberRead & {
   nextAt: number | null
   /** False while a group-scoped member's chat tree has not loaded yet. */
   chatReady: boolean
+  /** False while a group-scoped member's items that wait in other chats are not read yet. */
+  needsReady: boolean
   offline: boolean
 }
 
@@ -90,9 +92,19 @@ const MemberReader = memo(function MemberReader({
   const offline = useBotHostOffline(bot.hostId)
   const { chatIds } = filter
   const readItems = shownReadSource.read?.items
-  const scopedNow = useScopedMemberNow(bot, memberKey, chatIds, readItems, list, shownRead, now)
+  const withNeeds = useMemberItemsWithNeeds(bot, chatIds, list, now)
+  const scopedNow = useScopedMemberNow(
+    bot,
+    memberKey,
+    chatIds,
+    readItems,
+    withNeeds.needs,
+    shownRead,
+    now
+  )
   // The list's parts, not the object the hook builds each render, so a report goes up only on change.
-  const { read: listRead, scoped, items: listItems, shown, staleDays } = list
+  const { read: listRead, scoped, staleDays } = list
+  const { items: listItems, shown } = withNeeds
   const { closedTotal, loadMoreClosed, closedEnded, closedEndAt } = list
   const scopeKey = scopedBotItemsReadKey(bot, chatIds, 'default')
   const memberRead = useMemo<MemberRead>(
@@ -182,7 +194,7 @@ export type BotGroupItems = {
   countedSessions: BotGroupCountedSessions
   /** The soonest run among the members, and whose. */
   next: { bot: Bot; at: number } | null
-  /** Open items per member in the filter's chats. */
+  /** Open items per member, as the list has them. */
   openCounts: ReadonlyMap<string, number>
   /** A member's host is down: the list's actions are off. */
   offline: boolean
@@ -322,7 +334,8 @@ export function useBotGroupItems(
   const ready =
     shownReads.length === shownMemberCount &&
     shownReads.every(
-      (read) => read.list.read !== null && read.seenEventId !== null && read.chatReady
+      (read) =>
+        read.list.read !== null && read.seenEventId !== null && read.chatReady && read.needsReady
     )
   const groups = useMemo(() => {
     const grouped = groupBotsItems(
@@ -362,7 +375,7 @@ export function useBotGroupItems(
     [shownReads]
   )
   const itemOf = useMemo(() => {
-    const byDispatch = botItemsByDispatch(reads.flatMap((read) => read.list.read?.items ?? []))
+    const byDispatch = botItemsByDispatch(reads.flatMap((read) => read.list.items))
     return (dispatchId: string) => byDispatch.get(dispatchId) ?? null
   }, [reads])
   const needChatOf = useCallback(
@@ -387,14 +400,11 @@ export function useBotGroupItems(
     () =>
       new Map(
         reads.map((r) => {
-          const c = memberFilters.get(botRefKey(r.bot))?.chatIds ?? null
-          const n = r.list.items.filter(
-            (i) => isOpenBotItemStatus(i.status) && (c === null || botItemInChats(i, c))
-          ).length
+          const n = r.list.items.filter((i) => isOpenBotItemStatus(i.status)).length
           return [botRefKey(r.bot), n]
         })
       ),
-    [reads, memberFilters]
+    [reads]
   )
   const countedSessions = useMemo(() => botGroupCountedSessions(reads), [reads])
   return {

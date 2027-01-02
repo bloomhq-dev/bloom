@@ -9,6 +9,7 @@ import {
   connectorOfferReply,
   connectorOfferWorkspace,
   googleOfferReply,
+  noSuchConnectionReply,
   signInOfferReply,
   type ConnectorOffer
 } from '#shared/bots/connectors/bot-connector-offer'
@@ -30,6 +31,9 @@ import {
 } from '#shared/bots/connectors/bot-connector-offer-thread-note'
 import { findLinksForSession } from '../../../../../external-conversations/external-conversation-links'
 import { runtimeChatHost } from '../../../../../external-conversations/external-conversation-chat'
+import { isCloudProvider } from '#shared/cloud-machines/cloud-machines'
+import { cloudOfferHeadless, cloudOfferReply } from '#shared/bots/connectors/cloud-offer'
+import { cloudMachinesOf } from '../../../../../cloud-machines/cloud-machines'
 import { CONNECTOR_OFFER_NO_DIRECTIONS } from '#shared/bots/connectors/connector-offer-directions'
 
 /** The bot whose own chat on this host asks; never one a paired device or a Look around names. */
@@ -145,10 +149,23 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
   handler: async ({ callerSessionId, source, workspace }, { runtime, pairedDeviceId }) => {
     runtime.parts.bots.records.assertEnabled()
     const bot = offeringBot(runtime, callerSessionId, pairedDeviceId)
-    if (orcaAccountOff && source !== 'google') {
-      throw new InvalidArgumentError(
-        'Bloom has no such connection: it would go through Orca Cloud, which this build leaves out. Use an MCP server, Composio or a command such as gh.'
+    if (isCloudProvider(source)) {
+      const { providers } = await (await cloudMachinesOf(runtime)).view()
+      const provider = providers.find(({ id }) => id === source)
+      if (!provider || runtime.parts.host.servesWithoutWindow()) {
+        return { offered: false, message: cloudOfferHeadless(source) }
+      }
+      const card = await offerConnectorCard(
+        runtime,
+        callerSessionId,
+        bot,
+        { botId: bot.id, source },
+        cloudOfferReply(provider)
       )
+      return { offered: card.shown, message: card.message }
+    }
+    if (orcaAccountOff && source !== 'google') {
+      return noSuchConnectionReply(source)
     }
     const signIn = signInOfferReply(
       bot,

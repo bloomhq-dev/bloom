@@ -153,6 +153,15 @@ Never:
   output; both work for every worker.
 - Make checkouts yourself; let `worker-start` create a worker's workspace.
 
+- When the user asks for a sandbox or a cloud machine, or for many jobs at once and
+  one is connected, start each job with `--on instabox` and a remote `--repo`.
+  Not connected, in a bot's chat: `ORCA bot connectors --offer instabox` shows a
+  card for the key there, and Orca wakes you once it is connected. Never ask for
+  the key and never send the person to Settings for it.
+  Every job gets its own machine; each start answers at once with
+  `waiting_for_machine`. Start them all, end your turn, and read, compare and join
+  the branches one after another as their work comes home.
+
 ## When Orca wakes you
 
 - In a chat, each message arrives whole as its own message: act on it. A wake

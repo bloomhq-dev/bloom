@@ -4,7 +4,17 @@ import type {
   RateLimitWindow
 } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
-import { splitOpenCodeModel } from '#shared/agent-usage/rate-limits/routerplus-model-usage'
+import {
+  isRouterPlusSetup,
+  splitOpenCodeModel
+} from '#shared/agent-usage/rate-limits/routerplus-model-usage'
+import {
+  inferenceProvider,
+  managedAccount,
+  VERCEL_TOKEN_PASS,
+  type InferenceProvider
+} from '#shared/inference-providers/inference-providers'
+import { knownPrice } from '#shared/agent-session/options/model-catalog/model-origin'
 import type { UsageReadingPoint } from '#shared/agent-usage/rate-limits/usage-readings-types'
 import { learnedUsdPerPercent } from '#shared/job-costs/job-limit-share'
 import {
@@ -20,6 +30,7 @@ import {
 } from '#shared/usage-book/usage-book'
 import {
   leadingLimit,
+  type UsagePageAccount,
   type UsagePageAnswer,
   type UsagePageLimit
 } from '#shared/usage-book/usage-page'
@@ -38,6 +49,8 @@ export type UsageRowAt = UsageBookRow & { computerId: string }
 export type UsageSubject = {
   id: string
   provider: ProviderRateLimits['provider'] | 'opencode'
+  /** Who ran OpenCode's work; null where the record names none, undefined for every other agent. */
+  inference?: InferenceProvider | null
   /** Whose logs tell what used it; null for an agent that tells only its limit. */
   agent: UsageBookAgent | null
   reading: ProviderRateLimits | null
@@ -46,6 +59,8 @@ export type UsageSubject = {
   past: readonly UsageBookLimitPeriod[]
   computerIds: readonly string[]
   rows: readonly UsageRowAt[]
+  /** What its accounts cost and have left, as each of its computers knows it. */
+  accounts: readonly UsagePageAccount[]
   /** How much weight one percent of its limit has been; null while that cannot be told. */
   weightPerPercent: number | null
 }
@@ -55,6 +70,8 @@ const AGENT_OF: Partial<Record<UsageSubject['provider'], UsageBookAgent>> = {
   codex: 'codex',
   muse: 'muse',
   routerplus: 'opencode',
+  'token-pass': 'opencode',
+  'opencode-go': 'opencode',
   opencode: 'opencode'
 }
 /** Only these have list prices to weigh one model and kind of token against another. */
@@ -113,11 +130,51 @@ function foundLimits(computers: readonly UsageComputer[]): Found[] {
   return found.toSorted((a, b) => Number(hasUsageData(b.reading)) - Number(hasUsageData(a.reading)))
 }
 
+const providerIdOf = (model: string | null): string | null =>
+  model === null ? null : (splitOpenCodeModel(model)?.providerId ?? null)
+
+/** Accounts of Bloom whose key is the one the row's own limits were read with, by computer. */
+function sameKeyAccounts(
+  computers: readonly UsageComputer[],
+  reading: ProviderRateLimits,
+  computerIds: readonly string[]
+): ReadonlySet<string> {
+  if (reading.provider !== 'routerplus') {
+    return new Set()
+  }
+  return new Set(
+    computers
+      .filter(({ id }) => computerIds.includes(id))
+      .flatMap(({ id, answer }) => {
+        // That computer's own setup: another computer may call another key by the same name.
+        const own = answer?.limits.find((limit) => limit.reading.provider === 'routerplus')
+        const setup = own?.reading.routerPlus?.accounts[0]?.providerId
+        return (answer?.accounts ?? [])
+          .filter(({ sameKeyAs }) => sameKeyAs !== undefined && sameKeyAs === setup)
+          .map(({ accountId }) => `${id}|${accountId}`)
+      })
+  )
+}
+
+/** Whether this limit is about this work: each provider keeps its own, also for one model. */
+function isOfReading(model: string | null, reading: ProviderRateLimits): boolean {
+  const providerId = providerIdOf(model)
+  if (reading.provider === 'routerplus') {
+    return isRouterPlusModel(model, reading)
+  }
+  if (reading.provider === 'token-pass') {
+    return managedAccount(providerId)?.provider === VERCEL_TOKEN_PASS
+  }
+  // A key without a plan belongs to OpenCode's own pay-as-you-go models.
+  const goId = reading.apiSpend ? 'opencode' : 'opencode-go'
+  return reading.provider === 'opencode-go' && providerId === goId
+}
+
 function isRouterPlusModel(model: string | null, reading: ProviderRateLimits | null): boolean {
-  const providerId = model === null ? null : splitOpenCodeModel(model)?.providerId
+  const providerId = providerIdOf(model)
   return (
     !!providerId &&
-    (providerId.toLowerCase().startsWith('routerplus') ||
+    (isRouterPlusSetup(providerId) ||
       !!reading?.routerPlus?.accounts.some((account) => account.providerId === providerId))
   )
 }
@@ -213,6 +270,12 @@ export function usageSubjects(
   const rows: UsageRowAt[] = computers.flatMap(({ id, answer }) =>
     (answer?.rows ?? []).map((row) => ({ ...row, computerId: id }))
   )
+  const accountsOf = (mine: readonly UsageRowAt[]): UsagePageAccount[] => {
+    const used = new Set(mine.map((row) => `${row.computerId}|${providerIdOf(row.model)}`))
+    return computers.flatMap(({ id, answer }) =>
+      (answer?.accounts ?? []).filter(({ accountId }) => used.has(`${id}|${accountId}`))
+    )
+  }
   const taken = new Set<UsageRowAt>()
   const take = (wanted: (row: UsageRowAt) => boolean): UsageRowAt[] => {
     const mine = rows.filter((row) => !taken.has(row) && wanted(row))
@@ -220,12 +283,10 @@ export function usageSubjects(
     return mine
   }
   const found = foundLimits(computers)
-  const routerPlus = found.find(({ reading }) => reading.routerPlus)?.reading ?? null
-  const subjects: Omit<UsageSubject, 'weightPerPercent'>[] = found.map(
+  const subjects: Omit<UsageSubject, 'weightPerPercent' | 'accounts'>[] = found.map(
     ({ reading, points, past, computerIds }, index) => {
-      // OpenCode with a key of its own tells no limit, only what it spent: one row with its tokens.
-      const isPlainOpenCode = reading.provider === 'opencode-go' && !leadingLimit(reading)
-      const agent = isPlainOpenCode ? 'opencode' : (AGENT_OF[reading.provider] ?? null)
+      const agent = AGENT_OF[reading.provider] ?? null
+      const sameKey = sameKeyAccounts(computers, reading, computerIds)
       return {
         id: `${reading.provider}:${index}`,
         provider: reading.provider,
@@ -240,8 +301,8 @@ export function usageSubjects(
             row.agent === agent &&
             computerIds.includes(row.computerId) &&
             (agent !== 'opencode' ||
-              isRouterPlusModel(row.model, isPlainOpenCode ? routerPlus : reading) !==
-                isPlainOpenCode)
+              isOfReading(row.model, reading) ||
+              sameKey.has(`${row.computerId}|${providerIdOf(row.model)}`))
         )
       }
     }
@@ -258,21 +319,28 @@ export function usageSubjects(
     'opencode',
     take((row) => isRouterPlusModel(row.model, null))
   )
-  addWithoutLimit(
-    'opencode',
-    'opencode',
-    take(() => true)
+  const others = Map.groupBy(
+    take(() => true),
+    (row) => providerIdOf(row.model)
   )
+  // Work that names no provider comes last, and is never added to one.
+  for (const [id, mine] of [...others].sort(
+    ([a], [b]) => Number(a === null) - Number(b === null)
+  )) {
+    addWithoutLimit('opencode', 'opencode', mine, id === null ? null : inferenceProvider(id))
+  }
 
   function addWithoutLimit(
     provider: UsageSubject['provider'],
     agent: UsageBookAgent,
-    mine: UsageRowAt[]
+    mine: UsageRowAt[],
+    inference?: InferenceProvider | null
   ): void {
     if (mine.length > 0) {
       subjects.push({
-        id: `${provider}:none`,
+        id: `${provider}:none${inference === undefined ? '' : `:${inference?.id ?? ''}`}`,
         provider,
+        inference,
         agent,
         reading: null,
         limit: null,
@@ -284,7 +352,8 @@ export function usageSubjects(
     }
   }
 
-  return subjects.map((subject) => {
+  return subjects.map((found) => {
+    const subject = { ...found, accounts: accountsOf(found.rows) }
     const weighed =
       subject.agent && WEIGHED.has(subject.agent)
         ? { ...subject, rows: withWeights(subject.rows) }
@@ -395,6 +464,42 @@ export function groupUsage(
         (b.percent ?? 0) - (a.percent ?? 0) ||
         bookTotal(b.tokens) - bookTotal(a.tokens)
     )
+}
+
+/** What the providers themselves said these answers cost. `all` is false where an answer was broken
+ *  off before they said it, so it was this much at least; null where Bloom did not see each request. */
+export function reportedCost({
+  rows,
+  accounts
+}: UsageSubject): { usd: number; all: boolean } | null {
+  const asked = rows.reduce((sum, row) => sum + row.requests, 0)
+  const answered = accounts.reduce((sum, { requests }) => sum + requests, 0)
+  return accounts.length > 0 && answered >= asked
+    ? {
+        usd: accounts.reduce((sum, { usd }) => sum + usd, 0),
+        all: accounts.every(({ reported }) => reported)
+      }
+    : null
+}
+
+/** At the provider's published prices; null as soon as one model has none here. */
+export function listCost(rows: readonly UsageBookRow[]): { usd: number; of: string } | null {
+  let usd = 0
+  let of: string | null = null
+  for (const row of rows) {
+    const known = knownPrice(row.model)
+    if (!known) {
+      return null
+    }
+    const { price } = known
+    usd +=
+      ((row.input + row.cacheWrite) * price.input +
+        row.cacheRead * price.cacheRead +
+        row.output * price.output) /
+      1e6
+    of = known.of
+  }
+  return of === null ? null : { usd, of }
 }
 
 export const canBeWeighed = (subject: UsageSubject): boolean =>

@@ -1,3 +1,4 @@
+import { openNewBrowserPage } from '@/lib/browser/card/browser-card-placement'
 import {
   useGitGraphScope,
   gitGraphSupport,
@@ -11,7 +12,11 @@ import {
   runWorktreeDelete
 } from '@/components/sidebar/workspace-actions/deletion/delete-worktree-flow'
 import { buildCmdJQuickActionContext } from '@/components/cmd-j/quick-action-context'
-import { rankCmdJMiddleResults } from '@/components/cmd-j/palette-results'
+import {
+  rankCmdJMiddleResults,
+  type CmdJActionResult,
+  type CmdJSettingsResult
+} from '@/components/cmd-j/palette-results'
 import { buildCmdJBrowserNavigationAction } from '@/components/cmd-j/browser-navigation-action'
 import { useListedDomainParserReady } from '@/components/tab-bar/create-entry/tab-create-entry-url-classification'
 import { openWorkspaceBrowserTab } from '@/lib/browser/workspace/workspace-browser-tab-open'
@@ -35,6 +40,20 @@ import type { WorktreeJumpPaletteProjectTargets } from './use-worktree-jump-pale
 import type { WorktreeJumpPaletteStoreState } from '../state/use-worktree-jump-palette-store-state'
 import type { WorktreeJumpPaletteWorktrees } from './use-worktree-jump-palette-worktrees'
 import { recomputeOn } from '@/lib/recompute-on'
+import { useTranslate } from '@/i18n/use-translate'
+import { buildCommandOverview } from '@/components/cmd-j/commands/command-overview'
+
+function overviewItem(
+  result: CmdJActionResult | CmdJSettingsResult
+): SettingsPaletteItem | QuickActionPaletteItem {
+  return result.kind === 'settings'
+    ? { id: result.id, type: 'settings', result: { ...result, qualityClass: 'fuzzy-evidence' } }
+    : {
+        id: `quick-action:${result.id}`,
+        type: 'quick-action',
+        result: { ...result, qualityClass: 'fuzzy-evidence' }
+      }
+}
 
 /** Prefetch the repo New workspace will seed, mapping a per-workspace VM repo to its visible checkout. */
 function getComposerPrefetchRepoId(
@@ -68,7 +87,6 @@ export function useWorktreeJumpPaletteQuickActions({
   openSettingsPage,
   openSettingsTarget,
   activeGroupSnapshotRef,
-  openNewBrowserTabInActiveWorkspace,
   openNewMarkdownInActiveWorkspace,
   openNewTerminalTabInActiveWorkspace,
   actionResults,
@@ -176,7 +194,7 @@ export function useWorktreeJumpPaletteQuickActions({
       buildCmdJQuickActionContext({
         state: useAppStore.getState(),
         activeGroupSnapshot: activeGroupSnapshotRef.current,
-        openNewBrowserTab: openNewBrowserTabInActiveWorkspace,
+        openNewBrowserTab: openNewBrowserPage,
         openBrowserUrl: openBrowserUrlAction,
         openNewMarkdownFile: async (groupId) => {
           await openNewMarkdownInActiveWorkspace(groupId)
@@ -192,7 +210,6 @@ export function useWorktreeJumpPaletteQuickActions({
       openAddQuickCommandAction,
       openBrowserUrlAction,
       openCreateWorkspaceAction,
-      openNewBrowserTabInActiveWorkspace,
       openNewMarkdownInActiveWorkspace,
       openNewTerminalTabInActiveWorkspace
     ]
@@ -284,7 +301,23 @@ export function useWorktreeJumpPaletteQuickActions({
       }),
     [availableActions, deferredQuery, listedDomainParserReady, settingsResults]
   )
-  return { prefetchCreateWorkspaceBaseForComposer, buildQuickActionContext, middleItems }
+  const t = useTranslate()
+  const commandOverview = useMemo(
+    () =>
+      buildCommandOverview(
+        availableActions.actionResults,
+        settingsResults,
+        availableActions.context,
+        t
+      ).map((group) => ({ ...group, items: group.items.map(overviewItem) })),
+    [availableActions, settingsResults, t]
+  )
+  return {
+    prefetchCreateWorkspaceBaseForComposer,
+    buildQuickActionContext,
+    middleItems,
+    commandOverview
+  }
 }
 
 export type WorktreeJumpPaletteQuickActions = ReturnType<typeof useWorktreeJumpPaletteQuickActions>

@@ -15,6 +15,7 @@ import type {
   RateLimitWindow
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { clampUsedPercent } from '../../../../../shared/agent-usage/display/usage-percentage-display'
+import { modelLimitsOf } from '#shared/agent-usage/rate-limits/model-limits'
 import { validResetAt } from '../../../../../shared/agent-usage/rate-limits/rate-limit-reset-format'
 import {
   isGroupedUsagePool,
@@ -30,6 +31,9 @@ import { formatPoolRosterLabel, formatShortPoolWindowName } from './usage-pool-l
 /** Used % at which a row flags its other pool or model limit. Visibility, not color. */
 const NEARLY_SPENT_PERCENT = 90
 
+/** Used % from which a limit counts as nearly used up. */
+export const HIGH_USAGE_PERCENT = 85
+
 export type UsageSection = { label: string; window: RateLimitWindow }
 
 // Drop null and missing windows from partial/rehydrated snapshots before reading percentages.
@@ -39,13 +43,17 @@ export function usedSections(p: ProviderRateLimits, t?: Translate): UsageSection
   )
 }
 
-/** Windows that limit one model or tool (Fable, ZCode MCP, Antigravity 3P), never the provider's primary pool. */
-export function isScopedUsageWindow(p: ProviderRateLimits, window: RateLimitWindow): boolean {
+/** Windows that limit one model, or a provider's second pool of models. */
+export function isModelUsageWindow(p: ProviderRateLimits, window: RateLimitWindow): boolean {
   return (
-    window === p.fableWeekly ||
-    (p.provider === 'zcode' && window === p.monthly) ||
+    modelLimitsOf(p).includes(window) ||
     (p.provider === 'antigravity' && isAntigravitySecondaryBucket(p.buckets, window))
   )
+}
+
+/** Those, and ZCode's for its tools: never the provider's primary pool. */
+export function isScopedUsageWindow(p: ProviderRateLimits, window: RateLimitWindow): boolean {
+  return isModelUsageWindow(p, window) || (p.provider === 'zcode' && window === p.monthly)
 }
 
 function primarySections(p: ProviderRateLimits, t?: Translate): UsageSection[] {
@@ -111,9 +119,9 @@ export function shortUsageLabel(
   ) {
     return formatCursorUsageBucketLabel(section.label, t ?? translate)
   }
-  // Distinguish Fable from the other weekly window instead of rendering two wk labels.
-  if (section.window === p.fableWeekly) {
-    return 'Fable'
+  // A model's own name, as "wk" would stand there twice.
+  if (modelLimitsOf(p).includes(section.window)) {
+    return section.label
   }
   if (p.provider === 'zcode' && section.window === p.monthly) {
     return section.label

@@ -2261,8 +2261,6 @@
     "followSymlinkedDirectories": "Follow symlinked directories",
     "followSymlinkedDirectoriesDescription": "Include linked folders in Quick Open and expand local links in File Explorer.",
     "accounts": {
-      "codexRemoveHome": "Orca deletes this account's Codex folder on {{host}}, including its sign-in and MCP logins. This cannot be undone. If it is selected, the next Codex you start uses the Codex CLI login.",
-      "claudeRemoveProfile": "Orca deletes this account's own Claude folder and the sign-in saved in it on {{host}}. Your Claude CLI login and chat history shared with it stay. If it is selected, the next Claude you start uses the Claude CLI login.",
       "search": {
         "region": "region",
         "group": "group"
@@ -2953,7 +2951,7 @@
       "askAgentSwitch": "Ask before switching a bot’s agent",
       "askAgentSwitchDescription": "Switching agents in Home Chat also changes the bot’s default agent.",
       "queueFollowUps": "Queue follow-ups while a bot works",
-      "queueFollowUpsDescription": "Wait until the bot finishes. When off, it reads follow-ups at its next step. Slack is unaffected.",
+      "queueFollowUpsDescription": "Wait until the bot finishes. When off, it reads follow-ups at its next step. Only for chats in this app.",
       "useWorkers": "Use worker agents",
       "useWorkersDescription": "Bots hand code work to other agents, so several tasks can run at once. When off, they do it themselves.",
       "trackTasks": "Track tasks and questions",
@@ -3357,7 +3355,7 @@
       "fileAgent": {
         "terminalsWait": "Not in {{agent}} terminals until Orca can edit its MCP file",
         "title": "Let Orca edit {{agent}}’s MCP file?",
-        "line": "Orca manages its servers in {{agent}}’s settings ({{file}}) and leaves your entries intact.",
+        "line": "Orca manages its servers in {{agent}}’s settings ({{file}}) and leaves your entries intact. For this to work, “Programs outside Bloom” on the page Services has to be on.",
         "allow": "Allow"
       },
       "agents": {
@@ -4046,6 +4044,93 @@
         "music": "music",
         "sound": "sound"
       }
+    },
+    "providers": {
+      "models": "{{count}} models",
+      "state": {
+        "saved": "Has the key",
+        "none": "No key",
+        "unreadable": "Cannot open its key. Enter it again",
+        "older": "Needs a newer version of Bloom",
+        "cannotSeal": "Cannot keep a key safely, so it does not get one",
+        "reading": "Looking…",
+        "notConnected": "Not connected",
+        "noOpenCode": "Has the key, but OpenCode is not installed",
+        "oldOpenCode": "Has the key, but OpenCode {{version}} is too old. It needs {{needed}}"
+      },
+      "connect": "Connect",
+      "keyOf": "Key of {{name}}",
+      "replaceKey": "Paste a new key",
+      "enterKey": "Paste your key",
+      "replace": "Replace",
+      "getKey": "Make a key at {{name}}",
+      "notNow": "Not now",
+      "useOn": "{{provider}} on {{computer}}",
+      "own": {
+        "routerPlus": "RouterPlus can move a request between its own hosts, never to another model.",
+        "openCodeGo": "Turn off \"Use balance\" in the OpenCode Console, or Go goes on with paid credit when it is used up.",
+        "title": "Set up in OpenCode",
+        "about": "These use the key in OpenCode itself, on each computer. Bloom changes nothing there."
+      },
+      "about": "Who runs the model; OpenCode is the program that asks. When one fails or is out of credit, the work stops and says so. Bloom never goes on with another.",
+      "title": "Providers",
+      "apiKey": "API key",
+      "lost": "If it is lost, only a new key helps. Make one and remove the old one at",
+      "test": {
+        "busy": "Testing",
+        "button": "Test on all computers",
+        "title_one": "Send {{count}} small paid request?",
+        "title_other": "Send {{count}} small paid requests?",
+        "about": "One from {{computers}}, a few words each. This account pays for it, normally far less than a cent.",
+        "confirm": "Test",
+        "failed": "Test failed {{time}}: {{reason}}",
+        "confirmed": "Confirmed by {{name}}: {{model}}, {{time}}",
+        "notReported": "It answered, but {{name}} does not prove which model, {{time}}",
+        "different": "Something else answered: {{what}}, {{time}}. Work on this account stops until a test is good"
+      },
+      "accountName": "Name of this account",
+      "saveName": "Save",
+      "replaceButton": "Replace key",
+      "rename": "Rename",
+      "remove": "Remove",
+      "removeTitle": "Remove {{name}}?",
+      "removeAbout": "Its key is taken out of every connected computer. Work that uses this account will not start again. Past use keeps its name.",
+      "addAccount": "Add account",
+      "accountNameHint": "A name, such as Work",
+      "sendTo": "Send the key to {{computer}}",
+      "stopped": {
+        "unproven": "Still stopped. Something else answered before, and {{name}} no longer says who answers"
+      },
+      "goOn": {
+        "button": "Go on anyway",
+        "title": "Go on without proof?",
+        "about": "{{name}} does not say who answers. Work may start again on {{computers}}, and stops as soon as something else shows up."
+      },
+      "howKept": "A key is kept sealed on each computer you turn on. Bloom itself adds it to each request, so an agent never holds it. Chats on these providers do not read the OpenCode settings of a project. When an account is used up, the work stops and says so.",
+      "health": {
+        "good": "Ready, checked {{time}}",
+        "reachable": "{{name}} answers, but does not say if the key is good. Checked {{time}}",
+        "unreachable": "{{name}} did not answer, {{time}}",
+        "keyRefused": "{{name}} refused the key, {{time}}",
+        "modelMissing": "{{name}} does not list the model for this key, {{time}}",
+        "noCredit": "Used up at {{name}}, {{time}}",
+        "busy": "{{name}} asked to wait, {{time}}"
+      },
+      "limit": {
+        "left": "{{left}} left",
+        "leftOf": "{{left}} of {{of}} left",
+        "requests": "{{what}} requests this minute",
+        "tokens": "{{what}} tokens this minute",
+        "until": "{{said}} until {{date}}",
+        "read": "{{limits}}. Read from {{name}} {{time}}"
+      },
+      "account": {
+        "wrong": "{{computer}}: {{what}}",
+        "on": "On {{count}} of {{all}} computers"
+      },
+      "nexusKey": "Your plan pays only for a key made on the Nexus page. A key of the ordinary Fireworks site is paid with its credits, and Bloom cannot see the difference.",
+      "passKey": "Choose “Restrict to Token Pass only” when you make the key. Then it can never spend ordinary credits.",
+      "toAccounts": "These are keys for OpenCode. Sign-ins with a subscription, such as Claude and Codex, have a page of their own."
     }
   },
   "menu": {
@@ -4113,7 +4198,6 @@
   "worktreeJumpPalette": {
     "goToWebsite": "Go to {{value0}}",
     "openWebsiteInNewTab": "Open in a new browser tab",
-    "websiteBadge": "Website",
     "matchLabel": {
       "comment": "Comment",
       "issue": "Issue",
@@ -4131,7 +4215,6 @@
       "loadingHint": "Loading Linear issue…"
     },
     "renderCapOverflow": "{{value0}} more",
-    "seeMore": "See more",
     "filter": {
       "emptyTitle": "No results match the active filter",
       "emptySubtitle": "Clear the filter above, or widen it to more hosts and projects.",
@@ -6736,13 +6819,10 @@
         "ac037cfac2": "Move",
         "75499e01d9": "Close",
         "66b5a67bee": "Esc",
-        "45def60329": "Open",
-        "f65d992a11": "Enter",
         "c5081f2814": "Current Worktree",
         "52404f8096": "Current Tab",
         "739bda980c": "primary",
         "556e7232ca": "Current",
-        "4ee378034d": "Jump to...",
         "f7fda8d562": "Create a worktree or open a tab in Orca to get started.",
         "1628fd7dfa": "No active worktrees, settings, actions, or open tabs",
         "b781ae05e3": "Type to search worktrees, settings, tabs, and actions.",
@@ -6751,21 +6831,18 @@
         "7726ce9970": "Mobile emulator tab no longer exists",
         "d7d496a451": "Browser page no longer exists",
         "50a1d11d5b": "Open Tabs",
-        "088d66d980": "Actions & Settings",
         "34c8fbb46e": "SSH remote",
         "63c2be1914": "SSH disconnected",
         "95be6587d3": "Create worktree \"{{value0}}\"",
         "worktreesHeader": "Workspaces",
         "recentWorktreesHeader": "Recent Workspaces",
         "settingsBadge": "Settings",
-        "actionBadge": "Action",
         "paletteHostBadge": "Host: {{value0}}",
         "workspaceTabMissing": "Tab no longer exists",
         "projectsGroupsHeader": "Projects & Groups",
         "projectBadge": "Project",
         "repoGroupBadge": "Repo group",
         "pluginCommandFailed": "Could not run the plugin command.",
-        "recentChatsTerminalsHeader": "Recent Chats & Terminals",
         "2770f02910": "Search chats, terminals, workspaces, tasks, settings, and actions",
         "lastActiveTime": "Last active {{value0}} ago",
         "resultsFound_one": "{{count}} result found.",
@@ -8072,14 +8149,13 @@
             "c0909c686e": "Codex Usage",
             "3885eb74d8": "Claude Usage",
             "c8857b40f7": "Refresh usage data",
-            "75ded02687": "Manage Accounts…",
+            "75ded02687": "Manage accounts…",
             "ff0fbe9311": "Active",
             "38b5647724": "Codex usage runtime",
             "ba55303942": "Open Codex details and account switcher",
             "c35af53b73": "Sign in",
             "f19a63e7cd": "Sign in to see usage",
             "5c938d39ac": "wk",
-            "54e8d6bb2d": "Fable",
             "a79c64f87e": "Fable",
             "11e2354daf": "Claude usage runtime",
             "3dd7ddfae1": "Open Claude details and account switcher",
@@ -8112,7 +8188,6 @@
             "codexSignInSuccessOnRuntime": "Signed in to Codex on {{runtime}}",
             "codexSignInFailedOnRuntime": "Codex sign-in failed on {{runtime}}.",
             "cursorUsageMenu": "Cursor Usage",
-            "hiddenUsageProviders": "Also: {{value0}}",
             "zcodeUsageMenu": "ZCode Usage",
             "rateLimitResetsUnsupportedAntigravity_one": "{{count}} reset available · claim in Antigravity",
             "rateLimitResetsUnsupportedAntigravity_other": "{{count}} resets available · claim in Antigravity",
@@ -11173,8 +11248,6 @@
         "AccountsPane": {
           "locationSaveFailed": "Account location could not be saved. Try again.",
           "dbb9626ed1": "Cancel",
-          "63843e37e2": "Remove Claude Account?",
-          "0d47394635": "Remove Codex Account?",
           "ae3b21eb6c": "opencode.ai/workspace/wrk_…/go",
           "51c9104e13": "Find this in the URL after logging into opencode.ai (e.g.",
           "b398b834c9": "Clear",
@@ -11196,12 +11269,10 @@
           "973741a871": "Keep existing Gemini CLI sessions available. Gemini credentials do not sign you into Antigravity.",
           "0c64dc2a64": "Gemini CLI (legacy)",
           "3d245ef7d9": "Codex reported this sign-in is out of date",
-          "94d351af4a": "AI Accounts",
           "ef91cfa06b": "Codex",
           "fcc4093fc1": "Use the Codex login on {{value0}}.",
           "26ef4b55be": "Claude",
           "2743cdc0af": "Claude account update failed.",
-          "f921d32606": "Claude account updated.",
           "5bf8764953": "Codex account update failed.",
           "9baf45d071": "This device",
           "2358ac71d2": "WSL default",
@@ -13400,8 +13471,6 @@
         "appearance": {
           "search": {
             "4d5b9427b5": "Close the window to keep Orca running in the tray. On Linux without a detected tray, Orca minimizes.",
-            "468448bba4": "watercolor",
-            "f586abfa35": "blue",
             "651f35b2c6": "switcher",
             "e5bc35d59e": "window",
             "d18b54ca90": "dock",
@@ -23269,8 +23338,8 @@
       "ZoomOverlay": {
         "uiZoom": "UI Zoom",
         "editorZoom": "Editor Zoom",
-        "chatZoom": "Chat Zoom",
         "terminalZoom": "Terminal Zoom",
+        "chatZoom": "Chat Zoom",
         "browserZoom": "Page Zoom"
       },
       "issueCopy": {
@@ -24544,7 +24613,12 @@
         "incomplete": "Chat search incomplete",
         "previousMatch": "Previous match",
         "nextMatch": "Next match",
-        "close": "Close"
+        "close": "Close",
+        "onlyMine": "Only my messages",
+        "labelMine": "Find in my messages",
+        "mine": "Mine",
+        "noneOfMine": "Nothing in your messages",
+        "wholeChat": "Whole chat ({{count}})"
       },
       "transcriptLabel": "Conversation",
       "toggle": {
@@ -25367,7 +25441,9 @@
         "addOrg": "Add org",
         "addWorkspace": "Add workspace",
         "githubAsYou": "It can also work in GitHub as you, through your gh login.",
-        "linearAsYou": "It can also work in Linear as you, through your own Linear sign-in in Orca."
+        "linearAsYou": "It can also work in Linear as you, through your own Linear sign-in in Orca.",
+        "githubNow": "{{name}} works on GitHub as you, through your gh login. There is nothing to connect.",
+        "notHere": "{{service}} cannot be connected here."
       },
       "toolAdded": {
         "removed": "Removed",
@@ -26118,7 +26194,10 @@
         "workflowsRegion": "Workflows",
         "tasksRegion": "Background tasks",
         "doneCount": "{{count}} done",
-        "workflowAgentCount": "{{done}}/{{total}} agents"
+        "workflowAgentCount": "{{done}}/{{total}} agents",
+        "computerCount_one": "{{count}} computer",
+        "computerCount_other": "{{count}} computers",
+        "startingCount": "{{count}} starting"
       },
       "webhookSetup": {
         "heading": "Set up a webhook",
@@ -26351,10 +26430,12 @@
       "visualPictureHint": "Click a picture to enlarge it",
       "leftOff": {
         "line": "You left here, {{time}}",
+        "lineNew": "Not seen yet",
         "pin": "You were here, {{time}}",
         "fresh": "{{count}} new",
         "freshAtLeast": "{{count}}+ new",
         "back": "Back to where you were",
+        "toNew": "Go to what you have not seen",
         "close": "Close",
         "questionsBelow_one": "{{count}} question below",
         "questionsBelow_other": "{{count}} questions below",
@@ -28117,9 +28198,9 @@
       "keywordWindow": "browser window",
       "keywordFloat": "floating browser",
       "besideElsewhere": "Go to the chat this page belongs to, to put it beside that chat",
-      "backIntoBloom": "Back into Bloom",
       "replaced": "The page that was in the window is in its tab now",
-      "showReplaced": "Show it again"
+      "showReplaced": "Show it again",
+      "replacedInCard": "The page that was in the window is in the sidebar now"
     },
     "linkPlace": {
       "window": "In a window",
@@ -28133,7 +28214,19 @@
       "chosenHint": "Right-click a link for the other places.",
       "settingDescription": "Window floats over the whole app. Split opens beside the current pane. Tab opens inside it.",
       "askTitle": "Ask where to open web links",
-      "askDescription": "Off: a click opens the link in the place you chose last. Right-click it for the other places."
+      "askDescription": "Off: a click opens the link in the place you chose last. Right-click it for the other places.",
+      "sidebar": "In the sidebar",
+      "sidebarShort": "Sidebar",
+      "chosenSidebar": "Links now open in the sidebar",
+      "settingDescriptionSidebar": "Window floats over the whole app. Sidebar opens in the Browser card on the right. Tab opens beside the other tabs."
+    },
+    "browserCard": {
+      "close": "Close this page",
+      "newPage": "New page",
+      "pages": "{{count}} pages in the sidebar",
+      "openInSplit": "Open in a split",
+      "openInTab": "Open in a tab",
+      "show": "Show in the sidebar"
     }
   },
   "dashboardPopout": {
@@ -29379,16 +29472,13 @@
       "restart": "Eligible sessions restart on the new account, interrupting any work in progress.",
       "restartAgy": "Busy sessions stop their work and restart. Sessions without a saved chat start a new one.",
       "multiple": "{{value0}} active",
-      "usageOnly": "Usage only",
       "search": "Search all providers and accounts",
       "refresh": "Refresh Claude and Codex usage",
       "more": "More providers",
       "auto": "Try the next eligible account when a usage limit is reached.",
-      "switch": "Switch",
       "details": "Details",
       "loading": "Loading accounts…",
       "retry": "Retry",
-      "active": "Active",
       "searchShort": "Search accounts",
       "settings": "{{provider}} settings",
       "codexSessions": "Only new Codex sessions use the selected account.",
@@ -29401,9 +29491,25 @@
       "pending": "Finish or cancel the current sign-in first.",
       "busy": "Wait for the account update to finish.",
       "signInCodex": "Sign in with Codex",
-      "loadError": "Could not load accounts",
       "openBrowser": "Open browser",
-      "approveAccess": "Orca adds the account after you approve access."
+      "approveAccess": "Orca adds the account after you approve access.",
+      "refreshCodex": "Read the Codex limits again",
+      "refreshClaude": "Read the Claude limits again",
+      "title": "Accounts",
+      "providers": "Providers",
+      "moreCount": "{{count}} not signed in",
+      "moreAbout": "Bloom found no sign-in for these. Choose one to see how to sign in.",
+      "toProviders": "These are sign-ins with a subscription. Keys for OpenCode have a page of their own.",
+      "notSignedIn": "Not signed in",
+      "needsSignIn": "Needs a new sign-in",
+      "usedUp": "{{limit}} used up",
+      "limitUsed": "{{limit}} {{percent}}",
+      "failed": "Could not be read",
+      "howRead": "How Bloom reads this",
+      "onlyUsage": "Bloom only shows what is used here; there is no account to switch.",
+      "addAccount": "Add account",
+      "signInOnceMore": "Sign in once more as {{account}}",
+      "onceMoreAbout": "Then Bloom has a sign-in of its own to switch to. The login of the computer stays as it is."
     },
     "googleSignIn": {
       "title": "Sign in to Antigravity",
@@ -29593,12 +29699,9 @@
       "dismissVerification": "Dismiss"
     },
     "claude": {
-      "added": "Account added. Select it to use it for the next Claude you start.",
-      "nextLaunch": "{{value0}} → {{value1}}. The next Claude terminal you start uses it. Running Claude terminals keep their account.",
       "unnamedAccount": "Claude account",
       "systemDefaultMissingSignIn": "No Claude sign-in was found for {{value0}}.",
       "systemDefaultExpiredSignIn": "The Claude login for {{value0}} needs a fresh sign-in.",
-      "systemDefaultIsSaved": "The Claude CLI login is signed in as {{value0}}, which is also a saved account. An earlier Orca version may have copied that login there. If it is not your own login, select Claude CLI login and run claude /login.",
       "systemDefaultIsSavedDismiss": "Dismiss",
       "signInRequired": "Sign in again to use this account",
       "usageSignInLabel": "Sign in again",
@@ -29609,7 +29712,7 @@
       "switchSessions": {
         "title": "Switched to {{account}}",
         "dontAskAgain": "Don't ask again (restart automatically)",
-        "dontAskAgainHint": "You can turn this off in Settings → AI Provider Accounts.",
+        "dontAskAgainHint": "You can turn this off in Settings → Accounts.",
         "keep": "Keep as is",
         "restartOne": "Restart session",
         "listLabel": "Claude sessions to restart",
@@ -29673,7 +29776,6 @@
         "about": "About Claude usage checks"
       },
       "organizationSuffix": "Organization ···{{suffix}}",
-      "personalOrganization": "Personal",
       "signedInAsOther": "Signed in as {{value0}} instead. Sign in again to use this account",
       "signedInAsOtherShort": "Signed in as {{value0}} instead",
       "systemDefaultSignInSteps": "Run this in a new terminal on {{value0}}, then refresh usage."
@@ -29692,14 +29794,13 @@
       "refresh": "Refresh accounts",
       "upgrade": "If accounts do not appear, update or restart the Orca host.",
       "remove": "Remove",
-      "removeTitle": "Remove managed account?",
       "removeFilesInUse": "Another program is still using this account's files. Close it, then try again.",
       "removeOpenCode": "Running OpenCode chats on this account stop. Your chats stay and continue on another login.",
       "removeOpenCodeTerminalHistory": "Conversations from OpenCode terminals on this account are deleted.",
       "systemHistory": "OpenCode then saves them in this computer's own history.",
       "removeDescription": "Stop agents using this profile first. Removal deletes its saved credentials and conversation data. Your system login stays unchanged.",
-      "cancel": "Cancel",
-      "system": "System default"
+      "system": "System default",
+      "removeAccount": "Remove {{account}}?"
     },
     "hostSignIn": {
       "pasteCodeHelp": "After you sign in, the page shows a code. Paste it here.",
@@ -29738,7 +29839,6 @@
     },
     "lastSignedInTooltip": "Last signed in: {{value0}}",
     "order": {
-      "handle": "Reorder {{account}}",
       "moveDown": "Move down",
       "moveUp": "Move up",
       "saveFailed": "Could not save account order",
@@ -29753,16 +29853,14 @@
     "automaticSwitch": {
       "saveFailed": "Could not save automatic account switching",
       "title": "Switch accounts automatically",
-      "offForOne": "Off for {{value0}}",
-      "offForTwo": "Off for {{value0}} and {{value1}}",
-      "offForMany": "Off for {{value0}} providers"
+      "about": "When an account is used up, Bloom goes on with the next one.",
+      "nothingYet": "Nothing to switch to yet: that needs two accounts of one provider.",
+      "onFor": "On for {{providers}}.",
+      "offFor": "Off for {{providers}}."
     },
     "pause": {
-      "badge": "Paused",
-      "badgeTooltip": "Paused from automatic switching",
       "pauseSwitching": "Pause from automatic switching",
-      "resumeSwitching": "Resume automatic switching",
-      "inUse": "In use, paused from automatic switching"
+      "resumeSwitching": "Resume automatic switching"
     },
     "rowMenu": {
       "moreActions": "More actions",
@@ -29806,18 +29904,88 @@
       "notChecked": "Couldn't check for running {{agent}} sessions. Any still running stay on the previous account until you restart them."
     },
     "cliLogin": {
-      "add": "Add to Orca",
-      "addHint": "Sign in once more so automatic switching can use this account.",
-      "name": "{{agent}} CLI login",
-      "here": "This machine's login, not saved in Orca",
-      "hereSaved": "This machine's login, also saved in Orca",
-      "hereSignedOut": "This machine's login, signed out",
-      "onHost": "Login on {{host}}, not saved in Orca",
-      "onHostSaved": "Login on {{host}}, also saved in Orca",
-      "onHostSignedOut": "Login on {{host}}, signed out",
-      "signIn": "Sign in",
-      "hereOnly": "This machine's login",
-      "onHostOnly": "Login on {{host}}"
+      "name": "{{agent}} CLI login"
+    },
+    "notice": {
+      "switched": "{{agent}} now uses {{account}}.",
+      "switchedOwn": "{{agent}} now uses the computer's own login.",
+      "undo": "Undo",
+      "addedInUse": "{{agent}} is signed in as {{account}} and in use.",
+      "takesPartOnceUsed": "Bloom now has a sign-in of its own for {{account}}. It stays one row. Choose \"Use Bloom's sign-in\" there to let it take part now.",
+      "takesPart": "{{account}} can now take part in automatic switching. It stays one row.",
+      "added": "{{account}} is added. Choose it to use it.",
+      "addAnotherHow": "To add another one, sign out of {{agent}} in your browser first, then add again.",
+      "addAnother": "Add another",
+      "claudeNext": "For the next Claude you start. Running Claude terminals keep their account."
+    },
+    "ownLogin": {
+      "ofHostStart": "The own login of {{host}}",
+      "ofHost": "the own login of {{host}}",
+      "macStart": "This Mac's own login",
+      "mac": "this Mac's own login",
+      "computerStart": "This computer's own login",
+      "computer": "this computer's own login",
+      "unreadable": "Bloom could not read {{ownLogin}}, so it did not put a saved account in use by itself. Choose one to use it.",
+      "mayBeCopied": "{{ownLogin}} is signed in as {{value0}}, which is also a saved account. An earlier Orca version may have copied that login there. If it is not your own login, run claude /login in a terminal.",
+      "also": "also {{ownLogin}}",
+      "useSaved": "Use Bloom's sign-in",
+      "inUseThrough": "in use through {{ownLogin}}, which automatic switching skips.",
+      "takePart": "Let it take part",
+      "skipped": "{{ownLogin}}. Automatic switching skips it.",
+      "maybe": "It may be the same account as the saved one with this address; Bloom cannot see which subscription it is."
+    },
+    "limits": {
+      "oldReading": "This is a {{note}}.",
+      "reading": "Reading…",
+      "notReadInUse": "Not read yet. Bloom reads it the next time {{agent}} runs.",
+      "notReadUntilUsed": "Not read yet. Bloom reads it when this account is in use.",
+      "signInAgain": "Sign in again to see what is left.",
+      "failed": "Could not be read.",
+      "freeAgain": "free again {{time}}",
+      "startsAgain": "starts again {{time}}",
+      "used": "{{percent}} used",
+      "notRead": "not read",
+      "usedUp": "used up",
+      "tryAgain": "Try again",
+      "readNow": "Read it now",
+      "notReadYet": "Not read yet."
+    },
+    "card": {
+      "inUseFor": "{{account}}, in use",
+      "use": "Use {{account}}",
+      "inUse": "In use",
+      "switching": "Switching…",
+      "nextInLine": "Next in line",
+      "paused": "Paused",
+      "pausedInUse": "paused: automatic switching does not come back to it",
+      "pausedSkips": "automatic switching skips it",
+      "notSignedIn": "Not signed in yet."
+    },
+    "remove": {
+      "claude": "Its sign-in is deleted from {{host}}. The account itself stays at Claude, and your chats stay.",
+      "codex": "Its Codex folder is deleted from {{host}}, with its sign-in and MCP logins. The account itself stays at OpenAI.",
+      "joined": "{{ownLogin}}, which is the same account, stays as it is.",
+      "then": "The next {{agent}} you start uses {{ownLogin}}.",
+      "title": "Remove {{account}} from Bloom?"
+    },
+    "foot": {
+      "off": "Automatic switching is off for {{agent}}.",
+      "goesOn": "When {{account}} is used up, Bloom goes on with {{next}}.",
+      "paused": "{{account}} is paused",
+      "signedOut": "{{account}} needs a new sign-in",
+      "usedUpUntil": "{{account}} is used up until {{time}}",
+      "usedUp": "{{account}} is used up",
+      "notChecked": "{{account}} could not be checked",
+      "nobody": "When {{account}} is used up, there is no account to go on with: {{reasons}}."
+    },
+    "switcher": {
+      "paused": "paused",
+      "notReadable": "Could not be read",
+      "notRead": "Not read yet",
+      "inUseThrough": "in use through {{ownLogin}}",
+      "maybeSaved": "may be the same account as the saved one",
+      "next": "next in line",
+      "needsSignIn": "Needs a new sign-in"
     }
   },
   "fileSearch": {
@@ -31277,7 +31445,6 @@
   },
   "keybindings": {
     "title": {
-      "worktreePalette": "Search everything",
       "worktreeNavigateUp": "Previous worktree",
       "worktreeNavigateDown": "Next worktree",
       "workspaceCreate": "Create worktree",
@@ -31391,7 +31558,9 @@
       "editorNavigateForward": "Navigate forward",
       "editorGoToSymbolInWorkspace": "Go to symbol in workspace",
       "chatMoveEarlier": "Move chat before previous pane",
-      "chatMoveLater": "Move chat after next pane"
+      "chatMoveLater": "Move chat after next pane",
+      "chatFindMine": "Find in chat: only my messages",
+      "commandK": "Commands and search"
     },
     "group": {
       "global": "Global",
@@ -31911,6 +32080,7 @@
     "composedChoicesNote": "{{agent}} effort and speed choices are included in the model argument.",
     "searchAgentModels": "Search {{agent}} models…",
     "searchAllModelsAndAgents": "Search all models and agents",
+    "searchAllModels": "Search all models",
     "searchAllModelsAndAgentsEllipsis": "Search all models and agents…",
     "searchAllModelsAndAgentsPlaceholder": "Search all agents & models…",
     "clearSearch": "Clear search",
@@ -37194,7 +37364,17 @@
       "thisMac": "this Mac",
       "thisComputer": "this computer",
       "pausesMac": "Pauses while this Mac sleeps",
-      "pauses": "Pauses while this computer sleeps"
+      "pauses": "Pauses while this computer sleeps",
+      "asleep": "On {{server}}, asleep",
+      "word": {
+        "starting": "Starting on {{server}}",
+        "connecting": "Connecting to {{server}}",
+        "asleep": "{{server}} is asleep",
+        "off": "{{server}} cannot be reached",
+        "thisServer": "this server",
+        "thisMac": "this Mac",
+        "thisComputer": "this computer"
+      }
     },
     "main": {
       "separate": "Separate rows",
@@ -37902,9 +38082,11 @@
       "month": "Month",
       "resetPassed": "reset {{time}}, no reading since",
       "resets": "resets {{time}}",
+      "resetsInColumn": "Resets in",
       "oldReading": "reading from {{time}}",
       "left": "{{percent}}% left",
-      "amountLeft": "{{amount}} left"
+      "amountLeft": "{{amount}} left",
+      "startsAgainColumn": "Starts again"
     }
   },
   "files": {
@@ -38160,6 +38342,7 @@
     }
   },
   "hostCopy": {
+    "accountAlreadyAdded": "{{login}} is already here, so nothing was added.",
     "transcriptUnavailable": "Transcript unavailable",
     "mcpServerRemoved": "Orca removed this server. Your next message restarts the chat without it.",
     "skillSourceRepo": "Repo {{name}}",
@@ -38761,7 +38944,6 @@
   "studio": {
     "computer": "Computer: {{name}}, {{state}}",
     "showAllComputers": "Show sessions from all computers",
-    "search": "Search sessions, bots and tabs",
     "splitView": "Split View",
     "new": "New",
     "terminal": "Terminal",
@@ -38929,39 +39111,34 @@
     "done": "Done"
   },
   "careDial": {
-    "noSteps": "{{agent}} has no Light, Balanced or Thorough. Choose its model here.",
-    "noEstimate": "no estimate yet",
-    "limitNoEstimate": "{{limit}}: no estimate yet",
     "missing": "Its model is not available here.",
-    "chooseModel": "Choose the model yourself",
     "light": {
-      "name": "Light",
-      "words": "A smaller model. At most one worker.",
-      "short": "Smaller model, one worker"
+      "name": "Light"
     },
     "balanced": {
-      "name": "Balanced",
-      "words": "The strong model, one agent. Ask for a second look when you want one.",
-      "short": "Strong model, one agent"
+      "name": "Balanced"
     },
     "thorough": {
-      "name": "Thorough",
-      "words": "Thinks longer. Up to three workers for separate parts.",
-      "short": "Thinks longer"
+      "name": "Thorough"
     },
     "title": "Care and cost",
-    "ownChoice": "Own choice"
+    "own": {
+      "name": "Your own"
+    },
+    "options": "Options",
+    "workers_one": "1 worker",
+    "workers_other": "up to {{count}} workers"
   },
   "usagePage": {
     "forecast": {
-      "usedUpAt": "used up around {{time}}",
-      "usedUpOn": "used up {{date}}",
-      "today": "used up today",
-      "tonight": "used up tonight",
-      "night": "used up {{day}} night",
-      "morning": "used up {{day}} morning",
-      "afternoon": "used up {{day}} afternoon",
-      "evening": "used up {{day}} evening",
+      "runsOutAt": "runs out around {{time}}",
+      "runsOutOn": "runs out {{date}}",
+      "today": "runs out today",
+      "tonight": "runs out tonight",
+      "night": "runs out {{day}} night",
+      "morning": "runs out {{day}} morning",
+      "afternoon": "runs out {{day}} afternoon",
+      "evening": "runs out {{day}} evening",
       "justLasts": "just lasts",
       "lasts": "lasts",
       "used": "used up",
@@ -38970,9 +39147,10 @@
     },
     "description": "How far your limits are, how long they last, and what used them.",
     "answer": {
+      "limitOf": "{{name}} ({{limit}})",
       "full": "{{name}} is used up until it resets.",
-      "several": "At this pace these are used up before they reset: {{names}}.",
-      "one": "At this pace {{name}} is {{words}}, before it resets.",
+      "several": "At this pace these run out before they reset: {{names}}.",
+      "one": "At this pace {{name}} {{words}}, before it resets.",
       "lasts": "At this pace every limit lasts until it resets.",
       "early": "It is too early to say how long your limits last.",
       "note": "An estimate, from the pace so far. The small line in a bar shows how much of the time has passed. Limits read at {{time}}."
@@ -39004,7 +39182,12 @@
       "tokensNote": "Tokens of {{name}}, {{period}}.",
       "onlyTokensNote": "Tokens of {{name}}, {{period}}. Which part of its limit that is, {{name}} does not tell.",
       "partNote": "Part of the limit, {{period}}. An estimate: {{name}} tells only the whole, and Bloom divides it by what each chat used, where a large model and new text weigh more.",
-      "allNote": "Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more."
+      "allNote": "Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more.",
+      "costKnown": "Cost: about {{cost}} at its list prices of {{day}}.",
+      "costUnknown": "Cost: not available.",
+      "costReported": "Cost: {{cost}}, as {{name}} told it.",
+      "costAtLeast": "Cost: at least {{cost}}, as {{name}} told it. Some answers were broken off.",
+      "costUnderOneCent": "Cost: under 1 cent at its list prices of {{day}}."
     },
     "chart": {
       "atReset": "about {{percent}}%",
@@ -39045,7 +39228,7 @@
     "waiting": "Looking at what your agents used…",
     "empty": {
       "title": "Nothing used yet",
-      "text": "Sign in to an agent and let it work. Then you see here how far each limit is, when it is used up at your pace, and what used it."
+      "text": "Sign in to an agent and let it work. Then you see here how far each limit is, when it runs out at your pace, and what used it."
     },
     "since": "Bloom knows the tokens from {{date}}.",
     "view": {
@@ -39112,7 +39295,21 @@
       "goneItem": "An item that is gone"
     },
     "limits": {
-      "none": "Its limit is not known"
+      "usedAndCost": "{{tokens}} tokens, about {{cost}}",
+      "used": "{{tokens}} tokens",
+      "usedAndReported": "{{tokens}} tokens, {{cost}}",
+      "underOneCent": "under 1 cent"
+    },
+    "row": {
+      "pass": "Pass",
+      "credit": "Credit",
+      "afterPass": "for after the Pass",
+      "used": "Used",
+      "left": "Left",
+      "leftOf": "{{left}} of {{of}}",
+      "until": "until {{date}}",
+      "freeAgain": "free again {{time}}",
+      "readFrom": "Read from {{name}} {{time}}"
     }
   },
   "team": {
@@ -39153,7 +39350,7 @@
       "bots_one": "Group of {{count}} bot",
       "bots_other": "Group of {{count}} bots"
     },
-    "needsNewer": "Workers, small jobs and a second look: needs a newer version on {{names}}",
+    "needsNewer": "Workers, small jobs, a second look and context: needs a newer version on {{names}}",
     "serverMissed": "Not changed on {{names}}. Try again there.",
     "count_one": "{{count}} bot",
     "count_other": "{{count}} bots",
@@ -39183,12 +39380,621 @@
       "about": "Texts, looking something up",
       "same": "Same as workers"
     },
+    "context": {
+      "title": "Context",
+      "about": "A smaller context keeps the agent sharper, and it summarizes earlier. Counts for new chats",
+      "of": "Context of {{model}}",
+      "standard": "Standard"
+    },
     "roomLeft": "Room left",
     "saveFailed": "This could not be saved. Try again.",
     "search": {
       "title": "Team: who does what, and on which model",
       "text": "The model of chats and bots, of workers and of small jobs, and when somebody looks a second time.",
       "model": "default model"
+    },
+    "contextNeedsNewer": "Context: needs a newer version on {{names}}"
+  },
+  "services": {
+    "title": "Services",
+    "devices": {
+      "mayNot": "Here you can look, but not choose yet for the bots on {{computer}}. Allow this device on the page Services there, or on a device that may choose already.",
+      "title": "Who may choose for the bots on {{computer}}",
+      "text": "You, in Bloom on that computer, and the devices that are on here; only they can delete a bot there too. Turn on only what you paired yourself: a bot can pair one by command, under any name.",
+      "self": "This device",
+      "paired": "Paired on {{date}}",
+      "switch": "{{device}} may choose"
+    },
+    "outsidePrograms": {
+      "title": "Programs outside Bloom on {{computer}}",
+      "text": "For an app such as Cursor that uses the services you keep in Bloom. Off at first; it was on already if Bloom kept its services in the settings of Cursor, Grok, Droid or Antigravity. While it is on, a bot can get those services this way too, past its choices here."
+    },
+    "waits": "Waits for you",
+    "owner": {
+      "reading": "Looking what is there…",
+      "unknown": "What is there could not be read.",
+      "none": "None are set up now.",
+      "title": "Services of your own {{agent}}",
+      "switch": "{{bot}} gets the services of your own {{agent}}",
+      "cannot": "{{bot}} gets these too, as you have them: Bloom can’t leave them out of {{agent}}. {{listed}}",
+      "on": "{{bot}} gets these too, as you have them, also what comes with your account there. {{listed}}",
+      "off": "Off: {{bot}} gets only what stands above, and so do the agents it gives work to and the automations it makes from now on. {{listed}}",
+      "short": "What your own {{agent}} has",
+      "group": "What you set up in your own Claude, Codex or other agent",
+      "groupText": "{{bots}} also get this, outside the choices above.",
+      "show": "Show by bot",
+      "names": "Set up there: {{names}}."
+    },
+    "outside": "Outside these rules",
+    "files": {
+      "title": "Files, commands and sign-ins on {{computer}}",
+      "text": "{{bot}} works there as you. What you are signed in to there, such as gh, it can reach that way too. With commands, or if it may use your screen, it can also get around these choices."
+    },
+    "connections": {
+      "open": "Open",
+      "text": "Connected to {{bot}}, with rules of their own."
+    },
+    "levelOf": "What {{bot}} may do with {{service}}",
+    "changed": {
+      "before": "It said: {{text}}",
+      "new": "New. It says: {{text}}",
+      "now": "It says now: {{text}}",
+      "accept": "I looked, put them on",
+      "off": "Off until you do. The others go on.",
+      "title": "{{service}} changed what its tools say they do",
+      "text": "Off for {{bot}} until you look: {{tools}}. The others go on.",
+      "look": "Look at the change"
+    },
+    "kindOf": "What {{tool}} does",
+    "tools": {
+      "noneLooks": "As far as Bloom knows none of its tools only looks things up, so it can do nothing yet.",
+      "hide": "Hide the tools",
+      "choose": "Choose per tool",
+      "unknown": "Its tools show here once {{bot}} has used it.",
+      "look": "{{value}} to look things up",
+      "change": "{{value}} to change or send",
+      "delete": "{{value}} to delete",
+      "any": "{{value}} for anything it is told",
+      "counts": "Tools: {{parts}}"
+    },
+    "signIn": "It still has to sign in",
+    "question": {
+      "showAll": "Show all of it",
+      "toolTitled": "With its tool “{{title}}” ({{tool}})",
+      "tool": "With its tool “{{tool}}”",
+      "once": "Allow once",
+      "session": "Allow for this session",
+      "deny": "Deny",
+      "parked": "{{bot}} went on without an answer. After a yes it can try this again within 15 minutes.",
+      "exact": "The text above is exactly what is sent.",
+      "address": "Goes to {{address}}",
+      "empty": "Nothing more goes with it.",
+      "folded": "Not all of what is sent shows above yet.",
+      "kindNumber": "number",
+      "kindSwitch": "yes or no",
+      "kindNothing": "nothing",
+      "kindParts": "several parts",
+      "look": "{{bot}} wants to look something up in {{service}}",
+      "change": "{{bot}} wants to change or send something in {{service}}",
+      "delete": "{{bot}} wants to delete something in {{service}}",
+      "any": "{{bot}} wants to run something in {{service}}"
+    },
+    "thisComputer": "this computer",
+    "nobody": "No bot uses it.",
+    "old": "Keeps what it has: the Bloom on {{computer}} is older and does not know this choice yet.",
+    "failed": "What it has could not be read from {{computer}} now.",
+    "newBot": "Uses nothing until you choose.",
+    "beforeText": "{{bot}} was here before this choice and keeps all it has. What you change here changes only that.",
+    "add": "Add a service",
+    "lately": {
+      "title": "Lately",
+      "looked": "looked something up in {{service}}",
+      "changed": "changed or sent something in {{service}}",
+      "allowed": "changed something in {{service}}; you said yes",
+      "denied": "asked to change something in {{service}}; you said no",
+      "refused": "tried something in {{service}} it may not do",
+      "failed": "tried something in {{service}}; no good answer came",
+      "times": "{{words}} ({{times}} times)"
+    },
+    "order": "Order",
+    "byService": "By service",
+    "byBot": "By bot",
+    "none": "No bot has a service of its own yet.",
+    "explain": "Read only looks things up. Ask me first waits for your yes before it changes or sends. What Bloom knows to delete always asks. A new bot starts with none of the services here.",
+    "noBots": "There is no bot here yet.",
+    "level": {
+      "nothing": "Nothing",
+      "read": "Read only",
+      "ask": "Ask me first",
+      "all": "All",
+      "before": "As before"
+    },
+    "kind": {
+      "look": "Looks things up",
+      "change": "Changes or sends",
+      "delete": "Deletes",
+      "any": "Does anything it is told"
+    },
+    "settings": {
+      "title": "What it may do with each service",
+      "text": "Nothing, read only, ask you first, or all.",
+      "open": "Open Services"
+    },
+    "find": {
+      "back": "Back to Services",
+      "has": "Has {{app}}",
+      "botsMore": "{{bot}} and {{value}} more",
+      "showAll": "Show all {{value}}",
+      "showMore": "Show more",
+      "everything": "Everything",
+      "connected": "Connected",
+      "skills": "Skills",
+      "plugins": "Plugins",
+      "kinds": "Kinds",
+      "search": "Search services, skills and plugins",
+      "nothing": "Nothing called “{{query}}”",
+      "noService": "No service called “{{query}}”",
+      "nothingHere": "Nothing here yet",
+      "nothingText": "Do you have the address of a service? Then you can add it yourself.",
+      "byAddress": "Add by its address",
+      "ownRules": "Connected, with rules of its own",
+      "connect": "Connect",
+      "notHere": "Not possible here",
+      "old": "The Bloom there is older and does not know this yet",
+      "unread": "Could not be read now",
+      "addTo": "Add {{service}} to {{bot}}",
+      "add": "Add",
+      "may": {
+        "look": "Look things up: {{value}}",
+        "change": "Change or send: {{value}}. Ask me first waits for your yes",
+        "delete": "Delete: {{value}}, always asks",
+        "any": "Do anything it is told: {{value}}",
+        "unknown": "Its tools show here once a bot has used it.",
+        "title": "What it may do",
+        "address": "You see its tools once a bot has used it."
+      },
+      "maker": {
+        "own": "Not checked by Bloom. You gave its address.",
+        "app": "{{name}} itself, at {{host}}. Bloom talks to it directly, with nobody between.",
+        "connector": "Built into Bloom.",
+        "composio": "Composio, a company that stands between Bloom and those apps.",
+        "program": "Not checked by Bloom. A program on the computer of the bot: {{detail}}",
+        "host": "Not checked by Bloom. It is at {{host}}, from the list of its computer.",
+        "at": "Not checked by Bloom. You added it, at {{host}}.",
+        "title": "Who made it"
+      },
+      "signIn": {
+        "none": "It needs no sign-in.",
+        "browser": "On the page of {{name}}, in your browser. Bloom keeps the sign-in on the computer of the bot and does not give it to the bot.",
+        "connector": "Its own setup asks for what it needs.",
+        "composio": "With a key of your Composio account. Composio keeps the sign-ins of the apps.",
+        "program": "The program does that itself.",
+        "own": "Bloom asks for a sign-in if the service wants one.",
+        "title": "How it signs in"
+      },
+      "skillMay": "It tells an agent how to do something, sometimes with a script. It opens no service and needs no sign-in.",
+      "skillBundled": "It comes with Bloom or with the agent.",
+      "skillPlugin": "It comes with the plugin {{plugin}}.",
+      "skillFolder": "Bloom does not know. It is in the folder {{path}}",
+      "for": "For",
+      "skillBots": "{{bots}}, because their agent reads that folder.",
+      "skillNobody": "No bot: none has an agent that reads that folder.",
+      "noChoice": "Bloom has no choice per bot for this yet.",
+      "openSkills": "Open Skills",
+      "pluginNothing": "It asks for no access.",
+      "pluginAsks": "You see what it asks for before you install it.",
+      "unknown": "Unknown",
+      "notChecked": "Not checked by Bloom.",
+      "pluginFor": "The whole app, not one bot. A service it brings gets its own tile here, with the choice per bot.",
+      "openPlugins": "Open in Plugins",
+      "close": "Close",
+      "question": "What may your bots use?",
+      "counts": "{{connected}} connected, {{more}} more to choose from",
+      "own": "Added by you",
+      "composio": "Many more apps, through one account",
+      "address": "By its address",
+      "addressLine": "A service that is not listed here",
+      "skill": "Instructions for an agent",
+      "plugin": "An addition to Bloom",
+      "others": "Not in this list",
+      "pluginsHere": "Plugins in Bloom",
+      "pluginsMore": "More plugins"
     }
+  },
+  "cloudMachines": {
+    "workersTitle": "Workers run on",
+    "token": {
+      "make": "Let Claude make a token that works for one year",
+      "copyWhere": "Copy, for a terminal outside Bloom. Agents can read the ones in Bloom.",
+      "let": "Let Claude sign in by itself",
+      "orSkip": "3 short steps, or skip it.",
+      "setUp": "Set up",
+      "unknown": "Bloom could not see whether you keep a token of Claude at InstaBox.",
+      "once": "Once for all machines, 3 short steps.",
+      "hide": "Hide",
+      "back": "Take it back",
+      "back1": "At InstaBox, under Secrets, delete {{secret}}. Within a minute no machine can use it, and agents ask you to sign in again.",
+      "back2": "The token itself ends one year after you made it. If you think someone else has it, ask Anthropic to end it sooner.",
+      "after": "Bloom sees only its name, within a minute. InstaBox hands the token to Claude; no machine and no chat holds it.",
+      "stepDone": "Done",
+      "copyCommand": "Copy {{command}}",
+      "runCommand": "Run {{command}}",
+      "running": "Running",
+      "again": "Again",
+      "run": "Run",
+      "signIn": "Get InstaBox's own program and sign in",
+      "give": "Give it the token, never to a chat",
+      "afterReplace": "The old one stays until the third step is done. InstaBox hands the token to Claude; no machine and no chat holds it.",
+      "refused": "Claude could not sign in on a machine",
+      "there": "InstaBox has a token of Claude",
+      "refusedText": "Claude refused the token at InstaBox. Replace it.",
+      "replaced": "It has the new one. Machines use it within a minute.",
+      "thereText": "Bloom sees only its name, not whether it works.",
+      "replace": "Replace",
+      "replaceIt": "Replace its token",
+      "codex": "Codex still asks you, once per machine."
+    },
+    "consentTitle": "Send the code of {{project}} to {{name}}?",
+    "consentText": "{{name}} is another company. Its machines get this project with its history. Files that Git ignores stay here. Asked once per project.",
+    "consentEnv": "Send the .env files too",
+    "consentEnvText": "Passwords and keys of this project are often in there.",
+    "cancel": "Cancel",
+    "consentYes": "Send it",
+    "settings": {
+      "key": "Your key",
+      "trying": "Trying it",
+      "connect": "Connect",
+      "makeKey": "Make a key at {{name}}",
+      "atMost": "Machines at the same time",
+      "planLess": "Your plan runs {{count}}. The others wait their turn.",
+      "planEnough": "Your plan runs up to {{count}}.",
+      "stopAt": "Stop at, per month",
+      "stopAtText": "Bloom starts no new machine above this. Only a limit at {{name}} itself holds for certain.",
+      "less": "Less",
+      "noLimit": "No limit",
+      "moreOf": "More",
+      "runningNow": "Running now",
+      "thisMonth": "This month",
+      "notTold": "Not known",
+      "of": "of {{most}}",
+      "keyRefusedText": "{{name}} refuses the key. Your machines stay as they are; give a new key here.",
+      "untried": "Not tried for real yet",
+      "about": "Your code goes to their machines, and you pay {{name}}, not Bloom.",
+      "connected": "Connected",
+      "open": "Open {{name}}",
+      "takeAwayTitle": "Take away the key of {{name}}?",
+      "takeAwayText": "Bloom forgets it. Machines stay at {{name}} with their work and their cost, and the key itself lives on until you delete it there.",
+      "takeAwayYes": "Take away",
+      "more": "More about {{name}}",
+      "takeAway": "Take the key away",
+      "description": "Let workers run side by side, each on a machine of its own at another company.",
+      "title": "Cloud machines"
+    },
+    "key": {
+      "paste": "Paste your key",
+      "make": "Make a {{kind}} key and turn on {{rights}} for:",
+      "copyPrompt": "Copy prompt"
+    },
+    "keyRefused": "{{name}} no longer takes the key. Machines stay as they are.",
+    "openSettings": "Settings",
+    "none": "Nothing runs in the cloud. Choose it above the message box of a chat, or ask a bot: “do this in a sandbox”.",
+    "leftOver": "Left over, no work in Bloom belongs to it",
+    "count": {
+      "ask": "ask you",
+      "working": "working",
+      "starting": "starting",
+      "waiting": "waiting",
+      "done": "done"
+    },
+    "ofLimit": "{{spent}} of {{limit}} this month",
+    "nothingWorks": "Nothing works now",
+    "stopAll": "Stop all",
+    "stopAllTitle_one": "Stop this one?",
+    "stopAllTitle_other": "Stop all {{count}}?",
+    "stopAllText": "The agents stop and nothing new starts. The machines go to sleep and keep their work; nothing is deleted.",
+    "deleteWorking": "Its agent still works and stops. What it has so far comes home first; if Bloom cannot check that, the machine stays.",
+    "deleteText": "Unsaved work comes home first. If Bloom cannot check that, the machine stays.",
+    "deleteLeftOver": "Bloom cannot check what is on it. Work that is only there is lost.",
+    "sleep": "Sleep",
+    "wake": "Wake",
+    "deleteNamed": "Delete {{title}}",
+    "deleteTitle": "Delete this machine?",
+    "delete": "Delete",
+    "limitLeft": "{{name}}: {{used}}% of {{limit}} used",
+    "limitsShared": "Every agent there uses your own Claude or Codex limits. Ten use them ten times as fast.",
+    "workersRunOn": "Workers run on {{place}}",
+    "needsOk": "Workers wait for your OK",
+    "workersHere": "Workers here",
+    "workersOnShort": "Workers on {{place}}",
+    "nextJob": "Only the next job",
+    "everyJob": "Every job of this chat",
+    "placeTrouble": "Cannot be reached now",
+    "placeHere": "This computer",
+    "placeHereMac": "This Mac",
+    "placeStartsAtOnce": "Starts at once",
+    "placeAtATimeReady": "{{count}} at a time, ready in about a minute",
+    "placeAtATime": "{{count}} at a time",
+    "placeFirstTime": "The first time in a project takes about 3 minutes.",
+    "placeOthersWait": "The jobs that do not fit wait their turn.",
+    "groupComputers": "Your computers",
+    "groupCloud": "Cloud machines",
+    "addAnother": "Add another",
+    "targetNeedsGithubShort": "Needs a project at GitHub",
+    "placeServer": "Your own server",
+    "step": {
+      "prepare": "Getting the project ready, once: about 3 minutes",
+      "connect": "Connecting",
+      "project": "Bringing the project",
+      "agent": "Starting the agent",
+      "machine": "Starting the machine"
+    },
+    "nothingNew": "nothing new on it",
+    "home": "work is home as {{branch}}",
+    "asleepSince": "asleep since {{since}}",
+    "waiting": "Waits for a free place",
+    "workingSince": "Works since {{since}}",
+    "asks": "Asks you something",
+    "done": "Done",
+    "notHome": "work still there",
+    "failed": "Did not start",
+    "stopped": "Stopped",
+    "awakeSince": "Awake since {{since}}",
+    "awake": "Awake",
+    "sleepsSince": "Asleep since {{since}}",
+    "asleep": "Asleep",
+    "broken": "Did not start",
+    "planFree": "Free plan",
+    "planPaid": "Paid plan",
+    "planAtATime_one": "1 machine at a time",
+    "planAtATime_other": "{{count}} machines at a time",
+    "card": {
+      "refused": "The old key does not work any more. Your machines stay as they are.",
+      "keyKept": "Your key stays in this computer's keychain.",
+      "skip": "Skip"
+    },
+    "targetNeedsGithub": "Needs a project with an address at GitHub. Workers can go there without.",
+    "search": {
+      "instabox": "InstaBox",
+      "boxd": "boxd",
+      "sandbox": "sandbox",
+      "cloud": "cloud",
+      "key": "key"
+    },
+    "deleteWorkspace": "This deletes the machine of {{name}} at {{provider}}. Work that is only there comes to this computer first. If that fails, the machine stays.",
+    "tab": "Cloud",
+    "checksFailed": "The machine is on, but something on it is not right",
+    "openAnywayHint": "Open anyway keeps the machine as it is. Dismiss deletes it.",
+    "stepMachine": "Get the machine ready",
+    "stepCheck": "Check it",
+    "stepOpen": "Open the workspace",
+    "buildTitle": "Starting a machine for this workspace",
+    "buildWaits": "Asking the provider for a machine",
+    "terminal": {
+      "title": "Terminal",
+      "private": "Private: Bloom shows it to no agent and saves nothing",
+      "close": "Close the terminal",
+      "failed": "That did not work. Read what it says, then run it again.",
+      "clipboard": "A token you copy stays on the clipboard, where other programs can read it. Copy something else when you are done."
+    },
+    "site": {
+      "title": "Browser",
+      "reload": "Load again",
+      "close": "Close the browser",
+      "failed": "This page does not load now. Try again in a moment."
+    },
+    "workersOnly": "Workers"
+  },
+  "inferenceProviders": {
+    "notKnown": "Provider not known",
+    "projectSettingsOff": "Project settings of OpenCode are off here",
+    "ultraFastUntil": "Ultra-fast until {{time}}",
+    "titleElsewhere": "Your OpenCode settings let {{provider}} write the titles",
+    "agentElsewhere": "Your OpenCode settings let {{provider}} run “{{agent}}”"
+  },
+  "modelMenu": {
+    "thinking": {
+      "title": "Thinking",
+      "oneLevel": "This model has one level",
+      "default": "The level the agent takes by itself",
+      "least": "Answers soonest, thinks the least",
+      "medium": "Thinks where it helps",
+      "high": "Thinks longer before it acts",
+      "xhigh": "Thinks much longer, and costs more",
+      "most": "Thinks the longest, and costs the most"
+    }
+  },
+  "contextSize": {
+    "title": "Context",
+    "only": "{{size}}, the one size this model has",
+    "standard": "The {{size}} this model has by itself",
+    "recommendedByAnthropic": "Recommended by Anthropic",
+    "largest": "Remembers the most, and costs more",
+    "smaller": "Summarizes sooner, and costs less",
+    "waitsNow": "This chat stays on {{size}} until its agent starts again",
+    "waits": "Counts once the agent of this chat starts again"
+  },
+  "commandK": {
+    "placeholder": "Type a command or search",
+    "go": {
+      "chats": "Chats and workspaces",
+      "stats": "Stats & usage",
+      "activity": "Activity",
+      "tasks": "Tasks",
+      "automations": "Automations",
+      "artifacts": "Artifacts",
+      "team": "Team",
+      "services": "Services",
+      "skills": "Skills",
+      "plugins": "Plugins",
+      "mobile": "Bloom on your phone",
+      "space": "Space on this computer",
+      "accounts": "Accounts",
+      "providers": "Providers",
+      "settings": "Settings",
+      "shortcuts": "Keyboard shortcuts",
+      "file": "Go to file",
+      "symbol": "Go to symbol",
+      "back": "Back",
+      "forward": "Forward",
+      "previousWorkspace": "Previous workspace",
+      "nextWorkspace": "Next workspace",
+      "board": "Workspace board",
+      "dashboard": "Agent dashboard",
+      "workspaceList": "Focus the workspace list",
+      "pageSearch": "Search this page",
+      "settingsSearch": "Search settings"
+    },
+    "new": {
+      "chat": "New chat",
+      "bot": "New bot",
+      "botTemplate": "New bot from a template",
+      "botLink": "New bot from a link",
+      "agentTab": "New agent tab",
+      "emulator": "New mobile emulator tab",
+      "reopenTab": "Reopen closed tab",
+      "projectFolder": "Add project from a folder",
+      "projectClone": "Add project from a Git address",
+      "projectCreate": "Create new project"
+    },
+    "look": {
+      "dark": "Dark look",
+      "light": "Light look",
+      "system": "Look of this computer",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Normal size",
+      "leftSidebar": "Show or hide the sidebar",
+      "rightSidebar": "Show or hide the right sidebar",
+      "files": "Show files",
+      "searchFiles": "Search in files",
+      "sourceControl": "Show source control",
+      "checks": "Show checks",
+      "ports": "Show ports",
+      "hiddenFiles": "Show or hide hidden files",
+      "undoFile": "Undo the last change to files",
+      "redoFile": "Redo the change to files",
+      "sleeping": "Show or hide sleeping workspaces",
+      "children": "Show or hide child workspaces",
+      "projects": "Fold or unfold all projects",
+      "floatingTerminal": "Show or hide the floating terminal",
+      "floatingLarge": "Make the floating panel large",
+      "floatingSmall": "Put the floating panel away",
+      "statusBar": "Show or hide the status bar"
+    },
+    "computers": {
+      "all": "Show sessions from all computers",
+      "servers": "Servers",
+      "ssh": "SSH hosts",
+      "cloud": "Cloud machines",
+      "addServer": "Add a server",
+      "addSsh": "Add an SSH host"
+    },
+    "app": {
+      "update": "Check for updates",
+      "gettingStarted": "Getting started",
+      "tour": "What Bloom can do",
+      "reload": "Reload the window",
+      "moveWindow": "Make the window small",
+      "quit": "Quit Bloom",
+      "reloadAsk": "Reload the window?",
+      "quitAsk": "Quit Bloom?",
+      "restartAsk": "Restart Bloom?"
+    },
+    "here": {
+      "findInChat": "Find in chat",
+      "findMine": "Find in my messages",
+      "chooseModel": "Choose the model",
+      "reply": "Reply to a message",
+      "moreEffort": "More reasoning effort",
+      "lessEffort": "Less reasoning effort",
+      "chatOrTerminal": "Switch between chat and terminal",
+      "dictate": "Dictate",
+      "splitRight": "Split right",
+      "splitDown": "Split down",
+      "clearTerminal": "Clear terminal",
+      "searchTerminal": "Find in terminal",
+      "closePane": "Close pane",
+      "nextPane": "Focus next pane",
+      "previousPane": "Focus previous pane",
+      "equalPanes": "Make panes the same size",
+      "expandPane": "Make pane large or small again",
+      "paneTitle": "Name this pane",
+      "noPaneTitle": "Remove the name of this pane",
+      "sessionId": "Copy session ID",
+      "closeTab": "Close tab",
+      "closeFiles": "Close all file tabs",
+      "renameTab": "Rename tab",
+      "renameWorkspace": "Rename workspace",
+      "tabLeft": "Move tab left",
+      "tabRight": "Move tab right",
+      "tabToWindow": "Move tab to a new window",
+      "nextTab": "Next tab",
+      "previousTab": "Previous tab",
+      "nextSameTab": "Next tab of this kind",
+      "previousSameTab": "Previous tab of this kind",
+      "nextTerminal": "Next terminal tab",
+      "previousTerminal": "Previous terminal tab",
+      "lastTab": "The tab you were in before",
+      "quickCommands": "Quick commands",
+      "reviewNotes": "Send review notes to the agent",
+      "save": "Save file",
+      "findInFile": "Find in file",
+      "replace": "Replace in file",
+      "preview": "Show Markdown preview",
+      "wordWrap": "Word wrap on or off",
+      "changes": "Show or hide the changes in this file",
+      "previousChange": "Previous change",
+      "nextChange": "Next change",
+      "editorBack": "Back in the file",
+      "editorForward": "Forward in the file",
+      "pageBack": "Page back",
+      "pageForward": "Page forward",
+      "reloadPage": "Reload page",
+      "hardReloadPage": "Reload page without its cache",
+      "findOnPage": "Find on page",
+      "address": "Type an address",
+      "pageHistory": "Page history",
+      "grab": "Pick a part of the page",
+      "annotate": "Mark a part of the page",
+      "copyContext": "Copy the selection with its place",
+      "addReviewNote": "Add a review note"
+    },
+    "group": {
+      "chat": "This chat",
+      "terminal": "This terminal",
+      "file": "This file",
+      "browserPage": "This page",
+      "here": "Here",
+      "go": "Go to",
+      "new": "New",
+      "look": "Look and layout",
+      "computers": "Computers",
+      "app": "Bloom",
+      "settings": "Settings"
+    },
+    "section": {
+      "recent": "Where you were",
+      "commands": "Commands and settings",
+      "needsYou": "Needs you"
+    },
+    "enter": {
+      "open": "Open",
+      "go": "Go to",
+      "run": "Run"
+    },
+    "title": "Commands and search",
+    "field": "Commands and search",
+    "more": {
+      "no": "No, go back",
+      "label": "Right arrow for more",
+      "answer": "Choose an answer",
+      "search": "Search in {{page}}",
+      "back": "Back to all commands",
+      "filtersPaused": "Filters apply to the search, not to this page",
+      "backHint": "Back",
+      "hint": "More",
+      "yes": "Yes"
+    },
+    "showMore": "Show more"
   }
 }

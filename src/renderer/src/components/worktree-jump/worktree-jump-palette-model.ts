@@ -73,6 +73,17 @@ export type ExtraPaletteItem = {
   chat?: PaletteChat
 }
 
+/** A page inside the window: the parts of a row (right arrow), or the question before an action that ends something. */
+export type PaletteMorePage = {
+  title: string
+  items: (SettingsPaletteItem | QuickActionPaletteItem)[]
+  question: boolean
+  /** What was typed and chosen before, to come back to. */
+  heldQuery: string
+  fromItemId: string
+}
+export const MORE_PAGE_BACK_ITEM_ID = 'quick-action:more-page-back'
+
 export type SectionHeader = { id: string; type: 'section-header'; label: string }
 /** Rows that change what the palette searches rather than opening something. */
 export type BotScopeActionItem = {
@@ -119,10 +130,14 @@ export const CREATE_WORKSPACE_QUICK_ACTION_ITEM_ID = `quick-action:${CREATE_WORK
 
 // Retain status selectors through close animation so rows do not disappear mid-fade.
 export const PALETTE_CLOSE_LINGER_MS = 300
+/** Rows that wait for the person, above everything in the empty window. */
+export const EMPTY_QUERY_NEEDS_YOU_CAP = 2
 export const DIGIT_INDEX_ACTION_ID = 'workspace.selectByIndex' as const
 // Why: the chord only binds keys 1–9, so expanded rows past the ninth are unaddressable.
 export const DIGIT_INDEX_ADDRESSABLE_ROWS = 9
-export const EMPTY_QUERY_RECENT_TAB_CAP = 6
+export const EMPTY_QUERY_RECENT_TAB_CAP = 4
+/** Settings rows under the commands while typing, before Show more. */
+export const TYPED_SETTINGS_ROW_CAP = 4
 export const EMPTY_QUERY_ROW_BUDGET = 10
 export const EMPTY_QUERY_WORKTREE_CAP = 5
 export const EMPTY_RECENT_TAB_ORDER: readonly string[] = []

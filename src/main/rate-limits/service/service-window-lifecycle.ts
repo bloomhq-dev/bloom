@@ -4,6 +4,8 @@ import { hasMiniMaxApiKey } from '../../minimax/minimax-api-key-store'
 import { hasZcodePlanApiKey } from '../../zcode/zcode-plan-api-key-store'
 import { hasDeepSeekApiKey } from '../../deepseek/deepseek-api-key-store'
 import { hasTokenPassApiKey } from '../../token-pass/token-pass-api-key-store'
+import { providerHasKey } from '../../inference-providers/provider-key-store'
+import { VERCEL_TOKEN_PASS } from '#shared/inference-providers/inference-providers'
 import { hasRouterPlusSetup } from '../providers/routerplus/routerplus-opencode-accounts'
 import { MIN_REFETCH_MS, type ActiveProviderState } from './service-types'
 import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
@@ -82,7 +84,7 @@ export async function readPersistedCredentialFlags(): Promise<{
     hasMiniMaxApiKey(),
     hasZcodePlanApiKey(),
     hasDeepSeekApiKey(),
-    hasTokenPassApiKey(),
+    hasTokenPassApiKey().then(async (own) => own || (await providerHasKey(VERCEL_TOKEN_PASS.id))),
     hasRouterPlusSetup()
   ])
   return {

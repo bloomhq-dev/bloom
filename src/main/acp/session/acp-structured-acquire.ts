@@ -1,3 +1,5 @@
+import { isRoutingRuntime } from '#shared/inference-providers/inference-providers'
+import { withProviderNamedFailures } from '../acp-dialects/provider-named-failures'
 // Publish and track the child before handshaking so startup cancellation can reach it.
 
 import { initializeAcpStructuredSession } from './start/acp-structured-handshake'
@@ -206,7 +208,9 @@ export async function acquireAcpStructuredSession(input: {
         }
       },
       providerSessionId,
-      dialect: spec.dialect,
+      dialect: isRoutingRuntime(spec.agent)
+        ? withProviderNamedFailures(spec.agent, spec.dialect, options.currentModel)
+        : spec.dialect,
       probeLocalPid: acpLocalPidProbe(spec.dialect, acquire.launch?.location),
       workingContextWindow: spec.dialect.workingContextWindow?.(
         spawnedLaunch,

@@ -103,6 +103,13 @@ export const uiTabAndBrowserCommandsApi = {
       callback(target)
     return subscribeToIpc('ui:browserPagePointerDown', listener)
   },
+  onBrowserPagePersonScroll: (
+    callback: (target: BrowserPageCommandTarget) => void
+  ): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, target: BrowserPageCommandTarget) =>
+      callback(target)
+    return subscribeToIpc('ui:browserPagePersonScroll', listener)
+  },
   onZoomBrowserPage: (callback: (command: BrowserPageZoomCommand) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, command: BrowserPageZoomCommand) =>
       callback(command)

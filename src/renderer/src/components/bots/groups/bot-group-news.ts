@@ -9,34 +9,25 @@ import {
 } from '#shared/bots/groups/bot-group'
 import { isOwnLine, type BotGroupRoomRow } from '#shared/bots/groups/bot-group-room-order'
 import { isPlainRecord } from '#shared/validation/plain-record'
+import type { ChatThing } from '../../native-chat/viewport/new-rows/chat-place-keeper'
+import {
+  readChatSeen,
+  type ChatSeen,
+  type OpenThing
+} from '../../native-chat/viewport/new-rows/chat-seen'
 
 /** Enough to find the place again when lines above it moved; older things count as seen. */
 const KEPT_THINGS = 60
 
 /** One post, answer or card of a room. */
-export type BotGroupThing = {
-  key: string
-  /** The row it stands in. */
-  row: number
-  /** How far it was: an answer that was still being written is new once this changed. */
-  state: string
-  running: boolean
-  /** The person's own post, which is no news to them. */
-  own: boolean
-}
+export type BotGroupThing = ChatThing
 
+/** The things there were. */
+export type BotGroupBase = string[]
+
+/** Where the line stands: over a thing, or in its answer after so many blocks. */
+export type BotGroupLineAt = { key: string; cut?: BotGroupCut }
 export type BotGroupCut = { messageId: string; blocks: number }
-
-export type BotGroupSeen = {
-  things: [key: string, state: string][]
-  /** The answers that were being written, and how much of them was seen. */
-  cuts?: Record<string, BotGroupCut>
-  /** How many pixels of each of them were drawn. */
-  heights?: Record<string, number>
-}
-
-/** What is drawn of an answer that is still being written. */
-export type BotGroupDrawn = { cut: BotGroupCut | null; height: number }
 
 const DONE = 'done'
 
@@ -60,7 +51,8 @@ export function botGroupThings(
             {
               key: row.id,
               row: index,
-              state: DONE,
+              order: row.sequence,
+              size: () => DONE,
               running: false,
               own: owner && row.memorySource === undefined
             }
@@ -71,13 +63,17 @@ export function botGroupThings(
         continue
       }
       const running = !botGroupTurnHasSavedEnd(turn) && !turn.revoked && turn.error === undefined
-      const last = running ? journalItems.at(-1) : undefined
+      const size = (): string => {
+        const last = running ? journalItems.at(-1) : undefined
+        return running
+          ? `${journalItems.length}:${last ? JSON.stringify(last.body).length : 0}`
+          : DONE
+      }
       things.push({
         key: turn.operationId,
         row: index,
-        state: running
-          ? `${journalItems.length}:${last ? JSON.stringify(last.body).length : 0}`
-          : DONE,
+        order: row.sequence,
+        size,
         running,
         own: false
       })
@@ -86,7 +82,8 @@ export function botGroupThings(
       things.push({
         key: ask.requestId,
         row: index,
-        state: ask.reply ? DONE : '',
+        order: row.sequence,
+        size: () => (ask.reply ? DONE : ''),
         running: !ask.reply,
         own: false
       })
@@ -95,100 +92,72 @@ export function botGroupThings(
   })
 }
 
-/** The first `count` things were on screen; all of them without it. */
-export function botGroupSeen(
-  things: readonly BotGroupThing[],
-  drawn: ReadonlyMap<string, BotGroupDrawn> = new Map(),
-  count = things.length
-): BotGroupSeen {
-  const seen = things.slice(Math.max(0, count - KEPT_THINGS), count)
-  const written = seen.flatMap(({ key }) => {
-    const part = drawn.get(key)
-    return part ? [[key, part] as const] : []
-  })
-  const cuts = written.flatMap(([key, { cut }]) => (cut ? [[key, cut] as const] : []))
-  return {
-    things: seen.map(({ key, state }) => [key, state]),
-    ...(cuts.length ? { cuts: Object.fromEntries(cuts) } : {}),
-    ...(written.length
-      ? { heights: Object.fromEntries(written.map(([key, { height }]) => [key, height])) }
-      : {})
-  }
-}
+export const botGroupBase = (things: readonly BotGroupThing[]): BotGroupBase =>
+  things.slice(-KEPT_THINGS).map(({ key }) => key)
 
-export function readBotGroupSeen(value: unknown): BotGroupSeen | null {
-  if (!isPlainRecord(value) || !Array.isArray(value.things)) {
-    return null
+const isBase = (value: unknown): value is BotGroupBase =>
+  Array.isArray(value) && value.every((key) => typeof key === 'string')
+
+export function readBotGroupSeen(value: unknown): ChatSeen<BotGroupBase> | null {
+  const seen = readChatSeen(value, (base) => (isBase(base) ? base : null))
+  if (seen || !isPlainRecord(value) || !Array.isArray(value.things)) {
+    return seen
   }
+  // Bloom before this kept the things with how far they were, and the height of what was being written.
   const things = value.things.filter(
     (thing): thing is [string, string] =>
       Array.isArray(thing) && typeof thing[0] === 'string' && typeof thing[1] === 'string'
   )
-  const cuts = isPlainRecord(value.cuts)
-    ? Object.entries(value.cuts).flatMap(([key, cut]) =>
-        isPlainRecord(cut) && typeof cut.messageId === 'string' && typeof cut.blocks === 'number'
-          ? [[key, { messageId: cut.messageId, blocks: cut.blocks }] as const]
-          : []
-      )
-    : []
-  const heights = isPlainRecord(value.heights)
-    ? Object.entries(value.heights).filter(
-        (entry): entry is [string, number] => typeof entry[1] === 'number'
-      )
-    : []
-  return { things, cuts: Object.fromEntries(cuts), heights: Object.fromEntries(heights) }
+  const heights = isPlainRecord(value.heights) ? value.heights : {}
+  return {
+    base: things.map(([key]) => key),
+    open: things.flatMap(([key, size]): OpenThing[] => {
+      const height = heights[key]
+      return size !== DONE && typeof height === 'number'
+        ? [{ key, order: 0, size, height, spans: [[0, height]], stood: height }]
+        : []
+    })
+  }
 }
 
-export type BotGroupNews = {
-  /** The line stands over this thing, or in its answer. */
-  key: string
-  row: number
-  cut?: BotGroupCut
-  /** How much of it was drawn when it was seen. */
-  height: number
-  /** New things from each row on, by the row's index. */
-  left: readonly number[]
-}
-
-/** Whether the loaded page goes back to something that was seen. */
+/** Whether the loaded page goes back to something that was there. */
 export function botGroupReaches(
   things: readonly BotGroupThing[],
-  seen: BotGroupSeen | null,
+  base: BotGroupBase,
   hasEarlier: boolean
 ): boolean {
-  if (seen === null || !hasEarlier || seen.things.length === 0) {
+  if (!hasEarlier || base.length === 0) {
     return true
   }
-  const known = new Set(seen.things.map(([key]) => key))
+  const known = new Set(base)
   return things.some(({ key }) => known.has(key))
 }
 
-export function botGroupNews(
+/** What came after `base`. Before the oldest thing in it, everything was there. */
+export function botGroupIsFresh(
   things: readonly BotGroupThing[],
-  seen: BotGroupSeen | null,
-  rows: number
-): BotGroupNews | null {
-  if (seen === null) {
-    return null
-  }
-  const known = new Map(seen.things)
+  base: BotGroupBase
+): (thing: BotGroupThing) => boolean {
+  const known = new Set(base)
   const from = things.findIndex(({ key }) => known.has(key))
-  // Before the oldest thing remembered, everything was seen.
-  const fresh = things
-    .slice(Math.max(0, from))
-    .filter(({ key, state, own }) => !own && known.get(key) !== state)
-  const first = fresh[0]
-  if (!first) {
+  const fresh = new Set(
+    things
+      .slice(Math.max(0, from))
+      .filter(({ key }) => !known.has(key))
+      .map(({ key }) => key)
+  )
+  return ({ key }) => fresh.has(key)
+}
+
+/** Finds the line again; an answer that moved to a line of its own takes it along. */
+export function botGroupLine(
+  things: readonly BotGroupThing[],
+  value: unknown
+): (BotGroupLineAt & { row: number }) | null {
+  if (!isPlainRecord(value)) {
     return null
   }
-  const left: number[] = Array.from({ length: rows }, () => 0)
-  for (const { row } of fresh) {
-    left[row] = (left[row] ?? 0) + 1
-  }
-  for (let row = rows - 2; row >= 0; row -= 1) {
-    left[row] = (left[row] ?? 0) + (left[row + 1] ?? 0)
-  }
-  const cut = known.has(first.key) ? seen.cuts?.[first.key] : undefined
-  const height = seen.heights?.[first.key] ?? 0
-  return { key: first.key, row: first.row, height, left, ...(cut && cut.blocks > 0 ? { cut } : {}) }
+  const thing = things.find(({ key }) => key === value.key)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only a room's reader makes one, in this window.
+  return thing ? { ...(value as BotGroupLineAt), row: thing.row } : null
 }

@@ -8,9 +8,12 @@ import type {
 } from '../../agent-session/journal/agent-session-journal-types'
 import {
   CONNECTOR_OFFER_NAMES,
-  CONNECTOR_OFFER_SOURCES,
+  NAMED_OFFER_SOURCES,
+  OFFER_NAMES,
   type ConnectorOfferSource
 } from './bot-connector-offer-sources'
+import { isCloudProvider } from '../../cloud-machines/cloud-machines'
+import { cloudOfferText } from './cloud-offer'
 import { botLinearWorkspaces, botSlackApps, type Bot } from '../../bot-types'
 import { googleBotAsk, type GoogleBotConnectState } from '../../google/google-bot-connect-state'
 import { CONNECTOR_OFFER_NO_DIRECTIONS } from './connector-offer-directions'
@@ -24,14 +27,16 @@ import {
 export {
   CONNECTOR_OFFER_NAMES,
   CONNECTOR_OFFER_SOURCES,
+  OFFER_NAMES,
   type ConnectorOfferSource
 } from './bot-connector-offer-sources'
 
 /** The sources whose card a bot's own links decide; Google's depends on this computer too. */
 export type LinkedOfferSource = Exclude<ConnectorOfferSource, 'google'>
 
-/** What `--offer` takes: the connectors, and webhooks, which are offered only as Sign in. */
-export const OFFER_SOURCES = [...CONNECTOR_OFFER_SOURCES, 'webhook'] as const
+/** What `--offer` takes: the connectors, the cloud machines (a card for their key), and webhooks, which
+ *  are offered only as Sign in. */
+export const OFFER_SOURCES = [...NAMED_OFFER_SOURCES, 'webhook'] as const
 export type OfferSource = (typeof OFFER_SOURCES)[number]
 
 export const CONNECTOR_OFFER_PRESENTATION = 'connector-offer'
@@ -69,7 +74,7 @@ export function addAccessWhat(source: LinkedOfferSource): string {
 
 // "Slack events", "Webhooks": what a sign-in card is for.
 function signInWhat(source: OfferSource): string {
-  return source === 'webhook' ? 'Webhooks' : `${CONNECTOR_OFFER_NAMES[source]} events`
+  return source === 'webhook' ? 'Webhooks' : `${OFFER_NAMES[source]} events`
 }
 
 /** The line a client that can't draw the card shows instead; `server` names a headless host. */
@@ -78,6 +83,9 @@ export function connectorOfferText(
   botName: string,
   server?: OrcaSignInServer
 ): string {
+  if (isCloudProvider(offer.source)) {
+    return cloudOfferText(offer.source, botName)
+  }
   if (offer.signIn || offer.source === 'webhook') {
     const steps = serverSignInSteps(server, botName, 'owner')
     return steps
@@ -154,7 +162,11 @@ export function signInOfferReply(
   server?: OrcaSignInServer
 ): { offered: boolean; message: string } | null {
   const signedOut = orcaCloudNeedsSignIn(status)
-  if (source === 'google' || (source !== 'webhook' && !(signedOut && connected(bot, source)))) {
+  if (
+    source === 'google' ||
+    isCloudProvider(source) ||
+    (source !== 'webhook' && !(signedOut && connected(bot, source)))
+  ) {
     return null
   }
   // Only a known link says signed in: no Orca Cloud at all is no proof of it.
@@ -203,6 +215,15 @@ export function connectorOfferReply(
     offered: true,
     message: `Your owner now sees a Connect card for ${name}${scoped ? ` (${scoped})` : ''} in this chat; it turns to Connected once they connect it.${CONNECTOR_OFFER_NO_DIRECTIONS} Before using it, check with \`orca bot connectors\`.`
   }
+}
+
+/** What `--offer` answers in a build without Orca Cloud: no card that could not work, and what does work now. */
+export function noSuchConnectionReply(source: OfferSource): { offered: false; message: string } {
+  const message =
+    source === 'github'
+      ? 'No card was shown: GitHub cannot wake a bot here. It works now with `gh`, as your owner. If `gh auth status` says signed out, ask them to run `gh auth login`.'
+      : `No card was shown: ${source === 'webhook' ? 'webhooks' : OFFER_NAMES[source]} cannot be connected here. Use an MCP server, Composio or a command instead.`
+  return { offered: false, message }
 }
 
 /** What `bot connectors --offer google` answers; a card only where the owner can answer it. */

@@ -6,7 +6,10 @@ import {
 } from '@/lib/workspace/creation/project-host-setup-options'
 import { syncSshConfigTargetsPassively } from '@/runtime/hosts/ssh/ssh-config-passive-sync'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import { useTranslate } from '@/i18n/use-translate'
 import RunTargetCombobox from './RunTargetCombobox'
+import { CloudConsentAt, useCloudRunTargets } from './cloud-run-targets'
 import { ConnectHostButton, NeedsSetupHostIcon, SetLocationButton } from './RunTargetRowActions'
 import type { EphemeralVmRecipeOption, RunTargetHostOption } from './run-target-options'
 import type { WslHostDistro } from '../../../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
@@ -24,6 +27,9 @@ export default function WorkspaceRunTargetCombobox({
   onHostChange,
   onConnectHost,
   onSetLocation,
+  recipes,
+  recipeValue,
+  onRecipeChange,
   ...picker
 }: {
   hostOptions: readonly ProjectHostSetupOption[]
@@ -41,6 +47,7 @@ export default function WorkspaceRunTargetCombobox({
   onAddWslDistro?: (distro: WslHostDistro) => void
   onManageHosts?: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const [connectingHosts, setConnectingHosts] = useState<ReadonlySet<ExecutionHostId>>(
     () => new Set()
   )
@@ -68,6 +75,14 @@ export default function WorkspaceRunTargetCombobox({
       })
   }
 
+  const cloud = useCloudRunTargets({
+    recipes,
+    recipeValue,
+    repoId: selected?.kind === 'ready' ? selected.repoId : null,
+    projectId: selected?.projectId ?? null,
+    onRecipeChange
+  })
+
   const byLabel = Map.groupBy(hostOptions, (option) => option.label)
   const options = hostOptions.map((option): RunTargetHostOption => {
     const id = getProjectHostSetupSelectionKey(option)
@@ -82,6 +97,12 @@ export default function WorkspaceRunTargetCombobox({
         label,
         fieldLabel,
         detail: identity ?? option.path,
+        line:
+          cloud.options.length === 0
+            ? undefined
+            : hostId === LOCAL_EXECUTION_HOST_ID
+              ? t('cloudMachines.placeStartsAtOnce', 'Starts at once')
+              : t('cloudMachines.placeServer', 'Your own server'),
         searchText: option.detail,
         available: true,
         onSelect: () => onHostChange?.(id)
@@ -114,11 +135,18 @@ export default function WorkspaceRunTargetCombobox({
   })
 
   return (
-    <RunTargetCombobox
-      {...picker}
-      hostOptions={options}
-      selectedHostId={selected ? getProjectHostSetupSelectionKey(selected) : null}
-      onOpenChange={handleRunTargetOpenChange}
-    />
+    <CloudConsentAt {...cloud.consent}>
+      <RunTargetCombobox
+        {...picker}
+        recipes={cloud.otherRecipes}
+        recipeValue={cloud.chosenId === null ? recipeValue : null}
+        onRecipeChange={onRecipeChange}
+        hostOptions={[...options, ...cloud.options]}
+        selectedHostId={
+          cloud.chosenId ?? (selected ? getProjectHostSetupSelectionKey(selected) : null)
+        }
+        onOpenChange={handleRunTargetOpenChange}
+      />
+    </CloudConsentAt>
   )
 }

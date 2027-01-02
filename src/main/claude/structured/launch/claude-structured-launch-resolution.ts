@@ -1,3 +1,4 @@
+import type { ChatTeamSettings } from '#shared/team/team-roles'
 import { claudeBotSessionOptions } from './claude-bot-session-options'
 import { withSessionMcpToolsEnv } from '../../../mcp-servers/session-mcp-tools'
 import {
@@ -93,6 +94,8 @@ export type ClaudeStructuredLaunchPartDeps = {
   promptSuggestions?: () => boolean
   /** This host's opt-in to background compaction, read at each spawn. */
   backgroundCompaction?: () => boolean
+  /** How much context each model works with, read at each spawn. */
+  teamSettings?: ChatTeamSettings
   /** Whether Claude wrote a transcript for this id; defaults to the transcript resolver. */
   hasTranscript?: (input: {
     providerSessionId: string
@@ -310,6 +313,9 @@ export function claudeStructuredLaunchPart(
         ...(deps.backgroundCompaction !== undefined
           ? { backgroundCompaction: deps.backgroundCompaction() }
           : {}),
+        ...(deps.teamSettings
+          ? { teamSettings: await deps.teamSettings(record.sessionId, !!keptAccountHome) }
+          : {}),
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
         ...(delivered.appBound ? { appBoundGrants: true as const } : {}),
         ...(sources.configuredProgram ? { configuredProgram: sources.configuredProgram } : {}),
@@ -317,7 +323,11 @@ export function claudeStructuredLaunchPart(
           ? { forkedFromKey: agentSessionProviderHandleKey(head) }
           : {})
       },
-      env: withSessionMcpToolsEnv(baseEnv, delivered),
+      env: {
+        ...withSessionMcpToolsEnv(baseEnv, delivered),
+        // Strict config covers Claude's files and plugins; this covers what hangs on the account.
+        ...(delivered.ownerLeftOut ? { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' } : {})
+      },
       ...(delivered.servers.length > 0 ? { envDefaults: MCP_STARTUP_WAIT_ENV } : {}),
       configDir: launchHome,
       inheritedEnvToDelete: refused.envToDelete,

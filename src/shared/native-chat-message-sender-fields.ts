@@ -5,6 +5,7 @@ import { readConnectorMessageAsker } from './connector-message-asker'
 import { readTookOverNotice } from './native-chat/took-over-notice'
 import type { NativeChatMessage } from './native-chat/native-chat-types'
 import { readAutomationRunMessage } from './automations/automation-run-message'
+import { isNativeChatUsageLimitContinue } from './native-chat/transcript/continuation/native-chat-usage-limit-cut'
 import { readBotItemOwner } from './bots/items/bot-item-owner'
 
 /** Who sent a user-role message: another agent (`from`), someone Orca delivered for through a
@@ -24,6 +25,7 @@ export function nativeChatMessageSenderFields(
   | 'tookOver'
   | 'automationRun'
   | 'restartContinuation'
+  | 'notTyped'
 > {
   if (body.kind !== 'message' || role !== 'user') {
     return {}
@@ -47,11 +49,19 @@ export function nativeChatMessageSenderFields(
   const from = readAgentMessageSource(body.from)
   const asker = body.origin === 'connector' ? readConnectorMessageAsker(body.asker) : undefined
   const typist = from || asker ? undefined : personTypistOf(body.typedBy)
+  const notTyped =
+    !from &&
+    !asker &&
+    (body.origin === 'connector' ||
+      body.memorySource !== undefined ||
+      body.typedBy?.by === 'agent' ||
+      isNativeChatUsageLimitContinue(body))
   const itemOwner = from || asker ? undefined : (readBotItemOwner(body.itemOwner) ?? undefined)
   return {
     ...(from ? { from } : {}),
     ...(asker ? { asker } : {}),
     ...(typist ? { typist } : {}),
-    ...(itemOwner ? { itemOwner } : {})
+    ...(itemOwner ? { itemOwner } : {}),
+    ...(notTyped ? { notTyped: true as const } : {})
   }
 }

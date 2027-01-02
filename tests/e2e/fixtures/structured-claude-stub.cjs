@@ -277,6 +277,34 @@ function startTurn(frame) {
     startStreamLoadTurn()
     return
   }
+  // A line `refused: <words>` ends the turn as Claude does when its servers refuse the sign-in.
+  const refused = promptText(frame.message).match(/^refused: (.+)$/m)?.[1]
+  if (refused) {
+    const shared = { uuid: randomUUID(), session_id: sessionId }
+    write({
+      ...shared,
+      type: 'assistant',
+      parent_tool_use_id: null,
+      error: 'authentication_failed',
+      message: {
+        id: randomUUID(),
+        role: 'assistant',
+        model: '<synthetic>',
+        content: [{ type: 'text', text: refused }]
+      }
+    })
+    write({
+      ...shared,
+      type: 'result',
+      subtype: 'success',
+      uuid: randomUUID(),
+      is_error: true,
+      api_error_status: 401,
+      terminal_reason: 'completed',
+      result: refused
+    })
+    return
+  }
   const slow = prompt.includes('slow')
   const pluginUi = prompt.includes('plugin-ui')
   // A line `reply: <markdown>` is answered with that text.

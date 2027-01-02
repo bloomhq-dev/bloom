@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { CloudProviderId } from '#shared/cloud-machines/cloud-machines'
+import type { WorkerRunsOn } from '#shared/execution-host/worker-runs-on'
+import type { WorkerDockComputers } from './use-worker-dock-computers'
 import type { WorkerDockRowView } from './WorkerDockRow'
 import { workerDockClearable } from '#shared/orchestration/dock/worker-dock'
 import { workerDockIsAgentKind, workerDockIsSubagentKind } from './worker-dock-labels'
@@ -18,6 +21,10 @@ export type WorkerDockIdentity = {
   ended?: boolean
   /** It ended before the user's latest send. */
   seen?: boolean
+  /** Where a worker's start put it. */
+  runsOn?: WorkerRunsOn
+  /** A worker whose machine at this provider is not there yet. */
+  cloud?: CloudProviderId
 }
 
 type Rows = ReadonlyMap<string, WorkerDockRowView>
@@ -31,22 +38,39 @@ function kindOf(row: WorkerDockIdentity, rows: Rows): string {
  *  one that arrived: it joins the end of its own group, so a new agent never lands under the
  *  commands. The label sits inside the first command row, so row indices, keyboard moves, scroll
  *  anchors and detail reads all stay one-per-row. */
-export function useWorkerDockGroupedOrder(identities: readonly WorkerDockIdentity[], rows: Rows) {
+export function useWorkerDockGroupedOrder(
+  identities: readonly WorkerDockIdentity[],
+  rows: Rows,
+  /** With workers on several computers: each one's rows stay together, under its name. */
+  computers?: WorkerDockComputers | null
+) {
   const isCommand = useCallback(
     (row: WorkerDockIdentity) => !workerDockIsAgentKind(kindOf(row, rows)),
     [rows]
+  )
+  const rankOf = useCallback(
+    (row: WorkerDockIdentity) => {
+      if (!computers || computers.list.length < 2) {
+        return 0
+      }
+      const key = computers.keyOf.get(row.id)
+      // What has no computer of its own stands above the first name, not under the last.
+      return computers.list.findIndex((computer) => computer.key === key)
+    },
+    [computers]
   )
   const sorted = useMemo(
     () =>
       [...identities].sort(
         (a, b) =>
           Number(isCommand(a)) - Number(isCommand(b)) ||
+          rankOf(a) - rankOf(b) ||
           compareWorkerDockCardRows(
             { ...a, retired: rows.get(a.id)?.retired },
             { ...b, retired: rows.get(b.id)?.retired }
           )
       ),
-    [identities, rows, isCommand]
+    [identities, rows, isCommand, rankOf]
   )
   const [held, setHeld] = useState<readonly WorkerDockIdentity[] | null>(null)
   const current = useMemo(() => new Map(sorted.map((row) => [row.id, row])), [sorted])
@@ -57,8 +81,11 @@ export function useWorkerDockGroupedOrder(identities: readonly WorkerDockIdentit
     const kept = held.flatMap((row) => current.get(row.id) ?? [])
     const keptIds = new Set(kept.map((row) => row.id))
     const merged = [...kept, ...sorted.filter((row) => !keptIds.has(row.id))]
-    return [...merged.filter((row) => !isCommand(row)), ...merged.filter(isCommand)]
-  }, [held, sorted, current, isCommand])
+    return [
+      ...merged.filter((row) => !isCommand(row)).sort((a, b) => rankOf(a) - rankOf(b)),
+      ...merged.filter(isCommand)
+    ]
+  }, [held, sorted, current, isCommand, rankOf])
   if (
     held &&
     (held.length !== items.length || held.some((row, index) => row.id !== items[index].id))

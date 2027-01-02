@@ -5,6 +5,7 @@ import type {
 } from '../agent-usage/rate-limits/rate-limit-types'
 import type { UsageReadingPoint } from '../agent-usage/rate-limits/usage-readings-types'
 import { getUsageWindowSections } from '../agent-usage/display/usage-provider-windows'
+import type { ProviderAccountState } from '../inference-providers/provider-accounts'
 import type { UsageBookNames, UsageBookView } from './usage-book'
 
 /** `now` is the running week or month of each limit. */
@@ -20,9 +21,25 @@ export type UsagePageLimit = {
   points: UsageReadingPoint[]
 }
 
+/** One account of a provider Bloom sets up, over the same time as the rows. */
+export type UsagePageAccount = {
+  accountId: string
+  name: string
+  usd: number
+  /** How many answers `usd` is about. */
+  requests: number
+  /** The provider said what each of them cost; else its published prices. */
+  reported: boolean
+  limits: ProviderAccountState['limits']
+  /** The provider in OpenCode's own settings on that computer that uses this very key. */
+  sameKeyAs?: string
+}
+
 export type UsagePageAnswer = UsageBookView & {
   names: UsageBookNames
   limits: UsagePageLimit[]
+  /** Left out by a Bloom from before the accounts. */
+  accounts?: UsagePageAccount[]
 }
 
 const DAY_MINUTES = 24 * 60

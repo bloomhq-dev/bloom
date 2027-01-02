@@ -6,6 +6,7 @@ import {
   callComputerSidecarListWindows,
   callComputerSidecarSnapshot
 } from '../../../../computer/sidecar-transport/sidecar-client'
+import { refuseOwnWindowWithSecret } from '../../../../computer/own-window-guard'
 import { assertTeamAllowsComputerUse } from '../../../../computer/computer-team-policy'
 import { defineMethod } from '../../core'
 import {
@@ -103,6 +104,7 @@ export const COMPUTER_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: ComputerObserveTarget,
     handler: async (params) => {
+      await refuseOwnWindowWithSecret(params)
       return await callComputerSidecarSnapshot(params)
     }
   }),
@@ -113,6 +115,7 @@ export const COMPUTER_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: Click,
     handler: async (params) => {
+      await refuseOwnWindowWithSecret(params)
       return await callComputerSidecarAction('click', params)
     }
   }),
@@ -123,6 +126,7 @@ export const COMPUTER_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: PerformSecondaryAction,
     handler: async (params) => {
+      await refuseOwnWindowWithSecret(params)
       return await callComputerSidecarAction('performSecondaryAction', params)
     }
   }),
@@ -133,6 +137,7 @@ export const COMPUTER_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: Scroll,
     handler: async (params) => {
+      await refuseOwnWindowWithSecret(params)
       return await callComputerSidecarAction('scroll', params)
     }
   }),
@@ -143,6 +148,7 @@ export const COMPUTER_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: Drag,
     handler: async (params) => {
+      await refuseOwnWindowWithSecret(params)
       return await callComputerSidecarAction('drag', params)
     }
   }),
@@ -153,6 +159,7 @@ export const COMPUTER_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: TypeText,
     handler: async (params) => {
+      await refuseOwnWindowWithSecret(params)
       return await callComputerSidecarAction('typeText', params)
     }
   }),
@@ -163,6 +170,7 @@ export const COMPUTER_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: PressKey,
     handler: async (params) => {
+      await refuseOwnWindowWithSecret(params)
       return await callComputerSidecarAction('pressKey', params)
     }
   }),
@@ -173,6 +181,7 @@ export const COMPUTER_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: Hotkey,
     handler: async (params) => {
+      await refuseOwnWindowWithSecret(params)
       return await callComputerSidecarAction('hotkey', params)
     }
   }),
@@ -183,6 +192,7 @@ export const COMPUTER_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: PasteText,
     handler: async (params) => {
+      await refuseOwnWindowWithSecret(params)
       return await callComputerSidecarAction('pasteText', params)
     }
   }),
@@ -193,6 +203,7 @@ export const COMPUTER_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: SetValue,
     handler: async (params) => {
+      await refuseOwnWindowWithSecret(params)
       return await callComputerSidecarAction('setValue', params)
     }
   })

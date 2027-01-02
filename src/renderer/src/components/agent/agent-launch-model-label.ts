@@ -1,9 +1,18 @@
 import { isPiModelOptionId } from '#shared/agent-session/options/catalog-providers/agent-session-option-catalog-pi'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
+import {
+  providerAndModel,
+  routedModelWords
+} from '#shared/agent-session/options/model-catalog/model-origin'
 import type { AgentPickerEntry } from '#shared/agent-launch/picker/agent-launch-picker'
 import { getAgentSessionOptionLaunchCatalog } from '#shared/agent-session/options/agent-session-option-catalog'
 
 /** A model's name as the agent's catalog lists it, else its id. */
 export function launchModelLabel(agent: string, model: string | undefined): string | undefined {
+  const routed = model ? routedModelWords(agent, { id: model, label: model }) : null
+  if (routed) {
+    return pickerRowLabel(routed.name, routed.source)
+  }
   return (
     getAgentSessionOptionLaunchCatalog(agent)?.models.find((entry) => entry.id === model)?.label ??
     model
@@ -65,12 +74,20 @@ export function piModelProviderDetail(
 export function pickerModelName(
   entry: Pick<AgentPickerEntry, 'agent' | 'catalog'>,
   model: NamedModel
-): { name: string; provider?: string } {
+): { name: string; provider?: string; source?: InferenceProvider } {
+  const routed = routedModelWords(entry.agent, model)
+  if (routed) {
+    return { name: routed.name, provider: routed.source.name, source: routed.source }
+  }
   const at = model.id.includes('/') ? model.label.indexOf(' / ') : -1
   return at > 0
     ? { name: model.label.slice(at + 3), provider: model.label.slice(0, at) }
     : { name: model.label, provider: piModelProviderDetail(entry, model) }
 }
+
+/** "Relace — DeepSeek V4.1 Flash 1214" where somebody else than the agent runs it. */
+export const pickerRowLabel = (name: string, source: InferenceProvider | undefined): string =>
+  source ? providerAndModel(source.name, name) : name
 
 /** What tells a row apart, each part once: OpenCode is both an agent and a provider. */
 export const rowDetail = (...parts: (string | undefined)[]): string | undefined =>

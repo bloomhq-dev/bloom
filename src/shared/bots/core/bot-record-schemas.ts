@@ -5,6 +5,7 @@ import {
 } from '../settings/bot-work-choices'
 import * as z from 'zod'
 import { BotImportedFromSchema } from '../create/bot-import'
+import { BotServicesSchema, NO_BOT_SERVICES } from '../services/bot-services'
 import { BotSharedFromSchema } from '../sharing/bot-shared-from'
 import { AGENT_CHAT_PERMISSION_MODES } from '../../agent-launch/permissions/agent-chat-permission-mode'
 import { optionalConnectorAvatarUrl } from '../../connector-message-asker'
@@ -286,6 +287,9 @@ export const BotSchema = lazyZodSchema(() =>
     /** Its sessions also take the host's MCP server list (and so its sign-ins); absent is off. Only
      *  bots.tools.setHostMcpServers sets it, never the bot itself. Older hosts drop it. */
     hostMcpServers: z.boolean().optional().catch(undefined),
+    /** What it may do with each service. Absent: a bot from before this choice, which keeps all it has.
+     *  One that can't be read is nothing at all, never everything. Only a person sets it. */
+    services: BotServicesSchema.optional().catch(NO_BOT_SERVICES),
     /** Projects (repo ids) whose skills the bot loads when a chat starts; absent is none. */
     skillProjects: z.array(z.string().min(1)).optional(),
     /** Optional bound Project id; absent keeps the bot as a standalone folder bot. Older hosts drop it. */

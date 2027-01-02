@@ -1,5 +1,6 @@
 // An answered permission prompt as one quiet transcript line, drawn like the chat's other quiet rows:
 // shield, sentence with the tool as a chip, time on the right; the command and reason open under it.
+import type { NativeChatOwnWordsAttributes } from '../viewport/find/native-chat-find-own-words'
 import { useState } from 'react'
 import { Trans } from 'react-i18next'
 import { ShieldCheck, ShieldMinus, ShieldQuestion, ShieldX, SquareTerminal } from 'lucide-react'
@@ -62,9 +63,12 @@ function TaskButton({
 
 export function NativeChatApprovalRecord({
   line,
-  onOpenWorker
+  onOpenWorker,
+  saidAttributes
 }: {
   line: NativeChatApprovalRecordLine
+  /** On the person's words, for Find. */
+  saidAttributes?: NativeChatOwnWordsAttributes
   /** A worker's record: its task, and an Open worker link where the line has one, open the worker. */
   onOpenWorker?: () => void
 }): React.JSX.Element {
@@ -119,7 +123,10 @@ export function NativeChatApprovalRecord({
         </span>
       </div>
       {line.said ? (
-        <p className="scrollbar-sleek ml-5 max-h-40 overflow-auto whitespace-pre-wrap break-words border-l-2 border-chat-foreground/10 pl-2 text-sm text-chat-foreground">
+        <p
+          className="scrollbar-sleek ml-5 max-h-40 overflow-auto whitespace-pre-wrap break-words border-l-2 border-chat-foreground/10 pl-2 text-sm text-chat-foreground"
+          {...saidAttributes}
+        >
           {line.said}
         </p>
       ) : null}

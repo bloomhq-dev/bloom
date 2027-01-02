@@ -7,6 +7,7 @@ import { runProcessSync } from '@orca/process-host'
 import { linuxNativeToolchainImage } from './linux/build-wayland-clipboard.mjs'
 import glibcVerification from './linux/verify-linux-glibc-floor.cjs'
 import { MACOS_DEPLOYMENT_TARGET } from './posix/build-provider-exec.mjs'
+import programNames from '../../bloom-program-name.cjs'
 
 const LINUX_HARDENING = [
   '-fstack-protector-strong',
@@ -141,11 +142,20 @@ export function buildWorktreeCowClone(
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv.includes('--desktop-linux')) {
     buildWorktreeCowClone(
-      resolve('native/worktree-cow-clone/.build', process.arch, 'orca-worktree-cow-clone'),
+      resolve(
+        'native/worktree-cow-clone/.build',
+        process.arch,
+        programNames.programName('orca-worktree-cow-clone')
+      ),
       process.arch,
       { glibcFloor: 'desktop' }
     )
   } else {
-    buildWorktreeCowClone(resolve('native/worktree-cow-clone/.build', 'orca-worktree-cow-clone'))
+    buildWorktreeCowClone(
+      resolve(
+        'native/worktree-cow-clone/.build',
+        programNames.programName('orca-worktree-cow-clone')
+      )
+    )
   }
 }

@@ -141,7 +141,7 @@ export const PortsStatusSegment = React.memo(function PortsStatusSegment(): Reac
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
-      <Tooltip onOpenChange={setTooltipOpen}>
+      <Tooltip open={tooltipOpen && !open} onOpenChange={setTooltipOpen}>
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
             <button

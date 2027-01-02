@@ -152,9 +152,7 @@ function fixture() {
     if (pick) {
       setNativeChatReplyTarget(scope, {
         id: 'reply-live',
-        messageId: ORIGINAL,
-        author: 'agent',
-        excerpt
+        quotes: [{ id: 'quote-live', messageId: ORIGINAL, author: 'agent', excerpt }]
       })
     }
     await act(async () => {
@@ -192,10 +190,7 @@ function storedIdentity(): string[] {
 /** The message box after a hand-back: the user's words, and a strip that keeps the quote but names no message. */
 function expectReturned(): void {
   expect(readNativeChatComposerDraft(scope).text).toBe(words)
-  expect(readNativeChatReplyTarget(scope)).toMatchObject({
-    messageId: '',
-    excerpt
-  })
+  expect(readNativeChatReplyTarget(scope)?.quotes).toMatchObject([{ messageId: '', excerpt }])
 }
 
 describe('a staged reply while its upload is pending', () => {

@@ -325,6 +325,11 @@ function AntigravitySwitcherForOwner({
     }
   })
 
+  const isPaused = (accountId: string): boolean =>
+    owner.wslHostDistro === null &&
+    targetRuntime === 'host' &&
+    ownerUsage.pausedAccounts?.antigravity?.has(accountId) === true
+
   const liveRow = rows.find((row) => row.id === liveRowId)
   const unlistedLabel =
     chatBilling?.name ??
@@ -391,7 +396,7 @@ function AntigravitySwitcherForOwner({
       onOpenChange={handleOpenChange}
     >
       <AccountSwitchSection
-        readings={[antigravity, ...rows.map((row) => (row === liveRow ? null : row.cachedUsage))]}
+        withLimits
         unlisted={
           liveRow || (rows.length > 0 && isAgySignedOut(state, antigravity)) ? null : (
             <UnlistedAccountUsage
@@ -412,12 +417,7 @@ function AntigravitySwitcherForOwner({
             label={row.label}
             detail={row.detail}
             active={row.active}
-            paused={
-              owner.wslHostDistro === null &&
-              targetRuntime === 'host' &&
-              row.id !== null &&
-              ownerUsage.pausedAccounts?.antigravity?.has(row.id)
-            }
+            paused={isPaused(row.id)}
             footer={row === liveRow ? readingFooter : undefined}
             disabled={isSwitching}
             onSelect={(event) => {

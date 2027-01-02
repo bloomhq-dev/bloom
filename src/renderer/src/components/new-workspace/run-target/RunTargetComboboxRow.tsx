@@ -1,5 +1,5 @@
 import React from 'react'
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { FilePathCursorTooltip } from '@/components/file-actions/file-path-cursor-tooltip'
 import { cn } from '@/lib/class-names'
 import { ProjectOptionDetail } from '../project-selection/ProjectComboboxRow'
@@ -12,8 +12,10 @@ export function RunTargetRow({
   label,
   detail,
   description,
+  line,
   armed,
   current,
+  ticked = false,
   optionId,
   dimmed = false,
   disabled = false,
@@ -28,8 +30,11 @@ export function RunTargetRow({
   label: string
   detail: string
   description?: string
+  /** One short line under the name. */
+  line?: string
   armed: boolean
   current: boolean
+  ticked?: boolean
   optionId: string | undefined
   /** Not-ready hosts are dormant, not errors — quiet them without disabling. */
   dimmed?: boolean
@@ -44,7 +49,7 @@ export function RunTargetRow({
   trailing?: React.ReactNode
 }): React.JSX.Element {
   const displayDetail = detail ? translateProjectOptionDetail(detail) : ''
-  const showDetail = stacked && Boolean(displayDetail)
+  const showDetail = Boolean(line) || (stacked && Boolean(displayDetail))
   const tooltipText =
     displayDetail && description && description !== displayDetail
       ? `${displayDetail} — ${description}`
@@ -92,10 +97,14 @@ export function RunTargetRow({
       {showDetail ? (
         <span className={cn('flex min-w-0 flex-1 flex-col', dimmed && 'opacity-60')}>
           <span className={cn('truncate', current && 'font-medium')}>{label}</span>
-          <ProjectOptionDetail
-            detail={detail}
-            className="text-xs leading-4 text-muted-foreground"
-          />
+          {line ? (
+            <span className="truncate text-xs leading-4 text-muted-foreground">{line}</span>
+          ) : (
+            <ProjectOptionDetail
+              detail={detail}
+              className="text-xs leading-4 text-muted-foreground"
+            />
+          )}
         </span>
       ) : (
         <span
@@ -109,8 +118,9 @@ export function RunTargetRow({
         </span>
       )}
       {trailing}
+      {ticked ? <Check className="size-3.5 shrink-0 self-center text-muted-foreground" /> : null}
       {submenu ? (
-        <span className="flex shrink-0 items-center pl-1.5">
+        <span className="flex shrink-0 items-center self-center pl-1.5">
           <ChevronRight className="size-3.5 text-muted-foreground" />
         </span>
       ) : null}

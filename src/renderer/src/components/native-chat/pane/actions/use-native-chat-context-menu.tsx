@@ -58,6 +58,7 @@ import type { NativeChatFileLinkContext } from '../../links/actions/native-chat-
 import type { NativeChatMessageListHandle } from '../../messages/actions/use-native-chat-reveal-latest'
 import { startNativeChatReply } from '../../composer/reply/native-chat-reply-context'
 import type { NativeChatRewindSurface } from '../../messages/actions/use-native-chat-rewind-host'
+import { useNativeChatReplyShortcut } from './use-native-chat-reply-shortcut'
 import { useNativeChatStandaloneMenu } from './use-native-chat-standalone-menu'
 import { useNativeChatShownChat } from '../ownership/use-native-chat-shown-chat'
 import type { NativeChatSessionMenuSource } from './use-native-chat-session-context-actions'
@@ -169,6 +170,7 @@ export function useNativeChatContextMenu({
     hasSelection ||
     state.canPaste ||
     Boolean(target.quoteText ?? target.link ?? target.codeText ?? target.messageText) ||
+    target.replyTo !== null ||
     (target.rewindItemId !== null && rewind !== undefined) ||
     target.slackPostedItemId !== null
   const hasSessionItems = onFind !== undefined || showTerminalPaneActions
@@ -231,9 +233,8 @@ export function useNativeChatContextMenu({
     setState((prev) => ({ ...prev, open }))
   }, [])
 
-  // The message box refuses focus while this menu is open.
-  const closeBeforeFocus = () => flushSync(() => setState((prev) => ({ ...prev, open: false })))
-
+  const closeFirst = (): void => flushSync(() => setState((prev) => ({ ...prev, open: false })))
+  useNativeChatReplyShortcut({ enabled, rootRef, composerRef, messageListRef })
   const standaloneMenu = useNativeChatStandaloneMenu({
     pane: showTerminalPaneActions ? undefined : chatPane,
     source: showTerminalPaneActions ? undefined : chatSession,
@@ -249,6 +250,7 @@ export function useNativeChatContextMenu({
           rootRef={rootRef}
           composerRef={composerRef}
           enabled={enabled && !(state.open && hasItems)}
+          replyBotOf={(messageId) => messageListRef?.current?.messageReplyBot?.(messageId)}
         />
         <DropdownMenuPointAnchor {...state.point} />
         <DropdownMenuContent
@@ -283,11 +285,11 @@ export function useNativeChatContextMenu({
           <NativeChatContextMenuTargetItems
             target={target}
             onQuote={(text) => {
-              closeBeforeFocus()
+              closeFirst()
               composerRef.current?.appendText(formatNativeChatQuote(text))
             }}
             onReply={(replyTo) => {
-              closeBeforeFocus()
+              closeFirst()
               startNativeChatReply(replyTo.from, replyTo.source)
             }}
             rewind={rewind}

@@ -1,3 +1,5 @@
+import { changeBrowserCard, isInBrowserCard } from '../card/browser-card'
+import { openedByPage } from '../card/browser-card-rules'
 import { useAppStore } from '@/store/index'
 import { findPage, findWorkspace } from '@/store/slices/browser/pages/browser-page-records'
 import { redactKagiSessionToken } from '#shared/browser/navigation/browser-url'
@@ -16,13 +18,17 @@ export function openUrlInTabBesideBrowserPage(args: {
   /** The new page's id; minted when absent. */
   openedPageId?: string
 }): string | null {
-  const { sourcePageId, worktreeId, url, activate, placement, referrerToken } = args
+  const { sourcePageId, worktreeId, url, referrerToken } = args
   const store = useAppStore.getState()
   const sourcePage = findPage(store.browserPagesByWorkspace, sourcePageId)
   // Why: inherit the opener's cookie jar; the default profile would silently cross profiles.
   const sourceTab = sourcePage
     ? findWorkspace(store.browserTabsByWorktree, sourcePage.workspaceId)
     : null
+  // What a page in the Browser card opens stays in that card.
+  const inCard = sourcePage !== null && isInBrowserCard(sourcePage.workspaceId)
+  const activate = args.activate && !inCard
+  const placement = inCard ? undefined : args.placement
   const sourceUnifiedTab = resolveBrowserSourceUnifiedTab(store, sourcePageId, worktreeId)
   const created = store.createBrowserTab(worktreeId, url, {
     // Why: a Kagi private-session search URL carries a token; only the stored URL is redacted.
@@ -45,6 +51,12 @@ export function openUrlInTabBesideBrowserPage(args: {
         }
       : {})
   })
+  if (sourcePage && inCard) {
+    // Before the tab is drawn, so it never shows in a pane for a moment.
+    changeBrowserCard(worktreeId, (card) =>
+      openedByPage(card, sourcePage.workspaceId, created.id, args.activate)
+    )
+  }
   if (referrerToken && created.activePageId) {
     queueBrowserPageInitialReferrer(created.activePageId, url, referrerToken)
   }

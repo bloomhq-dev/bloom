@@ -14,14 +14,12 @@ import {
   usageLimitName
 } from './usage-percentage-label'
 import { antigravityChatBillingSource } from '@/components/provider-accounts/antigravity-chat-billing-words'
-import { isGroupedUsagePool } from '#shared/agent-usage/display/grouped-usage-pool'
 import { getEarlierReadingLabel } from '#shared/agent-usage/status-copy/earlier-reading-copy'
 import {
   getHeadlineLimits,
   getUsageHeadlineSection,
   type UsageSection
 } from './usage-headline-sections'
-import { formatPoolWindowLabel } from './usage-pool-label'
 import { getUsageChipDescription } from './UsageErrorAlert'
 import { formatBalanceOnlyLabel } from './format-compact-extra-usage'
 
@@ -65,28 +63,12 @@ function formatUsageLimits(
     .join(' · ')
 }
 
-/** A Detailed chip shortens its group names, so its hover lists every group in full. */
-function formatUsageGroups(
-  p: ProviderRateLimits,
-  display: UsagePercentageDisplay,
-  t: Translate
-): string {
-  const groups = Map.groupBy((p.buckets ?? []).filter(isGroupedUsagePool), ({ group }) => group)
-  return [...groups]
-    .map(([group, windows]) => {
-      const limits = windows.map((window) => ({ window, label: formatPoolWindowLabel(window, t) }))
-      return `${group}: ${formatUsageLimits(p, limits, display, t)}`
-    })
-    .join('\n')
-}
-
-/** What a status bar chip's hover says; `named` starts it with the agent for lists of chips. */
+/** What a screen reader says for a status bar chip, with the agent's name. */
 export function formatUsageChipReading(
   p: ProviderRateLimits,
   display: UsagePercentageDisplay,
   t: Translate,
-  locale: string,
-  { groups = false, named = false }: { groups?: boolean; named?: boolean } = {}
+  locale: string
 ): string {
   if (p.apiSpend) {
     return formatApiSpendChipTitle(p, p.apiSpend, t, locale)
@@ -103,11 +85,9 @@ export function formatUsageChipReading(
   const headline = getUsageHeadlineSection(p, t, 'all')
   const reading = !headline
     ? formatUsageChipTitle(p, undefined, display, t)
-    : groups && isGroupedUsagePool(headline.window)
-      ? formatUsageGroups(p, display, t)
-      : formatUsageLimits(p, getHeadlineLimits(p, headline.window, t), display, t)
+    : formatUsageLimits(p, getHeadlineLimits(p, headline.window, t), display, t)
   const earlier = getEarlierReadingLabel(p, t, locale)
-  return [named && headline ? `${name}: ${reading}` : reading, earlier].filter(Boolean).join('\n')
+  return [headline ? `${name}: ${reading}` : reading, earlier].filter(Boolean).join('\n')
 }
 
 /** OpenCode's spend covers every provider it bills, not only Go, so it drops "Go". */

@@ -166,6 +166,26 @@ const claudeSdkAsciiDeviceNames = {
   }
 }
 
+const boxdSdkAsciiQuotes = {
+  name: 'boxd-sdk-ascii-quotes',
+  setup(pluginBuild) {
+    pluginBuild.onLoad(
+      { filter: /[\\/]@boxd-sh[\\/]sdk[\\/]dist[\\/]machines\.js$/ },
+      async ({ path }) => {
+        const source = await readFile(path, 'utf8')
+        const regex = "/['\u2018-\u201b]/g"
+        if (!source.includes(regex)) {
+          throw new Error(`${path} no longer contains ${regex}; update boxdSdkAsciiQuotes`)
+        }
+        return {
+          contents: source.replaceAll(regex, String.raw`/['\u2018-\u201b]/g`),
+          resolveDir: dirname(path)
+        }
+      }
+    )
+  }
+}
+
 // undici's runtime feature table lazily probes node:sqlite for its unused cache store.
 const undiciDisableNodeSqliteProbe = {
   name: 'undici-disable-node-sqlite-probe',
@@ -197,6 +217,7 @@ export const ORCAD_BUNDLE_PLUGINS = [
   jsoncParserEsm,
   externalNativeAddons,
   claudeSdkAsciiDeviceNames,
+  boxdSdkAsciiQuotes,
   undiciDisableNodeSqliteProbe
 ]
 

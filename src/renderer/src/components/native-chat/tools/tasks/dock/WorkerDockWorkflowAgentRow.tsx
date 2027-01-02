@@ -91,7 +91,8 @@ export function WorkerDockWorkflowAgentRow({
                 time,
                 doing: activity,
                 failure: agent.error,
-                facts
+                facts,
+                ultraFastModel: agent.model
               }
             : null
         }

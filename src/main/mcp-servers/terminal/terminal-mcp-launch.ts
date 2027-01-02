@@ -12,6 +12,7 @@ import {
 } from '#shared/agent-accounts/claude/claude-profile-routing'
 import { MCP_TOKEN_ENV } from '#shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { mcpServerWorkspaceKeyOf } from '#shared/mcp-servers/mcp-servers'
+import type { BotToolServer } from '#shared/bot-tools'
 import { addWslEnvKeys } from '#shared/shell/wsl/wsl-env'
 import { botToolRelay, type BotToolRelay } from '../../bots/tool-relay/bot-tool-relay'
 import {
@@ -20,6 +21,7 @@ import {
   type OfferedTerminalMcpTools,
   type WslLaunch
 } from './terminal-mcp-servers'
+import { rulesFor, starterOfTerminal } from '../../bots/services/bot-that-started'
 import { readBotToolsSnapshot } from '../../bots/tools/bot-tools-file'
 import type { McpHostListRead } from '../mcp-host-list-launch'
 import { mcpHostListFolder } from '../mcp-host-list-folder'
@@ -82,7 +84,8 @@ async function offeredTools(
   agent: string,
   workspaceId: string | null,
   wsl: WslLaunch,
-  deps: Deps
+  deps: Deps,
+  startedBy?: string
 ): Promise<OfferedTerminalMcpTools> {
   const { bridged, relayedDigests, ...host } = await terminalServers(agent, workspaceId, wsl, deps)
   if (host.servers.length === 0) {
@@ -90,7 +93,7 @@ async function offeredTools(
   }
   const tools = await SessionMcpTools.for(
     deps.relay ?? botToolRelay,
-    { bot: null, agent, terminal: true },
+    { bot: null, agent, terminal: true, ...(startedBy ? { startedBy } : {}) },
     { host }
   )
   return { tools, bridged, relayedDigests }
@@ -195,9 +198,20 @@ export async function withTerminalMcpServers(
   if (wsl && !adapter.wsl) {
     return { command: input.command, pane: pane(null) }
   }
+  const starter = starterOfTerminal(workspaceId)
+  if (rulesFor(starter) !== 'own') {
+    // A terminal has no gate, so an agent of a bot with a choice gets none of the list there.
+    return { command: input.command, pane: pane(null) }
+  }
   let offered: OfferedTerminalMcpTools
   try {
-    offered = await offeredTools(adapter.agent, workspaceId, wsl, deps)
+    offered = await offeredTools(
+      adapter.agent,
+      workspaceId,
+      wsl,
+      deps,
+      starter && starter !== 'unknown' ? starter.botId : undefined
+    )
   } catch (error) {
     // A broken list never stops a terminal starting; its settings page shows the file's problem.
     console.warn(
@@ -264,7 +278,8 @@ export async function withTerminalMcpServers(
   const delivery = await adapter
     .deliver(
       {
-        servers: tools.servers,
+        // After the fingerprint: an agent may start its servers without the variables of its pane.
+        servers: tools.servers.map((server) => namingPane(server, input.env.ORCA_PANE_KEY)),
         token: tools.env[MCP_TOKEN_ENV] ?? null,
         command,
         shell: input.shell,
@@ -318,6 +333,12 @@ export async function withTerminalMcpServers(
     pane: pane(terminalMcpFingerprint(offered, skipped), delivery.launchFile, skipped)
   }
 }
+
+/** So `orca mcp exec` says which terminal asks. */
+const namingPane = (server: BotToolServer, paneKey: string | undefined): BotToolServer =>
+  paneKey && 'command' in server && server.env?.ORCA_USER_DATA_PATH
+    ? { ...server, env: { ...server.env, ORCA_PANE_KEY: paneKey } }
+    : server
 
 /**
  * What the relay needs in the CLI's env: loopback past any proxy (both spellings, the user's own

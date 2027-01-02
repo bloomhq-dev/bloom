@@ -41,6 +41,7 @@ import type { BotAutomationFacts } from '../bots/automations/bot-automation-rows
 import type { AgentMessageSource } from '../agent-session/journal/agent-session-message-source'
 import type { ConnectorMessageAsker } from '../connector-message-asker'
 import type { PersonTypist } from '../agent-session/journal/agent-journal-typed-by'
+import type { WorkerRunsOn } from '../execution-host/worker-runs-on'
 import type { BotItemNoteItem, BotItemNoteView } from '../bots/items/bot-item-note'
 import type { BotContextNote } from '../bots/turns/bot-context-note'
 import type { AutomationResultNote } from '../bots/automations/bot-automation-result-note'
@@ -316,12 +317,16 @@ export type NativeChatMessage = NativeChatJournalRowFields & {
    *  workspace: a divider, and the owner's goal as their words. */
   orcaNotice?: 'bot-created' | 'card-answer' | 'took-over'
   restartContinuation?: true
+  /** Drawn in the person's bubble, yet written by an agent's orca CLI, an automation, a connector or
+   *  Orca's own continue. */
+  notTyped?: true
   /** Beside `took-over`: what its divider and goal show. */
   tookOver?: TookOverNotice
   /** On a bot automation run's message: the run, drawn as the automation's row, never the person's. */
   automationRun?: AutomationRunMessage
   /** Projected creation fact, never a user turn or provider input. */
   agentStartDispatchId?: string
+  agentStartRunsOn?: WorkerRunsOn
   agentStart?: true
   /** Display-only: the items the chat's link line next to this start tied the worker to. */
   agentStartItems?: readonly BotItemNoteItem[]

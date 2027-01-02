@@ -1,3 +1,5 @@
+import { homedir } from 'node:os'
+import { providerRefusalHere } from '../../../../../../../opencode/model-launch/opencode-provider-start'
 import {
   prepareFederationConfiguredWorkerStart,
   resolveWorkerConfiguredAgentParams
@@ -37,6 +39,21 @@ export async function probeWorkerOpenCodeModelLaunchSupport(
   )
 }
 
+/** Before a workspace or chat exists, on the computer that will run it. */
+async function refuseProviderNotReady(params: { agent?: string; model?: string }): Promise<void> {
+  const refusal = await providerRefusalHere(params.agent, params.model, {
+    env: Object.fromEntries(
+      Object.entries(process.env).flatMap(([key, value]) =>
+        value === undefined ? [] : [[key, value]]
+      )
+    ),
+    homePath: homedir()
+  })
+  if (refusal) {
+    throw new OrchestrationError('invalid_argument', refusal)
+  }
+}
+
 export async function resolveLocalWorkerStartLaunch(args: {
   params: WorkerStartInput
   createsWorktree: boolean
@@ -53,6 +70,7 @@ export async function resolveLocalWorkerStartLaunch(args: {
       customAcp: args.reopensChat || args.params.inheritedCustomAcpAgent ? 'recorded' : 'start'
     })
   )
+  await refuseProviderNotReady(launchParams)
   let openCodeModelLaunchSupported = false
   let resumeDropWarning: string | undefined
   let terminalRefusal: string | undefined
@@ -121,6 +139,7 @@ export async function prepareFederationWorkerLaunchOnHost(
     async () =>
       args.createsWorktree ? { repo: args.params.repo } : { worktree: args.params.worktree }
   )
+  await refuseProviderNotReady(params)
   const openCodeModelLaunchSupported =
     !args.createsWorktree &&
     (await probeWorkerOpenCodeModelLaunchSupport(args.runtime.parts.workers, params, {

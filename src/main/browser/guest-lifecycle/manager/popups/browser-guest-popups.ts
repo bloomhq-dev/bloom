@@ -19,6 +19,7 @@ import {
 } from '../../popups/browser-page-initiated-tab-budget'
 import type { BrowserGuestEventForwarder } from '../browser-guest-event-forwarder'
 import type { BrowserPageControl } from '../control/browser-page-control'
+import { holdKeyPageForPerson } from '../control/key-page-hold'
 import type { BrowserDownloadClaims } from '../downloads/browser-download-claims'
 import type { BrowserGuestLookup } from '../registration/browser-guest-directory'
 import type { BrowserLinkTabs } from './browser-link-tabs'
@@ -48,6 +49,7 @@ type BrowserGuestPopupsDeps = {
     BrowserPageControl,
     | 'creditPageInput'
     | 'releaseAgentLead'
+    | 'setGuestHold'
     | 'inheritAgentLead'
     | 'isAgentLedGuest'
     | 'isAgentLeadingGuest'
@@ -73,12 +75,14 @@ export class BrowserGuestPopups {
   }
 
   install(guest: Electron.WebContents): () => void {
+    const keyPage = holdKeyPageForPerson(guest, this.deps.control)
     const gesture = trackBrowserGuestInputGesture(guest, {
       isAgentCommandShownHere: (guestId) => this.deps.control.isAgentCommandShownHere(guestId),
       onActivatingInput: (byAgent) => {
         this.deps.control.creditPageInput(guest.id)
         if (!byAgent) {
           this.deps.control.releaseAgentLead(guest.id)
+          keyPage.pressed()
         }
       }
     })
@@ -171,6 +175,7 @@ export class BrowserGuestPopups {
       gesture.dispose()
       try {
         guest.off('did-create-window', handleDidCreateWindow)
+        keyPage.dispose()
       } catch {
         // guest may already be destroyed
       }

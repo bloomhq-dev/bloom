@@ -33,6 +33,7 @@ export function BrowserNavigationControlRow({
   hideReload = false,
   showTourAnchors = true,
   rowRef,
+  inert = false,
   children
 }: {
   controls: BrowserNavigationControls
@@ -50,6 +51,8 @@ export function BrowserNavigationControlRow({
   /** Off for surfaces the browsing tour does not cover — a second anchor would steal its steps. */
   showTourAnchors?: boolean
   rowRef?: React.Ref<HTMLDivElement>
+  /** The page is only watched: its history and address wait. */
+  inert?: boolean
   children?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -63,6 +66,7 @@ export function BrowserNavigationControlRow({
       {/* As in Chrome, a mouse click leaves the keyboard with the page; Space on a focused Back would go back again. */}
       <span
         className="contents"
+        inert={inert}
         onClick={(event) => {
           if (
             !controls.focusPage ||
@@ -136,6 +140,7 @@ export function BrowserNavigationControlRow({
       </span>
 
       <div
+        inert={inert}
         className={cn(
           hasLeadingNav ? 'mx-1' : 'mr-1',
           'flex min-w-0 flex-1 items-stretch',

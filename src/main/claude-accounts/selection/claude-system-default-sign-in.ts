@@ -14,6 +14,7 @@ import { claudeUsesNonSubscriptionAuth } from '../../rate-limits/providers/claud
 import { readClaudeSettingsFile } from '../../rate-limits/providers/claude/claude-settings-proxy'
 import {
   parseClaudeOAuthCredentialsJson,
+  readClaudeOAuthCredentials,
   type ClaudeOAuthCredentialReadResult
 } from '../../rate-limits/providers/claude/claude-oauth-credentials'
 import { resolveLoginShellEnvironment } from '../../shell-environment/login-shell-environment'
@@ -229,6 +230,33 @@ export async function readClaudeSystemDefaultSignInIssue(
     return 'expired'
   }
   return undefined
+}
+
+/** Whether this computer surely has no Claude login of its own, asking the Keychain too; false when it can't be read. */
+export async function hasNoClaudeSystemDefaultLogin(router: {
+  systemDefaultHome: () => string
+  userConfigDir: () => string | undefined
+}): Promise<boolean> {
+  // An API key or token set in the shell counts as well, so wait for its environment.
+  await resolveLoginShellEnvironment()
+  const configDir = router.systemDefaultHome()
+  if (
+    (await defaultHasSecureStorageOverride()) ||
+    (await defaultIsNonSubscriptionAuth(configDir))
+  ) {
+    return false
+  }
+  const login = await readClaudeOAuthCredentials({
+    credentialsFileConfigDir: configDir,
+    keychainConfigDir: router.userConfigDir() ?? readUserClaudeConfigDir(process.env),
+    unsuffixedKeychainFallback: true
+  })
+  return !(
+    login.token ||
+    login.hasRefreshableCredentials ||
+    login.hasSubscriptionRecord ||
+    login.unavailable
+  )
 }
 
 /** Attach `systemDefaultNeedsSignIn` when System default is the active host Claude lane, or has no login. */

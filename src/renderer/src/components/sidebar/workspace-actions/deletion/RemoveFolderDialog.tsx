@@ -9,7 +9,11 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store'
-import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import {
+  useAppStoreFields,
+  useAppStoreFieldsWhen,
+  useAppStoreKey
+} from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import {
@@ -33,6 +37,11 @@ import {
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
 import { appStoreActions } from '@/store/actions'
+import { useCloudMachines } from '@/components/cloud-machines/use-cloud-machines'
+import {
+  EXECUTION_HOST_LABEL_FIELDS,
+  selectExecutionHostDisplayLabel
+} from '@/runtime/hosts/display/execution-host-display-label'
 import { useCancelledDialogFocus } from '@/components/dismiss/use-cancelled-dialog-focus'
 import {
   wslMoveOpenChatsClose,
@@ -93,6 +102,15 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
           worktree.hostId === hostId && worktree.ephemeralVmCheckoutMode === 'provisioned-root'
       )
   )
+
+  const providers = useCloudMachines().providers
+  const serverName = useAppStoreFieldsWhen(
+    onRecipeVmServer && hostId !== null,
+    EXECUTION_HOST_LABEL_FIELDS,
+    (state) => (hostId ? selectExecutionHostDisplayLabel(state, hostId, { t }) : null),
+    null
+  )
+  const cloud = providers.find(({ name }) => name === serverName)?.name
 
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const detectedWorktreesByRepo = useAppStore((s) => selectDetectedWorktreesByRepo(s))
@@ -180,23 +198,29 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
           'This only removes {{name}} from Orca on this computer. Its files stay where they are, and its group’s Archive script doesn’t run.',
           { name: NAME_TOKEN }
         )
-      : onRecipeVmServer || isRuntimeOwnedSshTargetId(sshConnectionId)
+      : cloud
         ? t(
-            'auto.components.sidebar.RemoveFolderDialog.removeDescriptionVmRecipe',
-            'This removes {{name}} from Orca. Its VM recipe determines whether the environment and its files are permanently deleted.',
-            { name: NAME_TOKEN }
+            'cloudMachines.deleteWorkspace',
+            'This deletes the machine of {{name}} at {{provider}}. Work that is only there comes to this computer first. If that fails, the machine stays.',
+            { name: NAME_TOKEN, provider: cloud }
           )
-        : sshHostLabel
+        : onRecipeVmServer || isRuntimeOwnedSshTargetId(sshConnectionId)
           ? t(
-              'auto.components.sidebar.RemoveFolderDialog.removeDescriptionSsh',
-              'This only removes {{name}} from Orca. Its files stay on {{host}} — re-add that SSH host to recover it.',
-              { name: NAME_TOKEN, host: sshHostLabel }
-            )
-          : t(
-              'auto.components.sidebar.RemoveFolderDialog.removeDescriptionLocal',
-              'This only removes {{name}} from Orca. It is still on your disk.',
+              'auto.components.sidebar.RemoveFolderDialog.removeDescriptionVmRecipe',
+              'This removes {{name}} from Orca. Its VM recipe determines whether the environment and its files are permanently deleted.',
               { name: NAME_TOKEN }
             )
+          : sshHostLabel
+            ? t(
+                'auto.components.sidebar.RemoveFolderDialog.removeDescriptionSsh',
+                'This only removes {{name}} from Orca. Its files stay on {{host}} — re-add that SSH host to recover it.',
+                { name: NAME_TOKEN, host: sshHostLabel }
+              )
+            : t(
+                'auto.components.sidebar.RemoveFolderDialog.removeDescriptionLocal',
+                'This only removes {{name}} from Orca. It is still on your disk.',
+                { name: NAME_TOKEN }
+              )
   const [descriptionBeforeName, descriptionAfterName] = description.split(NAME_TOKEN)
 
   const handleConfirm = useCallback(() => {
@@ -237,9 +261,11 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
       >
         <DialogHeader>
           <DialogTitle className="text-sm">
-            {folderWorkspaceId
-              ? t('auto.components.sidebar.WorktreeContextMenu.250de158fd', 'Remove Workspace')
-              : t('auto.components.sidebar.RemoveFolderDialog.b79b39d865', 'Remove Project')}
+            {cloud
+              ? t('cloudMachines.deleteTitle', 'Delete this machine?')
+              : folderWorkspaceId
+                ? t('auto.components.sidebar.WorktreeContextMenu.250de158fd', 'Remove Workspace')
+                : t('auto.components.sidebar.RemoveFolderDialog.b79b39d865', 'Remove Project')}
           </DialogTitle>
           <DialogDescription className="text-xs">
             {descriptionBeforeName}
@@ -274,7 +300,9 @@ const RemoveFolderDialog = React.memo(function RemoveFolderDialog() {
             {t('auto.components.sidebar.RemoveFolderDialog.d36883e046', 'Cancel')}
           </Button>
           <Button variant="destructive" onClick={handleConfirm}>
-            {t('auto.components.sidebar.RemoveFolderDialog.4dc5b5065b', 'Remove')}
+            {cloud
+              ? t('cloudMachines.delete', 'Delete')
+              : t('auto.components.sidebar.RemoveFolderDialog.4dc5b5065b', 'Remove')}
           </Button>
         </DialogFooter>
       </DialogContent>

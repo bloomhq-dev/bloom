@@ -38,6 +38,13 @@ import { useWorkerDockViewportReads } from './use-worker-dock-viewport-reads'
 import { useWorkerDockCardBudget } from './use-worker-dock-card-budget'
 import { useWorkerDockListWindow } from './use-worker-dock-list-window'
 import { useWorkerDockDetailReads } from './use-worker-dock-detail-reads'
+import {
+  useWorkerDockComputers,
+  workerDockStartingWords,
+  workerDockComputersWords
+} from './use-worker-dock-computers'
+import { useSayWorkerComputer } from '@/components/cloud-machines/said-worker-computer'
+import { useShownComputer } from '@/components/bots/answer-card/worker-computer'
 import { revealWorkerDockRow, useWorkerDockOpenState } from './use-worker-dock-open-state'
 import {
   WORKER_DOCK_FLOAT_CLASS,
@@ -55,6 +62,7 @@ import { useWorkerDockElsewhere, workerDockElsewhereChip } from './WorkerDockEls
  *  it opens a panel of every worker above it, while the pill stays put. Nothing is drawn behind
  *  either, so the chat stays readable. */
 export function WorkerDockRoster(props: {
+  sessionId?: string
   identities: readonly WorkerDockIdentity[]
   countIdentities?: readonly SummaryIdentity[]
   holdingStructure?: boolean
@@ -92,6 +100,12 @@ export function WorkerDockRoster(props: {
   const stack = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const anchor = useRef<WorkerDockScrollAnchor | null>(null)
+  const computers = useWorkerDockComputers(props.identities, props.rows)
+  // One computer is said once, on the chip; several are named above their rows.
+  const one = computers?.list.length === 1 ? computers.list[0] : null
+  const shownOne = useShownComputer(one)
+  const manyWords = workerDockComputersWords(t, computers)
+  useSayWorkerComputer(props.visible ? props.sessionId : undefined, one?.key)
   const {
     sorted,
     items,
@@ -99,7 +113,7 @@ export function WorkerDockRoster(props: {
     setHeld,
     isCommand,
     counts: itemCounts
-  } = useWorkerDockGroupedOrder(props.identities, props.rows)
+  } = useWorkerDockGroupedOrder(props.identities, props.rows, computers)
   const [focused, setFocused] = useState<string | null>(null)
   const { opened, openedByUser } = useWorkerDockOpenState()
   const clearing = props.identities.some(
@@ -237,6 +251,7 @@ export function WorkerDockRoster(props: {
   })
   const chip = workerDockElsewhereChip(t, own, ownShown, elsewhere.running)
   const named = chip.named
+  const said = workerDockStartingWords(t, shownOne, chip.label, named.total)
   // The panel lists delegated chats' workers among its rows too.
   const workers = named.workers + elsewhere.lines
   const listHeight = small ? 'auto' : rowWindow.totalSize
@@ -301,11 +316,13 @@ export function WorkerDockRoster(props: {
           <WorkerDockPill
             pill={pill}
             glyph={own.glyph ?? ((unlisted || !ownShown) && 'running')}
-            label={chip.label}
-            spokenLabel={chip.spoken}
+            label={said.label}
+            spokenLabel={said.label === chip.label ? chip.spoken : said.label}
             ariaLabel={ownShown ? undefined : chip.spoken}
             mark={workerDockChipMark({ ...named, workers })}
             latest={props.heldTitle ?? latest}
+            computer={said.shown ?? undefined}
+            computers={manyWords}
             total={named.total}
             expanded={props.expanded}
             listId={id}
@@ -397,6 +414,7 @@ export function WorkerDockRoster(props: {
                     items={items}
                     drawn={visibleItems}
                     counts={itemCounts}
+                    computers={computers}
                     small={small}
                     measureRow={rowWindow.measureRow}
                     rows={props.rows}
@@ -417,8 +435,13 @@ export function WorkerDockRoster(props: {
         ) : null}
       </div>
       <span className="sr-only" role="status" aria-live="polite">
-        {[own.announced, count ? chip.elsewhereSpoken : ''].filter(Boolean).join(', ') ||
-          chip.spoken}
+        {[
+          [own.announced, count ? chip.elsewhereSpoken : ''].filter(Boolean).join(', ') ||
+            chip.spoken,
+          said.shown?.words ?? manyWords
+        ]
+          .filter(Boolean)
+          .join(', ')}
       </span>
     </div>
   )

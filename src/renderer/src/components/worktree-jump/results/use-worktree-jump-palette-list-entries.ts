@@ -18,19 +18,29 @@ import {
 } from './worktree-jump-palette-extra-list-entries'
 import { appendMultiPrimaryPaletteSections } from './worktree-jump-palette-multi-primary-entries'
 import { TYPED_QUERY_LEADING_PREVIEW } from '@/components/cmd-j/palette-section-render-cap'
+import { visibleMorePageItems } from '../more/palette-more-page'
+import {
+  commandOverviewEntries,
+  takeNeedsYouEntries
+} from './worktree-jump-palette-empty-window-entries'
 import type { WorktreeJumpPaletteSections } from './use-worktree-jump-palette-sections'
 import type { WorktreeJumpPaletteWorktrees } from '../workspaces/use-worktree-jump-palette-worktrees'
 import type { WorktreeJumpPaletteLocalState } from '../state/use-worktree-jump-palette-local-state'
 
 import type { WorktreeJumpPaletteTaskSearch } from '../tasks/use-worktree-jump-palette-task-search'
 import type { WorktreeJumpPaletteBotScopeEntries } from '../worktree-jump-palette-bot-scope-entries'
+import type { WorktreeJumpPaletteQuickActions } from '../workspaces/use-worktree-jump-palette-quick-actions'
 
 type WorktreeJumpPaletteListEntriesInput = WorktreeJumpPaletteSections &
   Pick<WorktreeJumpPaletteTaskSearch, 'taskItems'> &
   Pick<WorktreeJumpPaletteWorktrees, 'hasQuery'> &
-  Pick<WorktreeJumpPaletteLocalState, 'autoSelectedItemIdRef' | 'taskSourceUrl'> &
+  Pick<
+    WorktreeJumpPaletteLocalState,
+    'autoSelectedItemIdRef' | 'taskSourceUrl' | 'morePage' | 'query'
+  > &
   Pick<WorktreeJumpPaletteSections, 'middleLeadsSections' | 'handleExpandSection'> &
-  Omit<WorktreeJumpPaletteBotScopeEntries, 'botScopeNote'>
+  Omit<WorktreeJumpPaletteBotScopeEntries, 'botScopeNote'> &
+  Pick<WorktreeJumpPaletteQuickActions, 'commandOverview'>
 
 export function useWorktreeJumpPaletteListEntries({
   hasQuery,
@@ -43,7 +53,10 @@ export function useWorktreeJumpPaletteListEntries({
   handleExpandSection,
   middleLeadsSections,
   taskItems,
-  botScopeEntries
+  botScopeEntries,
+  commandOverview,
+  morePage,
+  query
 }: WorktreeJumpPaletteListEntriesInput) {
   const t = useTranslate()
   const languageRevision = useUiLanguageRevision()
@@ -149,10 +162,7 @@ export function useWorktreeJumpPaletteListEntries({
         type: 'section-header',
         label: hasQuery
           ? t('auto.components.WorktreeJumpPalette.50a1d11d5b', 'Open Tabs')
-          : t(
-              'auto.components.WorktreeJumpPalette.recentChatsTerminalsHeader',
-              'Recent Chats & Terminals'
-            )
+          : t('commandK.section.recent', 'Where you were')
       })
     }
     const pushWorktreesHeader = (idSuffix = ''): void => {
@@ -193,7 +203,7 @@ export function useWorktreeJumpPaletteListEntries({
           entries.push({
             id: '__header_actions_settings__',
             type: 'section-header',
-            label: t('auto.components.WorktreeJumpPalette.088d66d980', 'Actions & Settings')
+            label: t('commandK.section.commands', 'Commands and settings')
           })
         }
         appendPaletteListEntries(entries, visibleMiddleItems)
@@ -223,6 +233,11 @@ export function useWorktreeJumpPaletteListEntries({
         pushMiddleSection()
       }
     }
+    if (morePage) {
+      // The field already says which page this is.
+      appendPaletteListEntries(entries, visibleMorePageItems(morePage, query))
+      return { listEntries: entries, defaultSelectionStart: 0 }
+    }
     // Issue/PR URLs put linked worktrees first for Enter-to-jump while keeping create underneath.
     if (taskSourceUrl) {
       if (visibleWorktreeItems.length > 0) {
@@ -235,12 +250,18 @@ export function useWorktreeJumpPaletteListEntries({
       return { listEntries: entries, defaultSelectionStart: 0 }
     }
     if (!hasQuery) {
-      pushExtras({ emptyQuery: 'first' })
+      const { needsYou, rest } = takeNeedsYouEntries(visibleExtraSections, t)
+      entries.push(...needsYou)
       // Rows above this index lead the list without taking the default selection.
       const defaultSelectionStart = entries.length
       pushOpenTabSection()
+      entries.push(...commandOverviewEntries(commandOverview))
+      for (const emptyQuery of ['first', 'last'] as const) {
+        entries.push(
+          ...buildPaletteExtraSectionEntries(rest, { emptyQuery }, t, handleExpandSection)
+        )
+      }
       pushWorktreeSection()
-      pushExtras({ emptyQuery: 'last' })
       return { listEntries: entries, defaultSelectionStart }
     }
     if (browserNavigationItem) {
@@ -298,6 +319,9 @@ export function useWorktreeJumpPaletteListEntries({
   }, [
     botScopeEntries,
     chatPlacement,
+    commandOverview,
+    morePage,
+    query,
     handleExpandSection,
     hasQuery,
     middleLeadsSections,

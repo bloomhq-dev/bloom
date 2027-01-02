@@ -210,6 +210,15 @@ export function useBrowserAgentDrivesAnyPage(
   return useSyncExternalStore(listeners.subscribe, drives, drives)
 }
 
+/** The first of these pages an agent drives now, whether or not a chat claimed it. */
+export function useDrivenBrowserPageId(
+  browserPageIds: readonly (string | null | undefined)[]
+): string | null {
+  const read = (): string | null =>
+    browserPageIds.find((id) => id != null && activeByPage.has(id)) ?? null
+  return useSyncExternalStore(listeners.subscribe, read, read)
+}
+
 /** The SSH host controlling any of these pages, or null when none is (or a local agent is). */
 export function useBrowserAgentControllerHost(
   browserPageIds: readonly (string | null | undefined)[]

@@ -27,6 +27,14 @@ const SERVICE_GROUPS = [
     ['careDial.'],
     async () => (await import('./care-dial/care-dial-methods')).CARE_DIAL_METHODS
   ),
+  group(
+    ['chatContext.'],
+    async () => (await import('./chat-context/chat-context-methods')).CHAT_CONTEXT_METHODS
+  ),
+  group(
+    ['cloudMachines.'],
+    async () => (await import('./cloud-machines/cloud-machines-methods')).CLOUD_MACHINES_METHODS
+  ),
   group(['ssh.'], async () => {
     await ensureSshStarted()
     return (await import('./ssh/ssh')).SSH_METHODS

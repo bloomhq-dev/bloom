@@ -14,8 +14,14 @@ import {
   reauthenticateClaudeAccount
 } from './claude-sign-in-again'
 import { claudeAccountRowCopy } from './claude-account-row-copy'
+import { removeClaudeProviderAccount } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
+import { accountRemovalQuestion } from '../account-removal-question'
+import type { AccountRowStanding } from '../account-row-standing'
+import { ownLoginWords } from '../own-login'
+import { JoinedOwnLoginFacts } from '../own-login-facts'
 import { AccountNameInlineEdit } from '../account-name-inline-edit'
 import { AccountRowMoreMenu } from '../account-row-more-menu'
+import { SignInForUsageNote } from '../account-limit-lines'
 import { AccountCard, AccountCardTag } from '../account-card'
 import { AccountCardUsage, AccountUsageDetails } from '../account-card-usage'
 import { getObservedAccountUsage } from '#shared/agent-usage/rate-limits/account-usage-observations'
@@ -26,11 +32,14 @@ export function renderClaudeAccountRow(
   model: AccountsPaneSectionModel,
   t: Translate = translate,
   intlLocale?: string,
-  orderHandle?: React.ReactNode
+  orderHandle?: React.ReactNode,
+  standing: AccountRowStanding = {}
 ): React.JSX.Element {
+  const { joined, next = false, factsDiffer = false } = standing
   const {
     accountOwner,
     accountRuntime,
+    accountRuntimeSentenceLabel,
     accountRuntimeUnavailable,
     accountVisibilityOptions,
     claudeAccountUsage,
@@ -41,16 +50,16 @@ export function renderClaudeAccountRow(
     renameTarget,
     renamingAccountKeys,
     runClaudeAccountAction,
-    setRemoveClaudeTarget,
     setRenameTarget,
     usageActions
   } = model
-  const isActive = providerAccountIsActiveInView(
+  const savedInUse = providerAccountIsActiveInView(
     account,
     claudeAccounts,
     accountRuntime,
     accountVisibilityOptions
   )
+  const isActive = savedInUse || joined?.inUse === true
   const isRemoving = claudeAction === `remove:${account.id}`
   const isBusy = claudeAction !== 'idle' || accountRuntimeUnavailable
   const isEditing = renameTarget?.provider === 'claude' && renameTarget.id === account.id
@@ -63,11 +72,15 @@ export function renderClaudeAccountRow(
       current?.provider === 'claude' && current.id === account.id ? null : current
     )
   const needsSignIn = claudeAccountNeedsSignIn(account, model)
-  const reading = needsSignIn
+  const ownReading = needsSignIn
     ? null
     : getObservedAccountUsage(claudeAccountUsage, { accountId: account.id, ...accountRuntimeView })
+  // One account has one usage, whichever of its two sign-ins it was read with.
+  const reading = (joined?.inUse ? joined.reading : null) ?? ownReading ?? joined?.reading ?? null
   const unreadAccountId =
-    !isRemoteAccountScope && accountRuntimeView.runtime === 'host' ? account.id : undefined
+    !isRemoteAccountScope && !joined?.inUse && accountRuntimeView.runtime === 'host'
+      ? account.id
+      : undefined
   const plan = getObservedAccountPlan(claudeAccountUsage, account.id, accountRuntimeView)
   const copy = claudeAccountRowCopy({
     account: needsSignIn ? { ...account, needsSignIn } : account,
@@ -77,6 +90,7 @@ export function renderClaudeAccountRow(
     t,
     intlLocale
   })
+  const ownLogin = ownLoginWords(model, t)
   // The host refuses a login it can't sign in, so Switch is unavailable.
   const selectAccount = needsSignIn
     ? undefined
@@ -127,9 +141,21 @@ export function renderClaudeAccountRow(
       paused={isPaused}
       editing={isEditing}
       renaming={isRenaming}
+      next={next}
       facts={copy.facts}
-      fullFacts={copy.fullFacts}
+      factsDiffer={factsDiffer}
       email={copy.email}
+      ownLogin={
+        joined && (
+          <JoinedOwnLoginFacts
+            ownLogin={ownLogin.inside}
+            inUse={joined.inUse}
+            identity={copy.identity}
+            disabled={isBusy}
+            onUseSaved={pauseControl ? selectAccount : undefined}
+          />
+        )
+      }
       problem={copy.problem}
       info={
         <>
@@ -138,10 +164,13 @@ export function renderClaudeAccountRow(
         </>
       }
       usage={
-        needsSignIn ? undefined : (
+        needsSignIn ? (
+          <SignInForUsageNote />
+        ) : (
           <AccountCardUsage
             provider="claude"
             reading={reading}
+            inUse={isActive}
             isRefreshing={usageActions?.refreshingClaude === true}
             onRefresh={usageActions?.refreshClaude}
             refreshDisabled={accountRuntimeUnavailable}
@@ -191,7 +220,23 @@ export function renderClaudeAccountRow(
           remove={{
             label: t('accounts.rowMenu.remove', 'Remove…'),
             disabled: isBusy,
-            onRemove: () => setRemoveClaudeTarget({ id: account.id, runtime: accountRuntimeView })
+            question: accountRemovalQuestion(
+              {
+                provider: 'claude',
+                account: copy.name,
+                host: accountRuntimeSentenceLabel,
+                ownLogin,
+                joined: joined !== undefined,
+                inUse: savedInUse
+              },
+              t
+            ),
+            onRemove: () =>
+              void runClaudeAccountAction(
+                `remove:${account.id}`,
+                () => removeClaudeProviderAccount(accountOwner, account.id),
+                accountRuntimeView
+              )
           }}
           t={t}
         />

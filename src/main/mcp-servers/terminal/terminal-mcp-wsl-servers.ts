@@ -94,8 +94,8 @@ export function wslConnectServer(
 }
 
 /** What an agent that starts its servers with a trimmed environment must pass on for the guest's
- *  `orca` to reach Windows: the interop socket, and the distro its bridge names. */
-export const WSL_INTEROP_ENV = ['WSL_INTEROP', 'WSL_DISTRO_NAME'] as const
+ *  `orca` to reach Windows: the interop socket, the distro its bridge names, and the pane that asks. */
+export const WSL_INTEROP_ENV = ['WSL_INTEROP', 'WSL_DISTRO_NAME', 'ORCA_PANE_KEY'] as const
 
 /** The command server in the guest, its saved env read from this Orca by the wrapper. */
 export function wslSavedEnvServer(

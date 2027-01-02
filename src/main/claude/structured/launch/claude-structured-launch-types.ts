@@ -1,3 +1,4 @@
+import type { TeamSettings } from '#shared/team/team-roles'
 import type { Options as ClaudeAgentSdkOptions } from '@anthropic-ai/claude-agent-sdk'
 import type { ClaudeAccountRecipe } from '#shared/agent-session/lifecycle/accounts/agent-session-acquired-account'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
@@ -63,6 +64,8 @@ export type ClaudeStructuredLaunch = {
   /** Host opt-in for Claude's native `precomputeCompactionEnabled` flag; false disables it at spawn,
    *  true enables it after startup settings unless a non-flag Claude settings source opted out. */
   backgroundCompaction?: boolean
+  /** How much context each model works with; absent leaves it to Claude. */
+  teamSettings?: TeamSettings
 }
 
 export type ClaudeStructuredInvocation = {

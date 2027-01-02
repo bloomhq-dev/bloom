@@ -14,9 +14,10 @@ import {
   resolveEntryScriptDir,
   type WorkerEntryLayout
 } from '../../worker-threads/worker-thread-entry-path'
+import { programName } from '#shared/bloom/program-name'
 
 function binaryName(): string {
-  return process.platform === 'win32' ? 'orca-terminal-host.exe' : 'orca-terminal-host'
+  return process.platform === 'win32' ? 'orca-terminal-host.exe' : programName('orca-terminal-host')
 }
 
 function platformArchVariants(): string[] {

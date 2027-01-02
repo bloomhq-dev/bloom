@@ -1,3 +1,4 @@
+import { searchKeywords } from '../search/settings-search-keywords'
 import { feedbackOff } from '#shared/bloom/bloom-build'
 import { projectGroupHookOwner } from '#shared/workspace-setup/hooks/workspace-hook-owner'
 import { getRepositoryGitHooksSearchEntries } from '@/components/settings/repository/hooks/repository-git-hooks-search-entries'
@@ -12,6 +13,7 @@ import { buildSettingsProjectList } from '@/components/settings/navigation/setti
 import { getSettingsGroupSectionId } from '@/components/settings/navigation/settings-project-tree'
 import { groupSettingsCheckoutsByHost } from './settings-checkout-list'
 import { getSshPaneSearchEntries } from '@/components/settings/ssh/ssh-search'
+import { cloudMachinesDescription } from '@/components/settings/cloud-machines/cloud-machines-search'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import {
@@ -24,6 +26,7 @@ import {
   Blocks,
   Bug,
   Cable,
+  Cloud,
   FlaskConical,
   Folders,
   Lock,
@@ -75,6 +78,30 @@ export function buildRemoteSettingsSections(
       searchEntries: [runtimeEnvironmentsSearchEntry, ...getWslHostsSearchEntries()],
       group: 'remote'
     },
+    ...(showDesktopOnlySettings
+      ? [
+          {
+            id: 'cloud-machines',
+            title: t('cloudMachines.settings.title', 'Cloud machines'),
+            description: cloudMachinesDescription(t),
+            icon: Cloud,
+            searchEntries: [
+              {
+                title: t('cloudMachines.settings.title', 'Cloud machines'),
+                description: cloudMachinesDescription(t),
+                keywords: searchKeywords([
+                  ['cloudMachines.search.instabox', 'InstaBox'],
+                  ['cloudMachines.search.boxd', 'boxd'],
+                  ['cloudMachines.search.sandbox', 'sandbox'],
+                  ['cloudMachines.search.cloud', 'cloud'],
+                  ['cloudMachines.search.key', 'key']
+                ])
+              }
+            ],
+            group: 'remote'
+          }
+        ]
+      : []),
     ...(showDesktopOnlySettings && isMac
       ? [
           {

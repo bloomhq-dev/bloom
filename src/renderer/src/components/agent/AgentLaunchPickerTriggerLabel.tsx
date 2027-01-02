@@ -8,6 +8,7 @@ import { AgentDefaultContextMenu } from './agent-combobox-items'
 import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { AgentPickerSurface } from '#shared/agent-launch/picker/agent-launch-picker'
+import { UltraFastSign } from '@/components/inference-providers/UltraFastUntilMark'
 import { NativeChatModelPillLabel } from '../native-chat/session/options/controls/NativeChatModelPillLabel'
 import { isTypedCharacterKey } from './launch-picker/use-agent-launch-picker-typed-query'
 
@@ -25,19 +26,29 @@ function AgentLaunchPickerTriggerLabel({
   label,
   detail,
   muted,
+  wide,
   surface
 }: {
   icon: ReactNode
   label: string
   detail?: string
   muted?: boolean
+  wide?: boolean
   /** Shown right-aligned and muted: where the agent opens. */
   surface?: AgentPickerSurface
 }) {
   return (
     <>
       {icon}
-      <span className={cn('min-w-0 flex-1 truncate text-left', muted && 'text-muted-foreground')}>
+      <span
+        className={cn(
+          'min-w-0 flex-1 text-left',
+          wide
+            ? 'my-1.5 line-clamp-2 leading-4 whitespace-normal [overflow-wrap:anywhere]'
+            : 'truncate',
+          muted && 'text-muted-foreground'
+        )}
+      >
         {label}
         {detail ? <span className="text-muted-foreground"> · {detail}</span> : null}
       </span>
@@ -78,7 +89,9 @@ export function AgentLaunchPickerTrigger({
   detail,
   muted,
   surface,
+  wide = false,
   terminalBadge = false,
+  ultraFastModel,
   effortOf,
   isDefault = false,
   onSetDefault,
@@ -96,8 +109,12 @@ export function AgentLaunchPickerTrigger({
   detail?: string
   muted?: boolean
   surface?: AgentPickerSurface
+  /** A provider stands before the model. */
+  wide?: boolean
   /** The chip opens a terminal, not a chat. */
   terminalBadge?: boolean
+  /** The model id shown, for a free Ultra-fast mark on its account. */
+  ultraFastModel?: string
   isDefault?: boolean
   onSetDefault?: () => void
   onTriggerEnter?: () => void
@@ -115,7 +132,13 @@ export function AgentLaunchPickerTrigger({
           aria-label={triggerName}
           variant={chip ? 'ghost' : 'outline'}
           size={chip ? 'xs' : 'default'}
-          className={chip ? (terminalBadge ? 'max-w-80' : 'max-w-72') : 'w-full min-w-0'}
+          className={
+            chip
+              ? terminalBadge || wide
+                ? 'max-w-80'
+                : 'max-w-72'
+              : cn('w-full min-w-0', wide && 'h-auto min-h-9')
+          }
           disabled={disabled || !settled}
           onKeyDown={(event) => {
             if (open) {
@@ -140,11 +163,16 @@ export function AgentLaunchPickerTrigger({
               optionsLabel={detail}
               effortOf={effortOf}
               badge={
-                terminalBadge ? (
-                  <Badge variant="chip" className="ml-0.5">
-                    <Terminal />
-                    {agentSurfaceName('terminal', t)}
-                  </Badge>
+                terminalBadge || ultraFastModel ? (
+                  <>
+                    {terminalBadge ? (
+                      <Badge variant="chip" className="ml-0.5">
+                        <Terminal />
+                        {agentSurfaceName('terminal', t)}
+                      </Badge>
+                    ) : null}
+                    <UltraFastSign model={ultraFastModel} className="ml-0.5" />
+                  </>
                 ) : undefined
               }
               compactIcon={
@@ -169,6 +197,7 @@ export function AgentLaunchPickerTrigger({
                 label={label}
                 detail={detail}
                 muted={muted}
+                wide={wide}
                 surface={surface}
               />
               <ChevronDown className="size-3.5 text-muted-foreground" />

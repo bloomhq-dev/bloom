@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import { managedAccount } from '../../inference-providers/inference-providers'
 import type { RouterPlusModelUsage } from './rate-limit-types'
 
 /** The range asked of OpenCode's usage; `days` in the reading counts the same days. */
@@ -28,13 +29,25 @@ const SnapshotSchema = lazyZodSchema(() =>
 )
 
 /** The name OpenCode's setup guide of RouterPlus gives the provider, for hosts that cannot name theirs. */
-function hasUsualProviderId(providerId: string): boolean {
-  return providerId.toLowerCase().startsWith('routerplus')
+export function isRouterPlusSetup(providerId: string): boolean {
+  // An account Bloom keeps has its own key and its own limits.
+  return providerId.toLowerCase().startsWith('routerplus') && !managedAccount(providerId)
 }
 
 export function splitOpenCodeModel(key: string): { providerId: string; model: string } | null {
   const slash = key.indexOf('/')
   return slash > 0 ? { providerId: key.slice(0, slash), model: key.slice(slash + 1) } : null
+}
+
+/** Its money stands on a row of its own, so it never counts as OpenCode's as well. */
+export function hasOwnUsageRow(model: string | null, routerPlusIds: readonly string[]): boolean {
+  const providerId = model === null ? null : splitOpenCodeModel(model)?.providerId
+  return (
+    !!providerId &&
+    (managedAccount(providerId) !== null ||
+      isRouterPlusSetup(providerId) ||
+      routerPlusIds.includes(providerId))
+  )
 }
 
 /**
@@ -62,7 +75,7 @@ export function routerPlusModelUsage(
     models: parsed.modelBreakdown.flatMap((row) => {
       const split = splitOpenCodeModel(row.key)
       const isRouterPlus =
-        split && (providerIds?.includes(split.providerId) ?? hasUsualProviderId(split.providerId))
+        split && (providerIds?.includes(split.providerId) ?? isRouterPlusSetup(split.providerId))
       return split && isRouterPlus
         ? {
             ...split,

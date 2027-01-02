@@ -1,3 +1,4 @@
+import type { NextAccount } from '../../agent-accounts/next-account'
 import type {
   AntigravityAccountRenameResult,
   AntigravityAccountSelectResult,
@@ -9,6 +10,10 @@ import type { AntigravityChatAuthConfig } from '../../agent-accounts/antigravity
 import type { HostAccountSignInStatus } from '../../agent-accounts/host-account-sign-in-types'
 import type { DeepSeekCredentialsStatus } from '../../agent-accounts/usage-credentials/deepseek-credentials-status'
 import type { MiniMaxCredentialsStatus } from '../../agent-accounts/usage-credentials/minimax-credentials-status'
+import type {
+  InferenceProvidersStatus,
+  ProviderKeysStatus
+} from '../../inference-providers/provider-keys'
 import type { TokenPassCredentialsStatus } from '../../agent-accounts/usage-credentials/token-pass-credentials-status'
 import type { ZcodePlanCredentialsStatus } from '../../agent-accounts/usage-credentials/zcode-plan-sites'
 import type {
@@ -80,6 +85,7 @@ export type AccountRpcResults = {
   'accounts.minimaxCredentialsStatus': MiniMaxCredentialsStatus
   'accounts.minimaxSaveApiKey': MiniMaxCredentialsStatus
   'accounts.minimaxSaveSessionCookie': MiniMaxCredentialsStatus
+  'accounts.next': NextAccount
   'accounts.removeClaude': ClaudeRateLimitAccountsState
   'accounts.removeCodex': CodexRateLimitAccountsState
   'accounts.removeData': ManagedDataAccountsState
@@ -92,6 +98,14 @@ export type AccountRpcResults = {
   'accounts.tokenPassClearApiKey': TokenPassCredentialsStatus
   'accounts.tokenPassCredentialsStatus': TokenPassCredentialsStatus
   'accounts.tokenPassSaveApiKey': TokenPassCredentialsStatus
+  'inferenceProviders.check': InferenceProvidersStatus
+  'inferenceProviders.forgetKey': InferenceProvidersStatus | ProviderKeysStatus
+  'inferenceProviders.giveKey': InferenceProvidersStatus | ProviderKeysStatus
+  'inferenceProviders.goOn': InferenceProvidersStatus
+  'inferenceProviders.rename': InferenceProvidersStatus
+  'inferenceProviders.saveKey': InferenceProvidersStatus | ProviderKeysStatus
+  'inferenceProviders.status': InferenceProvidersStatus | ProviderKeysStatus
+  'inferenceProviders.test': InferenceProvidersStatus
   'accounts.zcodePlanClearApiKey': ZcodePlanCredentialsStatus
   'accounts.zcodePlanCredentialsStatus': ZcodePlanCredentialsStatus
   'accounts.zcodePlanSaveApiKey': ZcodePlanCredentialsStatus

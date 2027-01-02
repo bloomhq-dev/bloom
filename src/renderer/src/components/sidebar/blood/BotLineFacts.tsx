@@ -275,7 +275,12 @@ function useWslMark(card: WorktreeCardController): Omit<IconMark, 'x'> | null {
       }
 }
 const SIGN = 12
-const SERVER_ICONS = { on: 'server', connecting: 'loader', off: 'server-off' } as const
+const SERVER_ICONS = {
+  on: 'server',
+  connecting: 'loader',
+  asleep: 'server',
+  off: 'server-off'
+} as const
 type IconMark = Extract<LineMark, { kind: 'icon' }>
 
 const icon = (name: string, size: number, x: number, ink: string): IconMark => ({

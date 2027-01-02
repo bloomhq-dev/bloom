@@ -1,3 +1,4 @@
+import { BrowserCardContext } from '@/lib/browser/card/browser-card-context'
 import { useBrowserCertificateFailure } from '../navigate/use-browser-certificate-failure'
 import { useWebviewInputLock } from '../host-guest/input/use-webview-input-lock'
 import { useBrowserPageAnnotateTools } from '../annotate/palette/use-browser-page-annotate-tools'
@@ -134,10 +135,11 @@ export function BrowserPagePane({
   const zoom = useBrowserPageZoomFeedback(browserTab.id)
   // Why: presets, agent viewports and remote viewers override the guest's metrics, so the box no longer is its viewport.
   const inWindow = useContext(BrowserInWindowContext)
+  const inCard = useContext(BrowserCardContext) !== null
   const hasFixedViewport = useHasFixedPageViewport(browserTab.id, browserTab.viewportPresetId)
   useBrowserPageViewportSizeFeedback(
     pageViewport?.content ?? null,
-    isActive && !inWindow && !hasFixedViewport && !isMobileDriven && !isRemotelyViewed,
+    isActive && !inWindow && !inCard && !hasFixedViewport && !isMobileDriven && !isRemotelyViewed,
     webviewRef,
     zoom
   )

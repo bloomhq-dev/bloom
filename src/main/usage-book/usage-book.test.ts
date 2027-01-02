@@ -117,7 +117,7 @@ const codexTurn = (turn: string, soFar: number, at: string) => {
     .join('')
 }
 
-type OpenCodeChat = { session: string; parent?: string; tokens: number[] }
+type OpenCodeChat = { session: string; parent?: string; tokens: number[]; provider?: string | null }
 function writeOpenCode(path: string, chats: OpenCodeChat[]): void {
   rmSync(path, { force: true })
   const start = Date.UTC(2026, 9, 9, 12)
@@ -129,14 +129,14 @@ function writeOpenCode(path: string, chats: OpenCodeChat[]): void {
       timeCreated: start,
       tokensInput: tokens.reduce((sum, count) => sum + count, 0)
     })),
-    assistantMessages: chats.flatMap(({ session, tokens }) =>
+    assistantMessages: chats.flatMap(({ session, tokens, provider = 'routerplus' }) =>
       tokens.map((input, index) => ({
         sessionId: session,
         timeCreated: start + index + input,
         rawData: JSON.stringify({
           role: 'assistant',
           modelID: 'glm-5',
-          providerID: 'routerplus',
+          ...(provider === null ? {} : { providerID: provider }),
           tokens: { input, output: 0, reasoning: 0, cache: { read: 0, write: 0 } }
         })
       }))
@@ -227,6 +227,21 @@ it('counts RouterPlus through OpenCode once, with a backup beside it and a growi
   expect(grown.map((row) => [row.botId, row.input, row.requests])).toEqual([['bot-a', 350, 3]])
   await rm(live)
   expect(totalOf(await fill('opencode'))).toBe(totalOf(grown))
+})
+
+it('keeps one model at two providers apart, and one without a provider as it was', async () => {
+  files = [log('opencode.db')]
+  writeOpenCode(log('opencode.db'), [
+    { session: 'a', tokens: [100], provider: 'relace' },
+    { session: 'b', tokens: [100], provider: 'vercel-token-pass' },
+    { session: 'c', tokens: [100], provider: null }
+  ])
+  const found = await fill('opencode')
+  expect(found.map((row) => [row.model, row.requests]).toSorted()).toEqual([
+    ['glm-5', 1],
+    ['relace/glm-5', 1],
+    ['vercel-token-pass/glm-5', 1]
+  ])
 })
 
 it('keeps what was used when the agent deletes its log', async () => {

@@ -31,7 +31,7 @@ import { getVmRecipeTrustContent } from '#shared/workspace-setup/hooks/orca-hook
 import { hashOrcaHookTrustContent } from '../../workspace-hooks/created-worktree-setup-trust'
 import { getCommittedStoreTrustedOrcaHooks } from '../../runtime/client/mutate-trusted-orca-hooks'
 import type { PluginService } from '../../plugins/plugin-service'
-import { getApprovedPluginVmRecipes } from '../../plugins/contributions/plugin-approved-vm-recipes'
+import { getInstalledVmRecipes } from './installed-vm-recipes'
 import { resolveProvisionedRootSource } from '../../ephemeral-vm/provisioned-root-source'
 import { resolveProjectRuntimeContext } from '../../runtime/project-context/project-runtime-context-resolver'
 import { getRuntimeEnvironmentRegistryRoot } from '../../runtime/environments/catalog/runtime-environment-registry-root'
@@ -128,7 +128,7 @@ export async function handleEphemeralVmProvision(
     const resolved = await resolveRecipeWithSourceForRepo(
       repo.repo.path,
       args.recipeId,
-      await getApprovedPluginVmRecipes(resolvedPluginService)
+      await getInstalledVmRecipes(resolvedPluginService)
     )
     if (controller?.signal.aborted) {
       return provisionFailure(ephemeralVmFailure('provisionCancelled'))

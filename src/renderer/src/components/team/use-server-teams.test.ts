@@ -50,3 +50,11 @@ it('tells a server that follows from one with a choice of its own, and writes to
   })
   expect(host.written).toEqual([])
 })
+
+it('follows with what its version can keep, so a later choice still goes along', async () => {
+  const roles = { context: { 'claude-opus-5-6': 200_000 } }
+  host.settings = { hostSettingWrites: ['teamRoles'], teamRoles: {} }
+  expect(serverFollows(await read(), START, roles).roles).toBe(true)
+  host.settings = { hostSettingWrites: ['teamRoles', 'teamRoles.context'], teamRoles: {} }
+  expect(serverFollows(await read(), START, roles).roles).toBe(false)
+})

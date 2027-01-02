@@ -4,17 +4,21 @@ import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { BotAvatarTile } from '@/components/bots/avatars/BotAvatar'
 import type { BotChatIdentity } from '@/components/bots/chats/use-bot-chat-identity'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { NativeChatMessageTimestamp } from '../messages/rows/NativeChatMessageTimestamp'
 
 /** Who speaks, and when. The picture hangs in the transcript's gutter, or before the name in a narrow chat. */
 function SpeakerHead({
   picture,
   name,
+  nameStaysWhole = false,
   timestamp,
   children
 }: {
   picture: ReactNode
   name: string
+  /** In a narrow chat the time gives way instead. */
+  nameStaysWhole?: boolean
   timestamp: number | null
   children?: ReactNode
 }): React.JSX.Element {
@@ -27,10 +31,18 @@ function SpeakerHead({
         {picture}
       </span>
       <div className="flex min-h-6 min-w-0 flex-1 items-center gap-2">
-        <span className="min-w-0 truncate text-sm font-semibold text-chat-foreground-strong">
+        <span
+          className={cn(
+            'text-sm font-semibold text-chat-foreground-strong',
+            nameStaysWhole ? 'shrink-0 whitespace-nowrap' : 'min-w-0 truncate'
+          )}
+        >
           {name}
         </span>
-        <NativeChatMessageTimestamp timestamp={timestamp} />
+        <NativeChatMessageTimestamp
+          timestamp={timestamp}
+          className={nameStaysWhole ? 'min-w-0 truncate' : undefined}
+        />
         {children}
       </div>
     </div>
@@ -60,6 +72,7 @@ export function NativeChatPersonHead({
         </span>
       }
       name={name ?? t('studio.chat.you', 'You')}
+      nameStaysWhole={name === undefined}
       timestamp={timestamp}
     >
       {children}

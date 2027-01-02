@@ -10,7 +10,6 @@ import type {
   OpenCodeUsageSnapshot,
   OpenCodeUsageSummary
 } from '#shared/agent-usage/analytics/opencode-usage-types'
-import { splitOpenCodeModel } from '#shared/agent-usage/rate-limits/routerplus-model-usage'
 import { readRouterPlusProviderIds } from '../rate-limits/providers/routerplus/routerplus-opencode-accounts'
 import type { UsageStoreHost } from '../usage/usage-store-host'
 import type {
@@ -27,10 +26,10 @@ import {
   filterUsageSessions
 } from '../usage/reporting/range-query/usage-scope-filters'
 import {
-  addCost,
   buildOpenCodeUsageBreakdownRows,
   buildOpenCodeUsageDailyPoints,
-  buildOpenCodeUsageSummary
+  buildOpenCodeUsageSummary,
+  openCodeOwnTotals
 } from './snapshot-rollups'
 import { buildScopedUsageRecentSessions } from '../usage/rollups/scoped-recent-session-rows'
 import { UsageProviderStoreLifecycle } from '../usage/provider-lifecycle/usage-provider-store-lifecycle'
@@ -105,19 +104,10 @@ export class OpenCodeUsageStore extends UsageProviderStoreLifecycle<
       return null
     }
     const day = formatLocalDay(new Date())
-    // RouterPlus has its own row, so its tokens must not count as OpenCode's spend as well.
     const routerPlusIds = await readRouterPlusProviderIds().catch((): string[] => [])
-    let tokens = 0
-    let estimatedCostUsd: number | null = null
-    for (const row of dailyRowsOn(this.state.dailyAggregates, day)) {
-      if (row.model && routerPlusIds.includes(splitOpenCodeModel(row.model)?.providerId ?? '')) {
-        continue
-      }
-      tokens += row.totalTokens
-      estimatedCostUsd = addCost(estimatedCostUsd, row.estimatedCostUsd)
-    }
+    const own = openCodeOwnTotals(dailyRowsOn(this.state.dailyAggregates, day), routerPlusIds)
     // OpenCode records each message's cost itself, so no row is unpriced by Orca.
-    return { day, tokens, estimatedCostUsd, hasUnpricedModels: false }
+    return { day, ...own, hasUnpricedModels: false }
   }
 
   async getDaily(

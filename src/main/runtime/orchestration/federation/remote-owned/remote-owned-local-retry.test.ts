@@ -26,9 +26,28 @@ import { startRemoteOwnedWorker } from './remote-owned-start'
 import { gitHubOfRemoteStart } from '../../../../bots/github/worker-without-github'
 import { RemoteRuntimeClientError } from '#shared/remote-runtime/remote-runtime-client-error'
 import { RpcDispatcher } from '../../../rpc/dispatcher'
+import { eraseRpcMethods, isStreamingMethod, type RpcMethod } from '../../../rpc/core'
 import { ORCHESTRATION_METHODS } from '../../../rpc/methods/orchestration/orchestration'
+import { routeRemoteOwnedCall } from './remote-owned-route'
+import { CloudWorkerPlaces } from '../../../../cloud-machines/cloud-worker-places'
+import type { WorkersOn } from '#shared/cloud-machines/cloud-machines'
+import type { OrchestrationSessionCaller } from '../../addressing/orchestration-caller-identity'
+import { formatOrcaSessionAddress } from '#shared/agent-session/identity/orca-session-address'
+import { testOrcaSessionId } from '#shared/agent-session/identity/orca-session-address-test-fixture'
+import { setStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { projectStructuredAgentStartItem } from '#shared/native-chat/transcript/messages/structured-agent-start-projection'
+import type {
+  AgentJournalAgentStartItem,
+  AgentJournalRenderItem
+} from '#shared/agent-session/journal/agent-session-journal-types'
 
-afterEach(() => vi.restoreAllMocks())
+const menu = vi.hoisted(() => ({ placeOf: (_sessionId?: string): string | null => null }))
+vi.mock('../../../../cloud-machines/cloud-machines', () => ({ cloudMachinesOf: async () => menu }))
+
+afterEach(() => {
+  setStructuredAgentSessionHost(null)
+  vi.restoreAllMocks()
+})
 
 const SERVER: OrchestrationWorkerServer = {
   environmentId: 'env_server',
@@ -529,5 +548,135 @@ it('orders such a worker, and the workers under it, from no server too old to ke
     await expect(
       gitHubOfRemoteStart(home.runtime, SERVER, 'term_coord', { orchestrationCaller: undefined })
     ).rejects.toThrow('Update Orca on server first')
+  })
+})
+
+const CHAT = testOrcaSessionId('11111111-1111-4111-8111-111111111111')
+const CALLER: OrchestrationSessionCaller = {
+  address: formatOrcaSessionAddress(CHAT),
+  terminalHandle: null,
+  paneKey: null,
+  orcaSessionId: CHAT,
+  sessionId: CHAT,
+  workspaceId: 'repo::worktree'
+}
+
+const WORKER_START = eraseRpcMethods(ORCHESTRATION_METHODS).find(
+  (method): method is RpcMethod =>
+    method.name === 'orchestration.workerStart' && !isStreamingMethod(method)
+)!
+
+/** The caller's chat, as the steps its starts leave in it. */
+function chatOfCaller(): AgentJournalAgentStartItem[] {
+  const steps: AgentJournalAgentStartItem[] = []
+  const host = {
+    captureAgentStartDestination: async () => ({}),
+    appendAgentStart: async (_destination: unknown, step: AgentJournalAgentStartItem) =>
+      void steps.push(step),
+    deps: { store: { getConversation: () => null, listConversations: () => [] } }
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a start step uses only these members.
+  setStructuredAgentSessionHost(host as never)
+  return steps
+}
+
+/** Starts a worker that names no computer, from a chat whose menu "Workers on" is a real one. */
+function startByMenu(home: WorkerReleaseFixture) {
+  const chosen = new Map<string, WorkersOn>()
+  const settings = {
+    workersOn: (key: string) => chosen.get(key) ?? null,
+    setWorkersOn: async (key: string, on: WorkersOn | null) =>
+      void (on ? chosen.set(key, on) : chosen.delete(key))
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the places read only these two settings.
+  const places = new CloudWorkerPlaces(home.runtime, settings as never)
+  menu.placeOf = (sessionId) => places.placeOf(sessionId)
+  vi.mocked(home.runtime.parts.orchestration.resolveOrchestrationWorkerServer).mockImplementation(
+    async (name) => (name === OTHER_SERVER.environmentId ? OTHER_SERVER : SERVER)
+  )
+  return {
+    choose: (on: WorkersOn) => places.setWorkersOn({ sessionId: CHAT }, on, false),
+    start: (requestId: string) => {
+      const params = {
+        from: CALLER.address,
+        spec: 'Count the stock',
+        agent: 'codex',
+        worktree: 'new-top-level'
+      }
+      return routeRemoteOwnedCall(
+        home.runtime,
+        WORKER_START,
+        {
+          id: requestId,
+          authToken: 'fixture',
+          method: 'orchestration.workerStart',
+          params,
+          orchestrationRequestId: requestId
+        },
+        params,
+        { runtime: home.runtime, orchestrationCaller: CALLER }
+      )
+    }
+  }
+}
+
+it('names the computer that answered the start, whatever the menu says by then', async () => {
+  await withPairedServer(async (paired) => {
+    const steps = chatOfCaller()
+    const { choose, start } = startByMenu(paired.home)
+
+    await choose('server:env_server')
+    let sentTo: unknown
+    let switched: Promise<void> | undefined
+    paired.forgeNextAnswer(({ adoptTaskId }) => {
+      sentTo = vi.mocked(paired.home.runtime.parts.orchestration.callOrchestrationWorkerServer).mock
+        .lastCall?.[0]
+      switched = choose('server:env_other')
+      return { dispatchId: 'ctx_answered', taskId: adoptTaskId, state: 'ready' }
+    })
+    await expect(start('req_menu')).resolves.toMatchObject({ handled: true })
+    await switched
+    expect(menu.placeOf(CHAT)).toBe('env_other')
+    expect(sentTo).toBe('env_server')
+    await vi.waitFor(() => expect(steps).toHaveLength(1))
+    expect(steps[0]).toMatchObject({
+      dispatchId: 'ctx_answered',
+      runsOn: { environmentId: 'env_server', name: 'server' }
+    })
+
+    await choose('here')
+    await expect(start('req_here')).resolves.toEqual({ handled: false })
+  })
+})
+
+it('names no computer for a start that was refused or got no answer', async () => {
+  await withPairedServer(async (paired) => {
+    const steps = chatOfCaller()
+    const { choose, start } = startByMenu(paired.home)
+    await choose('server:env_server')
+
+    paired.refuseNextStart()
+    await expect(start('req_refused')).rejects.toThrow('Refused.')
+    paired.forgeNextAnswer(() => ({}))
+    await start('req_silent')
+    // A later start that is answered is the only step, so the two before it left none.
+    paired.forgeNextAnswer(({ adoptTaskId }) => ({
+      dispatchId: 'ctx_after',
+      taskId: adoptTaskId,
+      state: 'ready'
+    }))
+    await start('req_after')
+    await vi.waitFor(() => expect(steps).not.toHaveLength(0))
+    expect(steps.map((step) => step.dispatchId)).toEqual(['ctx_after'])
+
+    // An older Bloom kept a step without its computer: it is not taken for one that ran here.
+    const { runsOn, ...older } = steps[0]!
+    expect(runsOn).toEqual({ environmentId: 'env_server', name: 'server' })
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the projection reads the body and its place only.
+    const item = { id: 'step', body: older, order: 1, timestamp: 1 } as unknown
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: as above.
+    const shown = projectStructuredAgentStartItem(item as AgentJournalRenderItem)
+    expect(shown).toMatchObject({ agentStart: true })
+    expect(shown).not.toHaveProperty('agentStartRunsOn')
   })
 })

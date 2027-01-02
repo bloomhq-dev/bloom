@@ -71,11 +71,6 @@ export type ProviderAccountAction =
   | `remove:${string}`
   | `select:${string}`
 
-export type RemoveAccountTarget = {
-  id: string
-  runtime: ProviderAccountRuntimeView
-}
-
 export type RenameAccountTarget = {
   provider: 'claude' | 'codex'
   id: string
@@ -149,7 +144,6 @@ export type AccountsPaneSectionModel = {
   claudeAccountsLoaded?: boolean
   codexAccountsLoaded?: boolean
   systemClaudeActive: boolean
-  setRemoveClaudeTarget: Dispatch<SetStateAction<RemoveAccountTarget | null>>
   renameTarget?: RenameAccountTarget | null
   setRenameTarget: Dispatch<SetStateAction<RenameAccountTarget | null>>
   renameAccount: (target: RenameAccountTarget, displayName: string) => Promise<void>
@@ -184,7 +178,6 @@ export type AccountsPaneSectionModel = {
   serverClaudeReading?: ProviderRateLimits | null
   codexAccountUsage: ObservedAccountUsage
   usageActions?: AccountsPaneUsageActions
-  setRemoveCodexTarget: Dispatch<SetStateAction<RemoveAccountTarget | null>>
   runCodexAccountAction: CodexAccountActionRunner
   recordOpenCodeSettingEdit: (field: 'cookie' | 'workspaceId' | 'apiKey') => void
 }

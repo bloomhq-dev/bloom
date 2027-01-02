@@ -6,18 +6,11 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { AccountOwner } from '@/runtime/provider-accounts/ownership/wsl-host-account-owner'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { emptyCodexAccountsState } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
-import {
-  readCodexAccountsIfSwitched,
-  selectCodexProviderAccount
-} from '@/runtime/provider-accounts/observations/runtime-provider-account-selection'
 import { useProviderAccountList } from './use-provider-account-list'
 import { useTranslate } from '@/i18n/use-translate'
-import { uncodedFailureToastText } from '@/runtime/errors/ipc-error'
+import { translate } from '@/i18n/i18n'
+import { codexOwnLoginTwin } from '#shared/agent-accounts/own-login-twin'
 import { getCodexAccountErrorDescription } from '@/lib/provider-accounts/provider-account-action-errors'
-import {
-  markLiveCodexSessionsForRestart,
-  resolveCodexRestartPromptAccountLabel
-} from '@/lib/agent-session/accounts/codex/codex-session-restart'
 import {
   getWindowsTerminalCapabilityOwnerKey,
   useWindowsTerminalCapabilities
@@ -41,10 +34,20 @@ import {
 } from './status-bar-codex-accounts'
 import { signInCodexAccount } from './codex-sign-in-action'
 import { useCodexResetAction } from './use-codex-reset-action'
+import { switchCodexAccount } from './switch-codex-account'
+import { useSwitcherNext } from './use-switcher-next'
 import type { OwnerUsageRateLimits } from '../usage/use-owner-usage-rate-limits'
 import { appStoreActions } from '@/store/actions'
 
 const EMPTY_CODEX_ACCOUNTS: CodexRateLimitAccountsState = emptyCodexAccountsState()
+
+function toastSwitchFailure(error: unknown): void {
+  console.error('Failed to switch Codex account from status bar:', error)
+  toast.error(
+    translate('auto.components.settings.AccountsPane.5bf8764953', 'Codex account update failed.'),
+    { description: getCodexAccountErrorDescription(error) }
+  )
+}
 
 export function useCodexSwitcherController(
   codex: ProviderRateLimits,
@@ -129,69 +132,18 @@ export function useCodexSwitcherController(
     if (isSwitching || reauthenticatingAccountId !== null) {
       return
     }
-    const previousSelection = getCodexStatusSelection(accountState, target)
-    const previousActiveAccountId = previousSelection ?? null
     setIsSwitching(true)
     try {
-      const next = await selectCodexProviderAccount(runtimeTarget, {
+      await switchCodexAccount({
+        owner: runtimeTarget,
+        target,
         accountId,
-        runtime: target.runtime,
-        wslDistro: target.wslDistro
+        before: accountState,
+        onState: setAccounts,
+        onUndoFailed: toastSwitchFailure
       })
-        .catch((error: unknown) =>
-          readCodexAccountsIfSwitched(
-            runtimeTarget,
-            error,
-            (accounts) => getCodexStatusSelection(accounts, target) !== previousSelection
-          )
-        )
-        .catch((error: unknown) => {
-          toast.error(
-            ...uncodedFailureToastText(
-              t('auto.components.settings.AccountsPane.5bf8764953', 'Codex account update failed.'),
-              getCodexAccountErrorDescription(error)
-            )
-          )
-          throw error
-        })
-      recordFeatureInteraction('codex-account-switching')
-      setAccounts(next)
-      // Why: remote selections live on the server; local GlobalSettings are untouched, so refetching is pure churn.
-      if (!hasActiveRuntimeEnvironment) {
-        await fetchSettings()
-      }
-      const nextSelection = getCodexStatusSelection(next, target)
-      const nextActiveAccountId = nextSelection ?? null
-      if (previousSelection !== nextSelection) {
-        await markLiveCodexSessionsForRestart({
-          previousAccountLabel: resolveCodexRestartPromptAccountLabel(
-            accountState.accounts,
-            previousActiveAccountId
-          ),
-          nextAccountLabel: resolveCodexRestartPromptAccountLabel(
-            next.accounts,
-            nextActiveAccountId
-          ),
-          resolvePreviousAccountLabel: (launchAccountId) =>
-            resolveCodexRestartPromptAccountLabel(
-              accountState.accounts,
-              launchAccountId,
-              next.accounts
-            ),
-          // Emails can coincide; IDs determine whether switching returns to the launch account.
-          ...(previousSelection === undefined
-            ? {}
-            : { previousAccountId: previousActiveAccountId }),
-          nextAccountId: nextActiveAccountId,
-          // Only this owner/runtime slot changed; other lanes keep their current launch accounts.
-          owner: runtimeTarget,
-          target,
-          // Why: clearing a distro-less WSL row nulls every distro slot at once.
-          clearsEveryWslDistro: accountId === null
-        })
-      }
     } catch (error) {
-      console.error('Failed to switch Codex account from status bar:', error)
+      toastSwitchFailure(error)
     }
     if (mountedRef.current) {
       setIsSwitching(false)
@@ -266,6 +218,17 @@ export function useCodexSwitcherController(
   const selectedGroup =
     switchGroups.find((group) => group.key === accountRuntimeKey) ?? switchGroups[0]
   const activeTarget = selectedGroup?.targets.find((target) => target.active)
+  const hostSelection = getCodexStatusSelection(accountState, { runtime: 'host', wslDistro: null })
+  const nextAccountId = useSwitcherNext({
+    provider: 'codex',
+    owner,
+    open,
+    onHost: selectedGroup?.runtimeTarget.runtime === 'host',
+    activeId: hostSelection ?? null,
+    twin: codexOwnLoginTwin({ ...accountState, activeAccountId: hostSelection ?? null }),
+    accounts: accountState.accounts,
+    paused: ownerUsage.pausedAccounts
+  })
   const isHostResetEligible =
     wslHostDistro === null &&
     codexTarget.runtime !== 'wsl' &&
@@ -287,6 +250,7 @@ export function useCodexSwitcherController(
     hasActiveRuntimeEnvironment,
     inactiveCodexAccounts,
     isSwitching,
+    nextAccountId,
     open,
     openSettingsPage,
     openSettingsTarget,

@@ -21,6 +21,10 @@ import { WorkspaceEmojiSuggestionPopover } from '@/components/workspace-emoji/Wo
 import type { WorktreeJumpPaletteController } from './use-worktree-jump-palette-controller'
 import { PaletteList, WorktreeJumpPaletteEntry } from './rows/worktree-jump-palette-entry'
 import { WorktreeJumpPaletteLoadingSkeleton } from './rows/worktree-jump-palette-loading-skeleton'
+import {
+  morePagePlaceholder,
+  WorktreeJumpPaletteMorePageChip
+} from './more/worktree-jump-palette-more-page-chip'
 import { usePaletteKeyboardSelectionReveal } from './selection/use-palette-keyboard-selection-reveal'
 import { FooterKeyHint } from '@/components/ui/footer-key-hint'
 import { PaletteRetryButton, PaletteState } from './rows/worktree-jump-palette-row-content'
@@ -61,9 +65,12 @@ export function WorktreeJumpPaletteSurface({
   const awaitingChats = resultCount === 0 && controller.messageSearch.searching
   const { scoped, botsEnabled } = controller.botScope
   const scopeHintId = 'worktree-jump-palette-bot-scope-hint'
+  const { morePage } = controller
   const placeholder = scoped
     ? t('bots.palette.scopedPlaceholder', 'Search bots...')
-    : t('auto.components.WorktreeJumpPalette.4ee378034d', 'Jump to...')
+    : morePage
+      ? morePagePlaceholder(morePage, t)
+      : t('commandK.placeholder', 'Type a command or search')
   const paletteDialog = (
     <CommandDialog
       open={controller.visible}
@@ -71,7 +78,7 @@ export function WorktreeJumpPaletteSurface({
       shouldFilter={false}
       onOpenAutoFocus={controller.handleOpenAutoFocus}
       onCloseAutoFocus={controller.handleCloseAutoFocus}
-      title={t('auto.components.WorktreeJumpPalette.4ee378034d', 'Jump to...')}
+      title={t('commandK.title', 'Commands and search')}
       description={
         botsEnabled
           ? t(
@@ -84,7 +91,7 @@ export function WorktreeJumpPaletteSurface({
             )
       }
       surface="palette"
-      contentClassName="@container/palette top-[min(10%,4rem)] w-[900px] max-w-[96vw] max-h-[min(90vh,calc(100vh-1.5rem))] overflow-hidden"
+      contentClassName="@container/palette top-[min(12%,5rem)] w-[640px] max-w-[94vw] max-h-[72vh] overflow-hidden"
       commandProps={{
         loop: true,
         inert: !visible,
@@ -176,6 +183,8 @@ export function WorktreeJumpPaletteSurface({
               {t('bots.palette.chip', 'Bots')}
               <X className="size-3 text-muted-foreground" aria-hidden="true" />
             </button>
+          ) : morePage ? (
+            <WorktreeJumpPaletteMorePageChip page={morePage} onBack={controller.leaveMorePage} />
           ) : null
         }
         trailing={
@@ -191,7 +200,12 @@ export function WorktreeJumpPaletteSurface({
               pausedReason={
                 scoped
                   ? t('bots.palette.filtersPaused', 'Filters apply to workspaces, not bots')
-                  : null
+                  : morePage
+                    ? t(
+                        'commandK.more.filtersPaused',
+                        'Filters apply to the search, not to this page'
+                      )
+                    : null
               }
             />
           </div>
@@ -216,7 +230,7 @@ export function WorktreeJumpPaletteSurface({
         </span>
       ) : null}
       {/* Paused while showing only bots, so nothing here can edit a filter that isn't applied. */}
-      {scoped ? null : (
+      {scoped || morePage ? null : (
         <PaletteFilterChips
           model={controller.filterModel}
           filter={controller.filter}
@@ -233,7 +247,7 @@ export function WorktreeJumpPaletteSurface({
         onPointerMoveCapture={keyboardSelectionReveal.onPointerSelection}
         onPointerDownCapture={keyboardSelectionReveal.onPointerSelection}
         onClickCapture={keyboardSelectionReveal.onPointerSelection}
-        className="h-[min(calc(var(--cmdk-list-height,388px)+18px),600px,calc(100vh-14rem))] max-h-[min(600px,calc(100vh-14rem))]"
+        className="h-[min(calc(var(--cmdk-list-height,388px)+18px),calc(72vh-7.5rem))] max-h-[calc(72vh-7.5rem)]"
       >
         {/* The opening frame paints input + skeleton; results glide in once ready. */}
         {showLoadingSkeleton ? (
@@ -320,12 +334,6 @@ export function WorktreeJumpPaletteSurface({
           ) : null}
           <span className="inline-flex items-center gap-[3px] whitespace-nowrap">
             <FooterKeyHint compact>
-              {t('auto.components.WorktreeJumpPalette.f65d992a11', 'Enter')}
-            </FooterKeyHint>
-            <span>{t('auto.components.WorktreeJumpPalette.45def60329', 'Open')}</span>
-          </span>
-          <span className="inline-flex items-center gap-[3px] whitespace-nowrap">
-            <FooterKeyHint compact>
               {t('auto.components.WorktreeJumpPalette.66b5a67bee', 'Esc')}
             </FooterKeyHint>
             <span>{t('auto.components.WorktreeJumpPalette.75499e01d9', 'Close')}</span>
@@ -339,8 +347,17 @@ export function WorktreeJumpPaletteSurface({
               <FooterKeyHint compact>⌫</FooterKeyHint>
               <span>{t('bots.palette.showEverything', 'Show everything')}</span>
             </span>
+          ) : morePage ? (
+            <span className="inline-flex items-center gap-[3px] whitespace-nowrap">
+              <FooterKeyHint compact>←</FooterKeyHint>
+              <span>{t('commandK.more.backHint', 'Back')}</span>
+            </span>
           ) : (
             <>
+              <span className="inline-flex items-center gap-[3px] whitespace-nowrap">
+                <FooterKeyHint compact>→</FooterKeyHint>
+                <span>{t('commandK.more.hint', 'More')}</span>
+              </span>
               {hasPaletteFilterChoices(controller.filterModel) ? (
                 <span className="inline-flex items-center gap-[3px] whitespace-nowrap">
                   <FooterKeyHint compact>

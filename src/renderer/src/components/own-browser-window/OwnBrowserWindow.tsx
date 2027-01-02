@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Columns2, PanelTop, X } from 'lucide-react'
+import { Columns2, PanelRight, PanelTop, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { requestBrowserFocus } from '@/lib/browser/navigation/browser-focus'
 import {
@@ -40,10 +40,12 @@ import {
 } from '../tab-bar/own-browser-window/own-browser-window-focus'
 import {
   canPutBrowserBeside,
+  canShowBrowserInSidebar,
   closeOwnBrowserWindow,
   keepPageOutOfPanes,
   putBrowserBeside,
-  returnBrowserToTab
+  showBrowserInSidebar,
+  showBrowserInTab
 } from '../tab-bar/own-browser-window/own-browser-window-placement'
 import {
   firstOwnBrowserGeometry,
@@ -156,6 +158,9 @@ function Window({ place, page }: { place: OwnWindow; page: BrowserPage }): React
     ],
     (state) => canPutBrowserBeside(state, place)
   )
+  const hasSidebar = useAppStoreFields(['settings'], (state) =>
+    canShowBrowserInSidebar(state, place)
+  )
   const name = t('components.browserLiveView.title', 'Browser')
   // The window grows for the agent's bar, so the page under it keeps its size.
   const box =
@@ -221,11 +226,19 @@ function Window({ place, page }: { place: OwnWindow; page: BrowserPage }): React
             <Columns2 className="size-3.5" />
           </BrowserWindowButton>
           <BrowserWindowButton
-            label={t('components.ownBrowserWindow.backIntoBloom', 'Back into Bloom')}
-            onClick={() => returnBrowserToTab(place)}
+            label={t('components.browserCard.openInTab', 'Open in a tab')}
+            onClick={() => showBrowserInTab(place)}
           >
             <PanelTop className="size-3.5" />
           </BrowserWindowButton>
+          {hasSidebar ? (
+            <BrowserWindowButton
+              label={t('components.browserCard.show', 'Show in the sidebar')}
+              onClick={() => showBrowserInSidebar(place)}
+            >
+              <PanelRight className="size-3.5" />
+            </BrowserWindowButton>
+          ) : null}
           <BrowserWindowButton
             label={t('components.browserLiveView.close', 'Close, the page stays open')}
             onClick={close}

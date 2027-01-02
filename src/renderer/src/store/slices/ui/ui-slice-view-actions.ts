@@ -14,6 +14,7 @@ import type { AppState, AppStoreGet, AppStoreSet } from '../../types'
 const CLOSES_TO = {
   settings: 'previousViewBeforeSettings',
   team: 'previousViewBeforeTeam',
+  services: 'previousViewBeforeServices',
   tasks: 'previousViewBeforeTasks',
   activity: 'previousViewBeforeActivity',
   automations: 'previousViewBeforeAutomations',
@@ -147,6 +148,23 @@ export function createUiViewActions(set: AppStoreSet, get: AppStoreGet): Partial
       set((state) => ({
         activeView: state.previousViewBeforeTeam,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'team')
+      })),
+    openServicesPage: () => {
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'services' })
+        return
+      }
+      get().recordViewVisit('services')
+      set((state) => ({
+        activeView: 'services',
+        previousViewBeforeServices:
+          state.activeView === 'services' ? state.previousViewBeforeServices : state.activeView
+      }))
+    },
+    closeServicesPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeServices,
+        worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'services')
       })),
     openSkillsPage: () => {
       if (!get().settings?.skillsPageAvailable) {

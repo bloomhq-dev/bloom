@@ -73,7 +73,6 @@ const model = {
   renameTarget: null,
   renamingAccountKeys: new Set<string>(),
   runClaudeAccountAction: async () => {},
-  setRemoveClaudeTarget: () => {},
   setRenameTarget: () => {},
   usageActions: {
     refreshingClaude: false,

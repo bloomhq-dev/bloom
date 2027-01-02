@@ -47,7 +47,7 @@ const MOCK_GROUPS = [
     title: 'Agents',
     sections: [
       { id: 'agents', title: 'Agents', icon: Sparkles },
-      { id: 'accounts', title: 'AI Provider Accounts', icon: KeyRound },
+      { id: 'accounts', title: 'Accounts', icon: KeyRound },
       { id: 'bots', title: 'Bots', icon: BotFaceIcon },
       { id: 'chat', title: 'Chat & voice', icon: MessageSquare },
       { id: 'orchestration', title: 'Orchestration', icon: Network },

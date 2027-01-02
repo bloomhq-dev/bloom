@@ -5,21 +5,17 @@ import { memo, useContext, useLayoutEffect, useMemo, useState } from 'react'
 import { Collapse } from '@/components/ui/collapse'
 import { botMemberReason } from '@/lib/workspace/ownership/bot-member-limit'
 import { useTranslate } from '@/i18n/use-translate'
-import { openBotHomeTab } from '@/lib/bot-catalog'
-import { reviewAccessRequest } from '@/lib/bot-access-requests'
 import { WorktreeHostContextBadge } from '@/components/sidebar/workspace-card/host/WorktreeHostContextBadge'
 import { accessRequestPerson } from '#shared/bots/access/bot-access-request'
 import type { Bot } from '#shared/bot-types'
 import type { BotItem } from '#shared/bots/items/bot-items'
 import type { BotSessionActivityRow } from '#shared/bots/work/bot-activity-model'
 import { CONNECTOR_SOURCE_NAMES } from '#shared/connectors/external-conversation-link'
-import { manageConnectors } from '../connectors/bot-connector-descriptions'
-import { openBotAutomation } from '../automations/bot-automation-open'
-import { botWorkerRowOpener } from '../work/bot-worker-open'
 import { botActivityRowTitle } from '../work/bot-activity-row-title'
 import { botConnectorTitleText } from '../connectors/bot-connector-titles'
 import { openBotSession } from '../chats/bot-session-open'
 import { useBotHostLabel } from '../hosts/use-bot-host-label'
+import { botNeedOpener, paneOpener } from './bot-need-open'
 import type { BotNeedView } from './use-bot-now'
 import { NEEDS_YOU_CAP, needsYouFold } from '#shared/bots/needs-you/needs-you-fold'
 import { useApprovalReports } from './use-approval-reports'
@@ -48,14 +44,7 @@ export type BotNeedsYouAsks = {
   stoppedPlace?: string | null
 }
 
-/** A worker's terminal or a terminal run asks in its own pane. */
-const paneOpener = (row: BotSessionActivityRow, bot: Bot): (() => void) | null =>
-  row.kind === 'worker'
-    ? botWorkerRowOpener(row, bot)
-    : row.kind === 'run'
-      ? () => openBotAutomation(bot.hostId, row.automationId, row.runId)
-      : null
-
+import { manageConnectors } from '../connectors/bot-connector-descriptions'
 function SessionRowNeed({
   bot,
   needKey,
@@ -149,10 +138,10 @@ const NeedItem = memo(function NeedItem({
   onApproval: ReportApproval
 }): React.JSX.Element {
   const t = useTranslate()
+  const onOpen = (): void => botNeedOpener(bot, need)?.()
   switch (need.kind) {
     case 'chat': {
       const title = t('bots.needs.chat', 'Your chat with {{name}}', { name: bot.name })
-      const onOpen = (): void => void openBotHomeTab(bot)
       return bot.chatSessionId ? (
         <SessionNeedRow
           bot={bot}
@@ -178,7 +167,7 @@ const NeedItem = memo(function NeedItem({
           needKey={need.key}
           title={need.title || t('bots.chats.untitled', 'New chat')}
           sessionId={need.sessionId}
-          onOpen={() => openBotSession(bot, need.sessionId)}
+          onOpen={onOpen}
           onApproval={onApproval}
         />
       )
@@ -207,7 +196,7 @@ const NeedItem = memo(function NeedItem({
             .join(' · ')}
           action={{
             label: t('bots.accessRequest.review', 'Review'),
-            onOpen: () => reviewAccessRequest(request)
+            onOpen
           }}
         />
       )

@@ -10,6 +10,7 @@ import {
   emptyWorkerListPage
 } from '../../../rpc/methods/orchestration/worker/worker-list-method'
 import { ORCHESTRATION_FLEET_PAGE_MAX } from '#shared/orchestration/fleet/orchestration-fleet-projection'
+import { isCloudProvider } from '#shared/cloud-machines/cloud-machines'
 import { WorkerStartParams } from '#shared/rpc-contract/orchestration/orchestration-worker-start-params'
 import { isOrchestrationMutation } from '#shared/orchestration/orchestration-rpc-contract'
 import type { OrchestrationDb } from '../../db/orchestration-db'
@@ -96,6 +97,13 @@ export async function routeRemoteOwnedCall(
   const db = runtime.parts.orchestration.getOrchestrationDb()
   const subject = STAYS_HERE.has(request.method) ? undefined : remoteSubject(db, access, values)
   if (!subject) {
+    const cloud =
+      request.method === 'orchestration.workerStart'
+        ? await routeCloudStart(runtime, request, access, values, ctx)
+        : LOCAL
+    if (cloud.handled) {
+      return cloud
+    }
     const on = access.server && stringField(values, access.server)
     return on === undefined ? LOCAL : routeServerCall(runtime, request, access, values, ctx, on)
   }
@@ -147,6 +155,49 @@ export async function routeRemoteOwnedCall(
   return {
     handled: true,
     result: forQuestion ? withQuestionLink(unlinkedOnPairedComputer(forQuestion), res) : res
+  }
+}
+
+/** A start on a machine that does not exist yet, or one that names no place in a chat whose workers
+ *  run elsewhere. Everything that goes on with an earlier worker stays where that one is. */
+async function routeCloudStart(
+  runtime: OrcaRuntimeService,
+  request: RpcRequest,
+  access: OrchestrationMethodAccessDeclaration,
+  values: Values,
+  ctx: RpcContext
+): Promise<Routed> {
+  const named = stringField(values, 'on')
+  if (named === undefined) {
+    const placed = stringField(values, 'worktree')
+    if (
+      ['terminal', 'retryOf', 'origin'].some((field) => stringField(values, field) !== undefined) ||
+      (placed !== undefined && placed !== 'new-child' && placed !== 'new-top-level')
+    ) {
+      return LOCAL
+    }
+  } else if (!isCloudProvider(named)) {
+    return LOCAL
+  }
+  const { cloudMachinesOf } = await import('../../../../cloud-machines/cloud-machines')
+  const cloud = await cloudMachinesOf(runtime)
+  const on = named ?? cloud.placeOf(ctx.orchestrationCaller?.orcaSessionId ?? undefined)
+  if (on === null) {
+    return LOCAL
+  }
+  if (!isCloudProvider(on)) {
+    return routeServerCall(runtime, request, access, { ...values, on }, ctx, on)
+  }
+  checkDeclaredOrchestrationAccess(access, { ...values, on: undefined }, ctx)
+  refuseReplayOnly(request)
+  return {
+    handled: true,
+    result: await cloud.startWorker(
+      on,
+      WorkerStartParams.parse({ ...values, on: undefined }),
+      ctx,
+      request.orchestrationRequestId
+    )
   }
 }
 

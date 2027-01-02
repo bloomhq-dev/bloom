@@ -13,6 +13,7 @@ import {
   buildCmdJSettingsResults
 } from '@/components/cmd-j/palette-results'
 import { getCmdJQuickActions } from '@/components/cmd-j/quick-actions'
+import { placeCmdJActions } from '@/components/cmd-j/commands/bloom-quick-actions'
 import { filterPaletteSettingsResults } from '@/components/cmd-j/palette-filter'
 import {
   buildPluginNewFileQuickActions,
@@ -69,12 +70,14 @@ export function useWorktreeJumpPaletteProjectTargets({
   const pluginPages = usePluginListDerived(collectPluginPages)
   const actionResults = useMemo(
     () =>
-      buildCmdJActionResults([
-        ...getCmdJQuickActions(),
-        ...buildPluginPageQuickActions(isMainWindow() ? pluginPages : []),
-        ...buildPluginNewFileQuickActions(pluginNewFiles),
-        ...buildPluginQuickActions(pluginCommands, floatingWorkspaceShortcutsActive)
-      ]),
+      buildCmdJActionResults(
+        placeCmdJActions([
+          ...getCmdJQuickActions(),
+          ...buildPluginPageQuickActions(isMainWindow() ? pluginPages : []),
+          ...buildPluginNewFileQuickActions(pluginNewFiles),
+          ...buildPluginQuickActions(pluginCommands, floatingWorkspaceShortcutsActive)
+        ])
+      ),
     [floatingWorkspaceShortcutsActive, pluginCommands, pluginNewFiles, pluginPages]
   )
   const renderableProjectRepoIds = useMemo(() => {

@@ -12,6 +12,10 @@ import {
   markImmutableBotSnapshot,
   orderBotsBySavedOrder
 } from '../../../../shared/bots/core/bot-lookup-index'
+import {
+  keepBotServices,
+  removeBotServices
+} from '../../../../shared/bots/services/bot-services-store'
 import type { StoreRuntimeState } from '../store-runtime-state'
 import type { WriteSchedulingOperations } from '../profile-writing/write-scheduling'
 import { revokeAgentSessionPublicationFences } from '../../../runtime/agent-session/agent-session-publication-fence'
@@ -29,6 +33,7 @@ const BOT_SAVE_DOMAINS = [
   'botsUnreadable',
   'botOrder',
   'botShares',
+  'botServices',
   'botsPermissionDefaultMigrated'
 ] as const
 
@@ -243,6 +248,10 @@ export class BotPersistence {
     } else {
       delete state.botShares
     }
+    const botServices = keepBotServices(bots, state.botServices)
+    if (botServices !== undefined) {
+      state.botServices = botServices
+    }
     // What the next load reads back, never shares this save didn't keep.
     const ordered = markImmutableBotSnapshot(
       records.map((bot) => withStoredBotShares(bot, botShares))
@@ -331,6 +340,12 @@ export class BotPersistence {
       }
     }
     if (!remaining.some((entry) => entry.id === bot.id)) {
+      const botServices = removeBotServices(state.botServices, bot.id)
+      if (botServices === undefined) {
+        delete state.botServices
+      } else {
+        state.botServices = botServices
+      }
       const botShares = removeBotShares(state.botShares, bot.id)
       if (botShares === undefined) {
         delete state.botShares

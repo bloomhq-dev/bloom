@@ -1,10 +1,12 @@
+import { useState } from 'react'
 import { Settings } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SignInAgainButton } from './account-problem'
-import { AccountProvider, ProviderDirectory } from './account-provider'
+import { AccountProvider } from './account-provider'
+import { ProviderDirectory } from './provider-directory-context'
 import { AddAccountDropdown } from './add-account-dropdown'
 import { AccountRowActionButton } from './provider-account-list'
 
@@ -25,15 +27,21 @@ const title = (agent: 'codex' | 'claude' | 'antigravity', name: string) => (
 )
 
 function Rows({ expanded }: { expanded: string | null }) {
+  const [shown, setShown] = useState(expanded)
+  const [panels, setPanels] = useState<HTMLDivElement | null>(null)
+  const [others, setOthers] = useState<HTMLDivElement | null>(null)
   return (
     <div className="@container/providers bg-background p-6">
       <ProviderDirectory
         value={{
-          expanded,
-          reveal: () => {},
-          revealAddition: () => {},
-          all: true,
-          searchingSettings: false,
+          shown,
+          choose: setShown,
+          panels,
+          others,
+          report: () => {},
+          searching: false,
+          refresh: () => null,
+          revealAddition: setShown,
           settings: () => (
             <AccountRowActionButton
               className="size-8"
@@ -65,7 +73,7 @@ function Rows({ expanded }: { expanded: string | null }) {
             name="Claude"
             title={title('claude', 'Claude')}
             current="Claude CLI login"
-            signInAgain={
+            headerAction={
               <SignInAgainButton
                 identity="Claude CLI login"
                 problem={{ lines: ['Sign-in expired'] }}
@@ -97,6 +105,8 @@ function Rows({ expanded }: { expanded: string | null }) {
             {null}
           </AccountProvider>
         </SettingsGroup>
+        <div ref={setOthers} />
+        <div ref={setPanels} />
       </ProviderDirectory>
     </div>
   )

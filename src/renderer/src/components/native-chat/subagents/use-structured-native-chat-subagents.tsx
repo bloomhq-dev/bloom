@@ -5,6 +5,7 @@ import type { StructuredAgentSubagentRoster } from '../../../../../shared/agent-
 import type { StructuredSessionBackgroundTasksView } from '../../../../../shared/agent-session/view/structured-session-background-tasks-view'
 import type { StructuredPromptItem } from '../../../../../shared/agent-session/view/structured-agent-session-message-projection'
 import { NativeChatStructuredSessionStatus } from '../tools/tasks/NativeChatStructuredSessionStatus'
+import { useChatCloudJobs } from '../tools/tasks/dock/use-cloud-job-dock-rows'
 import { useStructuredSessionTaskStop } from '../tools/tasks/use-structured-session-task-stop'
 import { useWorkerDockColdSeed } from '@/runtime/native-chat/orchestration/worker-dock-feed'
 import { NativeChatStructuredDock } from './NativeChatStructuredDock'
@@ -39,7 +40,9 @@ export function useStructuredNativeChatSubagents({
   const prompt = controller.prompts[0]
   const background = controller.backgroundTasks
   useWorkerDockColdSeed(target, sessionId, isVisible, background.workerDock)
+  const cloudJobs = useChatCloudJobs(sessionId, target)
   const hasWork = Boolean(
+    cloudJobs.length ||
     background.workerDock?.open ||
     background.tasks.length ||
     background.children?.length ||

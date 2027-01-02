@@ -26,6 +26,7 @@ const CAPABILITY_SECTIONS = new Set([
   'agents',
   'mcp-servers',
   'accounts',
+  'inference-providers',
   'orchestration',
   'linear',
   'computer-use',
@@ -65,7 +66,13 @@ const INTERFACE_SECONDARY_SECTIONS = new Set([
   'stats'
 ])
 
-const REMOTE_SECURITY_SECTIONS = new Set(['servers', 'ssh', 'developer-permissions', 'privacy'])
+const REMOTE_SECURITY_SECTIONS = new Set([
+  'servers',
+  'cloud-machines',
+  'ssh',
+  'developer-permissions',
+  'privacy'
+])
 
 const LazyCapabilityGroup = lazyWithPreload(() =>
   import('./settings-capability-section-renderers').then((m) => ({
@@ -75,6 +82,7 @@ const LazyCapabilityGroup = lazyWithPreload(() =>
           {m.renderAgentsSettingsSection(context, t)}
           {m.renderMcpServersSettingsSection(context, t)}
           {m.renderAccountsSettingsSection(context, t)}
+          {m.renderProvidersSettingsSection(context, t)}
           {m.renderOrchestrationSettingsSection(context, t)}
           {m.renderLinearSettingsSection(context, t)}
           {m.renderDesktopCapabilitySettingsSections(context, t)}
@@ -158,6 +166,7 @@ const LazyRemoteSecurityGroup = lazyWithPreload(() =>
       return (
         <>
           {m.renderServersSettingsSection(context, t)}
+          {m.renderCloudMachinesSettingsSection(context, t)}
           {m.renderSshSettingsSection(context, t)}
           {m.renderPrivacySettingsSection(context, t)}
           {m.renderDeveloperPermissionsSettingsSection(context, t)}

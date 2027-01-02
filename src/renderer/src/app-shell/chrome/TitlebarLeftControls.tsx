@@ -121,12 +121,14 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
     isFullScreen,
     showSidebar,
     savedSidebarOpen,
-    showTitlebarAppName
+    showTitlebarAppName,
+    studio
   } = layout
   // Collapsed hands the wordmark's width to the tab strip while saved state keeps rail pages from shifting the toggle.
   const showAppName = showTitlebarAppName && savedSidebarOpen
   // Same rule for the Windows/Linux logo so the menu and toggle hold their x across every page.
-  const showLogo = savedSidebarOpen
+  // Studio's top bar has the coloured flower right beside these controls; one flower is enough.
+  const showLogo = savedSidebarOpen && !studio
   // Only this chrome puts the menu next to the toggle, so only here do they share one box.
   const leftButtonClass = `sidebar-toggle${hasCustomTitleBar ? ' titlebar-left-button' : ''}`
 

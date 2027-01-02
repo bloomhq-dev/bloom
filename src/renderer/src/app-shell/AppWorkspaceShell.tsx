@@ -64,6 +64,7 @@ const PendingNativeChatCreation = lazyWithLocalRetry(
 )
 const TaskPage = lazy(() => import('../components/task-page/TaskPage'))
 const TeamPage = lazy(() => import('../components/team/TeamPage'))
+const ServicesPage = lazy(() => import('../components/services/ServicesPage'))
 const AutomationsPage = lazy(() => import('../components/automations/AutomationsPage'))
 const ActivityPrototypePage = lazy(() => import('../components/activity/ActivityPrototypePage'))
 const Settings = lazy(() => import('../components/settings/Settings'))
@@ -194,6 +195,7 @@ function ActivePage({
       {activeView === 'tasks' ? <TaskPage /> : null}
       {activeView === 'automations' ? <AutomationsPage /> : null}
       {activeView === 'team' ? <TeamPage /> : null}
+      {activeView === 'services' ? <ServicesPage /> : null}
       {activeView === 'activity' ? <ActivityPrototypePage /> : null}
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
       {activeView === 'mobile' ? <MobilePage /> : null}

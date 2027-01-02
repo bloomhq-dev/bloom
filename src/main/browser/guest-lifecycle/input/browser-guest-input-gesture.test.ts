@@ -656,6 +656,7 @@ describe('BrowserGuestPopups managed popup presentation', () => {
         openLinkInOrcaTab: () => false
       },
       control: {
+        setGuestHold: () => false,
         creditPageInput: () => {},
         releaseAgentLead: () => {},
         inheritAgentLead: () => {},

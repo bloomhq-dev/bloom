@@ -15,6 +15,7 @@ import type { SimulatorPaletteSearchResult } from '@/lib/simulator/search/simula
 import type { WorkspaceTabPaletteSearchResult } from '@/lib/workspace/search/tabs/workspace-tab-palette-results'
 import type { CmdJActionResult, CmdJSettingsResult } from '@/components/cmd-j/palette-results'
 import { getUnavailableQuickActionMessage } from '../../cmd-j/quick-action-context'
+import { returnPaletteFocusNow } from '@/components/cmd-j/palette-focus-restore-target'
 import { getSettingsTargetFromSectionId } from '../worktree-jump-palette-settings-target'
 import type { Worktree } from '#shared/worktree/types'
 import { errorMessage } from '#shared/errors/error-message'
@@ -211,8 +212,11 @@ export function useWorktreeJumpPaletteSelectionActions({
       }
       dismissForSelection()
       const context = buildQuickActionContext()
-      void action
-        .run(context)
+      const ready = action.returnsFocus
+        ? returnPaletteFocusNow(previousFocusElementRef.current)
+        : Promise.resolve()
+      void ready
+        .then(() => action.run(context))
         .then((result) => {
           if (result.status === 'unavailable') {
             toast.error(getUnavailableQuickActionMessage(action.title, result.reason))
@@ -237,7 +241,13 @@ export function useWorktreeJumpPaletteSelectionActions({
           )
         })
     },
-    [buildQuickActionContext, dismissForSelection, liveQueryRef, recordFeatureInteraction]
+    [
+      buildQuickActionContext,
+      dismissForSelection,
+      liveQueryRef,
+      previousFocusElementRef,
+      recordFeatureInteraction
+    ]
   )
   const handleSelectProjectTarget = useWorktreeJumpProjectTargetAction({
     dismissForSelection,

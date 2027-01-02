@@ -11,12 +11,12 @@ const LIPO_ARCH_BY_ELECTRON_ARCH = {
 // Intentionally excludes serve-sim's PLATFORM_IOSSIMULATOR binaries (libSimCameraInjector.dylib,
 // serve-sim-duo-hid, serve-sim-ax-settings) so Rosetta x86_64 iOS Simulators on Apple Silicon keep working.
 const MACOS_HOST_FAT_RESOURCE_BINARIES = [
-  join('..', 'MacOS', 'orca-notification-status'),
-  join('..', 'MacOS', 'orca-keyboard-layout'),
-  join('..', 'MacOS', 'orca-process-footprint'),
-  join('..', 'MacOS', 'orca-socket-owner'),
-  join('Orca Menu Bar.app', 'Contents', 'MacOS', 'orca-menu-bar'),
-  join('Orca Computer Use.app', 'Contents', 'MacOS', 'orca-computer-use-macos'),
+  join('..', 'MacOS', 'bloom-notification-status'),
+  join('..', 'MacOS', 'bloom-keyboard-layout'),
+  join('..', 'MacOS', 'bloom-process-footprint'),
+  join('..', 'MacOS', 'bloom-socket-owner'),
+  join('Orca Menu Bar.app', 'Contents', 'MacOS', 'bloom-menu-bar'),
+  join('Orca Computer Use.app', 'Contents', 'MacOS', 'bloom-computer-use-macos'),
   join('node_modules', 'serve-sim', 'dist', 'native', 'serve-sim-native.node'),
   join('node_modules', 'serve-sim', 'dist', 'simduo', 'serve-sim-duo-render'),
   join('node_modules', 'serve-sim', 'dist', 'simcam', 'serve-sim-camera-helper')

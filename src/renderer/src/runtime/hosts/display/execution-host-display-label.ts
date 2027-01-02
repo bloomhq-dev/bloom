@@ -9,6 +9,8 @@ import {
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { getHostSettingOverride } from '../../../../../shared/execution-host/host-setting-overrides'
+import { isEphemeralVmRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
+import { onDemandServerKind } from '../../../../../shared/remote-runtime/ssh/managed-orcad-ssh-owner'
 import { getTranslatedExecutionHostLabel } from '@/runtime/hosts/display/execution-host-label'
 import type { Translate } from '@/i18n/use-translate'
 import { translate } from '@/i18n/i18n'
@@ -50,12 +52,10 @@ export function selectExecutionHostDisplayLabel(
   }
   const parsed = parseExecutionHostId(hostId)
   if (parsed?.kind === 'runtime') {
-    const name = runtimeEnvironmentById(
-      state.runtimeEnvironments,
-      parsed.environmentId
-    )?.name.trim()
-    if (name) {
-      return name
+    const environment = runtimeEnvironmentById(state.runtimeEnvironments, parsed.environmentId)
+    const name = environment?.name.trim()
+    if (environment && name) {
+      return isEphemeralVmRuntimeEnvironment(environment) ? onDemandServerKind(name) : name
     }
     const relayed = relayedWslHostOf(hostId)
     if (relayed) {

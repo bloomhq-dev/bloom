@@ -15,7 +15,9 @@ import {
   SquareTerminal,
   Trash2
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
+import type { KeybindingActionId } from '#shared/keybindings/types'
+import type { BloomCommandGroup } from './commands/bloom-command-spec'
 import type { CmdJQuickActionAvailability, CmdJQuickActionContext } from './quick-action-context'
 import {
   getCurrentWorkspaceActionAvailability,
@@ -45,11 +47,24 @@ export type CmdJQuickAction = {
   kind: 'action'
   title: string
   description: string
-  icon: LucideIcon
+  /** A lucide icon, or one of Bloom's own drawn the same way. */
+  icon: ComponentType<{ className?: string }>
   verbKeywords: string[]
   /** Query-bound actions must still match the live input when selected. */
   disabled?: boolean
   sourceQuery?: string
+  /** Where it stands in the list of all commands. */
+  group?: BloomCommandGroup
+  /** The registered shortcut that does the same; its keys show on the row. */
+  shortcut?: KeybindingActionId
+  /** The settings page it opens; that page then shows once, as this command. */
+  settingsPane?: string
+  /** It ends or restarts something and has no question of its own: the window asks this first. */
+  asks?: { title: string; yes: string }
+  /** What Enter does, when it is not Run or Go to. */
+  enterWord?: string
+  /** Runs where the person was, so that place gets the keyboard back first. */
+  returnsFocus?: boolean
   isAvailable: (ctx: CmdJQuickActionContext) => CmdJQuickActionAvailability
   run: (ctx: CmdJQuickActionContext) => Promise<CmdJQuickActionRunResult>
 }

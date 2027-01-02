@@ -12,7 +12,15 @@ import { limitStart, type UsagePagePeriod } from '#shared/usage-book/usage-page'
 import type { Translate } from '@/i18n/use-translate'
 import { getUsageRowProviderName } from '../status-bar/usage/usage-chip-title'
 import { formatTokens } from '../stats/usage-formatters'
-import { notTold, type UsageGrouping, type UsageRowAt, type UsageSubject } from './usage-page-model'
+import {
+  listCost,
+  notTold,
+  reportedCost,
+  sumTokens,
+  type UsageGrouping,
+  type UsageRowAt,
+  type UsageSubject
+} from './usage-page-model'
 
 export type UsageWording = {
   t: Translate
@@ -21,12 +29,43 @@ export type UsageWording = {
   now: number
 }
 
-export const subjectName = (subject: UsageSubject): string =>
+export const subjectName = (subject: UsageSubject, t: Translate): string =>
   subject.reading
     ? getUsageRowProviderName(subject.reading)
     : subject.provider === 'opencode'
-      ? 'OpenCode'
+      ? (subject.inference?.name ?? t('inferenceProviders.notKnown', 'Provider not known'))
       : getProviderDisplayName(subject.provider)
+
+export const moneyWords = (usd: number, locale: string): string =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(usd)
+
+/** Less than a cent is not free, which "$0.00" would say. */
+export const isUnderOneCent = (usd: number): boolean => usd > 0 && usd < 0.01
+
+export const costOfWords = (usd: number, { t, locale }: UsageWording): string =>
+  isUnderOneCent(usd) ? t('usagePage.limits.underOneCent', 'under 1 cent') : moneyWords(usd, locale)
+
+/** What it used in the chosen period, for one whose limit nobody tells. */
+export function usedWords(subject: UsageSubject, words: UsageWording): string {
+  const { t, locale } = words
+  const { rows } = subject
+  const tokens = formatTokens(bookTotal(sumTokens(rows)), locale)
+  const reported = reportedCost(subject)
+  const cost = reported?.all ? reported : (listCost(rows) ?? reported)
+  // Nothing was charged, or nobody says: then the tokens say it all.
+  if (!cost?.usd) {
+    return t('usagePage.limits.used', '{{tokens}} tokens', { tokens })
+  }
+  return reported?.all || isUnderOneCent(cost.usd)
+    ? t('usagePage.limits.usedAndReported', '{{tokens}} tokens, {{cost}}', {
+        tokens,
+        cost: costOfWords(cost.usd, words)
+      })
+    : t('usagePage.limits.usedAndCost', '{{tokens}} tokens, about {{cost}}', {
+        tokens,
+        cost: moneyWords(cost.usd, locale)
+      })
+}
 
 const isMonthly = (subject: UsageSubject): boolean =>
   (subject.limit?.window.windowMinutes ?? 0) > 8 * 24 * 60

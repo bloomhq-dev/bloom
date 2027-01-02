@@ -42,3 +42,33 @@ export function usePaletteFallbackFocus(
     [cancelFrames, innerFrameRef, outerFrameRef]
   )
 }
+
+/** For a command that runs where the person was: resolves once that place has the keyboard again. */
+export async function returnPaletteFocusNow(preferredTarget: HTMLElement | null): Promise<void> {
+  for (let frame = 0; frame < 2; frame += 1) {
+    await new Promise<void>((resolve) => {
+      // A hidden window draws no frames.
+      const timer = window.setTimeout(resolve, 60)
+      requestAnimationFrame(() => {
+        window.clearTimeout(timer)
+        resolve()
+      })
+    })
+  }
+  resolvePaletteFocusRestoreTarget(preferredTarget)?.focus({ preventScroll: true })
+}
+
+export function resolvePaletteFocusRestoreTarget(
+  preferredTarget: HTMLElement | null,
+  doc: Document = document
+): HTMLElement | null {
+  if (preferredTarget && preferredTarget.isConnected) {
+    return preferredTarget
+  }
+  const xterm = doc.querySelector('.xterm-helper-textarea')
+  if (xterm instanceof HTMLElement) {
+    return xterm
+  }
+  const monaco = doc.querySelector('.monaco-editor textarea')
+  return monaco instanceof HTMLElement ? monaco : null
+}
