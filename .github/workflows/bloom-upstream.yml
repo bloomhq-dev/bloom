@@ -33,15 +33,23 @@ jobs:
           fetch-depth: 0
           filter: blob:none
       - name: Check stable release detection without publishing
+        id: stable
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash blood/upstream/scan.sh | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Rehearse Orca main without publishing
+      - name: Rehearse the pending stable release or Orca main without publishing
+        env:
+          TARGET: ${{ steps.stable.outputs.target || 'main' }}
         shell: bash
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git fetch --no-tags https://github.com/stablyai/orca.git refs/heads/main
+          ref=refs/heads/main
+          if [[ $TARGET != main ]]; then
+            [[ $TARGET =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            ref="refs/tags/$TARGET"
+          fi
+          git fetch --no-tags https://github.com/stablyai/orca.git "$ref"
           status=0
           python3 blood/upstream/replay.py FETCH_HEAD --out "$RUNNER_TEMP/review" || status=$?
           head -24 "$RUNNER_TEMP/review/report.md" >> "$GITHUB_STEP_SUMMARY"
@@ -111,7 +119,10 @@ jobs:
           if [[ -f "$RUNNER_TEMP/review/report.md" ]]; then
             head -24 "$RUNNER_TEMP/review/report.md" >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [[ $status == 2 && $TARGET == main && -f "$RUNNER_TEMP/review/review.json" ]]; then exit 0; fi
+          if [[ $status == 2 && -f "$RUNNER_TEMP/review/review.json" ]]; then
+            if [[ $TARGET == main ]]; then exit 0; fi
+            echo "Local agent review required for $TARGET. Use blood/upstream/README.md and the review artifact." >> "$GITHUB_STEP_SUMMARY"
+          fi
           exit "$status"
       - name: Retain the path inventory and conflict patch
         if: ${{ !cancelled() }}

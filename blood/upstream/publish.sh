@@ -31,6 +31,8 @@ fi
 GH_TOKEN="${PR_TOKEN:-$GH_TOKEN}" gh pr create --repo "$repo" --base main --head "$ref" --title "Review Orca $TARGET for Bloom" \
   --body "Merge [Orca $TARGET](https://github.com/stablyai/orca/releases/tag/$TARGET) into Bloom. [Path inventory and held changes](https://github.com/$repo/actions/runs/$GITHUB_RUN_ID).
 
-$(head -7 "$RUNNER_TEMP/review/report.md" | tail -5)
+$(head -9 "$RUNNER_TEMP/review/report.md" | tail -7)
+
+Review verification.md and checks.patch in the artifact. Explain which upstream checks Bloom needs, any changed or removed tests and what behavior was verified outside CI.
 
 Wait for Check and Safety. Verify the updater remains off, bot access and worker handoffs still honor Bloom rules, and the app still identifies as Bloom. Keep both parents with a merge commit." | tee -a "$GITHUB_STEP_SUMMARY"

@@ -134,32 +134,80 @@ def entries(tree):
             for meta, path in [row.split('\t', 1)]}
 
 
-def resolution(folder, head, target, tree, blockers, reviewed):
+def export_diff(path, before, after, paths=()):
+    with path.open('wb') as stream:
+        subprocess.run(['git', '--literal-pathspecs', 'diff', '--binary', '--no-ext-diff',
+                        '--no-renames', before, after, '--', *sorted(paths)], stdout=stream, check=True)
+
+
+def resolution(folder, head, target, tree, blockers, reviewed, agent_patch):
     identity = dict(head=head, target=target, paths=sorted(blockers))
     plan = folder / 'review.json'
+    decisions = folder / 'decisions.json'
     patch = folder / 'review.patch'
     if reviewed:
         if json.loads(plan.read_text()) != identity:
             raise SystemExit('Review does not match the current commits and paths')
-        source = entries(rev(reviewed + '^{tree}'))
-        for path in blockers:
-            if path in source and source[path].startswith('100'):
-                content = subprocess.check_output(['git', 'cat-file', 'blob', source[path].split()[-1]])
+        choices = json.loads(decisions.read_text(), object_pairs_hook=unique)
+        if choices.keys() != blockers:
+            raise SystemExit('Expected exactly one decision for each reported blocker')
+        source = rev(reviewed + '^{tree}')
+        extra = diff(tree, source).keys() - blockers
+        if extra:
+            raise SystemExit(f'Unreviewed differences outside blockers: {sorted(extra)[:8]}')
+        selected, bloom, orca = map(entries, (source, head, target))
+        for path in sorted(blockers):
+            entry = selected.get(path)
+            outcome = ('bloom' if entry == bloom.get(path) else 'orca' if entry == orca.get(path)
+                       else 'delete' if entry is None else 'adapt')
+            choice = choices[path]
+            if choice.get('outcome') != outcome or not choice.get('reason', '').strip():
+                raise SystemExit(f'Expected outcome {outcome} and a reason for {path}')
+            if entry and entry.startswith('100'):
+                content = subprocess.check_output(['git', 'cat-file', 'blob', entry.split()[-1]])
                 if re.search(rb'(?m)^(?:<{7}|>{7})(?: |$)', content):
                     raise SystemExit(f'Unresolved conflict markers in {path}')
-        return write_tree(tree, {p: source.get(p) for p in blockers})
+        return source
     plan.write_text(json.dumps(identity, indent=2) + '\n')
+    if not (blockers and agent_patch):
+        (folder / 'candidate.patch').unlink(missing_ok=True)
     if blockers:
-        with patch.open('wb') as stream:
-            subprocess.run(['git', '--literal-pathspecs', 'diff', '--binary', '--no-ext-diff',
-                            '--no-renames', head, tree, '--', *sorted(blockers)], stdout=stream, check=True)
+        export_diff(patch, head, tree, blockers)
+        if not decisions.exists():
+            choices = {path: dict(outcome='', reason='') for path in sorted(blockers)}
+            decisions.write_text(json.dumps(choices, indent=2) + '\n')
+        if agent_patch:
+            export_diff(folder / 'candidate.patch', head, tree)
     elif patch.exists():
         patch.unlink()
     return tree
 
 
+def verification_changes(folder, base, target, incoming):
+    paths = {p for p in incoming if p.startswith(('.github/workflows/', '.github/actions/',
+             'config/scripts/ci/', 'config/scripts/preflight/', 'config/scripts/test-runtime/',
+             'config/scripts/static-analysis/', 'config/vitest', 'blood/checks/'))
+             or p in ('package.json', 'pnpm-workspace.yaml', 'mobile/package.json')}
+    tests = sorted(p for p in incoming if re.search(r'[.](?:test|spec)[.]|^tests/|/__tests__/', p))
+    if paths:
+        export_diff(folder / 'checks.patch', base, target, paths)
+    else:
+        (folder / 'checks.patch').unlink(missing_ok=True)
+    lines = ['# Verification review', '',
+             'Compare upstream check changes with Bloom Check and Safety. Record what to adopt, '
+             'adapt or omit and why. Review removed tests, exclusions and known failures. '
+             'Run focused behavior checks for both products, including a real provider where relevant.',
+             '', '## Check changes', '']
+    lines.extend(f'- {incoming[p]} `{p}`' for p in sorted(paths))
+    lines.extend(['', '## Test changes', ''])
+    lines.extend(f'- {incoming[p]} `{p}`' for p in tests)
+    (folder / 'verification.md').write_text('\n'.join(lines) + '\n')
+    return f'Inspect verification.md for {len(paths)} check-related files and {len(tests)} test paths.'
+
+
 def report(folder, base, head, target, ours, incoming, raw, excluded, conflicts, resolved, keys, lost):
     folder.mkdir(parents=True, exist_ok=True)
+    checks = verification_changes(folder, base, target, incoming)
     overlap = ours.keys() & incoming.keys()
     with (folder / 'paths.csv').open('w', newline='') as f:
         rows = csv.writer(f)
@@ -177,7 +225,7 @@ def report(folder, base, head, target, ours, incoming, raw, excluded, conflicts,
              f'Git reported **{len(raw)}** conflicting paths. Held **{len(excluded)}** incoming paths '
              f'and resolved **{len(resolved)}** catalogs by key. **{len(conflicts)}** conflicts remain. '
              f'**{len(lost)}** fork differences need a retirement decision.', '',
-             '## Review first', '']
+             checks, '', '## Review first', '']
     for name, count in collections.Counter(map(area, sorted(blockers))).most_common(15):
         lines.append(f'- {count} in `{name}`')
     for title, paths in [('Conflicts', conflicts), ('Potentially retired Bloom changes', lost),
@@ -197,7 +245,8 @@ def main():
     cli.add_argument('--head', default='HEAD')
     cli.add_argument('--out', type=Path, required=True)
     cli.add_argument('--prepare', action='store_true', help='Create a local branch for a clean stable tag')
-    cli.add_argument('--reviewed-tree', help='Use only the previously reported blocker paths from this reviewed tree')
+    cli.add_argument('--agent-patch', action='store_true', help='Export the full local conflict workspace')
+    cli.add_argument('--reviewed-tree', help='Validate the entire resolved candidate and its decisions')
     args = cli.parse_args()
     head, target = (rev(r + '^{commit}') for r in (args.head, args.target))
     base = baseline(head)
@@ -238,10 +287,19 @@ def main():
     changed = diff(head, tree)
     conflicts.update(p for p in changed if owned(p))
     diff_from_target = diff(target, tree)
+    # Renames can redirect an upstream-only change. Never silently accept a different blob or mode.
+    conflicts.update((incoming.keys() - ours.keys() - excluded) & diff_from_target.keys())
+    conflicts.update((ours.keys() - incoming.keys()) & changed.keys())
     lost = {p for p in ours.keys() & incoming.keys() if p not in excluded and p not in conflicts
             and p in changed and p not in diff_from_target}
+    if args.reviewed_tree and not (conflicts or lost):
+        raise SystemExit('No conflicts require resolution')
+    if (args.out / 'decisions.json').exists():
+        previous = json.loads((args.out / 'review.json').read_text())
+        if previous != dict(head=head, target=target, paths=sorted(conflicts | lost)):
+            raise SystemExit('Use a new review directory for different inputs')
     report(args.out, base, head, target, ours, incoming, raw, excluded, conflicts, patches, keys, lost)
-    tree = resolution(args.out, head, target, tree, conflicts | lost, args.reviewed_tree)
+    tree = resolution(args.out, head, target, tree, conflicts | lost, args.reviewed_tree, args.agent_patch)
     if (conflicts or lost) and not args.reviewed_tree:
         return 2
     if args.prepare:
