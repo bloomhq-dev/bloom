@@ -1,37 +1,47 @@
-// The steps to keep a token of Claude at InstaBox. Bloom only says them: it never asks for the token, and
-// the person gives it to InstaBox's own program.
-import { Button } from '@/components/ui/button'
-import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
+// The steps to keep a token of Claude at InstaBox. Bloom only says and starts them: it never asks for the token,
+// and the person gives it to InstaBox's own program.
+import { useEffect } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { CLAUDE_TOKEN_SECRET } from '#shared/cloud-machines/cloud-machines'
+import { ClaudeTokenStep } from './ClaudeTokenStep'
+import { PrivateTerminal } from './private-terminal/PrivateTerminal'
+import { endPrivateSteps, usePrivateTerminal } from './private-terminal/private-terminal'
+import { refreshCloud } from './use-cloud-machines'
 
-const GET = 'npx instabox@latest'
-const MAKE = 'claude setup-token'
-const KEEP = `instabox secrets set ${CLAUDE_TOKEN_SECRET} --ai anthropic`
-
-export function ClaudeTokenSteps({ className }: { className?: string }): React.JSX.Element {
+export function ClaudeTokenSteps({
+  place,
+  className
+}: {
+  /** The card or page these stand in: the one terminal opens there. */
+  place: string
+  className?: string
+}): React.JSX.Element {
   const t = useTranslate()
+  const terminal = usePrivateTerminal()
+  const isKept = terminal.done.includes('keep')
+  useEffect(() => {
+    if (isKept) {
+      void refreshCloud()
+    }
+  }, [isKept])
   return (
-    <div className={cn('space-y-3 text-xs', className)}>
-      <ol className="list-decimal space-y-3 pl-5">
-        <li>
+    <div className={cn('space-y-3', className)}>
+      <ol className="space-y-3">
+        <ClaudeTokenStep place={place} step="make" number={1}>
           {t(
             'cloudMachines.token.step1',
             'In a terminal on this computer, let Claude make a token. It works for one year.'
           )}
-          <Command text={MAKE} />
-        </li>
-        <li>
-          {t('cloudMachines.token.stepProgram', "Get InstaBox's own program, unless you have it.")}
-          <Command text={GET} />
-        </li>
-        <li>
-          {t('cloudMachines.token.step2', 'Give the token to that program, never to a chat.')}
-          <Command text={KEEP} />
-        </li>
+        </ClaudeTokenStep>
+        <ClaudeTokenStep place={place} step="program" number={2}>
+          {t('cloudMachines.token.signIn', "Get InstaBox's own program and sign in")}
+        </ClaudeTokenStep>
+        <ClaudeTokenStep place={place} step="keep" number={3}>
+          {t('cloudMachines.token.give', 'Give it the token, never to a chat')}
+        </ClaudeTokenStep>
       </ol>
-      <p className="text-muted-foreground">
+      {terminal.place === place ? <PrivateTerminal /> : null}
+      <p className="text-xs text-muted-foreground">
         {t(
           'cloudMachines.token.after',
           'Bloom sees only its name, within a minute. InstaBox hands the token to Claude; no machine and no chat holds it.'
@@ -41,17 +51,11 @@ export function ClaudeTokenSteps({ className }: { className?: string }): React.J
   )
 }
 
-function Command({ text }: { text: string }): React.JSX.Element {
-  const t = useTranslate()
-  const copy = useClipboardTextCopyFeedback(text, {})
-  return (
-    <span className="mt-1.5 flex items-center gap-2 rounded-md bg-muted px-2.5 py-1.5">
-      <code className="min-w-0 flex-1 font-mono wrap-anywhere select-text">{text}</code>
-      <Button variant="ghost-muted" size="xs" onClick={() => void copy.copyText()}>
-        {copy.status === 'copied'
-          ? t('components.native-chat.copyMessage.copied', 'Copied')
-          : t('cloudMachines.token.copy', 'Copy')}
-      </Button>
-    </span>
-  )
+/** InstaBox says the token is there: what showed it goes. */
+export function useEndsPrivateTerminal(isThere: boolean): void {
+  useEffect(() => {
+    if (isThere) {
+      endPrivateSteps()
+    }
+  }, [isThere])
 }

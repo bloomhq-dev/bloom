@@ -2,10 +2,16 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
-import { ClaudeTokenSteps } from '@/components/cloud-machines/ClaudeTokenSteps'
+import {
+  ClaudeTokenSteps,
+  useEndsPrivateTerminal
+} from '@/components/cloud-machines/ClaudeTokenSteps'
+import { isPrivateTerminalAt } from '@/components/cloud-machines/private-terminal/private-terminal'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { CLAUDE_TOKEN_SECRET, type CloudProviderView } from '#shared/cloud-machines/cloud-machines'
+
+const PLACE = 'settings'
 
 export function ClaudeTokenRow({
   provider
@@ -13,7 +19,8 @@ export function ClaudeTokenRow({
   provider: CloudProviderView
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(() => isPrivateTerminalAt(PLACE))
+  useEndsPrivateTerminal(provider.account?.claudeToken === true)
   if (!provider.account) {
     return null
   }
@@ -73,7 +80,7 @@ export function ClaudeTokenRow({
           </li>
         </ol>
       ) : (
-        <ClaudeTokenSteps />
+        <ClaudeTokenSteps place={PLACE} />
       )}
     </div>
   )

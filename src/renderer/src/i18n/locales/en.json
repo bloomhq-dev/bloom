@@ -38973,9 +38973,6 @@
     "workersTitle": "Workers run on",
     "token": {
       "step1": "In a terminal on this computer, let Claude make a token. It works for one year.",
-      "stepProgram": "Get InstaBox's own program, unless you have it.",
-      "step2": "Give the token to that program, never to a chat.",
-      "copy": "Copy",
       "there": "Claude signs in by itself",
       "let": "Let Claude sign in by itself",
       "orSkip": "3 short steps, or skip it.",
@@ -38987,7 +38984,15 @@
       "back": "Take it back",
       "back1": "At InstaBox, under Secrets, delete {{secret}}. Within a minute no machine can use it, and agents ask you to sign in again.",
       "back2": "The token itself ends one year after you made it. If you think someone else has it, ask Anthropic to end it sooner.",
-      "after": "Bloom sees only its name, within a minute. InstaBox hands the token to Claude; no machine and no chat holds it."
+      "after": "Bloom sees only its name, within a minute. InstaBox hands the token to Claude; no machine and no chat holds it.",
+      "stepDone": "Done",
+      "copyCommand": "Copy {{command}}",
+      "runCommand": "Run {{command}}",
+      "running": "Running",
+      "again": "Again",
+      "run": "Run",
+      "signIn": "Get InstaBox's own program and sign in",
+      "give": "Give it the token, never to a chat"
     },
     "consentTitle": "Send the code of {{project}} to {{name}}?",
     "consentText": "{{name}} is another company. Its machines get this project with its history. Files that Git ignores stay here. Asked once per project.",
@@ -39116,6 +39121,19 @@
     "stepCheck": "Check it",
     "stepOpen": "Open the workspace",
     "buildTitle": "Starting a machine for this workspace",
-    "buildWaits": "Asking the provider for a machine"
+    "buildWaits": "Asking the provider for a machine",
+    "terminal": {
+      "title": "Terminal",
+      "private": "Private: Bloom shows it to no agent and saves nothing",
+      "close": "Close the terminal",
+      "failed": "That did not work. Read what it says, then run it again.",
+      "clipboard": "A token you copy stays on the clipboard, where other programs can read it. Copy something else when you are done."
+    },
+    "site": {
+      "title": "Browser",
+      "reload": "Load again",
+      "close": "Close the browser",
+      "failed": "This page does not load now. Try again in a moment."
+    }
   }
 }

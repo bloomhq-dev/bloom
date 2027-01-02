@@ -8,6 +8,9 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { StatsCollector } from '../../stats/collector'
 import { showBloodPanelOnce } from '../../blood-sidebar/show-panel-once'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
+import { isSecretInWindow } from '../../cloud-machines/private-terminal/private-terminal-open'
+import { closeOwnWindowWhen } from '../../computer/own-window-guard'
+import { PRIVATE_TERMINAL_CHANNELS } from '#shared/cloud-machines/private-terminal'
 
 const HOSTED_REVIEW_IPC_CHANNELS = [
   'hostedReview:getCreationEligibility',
@@ -161,6 +164,11 @@ export function registerLazySecondaryIpcHandlers(
   registerLazyIpcHandleGroup(PLAYER_IPC_CHANNELS, async (ipc) => {
     const { registerPlayerHandlers } = await import('../player')
     registerPlayerHandlers(ipc)
+  })
+  closeOwnWindowWhen(isSecretInWindow)
+  registerLazyIpcHandleGroup(PRIVATE_TERMINAL_CHANNELS, async (ipc) => {
+    const { registerPrivateTerminalHandlers } = await import('../private-terminal')
+    registerPrivateTerminalHandlers(ipc)
   })
   registerLazyIpcHandleGroup(TERMINAL_PREVIEW_IPC_CHANNELS, async (ipc) => {
     const { registerTerminalPreviewHandlers } = await import('../terminal-views/terminal-preview')

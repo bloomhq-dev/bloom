@@ -61,6 +61,7 @@ import { sharedBotHostsApi } from './api/shared-bot-hosts-bridge'
 import { avatarGenerationApi } from './api/avatar-generation-bridge'
 import { skillsApi } from './api/skills/skills-bridge'
 import { bloodSidebarApi } from './api/blood-sidebar/blood-sidebar-bridge'
+import { privateTerminalApi } from './api/terminal/private-terminal-bridge'
 import { playerApi } from './api/player/player-bridge'
 import { petApi } from './api/pets/pet-bridge'
 import { petWindowApi } from './api/pets/pet-window-bridge'
@@ -193,6 +194,7 @@ const api = {
   petWindow: petWindowApi,
   bloodSidebar: bloodSidebarApi,
   player: playerApi,
+  privateTerminal: privateTerminalApi,
   appIcon: appIconApi,
   browser: browserApi,
   browserPasswords: browserPasswordsApi,
