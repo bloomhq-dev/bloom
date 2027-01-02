@@ -50,14 +50,14 @@ function StepRow({
   return (
     <Button
       type="button"
-      variant="ghost-muted-inset"
-      size="choice-row"
+      variant="choice-ground"
+      size="menu-choice"
       data-care-step={step}
       aria-pressed={pressed}
       disabled={disabled}
       title={use}
       // One line each where the menu is one column, the uses under each other.
-      className="col-span-3 grid h-7 min-h-0 grid-cols-subgrid gap-0 rounded-md py-0 pr-2 pl-0 hover:bg-foreground/7 aria-pressed:hover:bg-transparent has-[>svg]:px-0 @xl/menu:h-9 @xl/menu:grid-cols-[2.25rem_minmax(0,1fr)] @xl/menu:content-center dark:hover:bg-foreground/8 dark:aria-pressed:hover:bg-transparent"
+      className="col-span-3 grid grid-cols-subgrid @xl/menu:grid-cols-[2.25rem_minmax(0,1fr)] @xl/menu:content-center"
       onClick={onTurn}
       onKeyDown={(event) => {
         // As in the model list: Enter picks and is done, a click leaves the menu open.
@@ -108,7 +108,7 @@ export function CareDialSteps({
         <SlidingGround
           of='[aria-pressed="true"]'
           at={step ?? (own?.inUse ? 'own' : null)}
-          className="rounded-md bg-worktree-sidebar-accent"
+          tone="selected"
         />
         {CARE_STEPS.map((candidate) => (
           <StepRow

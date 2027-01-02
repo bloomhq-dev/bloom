@@ -5,9 +5,9 @@ import {
   isOwnContextSize
 } from '@/components/care-dial/ContextSizeField'
 import { ProjectSettingsOffNote } from '@/components/inference-providers/ProjectSettingsOffNote'
-import { contextChoice } from '#shared/team/context-sizes'
 import type { ChatContextControl } from '@/components/care-dial/use-chat-context'
 import type { SessionOptionDescriptor } from '#shared/native-chat/input/native-chat-session-options'
+import { contextChoice } from '#shared/team/context-sizes'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 
 /** What the model menu says about the context of the chosen model. */

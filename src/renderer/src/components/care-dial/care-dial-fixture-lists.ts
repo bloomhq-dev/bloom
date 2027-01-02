@@ -29,7 +29,7 @@ export const LISTS = {
 } satisfies Record<string, readonly Model[]>
 export type Agent = keyof typeof LISTS
 
-export const NAMES: Record<Agent, string> = {
+const NAMES: Record<Agent, string> = {
   claude: 'Claude',
   codex: 'Codex',
   opencode: 'OpenCode',
@@ -63,7 +63,8 @@ export const levelsOf = (agent: Agent, model: string) =>
       ? LEVELS.slice(0, 3)
       : LEVELS
 
-export const LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'].map((value) => ({
+const LABEL_ULTRACODE = 'Ultracode'
+const LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'].map((value) => ({
   value,
   label: value === 'xhigh' ? 'XHigh' : value.charAt(0).toUpperCase() + value.slice(1)
 }))
@@ -91,7 +92,7 @@ export const entryOf = (
       ...(agent === 'claude'
         ? {
             supportsFastMode: true,
-            chatEfforts: [{ value: 'ultracode', label: 'Ultracode' }],
+            chatEfforts: [{ value: 'ultracode', label: LABEL_ULTRACODE }],
             ultracodeAtAnyLevel: true as const
           }
         : {})

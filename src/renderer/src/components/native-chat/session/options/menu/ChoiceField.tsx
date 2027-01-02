@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { SlidingGround } from '@/components/ui/sliding-ground'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
-export type FieldChoice = {
+type FieldChoice = {
   value: string
   label: string
   /** The full name behind a short label. */
@@ -40,10 +40,10 @@ export function ChoiceField({
       </div>
       <ToggleGroup
         type="single"
-        variant="segmented"
+        variant="field"
         size="xs"
         role="radiogroup"
-        className="relative isolate -mx-0.5 w-auto rounded-md bg-foreground/5 p-0.5"
+        className="relative isolate -mx-0.5 w-auto"
         aria-labelledby={titleId}
         aria-describedby={saysId}
         value={value ?? ''}
@@ -57,11 +57,7 @@ export function ChoiceField({
           }
         }}
       >
-        <SlidingGround
-          of='[role="radio"][aria-checked="true"]'
-          at={value}
-          className="rounded-sm bg-popover shadow-xs inset-ring-1 inset-ring-foreground/12"
-        />
+        <SlidingGround of='[role="radio"][aria-checked="true"]' at={value} tone="thumb" />
         {choices.map((choice) => (
           <ToggleGroupItem
             key={choice.value}
@@ -69,7 +65,7 @@ export function ChoiceField({
             aria-label={choice.name}
             title={choice.name}
             style={{ flexGrow: choice.weight ?? 1 }}
-            className="h-[22px] min-w-0 basis-auto rounded-sm! px-1.5! font-normal data-[state=on]:bg-transparent! data-[state=on]:font-medium"
+            className="min-w-0 basis-auto"
             onPointerEnter={() => setPointed(choice.value)}
           >
             {choice.label}

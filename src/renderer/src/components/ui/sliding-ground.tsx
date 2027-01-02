@@ -1,6 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
 import { cn } from '@/lib/class-names'
 
+const TONES = {
+  /** The coral ground of a selected row. */
+  selected: 'rounded-md bg-worktree-sidebar-accent',
+  /** The raised piece in a field of choices. */
+  thumb: 'rounded-sm bg-popover shadow-xs inset-ring-1 inset-ring-foreground/12'
+}
+
 /**
  * The coloured ground under the chosen one of a group. It slides only from a place it really had:
  * the first drawing and a change of size put it there at once. The group needs `relative isolate`.
@@ -8,13 +15,13 @@ import { cn } from '@/lib/class-names'
 export function SlidingGround({
   of: chosen,
   at,
-  className
+  tone
 }: {
   /** Finds the chosen one in the group. */
   of: string
   /** Which one that is now; the ground moves when it changes. */
   at: string | null | undefined
-  className?: string
+  tone: keyof typeof TONES
 }): React.JSX.Element {
   const ground = useRef<HTMLSpanElement>(null)
   const had = useRef(false)
@@ -53,7 +60,7 @@ export function SlidingGround({
       data-sliding-ground=""
       className={cn(
         'pointer-events-none absolute top-0 left-0 -z-10 data-[slides=true]:transition-[transform,width,height] data-[slides=true]:duration-150 data-[slides=true]:ease-out motion-reduce:transition-none!',
-        className
+        TONES[tone]
       )}
     />
   )

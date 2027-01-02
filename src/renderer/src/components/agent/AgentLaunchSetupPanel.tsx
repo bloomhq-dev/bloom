@@ -32,7 +32,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { AgentLaunchSetupSelectFooter } from './AgentLaunchSetupFooter'
 import { AgentLaunchModelTune, type ModelTuneParts } from './AgentLaunchModelTune'
-import { modelLine, modelMenuListClass } from './model-line'
+import { modelLine, modelRowsLayout } from './model-line'
 import { NativeChatSessionOptionWriteGroup } from '../native-chat/session/options/controls/NativeChatSessionOptionWriteGroup'
 import {
   acceptAgentPickerArguments,
@@ -363,14 +363,13 @@ export function AgentLaunchModelList(props: ModelListProps) {
             <CommandList
               {...listScrollReveal}
               animateHeight={!inMenu}
-              className={
+              variant={inMenu ? 'rows' : 'default'}
+              data-rows={
                 inMenu
-                  ? modelMenuListClass({
-                      count: searching ? null : modelRows.rows.length,
-                      hasLines
-                    })
-                  : 'max-h-56 min-h-0 scroll-py-0'
+                  ? modelRowsLayout(searching ? null : modelRows.rows.length, hasLines)
+                  : undefined
               }
+              className={inMenu ? undefined : 'max-h-56 min-h-0 scroll-py-0'}
               data-focus-behavior="page"
               aria-busy={props.optionWriteInFlight}
             >

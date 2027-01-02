@@ -25,7 +25,7 @@ import { modelPickerSections } from '../../../../../../../shared/agent-session/o
 import { pickerRowLabel } from '../../../../agent/agent-launch-model-label'
 import { routedModelWords } from '#shared/agent-session/options/model-catalog/model-origin'
 import { AgentPickerModelRow, type ChosenModel } from '../../../../agent/AgentPickerModelRow'
-import { modelLine, modelMenuListClass } from '../../../../agent/model-line'
+import { modelLine, modelRowsLayout } from '../../../../agent/model-line'
 import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLegacyModelsToggle'
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { useSetupModelHighlight } from '../../../../agent/use-setup-model-highlight'
@@ -167,7 +167,8 @@ export function NativeChatModelCombobox({
           <div className="px-3 py-1.5 text-xs text-muted-foreground">{readOnlyReason}</div>
         ) : null}
         <CommandList
-          className={modelMenuListClass({ count: sections.rows.length, hasLines })}
+          variant="rows"
+          data-rows={modelRowsLayout(sections.rows.length, hasLines)}
           // cmdk rows override inherited aria-disabled, so announce pending writes on the list too.
           aria-busy={busy}
           // Keep focus in search; model changes can remove or disable the clicked option.

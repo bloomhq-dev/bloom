@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { translate } from '@/i18n/i18n'
 import { thinkingWords } from './thinking-words'
 
 const words = (...levels: string[]) => {
   const stops = levels.map((value) => ({ value, label: value }))
-  return stops.map((stop) =>
-    thinkingWords(stop, stops, ((_key: string, english: string) => english) as never)
-  )
+  return stops.map((stop) => thinkingWords(stop, stops, translate))
 }
 
 describe('thinkingWords', () => {
