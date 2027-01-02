@@ -1,4 +1,5 @@
 // Which event sources reach a bot: each one's events arrive only through that connector, set up for that bot.
+import { orcaAccountOff } from './bloom/bloom-build'
 import {
   AUTOMATION_EVENT_KINDS,
   hasAutomationSchedule,
@@ -115,6 +116,9 @@ function cloudEventNames(rules: readonly EventRule[]): string {
 }
 
 function signedOutRefusal(bot: BotConnectors, rules: readonly EventRule[]): string {
+  if (orcaAccountOff) {
+    return `Here ${cloudEventNames(rules)} cannot start ${bot.name}, so nothing was saved. Use a schedule, or \`--once --by\`.`
+  }
   // Signed out, any offer shows the Sign in line; there is none for Teams.
   const offer = rules[0].source === 'teams' ? 'webhook' : rules[0].source
   return withServerSignInSteps(
@@ -133,6 +137,9 @@ function signedOutRefusal(bot: BotConnectors, rules: readonly EventRule[]): stri
 
 /** `trigger-options`' line for a bot whose host isn't signed in to Orca Cloud. */
 export function signedOutTriggerOptionsNote(bot: BotConnectors): string {
+  if (orcaAccountOff) {
+    return `Slack, GitHub, Linear and webhook events cannot start ${bot.name} here: use a schedule, or \`--once --by\`.`
+  }
   return withServerSignInSteps(
     [
       `${hostNotSignedIn(bot.signInServer)}, and Slack, GitHub, Linear and webhook events reach ${bot.name} through Orca Cloud: before saving one, run \`orca bot connectors --offer <source>\` so your owner sees a Sign in line in this chat, and save it once they say they're signed in.`,
@@ -193,7 +200,10 @@ export function botEventTriggerRefusal(
 export function wontFireNote(bot: BotConnectors, triggers: readonly EventRule[]): string | null {
   const cloud = bot.cloudSignedOut ? cloudEventRules(triggers) : []
   if (cloud.length > 0) {
-    return `won't fire until ${bot.signInServer ?? 'this computer'} signs in to Orca Cloud (${cloud.map(({ source, event }) => `${source}.${event}`).join(', ')})`
+    const events = cloud.map(({ source, event }) => `${source}.${event}`).join(', ')
+    return orcaAccountOff
+      ? `can't fire here (${events})`
+      : `won't fire until ${bot.signInServer ?? 'this computer'} signs in to Orca Cloud (${events})`
   }
   // Only a host that says its cloud stopped taking webhooks; an older one doesn't say.
   const unheard = unheardEventTriggers({ ...bot, webhooks: bot.webhooks ?? true }, triggers)
