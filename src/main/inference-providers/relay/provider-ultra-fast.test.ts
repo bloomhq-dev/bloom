@@ -30,6 +30,7 @@ let standIn: Server
 let standInUrl: string
 let nexusAnswer: (req: IncomingMessage, res: ServerResponse) => void
 let nexusCalls: { url: string; authorization: string | undefined }[]
+let monotonicNow: number
 
 const sendJson = (
   res: ServerResponse,
@@ -116,6 +117,7 @@ beforeEach(async () => {
   sent = []
   readKey = async () => KEY
   nexusCalls = []
+  monotonicNow = 0
   nexusAnswer = (_req, res) => sendJson(res, 404, { error: { message: 'no stand-in route' } })
   standIn = createServer((req, res) => {
     nexusCalls.push({ url: req.url ?? '', authorization: req.headers.authorization })
@@ -128,7 +130,12 @@ beforeEach(async () => {
   relay = new ProviderRelay({
     quietMs: 500,
     nexusBaseUrl: standInUrl,
-    ultraFast: { waitMs: 60, lookMs: 120_000, restMs: 300_000 },
+    ultraFast: {
+      waitMs: 60,
+      lookMs: 120_000,
+      restMs: 300_000,
+      monotonic: () => monotonicNow
+    },
     readKey: () => readKey(),
     fetch: async (url, init) => {
       if (url.startsWith(standInUrl)) {
@@ -389,6 +396,233 @@ it('says different when Ultra-fast was sent and the ordinary id came back', asyn
   expect(response.status).toBe(400)
   expect(await response.text()).toContain('Something else answered')
   expect((await readAnswers()).at(-1)).toMatchObject({ asked: ULTRAFAST, proof: 'different' })
+})
+
+it('goes back to the ordinary id on the next request when the drop ends in the middle of a chat', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    const now = Date.parse('2027-01-02T12:00:00Z')
+    vi.setSystemTime(now)
+    const end = now + 10 * 60_000
+    let serverNow = now
+    nexusStatus((_req, res) => sendJson(res, 200, statusWindow(end, serverNow)))
+    const nexus = account('fireworks-nexus')
+    const grant = await open(nexus)
+    answer = () => sse([words(ULTRAFAST)])
+    await (await ask(grant, nexus)).text()
+    expect(sent[0].body.model).toBe(ULTRAFAST)
+
+    vi.setSystemTime(now + 6 * 60_000)
+    monotonicNow += 6 * 60_000
+    serverNow = now + 6 * 60_000
+    answer = () => sse([words(NEXUS)])
+    await (await ask(grant, nexus, { messages: [{ role: 'user', content: 'later' }] })).text()
+    expect(sent[1].body.model).toBe(NEXUS)
+    const records = await readAnswers()
+    expect(records[0]).toMatchObject({ asked: ULTRAFAST })
+    expect(records[0].ultraFastPrice).toBeUndefined()
+    expect(records[1]).toMatchObject({ asked: NEXUS })
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('gives a helper agent and a title the same choice as the chat', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    const now = Date.parse('2027-01-02T12:00:00Z')
+    vi.setSystemTime(now)
+    const end = now + 10 * 60_000
+    let serverNow = now
+    nexusStatus((_req, res) => sendJson(res, 200, statusWindow(end, serverNow)))
+    const nexus = account('fireworks-nexus')
+    const chat = await open(nexus, 'chat-1')
+    const helper = await open(nexus, 'helper-1')
+    const title = await open(nexus, 'title-1')
+    answer = () => sse([words(ULTRAFAST)])
+    for (const [grant, content] of [
+      [chat, 'chat'],
+      [helper, 'helper'],
+      [title, 'title']
+    ] as const) {
+      await (await ask(grant, nexus, { messages: [{ role: 'user', content }] })).text()
+    }
+    expect(sent.map(({ body }) => body.model)).toEqual([ULTRAFAST, ULTRAFAST, ULTRAFAST])
+
+    vi.setSystemTime(now + 6 * 60_000)
+    monotonicNow += 6 * 60_000
+    serverNow = now + 6 * 60_000
+    answer = () => sse([words(NEXUS)])
+    for (const [grant, content] of [
+      [chat, 'chat later'],
+      [helper, 'helper later'],
+      [title, 'title later']
+    ] as const) {
+      await (await ask(grant, nexus, { messages: [{ role: 'user', content }] })).text()
+    }
+    expect(sent.slice(3).map(({ body }) => body.model)).toEqual([NEXUS, NEXUS, NEXUS])
+    expect(statusCalls()).toBe(2)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('does not call old window requests contradicted when a new drop began', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  try {
+    const now = Date.parse('2027-01-02T12:00:00Z')
+    vi.setSystemTime(now)
+    const firstEnd = now + 10 * 60_000
+    const secondStart = firstEnd + 60_000
+    const secondEnd = secondStart + 2 * 60 * 60_000
+    let second = false
+    nexusStatus((_req, res) =>
+      sendJson(
+        res,
+        200,
+        second
+          ? {
+              featureAvailable: true,
+              readTime: new Date(secondStart).toISOString(),
+              activeWindow: {
+                windowId: 'drop-2',
+                source: 'DAILY_DRAW',
+                startTime: new Date(secondStart).toISOString(),
+                endTime: new Date(secondEnd).toISOString()
+              }
+            }
+          : statusWindow(firstEnd, now)
+      )
+    )
+    const nexus = account('fireworks-nexus')
+    const grant = await open(nexus)
+    answer = () => sse([words(ULTRAFAST)])
+    await (await ask(grant, nexus)).text()
+    expect(sent[0].body.model).toBe(ULTRAFAST)
+
+    vi.setSystemTime(secondStart)
+    monotonicNow += secondStart - now
+    second = true
+    await (await ask(grant, nexus, { messages: [{ role: 'user', content: 'new drop' }] })).text()
+    expect(sent[1].body.model).toBe(ULTRAFAST)
+    const [first] = await readAnswers()
+    expect(first).toMatchObject({ asked: ULTRAFAST })
+    expect(first.ultraFastPrice).toBeUndefined()
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    warn.mockRestore()
+    vi.useRealTimers()
+  }
+})
+
+it('stops in time when the computer clock is set back while a drop is on', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    const now = Date.parse('2027-01-02T12:00:00Z')
+    vi.setSystemTime(now)
+    const end = now + 10 * 60_000
+    let serverNow = now
+    nexusStatus((_req, res) => sendJson(res, 200, statusWindow(end, serverNow)))
+    const nexus = account('fireworks-nexus')
+    const grant = await open(nexus)
+    answer = () => sse([words(ULTRAFAST)])
+    await (await ask(grant, nexus)).text()
+    expect(sent[0].body.model).toBe(ULTRAFAST)
+
+    vi.setSystemTime(now - 60 * 60_000)
+    monotonicNow += 6 * 60_000
+    serverNow = now + 6 * 60_000
+    answer = () => sse([words(NEXUS)])
+    await (await ask(grant, nexus, { messages: [{ role: 'user', content: 'later' }] })).text()
+    expect(sent[1].body.model).toBe(NEXUS)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('stops in time after waking from sleep even when the monotonic clock did not advance', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    const now = Date.parse('2027-01-02T12:00:00Z')
+    vi.setSystemTime(now)
+    const end = now + 10 * 60_000
+    let serverNow = now
+    nexusStatus((_req, res) => sendJson(res, 200, statusWindow(end, serverNow)))
+    const nexus = account('fireworks-nexus')
+    const grant = await open(nexus)
+    answer = () => sse([words(ULTRAFAST)])
+    await (await ask(grant, nexus)).text()
+    expect(sent[0].body.model).toBe(ULTRAFAST)
+
+    vi.setSystemTime(now + 6 * 60_000)
+    monotonicNow += 1_000
+    serverNow = now + 6 * 60_000
+    answer = () => sse([words(NEXUS)])
+    await (await ask(grant, nexus, { messages: [{ role: 'user', content: 'later' }] })).text()
+    expect(sent[1].body.model).toBe(NEXUS)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('drops unverified sends after their window plus an hour', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  try {
+    const now = Date.parse('2027-01-02T12:00:00Z')
+    vi.setSystemTime(now)
+    const end = now + 10 * 60_000
+    let mode: 'on' | 'unknown' | 'off' = 'on'
+    let serverNow = now
+    let activeEnd = end
+    nexusStatus((_req, res) => {
+      if (mode === 'unknown') {
+        sendJson(res, 500, { error: { message: 'busy' } })
+        return
+      }
+      if (mode === 'off') {
+        sendJson(res, 200, {
+          featureAvailable: false,
+          readTime: new Date(now + 3 * 60_000).toISOString()
+        })
+        return
+      }
+      sendJson(res, 200, statusWindow(activeEnd, serverNow))
+    })
+    const nexus = account('fireworks-nexus')
+    const grant = await open(nexus)
+    answer = () => sse([words(ULTRAFAST)])
+    await (await ask(grant, nexus)).text()
+
+    vi.setSystemTime(now + 2 * 60_000)
+    monotonicNow += 2 * 60_000
+    serverNow = now + 2 * 60_000
+    mode = 'unknown'
+    answer = () => sse([words(NEXUS)])
+    await (await ask(grant, nexus, { messages: [{ role: 'user', content: 'unknown' }] })).text()
+
+    vi.setSystemTime(now + 2 * 60 * 60_000)
+    monotonicNow += 2 * 60 * 60_000
+    mode = 'off'
+    await (await ask(grant, nexus, { messages: [{ role: 'user', content: 'off' }] })).text()
+    const [first] = await readAnswers()
+    expect(first).toMatchObject({ asked: ULTRAFAST })
+    expect(first.ultraFastPrice).toBeUndefined()
+    expect(warn).not.toHaveBeenCalled()
+
+    vi.setSystemTime(now + 2 * 60 * 60_000 + 2 * 60_000)
+    monotonicNow += 2 * 60_000
+    serverNow = now + 2 * 60 * 60_000 + 2 * 60_000
+    activeEnd = serverNow + 2 * 60 * 60_000
+    mode = 'on'
+    answer = () => sse([words(ULTRAFAST)])
+    await (await ask(grant, nexus, { messages: [{ role: 'user', content: 'again' }] })).text()
+    expect(sent.at(-1)!.body.model).toBe(ULTRAFAST)
+  } finally {
+    warn.mockRestore()
+    vi.useRealTimers()
+  }
 })
 
 it('stops Ultra-fast for the run and charges its price when the next look says there was no drop', async () => {

@@ -14,24 +14,35 @@ import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
 import { BusyWorkerList } from '@/components/bots/work/busy/BusyWorkerList'
 import { TeamCard, TeamRow, TeamSection } from '@/components/team/TeamParts'
 import { DropdownMenu } from '@/components/ui/dropdown-menu'
-import { inferenceProvider, FIREWORKS_NEXUS } from '#shared/inference-providers/inference-providers'
+import {
+  inferenceProvider,
+  FIREWORKS_NEXUS,
+  rememberAccountNames
+} from '#shared/inference-providers/inference-providers'
 import type { ProviderAccountState } from '#shared/inference-providers/provider-accounts'
 import { chatPaneKey } from '#shared/agent-session/view/chat-pane-address'
 import { makeTestBot } from '#shared/bots/core/bot.test-fixture'
 import { orderBusyWorkers, type BusyWorker } from '#shared/bots/work/busy-workers'
 import type { SessionOptionDescriptor } from '#shared/native-chat/input/native-chat-session-options'
 
-const MODEL = 'fireworks-nexus/deepseek-v4p1-flash-1214'
+const LONG_ACCOUNT = 'Nexus account for the long release builds'
+const ACCOUNT = 'fireworks-nexus--long01'
+const MODEL = `${ACCOUNT}/deepseek-v4p1-flash-1214`
 const NOW = Date.now()
 const until = NOW + 2 * 60 * 60_000
 const noop = async (): Promise<void> => undefined
 const noopSync = (): void => undefined
 const good = { state: 'good', version: '2.6.7', needed: '2.6.7' } as const
 
+rememberAccountNames([
+  { accountId: ACCOUNT, name: LONG_ACCOUNT },
+  { accountId: 'fireworks-nexus--other1', name: 'Other' }
+])
+
 const accountState: ProviderAccountState = {
-  accountId: 'fireworks-nexus',
+  accountId: ACCOUNT,
   providerId: 'fireworks-nexus',
-  name: 'Main',
+  name: LONG_ACCOUNT,
   key: 'saved',
   health: { at: NOW, answer: 'good' },
   test: null,
@@ -58,7 +69,7 @@ const computers: ProviderComputer[] = [
   }
 ]
 
-const accounts: ProviderAccountView[] = [{ id: 'fireworks-nexus', name: 'Main', computers }]
+const accounts: ProviderAccountView[] = [{ id: ACCOUNT, name: LONG_ACCOUNT, computers }]
 
 const actions: ProviderAccountActions = {
   save: noop,
@@ -121,7 +132,12 @@ const SNAPSHOT: SessionOptionDescriptor[] = [
     kind: {
       type: 'select',
       currentValue: MODEL,
-      choices: [{ value: MODEL, label: 'Fireworks Nexus — DeepSeek V4.1 Flash 1214' }]
+      choices: [
+        {
+          value: MODEL,
+          label: `Fireworks Nexus · ${LONG_ACCOUNT} — DeepSeek V4.1 Flash 1214`
+        }
+      ]
     }
   }
 ]

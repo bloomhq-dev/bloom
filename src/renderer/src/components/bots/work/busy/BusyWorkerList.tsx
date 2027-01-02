@@ -1,7 +1,7 @@
 // The busy workers in a bot's card: what each does, which agent and model, how long, and its tokens.
 import { useState } from 'react'
 import { ModelSourceIcon } from '@/components/agent/icons/ProviderLogo'
-import { UltraFastUntilMark } from '@/components/inference-providers/UltraFastUntilMark'
+import { UltraFastSign } from '@/components/inference-providers/UltraFastUntilMark'
 import { Button } from '@/components/ui/button'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -90,9 +90,9 @@ function BusyWorkerLine({
         <span title={title} className="block truncate font-medium text-foreground">
           {title}
         </span>
-        <span title={agent && getAgentLabel(agent)} className="block [overflow-wrap:anywhere]">
-          {agentAndModel(worker, t, saysUnknown)}{' '}
-          <UltraFastUntilMark model={worker.model} className="align-baseline" />
+        <span title={agent && getAgentLabel(agent)} className="flex min-w-0 items-center gap-0.5">
+          <span className="min-w-0 truncate">{agentAndModel(worker, t, saysUnknown)}</span>
+          <UltraFastSign model={worker.model} />
         </span>
         {quiet ? (
           <span data-busy-quiet="" className="block">

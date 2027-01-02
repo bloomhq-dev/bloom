@@ -8,7 +8,7 @@ import { AgentDefaultContextMenu } from './agent-combobox-items'
 import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { AgentPickerSurface } from '#shared/agent-launch/picker/agent-launch-picker'
-import { UltraFastUntilMark } from '@/components/inference-providers/UltraFastUntilMark'
+import { UltraFastSign } from '@/components/inference-providers/UltraFastUntilMark'
 import { NativeChatModelPillLabel } from '../native-chat/session/options/controls/NativeChatModelPillLabel'
 import { isTypedCharacterKey } from './use-agent-launch-picker-typed-query'
 
@@ -27,8 +27,7 @@ function AgentLaunchPickerTriggerLabel({
   detail,
   muted,
   wide,
-  surface,
-  mark
+  surface
 }: {
   icon: ReactNode
   label: string
@@ -37,7 +36,6 @@ function AgentLaunchPickerTriggerLabel({
   wide?: boolean
   /** Shown right-aligned and muted: where the agent opens. */
   surface?: AgentPickerSurface
-  mark?: ReactNode
 }) {
   return (
     <>
@@ -54,7 +52,6 @@ function AgentLaunchPickerTriggerLabel({
         {label}
         {detail ? <span className="text-muted-foreground"> · {detail}</span> : null}
       </span>
-      {mark ? <span className="shrink-0">{mark}</span> : null}
       {surface ? (
         <span className="flex shrink-0 items-center text-muted-foreground" aria-hidden="true">
           {surface === 'chat' ? (
@@ -174,7 +171,7 @@ export function AgentLaunchPickerTrigger({
                         {agentSurfaceName('terminal', t)}
                       </Badge>
                     ) : null}
-                    <UltraFastUntilMark model={ultraFastModel} className="ml-0.5" />
+                    <UltraFastSign model={ultraFastModel} className="ml-0.5" />
                   </>
                 ) : undefined
               }
@@ -202,7 +199,6 @@ export function AgentLaunchPickerTrigger({
                 muted={muted}
                 wide={wide}
                 surface={surface}
-                mark={<UltraFastUntilMark model={ultraFastModel} className="ml-1.5" />}
               />
               <ChevronDown className="size-3.5 text-muted-foreground" />
             </>

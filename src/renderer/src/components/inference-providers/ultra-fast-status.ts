@@ -1,6 +1,7 @@
 // What each Nexus account's Ultra-fast drop ends at, read from this computer's main process.
 import { useEffect, useSyncExternalStore } from 'react'
 import { useNow } from '@/lib/window-activity/use-now'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { managedAccount } from '#shared/inference-providers/inference-providers'
 import { splitOpenCodeModel } from '#shared/agent-usage/rate-limits/routerplus-model-usage'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
@@ -9,9 +10,10 @@ import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 type Snapshot = Readonly<Record<string, number | null>>
 
 let snapshot: Snapshot = {}
-let loadedAt = 0
 let loading: Promise<void> | null = null
+let stopTimer: (() => void) | null = null
 const listeners = new Set<() => void>()
+const retained = new Map<string, number>()
 
 const LOCAL: RuntimeClientTarget = { kind: 'local' }
 const REFRESH_MS = 30_000
@@ -42,7 +44,6 @@ export function refreshUltraFastStatus(): Promise<void> {
         next[account.accountId] = account.ultraFastUntil ?? null
       }
       snapshot = next
-      loadedAt = Date.now()
       emit()
     })
     .catch(() => undefined)
@@ -53,6 +54,28 @@ export function refreshUltraFastStatus(): Promise<void> {
     })
   loading = request
   return request
+}
+
+function retain(accountId: string): () => void {
+  retained.set(accountId, (retained.get(accountId) ?? 0) + 1)
+  if (!stopTimer) {
+    stopTimer = installWindowVisibilityInterval({
+      run: () => void refreshUltraFastStatus(),
+      intervalMs: REFRESH_MS
+    })
+  }
+  return () => {
+    const left = (retained.get(accountId) ?? 0) - 1
+    if (left > 0) {
+      retained.set(accountId, left)
+    } else {
+      retained.delete(accountId)
+    }
+    if (retained.size === 0 && stopTimer) {
+      stopTimer()
+      stopTimer = null
+    }
+  }
 }
 
 /** The account of a model string, when it is one whose provider has Ultra-fast. */
@@ -69,12 +92,8 @@ export function useUltraFastUntil(accountId: string | null | undefined): number 
   const until = useSyncExternalStore(subscribe, () =>
     accountId ? (snapshot[accountId] ?? null) : null
   )
-  const now = useNow(REFRESH_MS)
-  useEffect(() => {
-    if (Date.now() - loadedAt >= REFRESH_MS) {
-      void refreshUltraFastStatus()
-    }
-  }, [now])
+  useEffect(() => (accountId ? retain(accountId) : undefined), [accountId])
+  const now = useNow(REFRESH_MS, accountId != null && until !== null)
   return until !== null && until > now ? until : null
 }
 

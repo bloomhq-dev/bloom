@@ -1,12 +1,14 @@
-import { ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, SlidersHorizontal, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useSystemHourCycle } from '@/i18n/use-system-hour-cycle'
 import { CareLotus } from '@/components/care-dial/CareLotus'
 import type { CareStep } from '#shared/care-dial/care-dial'
 import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
-import { UltraFastUntilMark } from '@/components/inference-providers/UltraFastUntilMark'
+import { ultraFastUntilWords } from '@/components/inference-providers/UltraFastUntilMark'
+import { useUltraFastUntilForModel } from '@/components/inference-providers/ultra-fast-status'
 import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
@@ -44,12 +46,20 @@ export function NativeChatSessionOptionPickerTrigger({
   press: ReturnType<typeof usePressAndSlide>
 }): React.JSX.Element {
   const t = useTranslate()
+  const locale = useIntlLocale()
+  const hourCycle = useSystemHourCycle()
   const { optionsLabel, effort, answeringModel } = props
+  const ultraFastUntil = useUltraFastUntilForModel(props.ultraFastModel)
+  const ultraFastWords =
+    ultraFastUntil === null ? null : ultraFastUntilWords(t, ultraFastUntil, locale, hourCycle)
   const answeringLabel = answeringModel
     ? t('components.native-chat.composer.answeringModel', 'Answering model: {{model}}', {
         model: answeringModel
       })
     : undefined
+  const accessibleLabel = [props.accessibleName, ultraFastWords, answeringLabel]
+    .filter(Boolean)
+    .join(', ')
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -60,9 +70,7 @@ export function NativeChatSessionOptionPickerTrigger({
             variant="chat-ghost"
             size="xs"
             data-native-chat-model-button=""
-            aria-label={
-              answeringLabel ? `${props.accessibleName}, ${answeringLabel}` : props.accessibleName
-            }
+            aria-label={accessibleLabel}
             aria-description={props.ariaDescription || undefined}
             aria-disabled={props.disabled || undefined}
             className={
@@ -101,7 +109,13 @@ export function NativeChatSessionOptionPickerTrigger({
                 </span>
               ) : null}
               <span className="truncate text-chat-foreground">{props.modelLabel}</span>
-              <UltraFastUntilMark model={props.ultraFastModel} className="ml-0.5" />
+              {ultraFastWords ? (
+                <Zap
+                  aria-hidden
+                  data-ultra-fast-sign=""
+                  className="size-3 shrink-0 text-muted-foreground"
+                />
+              ) : null}
               {optionsLabel ? (
                 <span className="shrink-0">
                   {effort ? (
@@ -153,6 +167,7 @@ export function NativeChatSessionOptionPickerTrigger({
       <TooltipContent side="top" sideOffset={4}>
         <div className="space-y-0.5">
           <div className="line-clamp-2 max-w-64 break-words">{props.tooltipLabel}</div>
+          {ultraFastWords ? <div className="max-w-64 break-words">{ultraFastWords}</div> : null}
           {answeringLabel ? <div className="max-w-64 break-words">{answeringLabel}</div> : null}
           {props.pendingSwitchHint ? <div>{props.pendingSwitchHint}</div> : null}
           {props.disabledReason ? <div>{props.disabledReason}</div> : null}

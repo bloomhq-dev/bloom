@@ -1,7 +1,4 @@
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { useSystemHourCycle } from '@/i18n/use-system-hour-cycle'
-import { ultraFastUntilWords } from '@/components/inference-providers/UltraFastUntilMark'
-import { useUltraFastUntilForModel } from '@/components/inference-providers/ultra-fast-status'
+import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { ActivityRowButton } from '@/components/bots/work/ActivityRowButton'
 import {
@@ -46,18 +43,10 @@ export function WorkerDockWorkflowAgentRow({
   onOpen?: (agentId: string, opener: HTMLElement) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const locale = useIntlLocale()
-  const hourCycle = useSystemHourCycle()
-  const ultraFastUntil = useUltraFastUntilForModel(agent.model)
   const { agentId, state } = agent
   const word = workflowStateWord(t, state)
   const time = agentTime(agent, visible)
-  const facts = [
-    workerDockAgentFacts(agent),
-    ultraFastUntil ? ultraFastUntilWords(t, ultraFastUntil, locale, hourCycle) : ''
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const facts = workerDockAgentFacts(agent)
   const activity =
     state === 'running'
       ? formatAgentToolPreviewLine(
@@ -102,7 +91,8 @@ export function WorkerDockWorkflowAgentRow({
                 time,
                 doing: activity,
                 failure: agent.error,
-                facts
+                facts,
+                ultraFastModel: agent.model
               }
             : null
         }

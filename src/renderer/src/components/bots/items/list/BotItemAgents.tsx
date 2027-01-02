@@ -1,7 +1,7 @@
 // Which agent and model work on an item, with the tokens so far: each pair once, never a list of workers.
 import { useMemo } from 'react'
 import { ModelSourceIcon } from '@/components/agent/icons/ProviderLogo'
-import { UltraFastUntilMark } from '@/components/inference-providers/UltraFastUntilMark'
+import { UltraFastSign } from '@/components/inference-providers/UltraFastUntilMark'
 import { useTranslate } from '@/i18n/use-translate'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'
@@ -65,11 +65,16 @@ export function BotItemAgents({
             <span aria-hidden className="flex h-4 w-3 shrink-0 items-center justify-center">
               <ModelSourceIcon agent={group.agent} model={group.model} size={12} />
             </span>
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-              {count > 1
-                ? t('bots.items.card.timesAgent', '{{count}} × {{agent}}', { count, agent: words })
-                : words}{' '}
-              <UltraFastUntilMark model={group.model} className="align-baseline" />
+            <span className="flex min-w-0 flex-1 items-center gap-0.5">
+              <span className="min-w-0 truncate">
+                {count > 1
+                  ? t('bots.items.card.timesAgent', '{{count}} × {{agent}}', {
+                      count,
+                      agent: words
+                    })
+                  : words}
+              </span>
+              <UltraFastSign model={group.model} />
             </span>
             {used === null ? null : (
               <span className="shrink-0 whitespace-nowrap tabular-nums">{tokenWords(used, t)}</span>

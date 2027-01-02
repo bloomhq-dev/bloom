@@ -13,6 +13,8 @@ export const ULTRAFAST_MARGIN_MS = 5 * 60_000
 export const ULTRAFAST_REST_MS = 5 * 60_000
 export const ULTRAFAST_WAIT_MS = 1_200
 export const ULTRAFAST_TIMEOUT_MS = 10_000
+const ULTRAFAST_SEND_GRACE_MS = 60 * 60_000
+const MAX_ULTRAFAST_SENDS = 64
 const MAX_STATUS_BYTES = 256 * 1024
 
 type Window = {
@@ -24,6 +26,7 @@ type Window = {
 
 type Look = {
   atLocal: number
+  monotonicAt: number
   readTime: number | null
   kind: 'on' | 'off' | 'unknown'
   window: Window | null
@@ -31,7 +34,10 @@ type Look = {
 
 export type UltraSend = {
   atLocal: number
+  monotonicAt: number
   atServer: number
+  /** The drop under which this request was sent. */
+  window: Window
   charged: boolean
 }
 
@@ -40,6 +46,7 @@ type AccountState = {
   remoteAccountId: string | null
   look: Look | null
   lastAttemptAt: number
+  lastAttemptMonotonicAt: number
   inflight: Promise<Look> | null
   inflightWaited: boolean
   banned: boolean
@@ -58,6 +65,7 @@ export type UltraFastOptions = {
   restMs?: number
   timeoutMs?: number
   now?: () => number
+  monotonic?: () => number
   warn?: (message: string) => void
 }
 
@@ -80,35 +88,37 @@ const field = (object: Record<string, unknown>, camel: string, snake: string): u
 const stringOrNull = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim().slice(0, 200) : null
 
-const unknownLook = (atLocal: number): Look => ({
+const unknownLook = (atLocal: number, monotonicAt: number): Look => ({
   atLocal,
+  monotonicAt,
   readTime: null,
   kind: 'unknown',
   window: null
 })
 
-const offLook = (atLocal: number, readTime: number | null = null): Look => ({
+const offLook = (atLocal: number, monotonicAt: number, readTime: number | null = null): Look => ({
   atLocal,
+  monotonicAt,
   readTime,
   kind: 'off',
   window: null
 })
 
-function parseStatus(body: unknown, atLocal: number): Look {
+function parseStatus(body: unknown, atLocal: number, monotonicAt: number): Look {
   if (!isPlainRecord(body)) {
-    return unknownLook(atLocal)
+    return unknownLook(atLocal, monotonicAt)
   }
   const readTime = parseTime(field(body, 'readTime', 'read_time'))
   if (field(body, 'featureAvailable', 'feature_available') !== true) {
-    return offLook(atLocal, readTime)
+    return offLook(atLocal, monotonicAt, readTime)
   }
   const active = field(body, 'activeWindow', 'active_window')
   if (!isPlainRecord(active)) {
-    return offLook(atLocal, readTime)
+    return offLook(atLocal, monotonicAt, readTime)
   }
   const end = parseTime(field(active, 'endTime', 'end_time'))
   if (readTime === null || end === null) {
-    return unknownLook(atLocal)
+    return unknownLook(atLocal, monotonicAt)
   }
   const window: Window = {
     id: stringOrNull(field(active, 'windowId', 'window_id')),
@@ -117,7 +127,7 @@ function parseStatus(body: unknown, atLocal: number): Look {
     end
   }
   const usable = end - ULTRAFAST_MARGIN_MS > readTime
-  return { atLocal, readTime, kind: usable ? 'on' : 'off', window }
+  return { atLocal, monotonicAt, readTime, kind: usable ? 'on' : 'off', window }
 }
 
 async function fetchWithin(
@@ -152,6 +162,14 @@ export class UltraFastControl {
     return (this.deps.now ?? Date.now)()
   }
 
+  private monotonic(): number {
+    return (this.deps.monotonic ?? (() => performance.now()))()
+  }
+
+  private elapsed(atLocal: number, monotonicAt: number, now: number, monotonic: number): number {
+    return Math.max(0, now - atLocal, monotonic - monotonicAt)
+  }
+
   private fetch(): ProviderFetch {
     return this.deps.fetch ?? ((url, init) => getMainHttpClient().fetch(url, init))
   }
@@ -167,6 +185,7 @@ export class UltraFastControl {
       remoteAccountId: null,
       look: null,
       lastAttemptAt: 0,
+      lastAttemptMonotonicAt: 0,
       inflight: null,
       inflightWaited: false,
       banned: false,
@@ -178,7 +197,7 @@ export class UltraFastControl {
     return fresh
   }
 
-  private usableNow(state: AccountState, now = this.now()): boolean {
+  private usableNow(state: AccountState, now = this.now(), monotonic = this.monotonic()): boolean {
     if (state.banned || now < state.restUntil) {
       return false
     }
@@ -186,22 +205,42 @@ export class UltraFastControl {
     if (!look || look.kind !== 'on' || !look.window || look.readTime === null) {
       return false
     }
-    const elapsed = Math.max(0, now - look.atLocal)
+    const elapsed = this.elapsed(look.atLocal, look.monotonicAt, now, monotonic)
     return look.window.end - ULTRAFAST_MARGIN_MS > look.readTime + elapsed
   }
 
   /** The drop's end on this computer's clock, while Ultra-fast may be used. */
   until(accountId: string, now = this.now()): number | null {
     const state = this.states.get(accountId)
-    if (!state || !this.usableNow(state, now)) {
+    if (!state) {
+      return null
+    }
+    this.pruneSends(state, now, this.monotonic())
+    if (!this.usableNow(state, now)) {
       return null
     }
     const look = state.look!
     return look.window!.end + (look.atLocal - look.readTime!)
   }
 
-  private stale(state: AccountState, now: number): boolean {
-    return now - state.lastAttemptAt >= (this.deps.lookMs ?? ULTRAFAST_LOOK_MS)
+  private stale(state: AccountState, now: number, monotonic: number): boolean {
+    return (
+      this.elapsed(state.lastAttemptAt, state.lastAttemptMonotonicAt, now, monotonic) >=
+      (this.deps.lookMs ?? ULTRAFAST_LOOK_MS)
+    )
+  }
+
+  private pruneSends(state: AccountState, now: number, monotonic: number): void {
+    if (state.sends.length === 0) {
+      return
+    }
+    state.sends = state.sends.filter((send) => {
+      const elapsed = this.elapsed(send.atLocal, send.monotonicAt, now, monotonic)
+      return send.atServer + elapsed <= send.window.end + ULTRAFAST_SEND_GRACE_MS
+    })
+    if (state.sends.length > MAX_ULTRAFAST_SENDS) {
+      state.sends = state.sends.slice(-MAX_ULTRAFAST_SENDS)
+    }
   }
 
   private async waitFor(state: AccountState, waitMs: number): Promise<boolean> {
@@ -223,13 +262,15 @@ export class UltraFastControl {
 
   private startLook(accountId: string, state: AccountState, key: string): void {
     state.lastAttemptAt = this.now()
+    state.lastAttemptMonotonicAt = this.monotonic()
     state.inflightWaited = false
     const promise = this.lookNow(state, key)
-      .catch((): Look => unknownLook(this.now()))
+      .catch((): Look => unknownLook(this.now(), this.monotonic()))
       .then((look) => {
         this.applyLook(accountId, state, look)
         state.inflight = null
         state.lastAttemptAt = this.now()
+        state.lastAttemptMonotonicAt = this.monotonic()
         return look
       })
     state.inflight = promise
@@ -250,7 +291,7 @@ export class UltraFastControl {
       )
       if (!verified?.ok) {
         await verified?.body?.cancel().catch(() => undefined)
-        return unknownLook(this.now())
+        return unknownLook(this.now(), this.monotonic())
       }
       const said =
         verified.headers
@@ -259,7 +300,7 @@ export class UltraFastControl {
           .replace(/^accounts\//, '') ?? ''
       await verified.body?.cancel().catch(() => undefined)
       if (!said) {
-        return unknownLook(this.now())
+        return unknownLook(this.now(), this.monotonic())
       }
       remote = said
       state.remoteAccountId = remote
@@ -271,62 +312,78 @@ export class UltraFastControl {
       timeoutMs
     )
     if (!response) {
-      return unknownLook(this.now())
+      return unknownLook(this.now(), this.monotonic())
     }
     if (response.status === 401 || response.status === 403) {
       state.remoteAccountId = null
     }
     if (response.status >= 400 && response.status < 500 && response.status !== 429) {
       await response.body?.cancel().catch(() => undefined)
-      return offLook(this.now())
+      return offLook(this.now(), this.monotonic())
     }
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined)
-      return unknownLook(this.now())
+      return unknownLook(this.now(), this.monotonic())
     }
     const text = await readFetchResponseTextWithinLimit(response, MAX_STATUS_BYTES).catch(
       () => null
     )
     if (text === null) {
-      return unknownLook(this.now())
+      return unknownLook(this.now(), this.monotonic())
     }
     try {
-      return parseStatus(JSON.parse(text), this.now())
+      return parseStatus(JSON.parse(text), this.now(), this.monotonic())
     } catch {
-      return unknownLook(this.now())
+      return unknownLook(this.now(), this.monotonic())
     }
+  }
+
+  private sameWindow(one: Window, two: Window): boolean {
+    if (one.id && two.id) {
+      return one.id === two.id
+    }
+    return one.end === two.end && one.start === two.start
   }
 
   private verdict(
     look: Look,
-    previousWindow: Window | null,
-    send: UltraSend
+    send: UltraSend,
+    now: number,
+    monotonic: number
   ): 'covered' | 'contradicted' | 'pending' {
+    const own = send.window
     if (look.window) {
-      if (look.window.start !== null && send.atServer < look.window.start) {
-        return 'contradicted'
+      if (this.sameWindow(own, look.window)) {
+        return 'covered'
       }
-      return send.atServer > look.window.end ? 'contradicted' : 'covered'
+      // A new drop after the old one ended says nothing about the old window's requests.
+      if (look.window.start !== null && look.window.start >= own.end) {
+        return 'covered'
+      }
+      if (look.window.start === null || send.atServer >= look.window.start) {
+        return send.atServer <= look.window.end ? 'covered' : 'contradicted'
+      }
+      return 'contradicted'
     }
     if (look.kind === 'unknown') {
       return 'pending'
     }
-    if (!previousWindow) {
-      return 'contradicted'
+    if (look.readTime !== null) {
+      return look.readTime >= own.end ? 'covered' : 'contradicted'
     }
-    if (look.readTime !== null && look.readTime >= previousWindow.end) {
-      return 'covered'
-    }
-    return send.atServer < previousWindow.end ? 'contradicted' : 'covered'
+    const elapsed = this.elapsed(send.atLocal, send.monotonicAt, now, monotonic)
+    return send.atServer + elapsed >= own.end ? 'covered' : 'contradicted'
   }
 
   private applyLook(accountId: string, state: AccountState, look: Look): void {
-    const previousWindow = state.look?.window ?? null
+    const now = this.now()
+    const monotonic = this.monotonic()
+    this.pruneSends(state, now, monotonic)
     if (state.sends.length > 0) {
       const pending: UltraSend[] = []
       const contradicted: UltraSend[] = []
       for (const send of state.sends) {
-        const verdict = this.verdict(look, previousWindow, send)
+        const verdict = this.verdict(look, send, now, monotonic)
         if (verdict === 'covered') {
           continue
         }
@@ -342,7 +399,7 @@ export class UltraFastControl {
         state.banned = true
         state.restUntil = 0
         const from = Math.min(...contradicted.map(({ atLocal }) => atLocal))
-        const to = Math.max(this.now(), ...contradicted.map(({ atLocal }) => atLocal))
+        const to = Math.max(now, ...contradicted.map(({ atLocal }) => atLocal))
         const account = managedAccount(accountId)
         const ultraFast = account?.provider.managed.ultraFast
         if (ultraFast) {
@@ -368,10 +425,12 @@ export class UltraFastControl {
   ): Promise<{ state: AccountState; usable: boolean }> {
     const state = this.stateFor(accountId, key)
     const now = this.now()
+    const monotonic = this.monotonic()
+    this.pruneSends(state, now, monotonic)
     if (state.banned || now < state.restUntil) {
       return { state, usable: false }
     }
-    if (!state.inflight && this.stale(state, now)) {
+    if (!state.inflight && this.stale(state, now, monotonic)) {
       this.startLook(accountId, state, key)
     }
     if (state.inflight) {
@@ -384,7 +443,7 @@ export class UltraFastControl {
         return { state, usable: false }
       }
     }
-    return { state, usable: this.usableNow(state) }
+    return { state, usable: this.usableNow(state, this.now(), this.monotonic()) }
   }
 
   /** The model id for this request, or null for the ordinary one. */
@@ -403,12 +462,18 @@ export class UltraFastControl {
       return null
     }
     const now = this.now()
+    const monotonic = this.monotonic()
     const send: UltraSend = {
       atLocal: now,
-      atServer: state.look.readTime + Math.max(0, now - state.look.atLocal),
+      monotonicAt: monotonic,
+      atServer:
+        state.look.readTime +
+        this.elapsed(state.look.atLocal, state.look.monotonicAt, now, monotonic),
+      window: state.look.window,
       charged: false
     }
     state.sends.push(send)
+    this.pruneSends(state, now, monotonic)
     return { model: ultraFast.id, send }
   }
 
@@ -427,10 +492,12 @@ export class UltraFastControl {
   ): Promise<number | null> {
     const state = this.stateFor(accountId, key)
     const now = this.now()
+    const monotonic = this.monotonic()
+    this.pruneSends(state, now, monotonic)
     if (state.banned || now < state.restUntil) {
       return null
     }
-    if (!state.inflight && this.stale(state, now)) {
+    if (!state.inflight && this.stale(state, now, monotonic)) {
       this.startLook(accountId, state, key)
     }
     if (state.inflight) {
