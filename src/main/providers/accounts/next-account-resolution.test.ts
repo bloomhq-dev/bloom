@@ -14,6 +14,7 @@ import {
   activeCooldownKeys,
   clearFallbackCooldownsAfterReadings
 } from '../../../shared/settings/account-fallback-cooldowns'
+import { previewNextHostAccount } from './next-account-preview'
 import { resolveNextHostAccount, selectNextHostAccount } from './next-account-resolution'
 
 const NOW = 1_800_000_000_000
@@ -374,4 +375,57 @@ it('renews the shared System default mark for a covered login', async () => {
       await expect(renewedPick).resolves.toMatchObject(covered)
     }
   )
+})
+
+it('tells the page the account a switch would pick, and nothing when that is not certain', async () => {
+  await withClaudeAccounts(['a', 'b', 'c'], ['a', 'b', 'c'], async ({ homeOf, settings }) => {
+    settings.automaticAccountSwitching = true
+    settings.activeClaudeManagedAccountId = 'a'
+    settings.activeClaudeManagedAccountIdsByRuntime = { host: 'a', wsl: {} }
+    const fable = (id: string, usedPercent: number): ProviderRateLimits => {
+      const reading = sessionReading(id, 20, 5)
+      return { ...reading, fableWeekly: { ...reading.session!, usedPercent } }
+    }
+    const next = async (readings: ProviderRateLimits[], patch: Partial<typeof settings> = {}) => {
+      const current = { ...settings, ...patch }
+      const preview = await previewNextHostAccount('claude', {
+        settings: () => current,
+        rateLimits: {
+          cachedAccountUsage: () =>
+            indexAccountUsageObservations(
+              null,
+              readings.map((rateLimits) => ({
+                accountId: rateLimits.usageMetadata!.readingAccount!.accountId!,
+                rateLimits
+              }))
+            )
+        },
+        launchEnv: {},
+        hostLaunchHome: async () => ({ variable: 'CLAUDE_CONFIG_DIR', path: homeOf('a') }),
+        now: NOW
+      })
+      expect(preview.activeAccountId).toBe('a')
+      return preview.next
+    }
+    await expect(next([fable('b', 10), fable('c', 10)])).resolves.toEqual({
+      kind: 'account',
+      accountId: 'b'
+    })
+    // A paused account is never next; nor is a used-up one.
+    await expect(
+      next([fable('b', 10), fable('c', 10)], { pausedAccounts: { claude: ['b'] } })
+    ).resolves.toEqual({ kind: 'account', accountId: 'c' })
+    await expect(next([sessionReading('b', 100, 2), sessionReading('c', 100, 3)])).resolves.toEqual(
+      {
+        kind: 'none',
+        skipped: [
+          { id: 'b', reason: 'coolingDown' },
+          { id: 'c', reason: 'coolingDown' }
+        ]
+      }
+    )
+    // Work on Fable would go to c, other work to b.
+    await expect(next([fable('b', 100), fable('c', 10)])).resolves.toEqual({ kind: 'unsure' })
+    await expect(next([], { automaticAccountSwitching: false })).resolves.toEqual({ kind: 'off' })
+  })
 })

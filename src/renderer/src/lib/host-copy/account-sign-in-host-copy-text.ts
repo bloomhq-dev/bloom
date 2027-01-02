@@ -43,6 +43,10 @@ export function accountSignInMessageText(message: string, t: Translate): string 
     case COPY.claudeLoginWithoutEmail:
       return t('hostCopy.claudeLoginWithoutEmail', COPY.claudeLoginWithoutEmail)
   }
+  const already = slotText(message, COPY.accountAlreadyAdded)
+  if (already) {
+    return t('hostCopy.accountAlreadyAdded', COPY.accountAlreadyAdded, { login: already })
+  }
   const codexExit = slotText(message, COPY.codexLoginExited)
   if (codexExit) {
     return t('hostCopy.codexLoginExited', COPY.codexLoginExited, { code: codexExit })

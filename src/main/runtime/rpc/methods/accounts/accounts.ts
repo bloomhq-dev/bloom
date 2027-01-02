@@ -1,3 +1,4 @@
+import { nextHostAccount } from '../../../agent-session/installation/next-host-account'
 import { usageLimitedAgents } from '../../../agent-session/installation/manual-switch-limited-agents'
 import { defineMethod, type RpcContext, notShared } from '../../core'
 import { ACCOUNT_SUBSCRIPTION_METHOD } from './account-subscription-method'
@@ -10,6 +11,7 @@ import { HostAccountSignInFlows } from '../../../agent-session/environment/host-
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import type { RateLimitService } from '../../../../rate-limits/service/rate-limit-service'
 import {
+  NextAccountParams,
   UsageLimitedAgentsParams,
   ContinueLimitedAgentsParams,
   AccountsUnsubscribeParams,
@@ -117,6 +119,14 @@ const ACCOUNT_METHOD_DEFINITIONS = [
     callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: UsageLimitedAgentsParams,
     handler: (params, { runtime }) => usageLimitedAgents(runtime, params)
+  }),
+  defineMethod({
+    name: 'accounts.next',
+    ...notShared('accounts-admin'),
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: NextAccountParams,
+    handler: ({ provider }, { runtime }): Promise<RpcResultByMethod['accounts.next']> =>
+      nextHostAccount(runtime, provider)
   }),
   defineMethod({
     name: 'accounts.continueLimitedAgents',

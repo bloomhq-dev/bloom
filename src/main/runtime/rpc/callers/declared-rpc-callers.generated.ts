@@ -163,6 +163,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'accounts.minimaxCredentialsStatus': CALLERS_0,
   'accounts.minimaxSaveApiKey': CALLERS_0,
   'accounts.minimaxSaveSessionCookie': CALLERS_0,
+  'accounts.next': CALLERS_0,
   'accounts.removeClaude': CALLERS_0,
   'accounts.removeCodex': CALLERS_0,
   'accounts.removeData': CALLERS_0,

@@ -1,3 +1,4 @@
+import type { NextAccount } from '../../agent-accounts/next-account'
 import type {
   AntigravityAccountRenameResult,
   AntigravityAccountSelectResult,
@@ -84,6 +85,7 @@ export type AccountRpcResults = {
   'accounts.minimaxCredentialsStatus': MiniMaxCredentialsStatus
   'accounts.minimaxSaveApiKey': MiniMaxCredentialsStatus
   'accounts.minimaxSaveSessionCookie': MiniMaxCredentialsStatus
+  'accounts.next': NextAccount
   'accounts.removeClaude': ClaudeRateLimitAccountsState
   'accounts.removeCodex': CodexRateLimitAccountsState
   'accounts.removeData': ManagedDataAccountsState
