@@ -61,6 +61,8 @@ export type BotConnectorWorkspace = RefView & { source: string; places?: RefView
 export type BotConnectorsView = {
   bot: string
   services: BotConnectorService[]
+  /** The cloud machines, a ready line each; absent from hosts that have none. */
+  cloudMachines?: string[]
   workspaces: BotConnectorWorkspace[]
   /** Why the workspaces couldn't be listed, when they couldn't. */
   workspacesNote?: string
@@ -322,6 +324,7 @@ export function formatBotConnectors(view: BotConnectorsView): string {
       : [view.workspacesNote ?? 'Nowhere yet.']
   return [
     ...view.services.flatMap((service) => serviceLines(service, view.bot)),
+    ...(view.cloudMachines ?? []),
     '',
     `Where ${view.bot} is (refs for automations):`,
     ...placeLines,

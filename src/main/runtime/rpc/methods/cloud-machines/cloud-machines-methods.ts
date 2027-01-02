@@ -13,6 +13,7 @@ import {
 } from '#shared/rpc-contract/cloud-machines/cloud-machines-params'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { cloudMachinesOf } from '../../../../cloud-machines/cloud-machines'
+import { ownerOnly } from '../bots/access/caller-gates'
 import { defineMethod } from '../../core'
 
 /** Money and a key: only the person at this computer, never a phone or a teammate. */
@@ -35,8 +36,9 @@ export const CLOUD_MACHINES_METHODS = [
     name: 'cloudMachines.connect',
     ...OWNER_ONLY,
     params: CloudConnectParams,
-    handler: async ({ provider, key }, { runtime }) => {
-      await (await cloudMachinesOf(runtime)).connect(provider, key)
+    handler: async ({ provider, key }, context) => {
+      ownerOnly(context, 'Only the person at the computer gives a key, in Bloom.')
+      await (await cloudMachinesOf(context.runtime)).connect(provider, key)
       return DONE
     }
   }),

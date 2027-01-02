@@ -17,6 +17,9 @@ import { listsTeams } from '#shared/connector-cloud-features'
 import { CONNECTOR_SOURCE_NAMES } from '../../../../../../shared/connectors/external-conversation-link'
 import { hasUsableLinearAccess } from '#shared/linear/linear-usable-access'
 import { pluginWorkspaceRef } from '#shared/connectors/plugin-chat-accounts'
+import { cloudConnectorLine } from '#shared/bots/connectors/cloud-offer'
+import { cloudMachinesOf } from '../../../../../cloud-machines/cloud-machines'
+import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import { BotConnectors } from '../../../../../../shared/rpc-contract/bots-look-around-params'
 import { readGhSignIn } from '../../../../../bots/connectors/bot-local-sign-ins'
 import { orcaSignInServer } from '../../../../../bots/hosts/orca-sign-in-server'
@@ -224,6 +227,17 @@ async function readLocalChatConnectors(
   return { services, workspaces }
 }
 
+/** InstaBox always, as a bot may offer it; another one only once it is connected. */
+async function cloudMachineLines(runtime: OrcaRuntimeService): Promise<string[]> {
+  if (runtime.parts.host.servesWithoutWindow()) {
+    return []
+  }
+  const { providers } = await (await cloudMachinesOf(runtime)).view(true)
+  return providers
+    .filter(({ id, connected }) => connected || id === 'instabox')
+    .map(cloudConnectorLine)
+}
+
 export const BOT_CONNECTORS_METHOD = defineMethod({
   name: 'bots.connectors',
   permission: 'workspace',
@@ -294,6 +308,7 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
         },
         sources
       ),
+      cloudMachines: await cloudMachineLines(runtime).catch(() => []),
       ...workspaces
     }
   }

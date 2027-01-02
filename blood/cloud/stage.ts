@@ -105,7 +105,7 @@ exec "\${ORCA_CLI_COMMAND:-orca}" orchestration worker-start --repo ${project} -
     })
     await instabox().getByLabel('Your key').waitFor({ timeout: 20_000 })
   }
-  const instabox = () => copy.page!.locator('form').filter({ hasText: 'machines:read' })
+  const instabox = () => copy.page!.locator('form').filter({ hasText: 'Snapshots' })
 
   async function giveKey(key: string): Promise<void> {
     await instabox().getByLabel('Your key').fill(key)

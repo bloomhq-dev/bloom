@@ -128,7 +128,9 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - The first time in a project one question says that the code goes to that company. `.env` and ignored files stay home unless ticked. Until the answer nothing is made.
     - What runs stands in the tab Cloud of the pop-up of CPU, RAM and Disk (`components/cloud-machines/`): the job's name, what it does in words, since when, and the cost as the provider tells it, with the sum on top. Sleep, Wake, Delete and Stop all are there.
     - A machine sleeps after 15 quiet minutes, never while its agent works. Bloom never deletes one by itself; Delete brings home what was not saved first, and keeps the machine when that fails.
-    - It has the provider's name everywhere, "On InstaBox", never an id or an address.
+    - It has the provider's name everywhere, "On InstaBox", never an id or an address, with its own icon beside it (`CloudProviderLogo`).
+    - Its card in Settings begins with the numbers the provider told, then one line per choice. Only who pays, that code leaves the computer, and that a limit at the provider alone holds for certain are said there.
+    - A bot that needs one puts the card for the key in its own chat; nobody is sent to Settings. The field is only in a window on the bot's own computer. On a phone, a paired computer and in a chat where people from outside write, one line says where to go. The key never enters the chat; the bot hears "connected" and the number of machines.
 
 ### Signs for states
 

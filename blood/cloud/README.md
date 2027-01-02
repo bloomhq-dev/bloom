@@ -20,6 +20,9 @@ It ends by asking InstaBox itself what is left of the test, and deletes that, al
 - `--workspace`: the round of `real.sh`, against the containers. `--serve`: only the stand-in, for `run.sh real`.
 - `run.sh off [PICTURES]`, without Docker: Bloom without a key. Nothing shows, runs, is written or is asked, and a bot's
   worker runs here as before. Then a key is connected in Settings and taken away again.
+- `run.sh card [PICTURES]`, without Docker: a bot puts the card for the key in its chat; a wrong key, the right one, the
+  bot goes on by itself, Claude's steps. Then it looks for the key in the page, the chat, what the agent was given, every
+  file Bloom wrote, a crash report.
 - `--pictures FOLDER`: pictures, light and dark. `--keep`: leaves its folder for a look.
 
 The test build: `VITE_EXPOSE_STORE=true node config/scripts/desktop-build/execution/run-electron-vite-build.mjs --mode e2e`,

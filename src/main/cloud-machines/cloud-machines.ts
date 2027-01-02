@@ -318,7 +318,7 @@ export class CloudMachines {
     }
     if (!(await hasSandboxKey(provider))) {
       throw refused('cloud_not_connected', `${name} is not connected in Bloom.`, [
-        `Ask the person to connect ${name} in Settings, under Cloud machines, or start the worker here.`
+        `In a bot's chat, run \`orca bot connectors --offer ${provider}\`: it shows a card for the key right there. In another chat, ask the person to connect ${name} in Settings, under Cloud machines, or start the worker here.`
       ])
     }
     if (params.terminal || params.retryOf || params.origin) {

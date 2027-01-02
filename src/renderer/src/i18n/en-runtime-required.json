@@ -2615,13 +2615,10 @@
     }
   },
   "cloudMachines": {
-    "consentDialog": "Before the code goes there",
     "placeCloud_one": "On a machine of its own, one after another: your plan allows 1. About a minute to start, 3 the first time in a project.",
     "placeCloud_other": "Each on a machine of its own, {{count}} side by side. About a minute to start, 3 the first time in a project.",
-    "settings": {
-      "machines_one": "1 machine now",
-      "machines_other": "{{count}} machines now"
-    },
+    "planAtATime_one": "1 machine at a time",
+    "planAtATime_other": "{{count}} machines at a time",
     "stopAllTitle_one": "Stop this one?",
     "stopAllTitle_other": "Stop all {{count}}?"
   },

@@ -32,6 +32,12 @@ const NativeChatRunScopeContext = createContext<NativeChatRunScope | null>(null)
 export const useNativeChatRunScope = (): NativeChatRunScope | null =>
   useContext(NativeChatRunScopeContext)
 
+const NativeChatFromOutsideContext = createContext(true)
+
+/** Whether someone outside Bloom wrote in this chat; yes as long as nobody looked. */
+export const useNativeChatIsFromOutside = (): boolean => useContext(NativeChatFromOutsideContext)
+export const NativeChatFromOutsideProvider = NativeChatFromOutsideContext.Provider
+
 /** Where the commands of a chat run; none for chats from outside, another person's bot, SSH and WSL. */
 export function NativeChatRunScopeProvider({
   target,
@@ -95,5 +101,9 @@ export function NativeChatRunScopeProvider({
     () => (runs && folder ? { chatKey: sessionId, environmentId, folder, computer, away } : null),
     [runs, folder, sessionId, environmentId, computer, away]
   )
-  return <NativeChatRunScopeContext value={scope}>{children}</NativeChatRunScopeContext>
+  return (
+    <NativeChatFromOutsideContext value={outside}>
+      <NativeChatRunScopeContext value={scope}>{children}</NativeChatRunScopeContext>
+    </NativeChatFromOutsideContext>
+  )
 }

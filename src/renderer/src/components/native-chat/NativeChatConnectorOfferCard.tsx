@@ -33,6 +33,8 @@ import {
   NativeChatCardStatus
 } from './NativeChatCardFrame'
 import { NativeChatOfferActions, useNativeChatOffer } from './NativeChatOfferActions'
+import { isCloudProvider } from '#shared/cloud-machines/cloud-machines'
+import { NativeChatCloudKeyCard } from './NativeChatCloudKeyCard'
 import { NativeChatGoogleOfferCard } from './NativeChatGoogleOfferCard'
 import { notReaching, ServerSignInOffer, SignInOffer } from './NativeChatSignInOffer'
 import { OrcaCloudSignInLine, orcaCloudSignInReason } from '../bots/connectors/orca-cloud-sign-in'
@@ -341,6 +343,16 @@ export function NativeChatConnectorOfferCard({
   const { bot } = useCardBot(offer.botId)
   if (!bot) {
     return <p className="text-sm text-chat-foreground-faint">{fallback}</p>
+  }
+  if (isCloudProvider(offer.source)) {
+    return (
+      <NativeChatCloudKeyCard
+        bot={bot}
+        id={offer.source}
+        messageId={messageId}
+        fallback={fallback}
+      />
+    )
   }
   if (offer.signIn || offer.source === 'webhook') {
     // Sign in here signs in only this desktop; another host's bot keeps the host's own line.
