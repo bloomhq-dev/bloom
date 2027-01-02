@@ -28,7 +28,12 @@ const NO_IDS: ReadonlySet<string> = new Set()
 const LINE =
   'flex h-6 min-w-0 shrink-0 items-center gap-1 rounded-md pl-[34px] pr-1.5 text-left text-xs outline-none'
 
-type Line = { key: string; title: string; place: string | null; open: (() => void) | null }
+type Line = {
+  key: string
+  title: React.ReactNode
+  place: React.ReactNode
+  open: (() => void) | null
+}
 
 export function BotCardNeeds({
   bot,

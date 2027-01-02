@@ -1,3 +1,4 @@
+import { getAdjacentPaneFocus } from '@/components/tab-group/focus-adjacent-pane'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
@@ -77,6 +78,14 @@ const page = (open: () => void, can?: BloomCall['can']): BloomCall => ({
 function terminalTabId(): string | null {
   const tab = selectFrontTab(state())
   return tab?.contentType === 'terminal' ? tab.entityId : null
+}
+
+function focusPane(direction: 'next' | 'previous'): BloomCall {
+  const target = ({ activeWorktreeId, activeGroupId }: CmdJQuickActionContext) =>
+    activeWorktreeId && activeGroupId
+      ? getAdjacentPaneFocus(activeWorktreeId, { groupId: activeGroupId }, direction, true)
+      : undefined
+  return { can: (ctx) => Boolean(target(ctx)), run: (ctx) => target(ctx)?.() }
 }
 
 const pane = (command: TerminalPaneCommand): BloomCall => ({
@@ -226,6 +235,8 @@ const BLOOM_CALLS = {
       }
     }
   },
+  nextPane: focusPane('next'),
+  previousPane: focusPane('previous'),
   terminalNextPane: pane({ type: 'focusPane', direction: 'next' }),
   terminalPreviousPane: pane({ type: 'focusPane', direction: 'previous' }),
   terminalEqualPanes: pane({ type: 'equalizePaneSizes' }),

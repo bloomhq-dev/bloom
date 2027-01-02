@@ -174,6 +174,9 @@ function readWorkerDockOnce(
             .all(source, now - WORKER_DOCK_UNKNOWN_MS)
             .map((row) => String(row.dispatch_id))
         : []
+    // Bloom has richer, actionable records for dispatches it owns on another server.
+    // Keep the paired projection for other sessions and legacy full reads.
+    const serverOwned = current ? readServerOwnedDockWorkers(db, source, now) : null
     const identities: WorkerDockSnapshot['identities'] = db.db
       .prepare(`SELECT ${identitySql} AS id, f.dispatch_id AS dispatchId,
       ${stateSql} AS state, f.changed_at AS changedAt, f.settlement, (f.model IS NOT NULL AND length(trim(f.model)) > 0) AS hasModel,
@@ -191,6 +194,9 @@ function readWorkerDockOnce(
         const identity = {
           ...Metadata.parse(paired ? { ...row, changedAt: epoch(row.changedAt) } : row),
           runsOn: dockRunsOn(row)
+        }
+        if (paired && serverOwned?.entries.has(identity.id)) {
+          return []
         }
         const ready = !paired && row.lifecycleState === 'ready'
         const live = ready ? activity?.get(identity.dispatchId) : undefined
@@ -228,7 +234,6 @@ function readWorkerDockOnce(
     if (providerFailures?.length) {
       identities.push(...providerFailures)
     }
-    const serverOwned = current ? readServerOwnedDockWorkers(db, source, now) : null
     if (serverOwned) {
       identities.push(...serverOwned.identities)
       db.workerDockSources.listedServerOwned(
@@ -247,7 +252,9 @@ function readWorkerDockOnce(
         ? center
         : Math.max(0, center - (request.direction === 'before' ? 49 : 10))
     const selected = request.includeRows === false ? [] : identities.slice(start, start + 50)
-    const workers = selected.filter((row) => !row.kind || row.kind === 'worker')
+    const workers = selected.filter(
+      (row) => (!row.kind || row.kind === 'worker') && !serverOwned?.entries.has(row.id)
+    )
     const details = new Map(
       workers.length
         ? db.db

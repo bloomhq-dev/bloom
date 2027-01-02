@@ -26,11 +26,11 @@ afterEach(async () => {
 it.skipIf(process.platform === 'win32')(
   'finds the socket owner in the outer app from both main and a nested utility',
   () => {
-    const app = '/Applications/Orca.app/Contents'
-    const utility = `${app}/Frameworks/Orca Helper.app/Contents/MacOS/Orca Helper`
-    const expected = `${app}/MacOS/orca-socket-owner`
+    const app = '/Applications/Bloom.app/Contents'
+    const utility = `${app}/Frameworks/Bloom Helper.app/Contents/MacOS/Bloom Helper`
+    const expected = `${app}/MacOS/bloom-socket-owner`
     expect(darwinSocketOwnerHelperPath(utility, `${app}/Resources`)).toBe(expected)
-    expect(darwinSocketOwnerHelperPath(`${app}/MacOS/Orca`, undefined)).toBe(expected)
+    expect(darwinSocketOwnerHelperPath(`${app}/MacOS/Bloom`, undefined)).toBe(expected)
   }
 )
 

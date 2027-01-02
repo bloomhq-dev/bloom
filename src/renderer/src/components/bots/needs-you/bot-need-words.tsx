@@ -1,6 +1,8 @@
 // What an ask is, in a line: its sign, its name and what it wants. For the hover cards.
 import { botWishListTitle } from '#shared/bots/wishes/bot-wish-card'
 import { NeedGlyph } from './BotNeedRow'
+import { useConnectorNeed } from '../connectors/bot-connector-need'
+import type { BotConnectorEntry } from '../connectors/bot-connector-entries'
 import { CircleAlert, CircleHelp, Shield, UserPlus } from 'lucide-react'
 import type { Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -13,7 +15,17 @@ import type { BotNeedView } from './use-bot-now'
 
 const GLYPH = 'size-3 shrink-0 stroke-[2.25]'
 
-type Ask = { key: string; icon: React.ReactNode; title: string; detail: string }
+type Ask = { key: string; icon: React.ReactNode; title: string; detail: React.ReactNode }
+
+function ConnectorNeed({
+  bot,
+  connector
+}: {
+  bot: Bot
+  connector: BotConnectorEntry
+}): React.JSX.Element {
+  return <>{useConnectorNeed(bot, connector)}</>
+}
 
 export function askOf(need: BotNeedView, bot: Bot, t: Translate): Ask {
   const question = <CircleHelp className={cn(GLYPH, 'text-agent-question')} />
@@ -47,7 +59,7 @@ export function askOf(need: BotNeedView, bot: Bot, t: Translate): Ask {
         key: need.key,
         icon: <CircleAlert className={cn(GLYPH, 'text-destructive')} />,
         title: botConnectorTitleText(need.connector.title),
-        detail: t('bots.hover.signIn', 'Needs you to sign in')
+        detail: <ConnectorNeed bot={bot} connector={need.connector} />
       }
     case 'access':
       return {

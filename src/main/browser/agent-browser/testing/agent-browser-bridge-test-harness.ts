@@ -45,6 +45,8 @@ export function mockBrowserManager(
     rowState: { getBrowserPageHttpStatus: vi.fn(() => null) },
     paintHolds: { holdPaintForCapture: () => () => {}, holdGuestActive: () => () => {} },
     control: {
+      waitForPersonHold: async () => true,
+      admitAgentCommand: () => new AbortController().signal,
       beginAgentCommand: () => ({
         agent: false,
         run: (execute: () => Promise<unknown>) => execute(),
