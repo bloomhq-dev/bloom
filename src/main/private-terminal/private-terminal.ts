@@ -21,6 +21,7 @@ import { setPrivateTerminalOpen } from './private-terminal-open'
 import { privateShellArgs, usableShell } from './private-terminal-shell'
 
 const KILL_AFTER_MS = 3_000
+const warn = (error: unknown): void => console.warn('[private-terminal]', error)
 
 type Running = { id: string; owner: WebContents; proc: IPty; ended: boolean }
 
@@ -70,7 +71,9 @@ export function closePrivateTerminal(): void {
 
 export async function runInPrivateTerminal(
   owner: WebContents,
-  { step, cols, rows }: PrivateTerminalRun
+  { step, cols, rows }: PrivateTerminalRun,
+  /** Before the window hears it. */
+  onKept: () => Promise<void>
 ): Promise<PrivateTerminalRunning> {
   closePrivateTerminal()
   const own = turn
@@ -108,7 +111,9 @@ export async function runInPrivateTerminal(
     one.proc.onData((data) => tell({ kind: 'data', id: one.id, data }))
     one.proc.onExit(({ exitCode, signal }) => {
       destroyPtyProcess(one.proc, { alreadyKilled: true })
-      tell({ kind: 'exit', id: one.id, well: exitCode === 0 && !signal })
+      const well = exitCode === 0 && !signal
+      const told = well && step === 'keep' ? onKept().catch(warn) : Promise.resolve()
+      void told.then(() => tell({ kind: 'exit', id: one.id, well }))
       // What it showed stays on the screen until the person closes it, so it still counts as open.
       if (running === one) {
         running = null

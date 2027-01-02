@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
-import { openCloudSettings } from './open-cloud-settings'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import type {
   CloudJobState,
@@ -19,6 +18,7 @@ import type {
 } from '#shared/cloud-machines/cloud-machines'
 import { toRuntimeExecutionHostId } from '#shared/execution-host/execution-host'
 import { RESOURCE_LIST_CLS } from '../status-bar/resources/popover/resource-usage-metrics'
+import { CloudNotice } from './CloudNotice'
 import { CloudProviderLogo } from './CloudProviderLogo'
 import { jobSign, jobWords, machineWords, money } from './cloud-words'
 import { askCloud, connectedProviders, useCloudMachines } from './use-cloud-machines'
@@ -81,27 +81,29 @@ export function CloudMachinesList({
       <Summary jobs={jobs} providers={connectedProviders(cloud)} acts={acts} />
       {connectedProviders(cloud).map(({ id, name, trouble }) =>
         trouble ? (
-          <p key={id} role="alert" className="shrink-0 px-3.5 pb-1.5 text-xs text-destructive">
-            {trouble.kind === 'key'
-              ? t(
-                  'cloudMachines.keyRefused',
-                  '{{name}} no longer takes the key. Machines stay as they are.',
-                  { name }
-                )
-              : `${name}: ${trouble.text}`}{' '}
-            <button
-              type="button"
-              className="text-foreground underline underline-offset-2"
-              onClick={() => {
-                onLeave()
-                openCloudSettings()
-              }}
-            >
-              {t('cloudMachines.openSettings', 'Settings')}
-            </button>
-          </p>
+          <CloudNotice
+            key={id}
+            text={
+              trouble.kind === 'key'
+                ? t(
+                    'cloudMachines.keyRefused',
+                    '{{name}} no longer takes the key. Machines stay as they are.',
+                    { name }
+                  )
+                : `${name}: ${trouble.text}`
+            }
+            way={t('cloudMachines.openSettings', 'Settings')}
+            onLeave={onLeave}
+          />
         ) : null
       )}
+      {cloud.providers.some(({ account }) => account?.claudeRefused) ? (
+        <CloudNotice
+          text={`${t('cloudMachines.token.refused', 'Claude could not sign in on a machine')}.`}
+          way={t('cloudMachines.token.replaceIt', 'Replace its token')}
+          onLeave={onLeave}
+        />
+      ) : null}
       <div data-resource-list="" className={`${RESOURCE_LIST_CLS} min-h-0 flex-1 pb-1.5`}>
         {jobs.length + others.length === 0 && (
           <p className="px-2.5 py-3 text-xs text-muted-foreground">

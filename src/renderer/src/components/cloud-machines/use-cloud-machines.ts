@@ -32,6 +32,12 @@ export function refreshCloud(known = false): Promise<void> {
   return reading
 }
 
+/** A read that began before what just happened knows nothing of it. */
+export async function refreshCloudAfresh(): Promise<void> {
+  await reading
+  await refreshCloud()
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   if (!started && !isPairedWebClientWindow()) {
@@ -101,8 +107,6 @@ export async function askCloud<T = { done: true }>(
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: callers name the result of the method they give.
     return (await callRuntimeRpc(HERE, method as 'cloudMachines.agree', params as never)) as T
   } finally {
-    // A read that began before this one knows nothing of it.
-    await reading
-    await refreshCloud()
+    await refreshCloudAfresh()
   }
 }

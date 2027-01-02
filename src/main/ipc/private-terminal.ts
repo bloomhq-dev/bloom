@@ -19,12 +19,15 @@ const Write = lazyZodSchema(() => z.object({ id: z.string(), data: z.string().ma
 const Resize = lazyZodSchema(() => z.object({ id: z.string(), ...size() }))
 
 /** Only Bloom's own window on this computer: these have no method that an agent, phone or plugin could call. */
-export function registerPrivateTerminalHandlers(ipc: IpcHandleRegistrar): void {
+export function registerPrivateTerminalHandlers(
+  ipc: IpcHandleRegistrar,
+  onKept: () => Promise<void>
+): void {
   const isOwnWindow = (event: Electron.IpcMainInvokeEvent): boolean =>
     isFullTrustUIRenderer(event.sender) && event.senderFrame === event.sender.mainFrame
   ipc.handle('privateTerminal:run', async (event, args: unknown): Promise<PrivateTerminalRunning> =>
     isOwnWindow(event)
-      ? runInPrivateTerminal(event.sender, Run.parse(args))
+      ? runInPrivateTerminal(event.sender, Run.parse(args), onKept)
       : { ok: false, why: 'Not from here.' }
   )
   ipc.handle('privateTerminal:write', (event, args: unknown): void => {

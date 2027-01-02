@@ -29,10 +29,26 @@ const INSTABOX: CloudProviderView = {
   website: 'https://instabox.sh',
   connected: true,
   limits: { maxMachines: 10, maxPerMonth: 20 },
-  account: { label: 'alex@example.com', plan: 'paid', planMachines: 100, claudeToken: true },
+  account: {
+    label: 'alex@example.com',
+    plan: 'paid',
+    planMachines: 100,
+    claudeToken: true,
+    claudeRefused: false
+  },
   trouble: null,
   currency: 'USD',
   spent: 3.42
+}
+const REFUSED: CloudProviderView = {
+  ...INSTABOX,
+  account: {
+    label: 'alex@example.com',
+    plan: 'paid',
+    planMachines: 100,
+    claudeToken: true,
+    claudeRefused: true
+  }
 }
 const BOXD: CloudProviderView = {
   ...INSTABOX,
@@ -153,6 +169,7 @@ export const keyTaken = list({
     }
   ]
 })
+export const tokenRefused = list({ jobs: TEN.slice(0, 2), providers: [REFUSED] })
 export const askDelete = defineFixture({
   ...ten,
   interact: (frame) =>
@@ -165,7 +182,7 @@ export const askStop = defineFixture({
   interact: (frame) => frame.querySelector<HTMLElement>('button')?.click()
 })
 
-const pane = (providers: CloudProviderView[], open = false) =>
+const pane = (providers: CloudProviderView[], opens?: string) =>
   defineFixture({
     width: 760,
     look: 'studio',
@@ -179,9 +196,9 @@ const pane = (providers: CloudProviderView[], open = false) =>
     ),
     interact: async (frame) => {
       await new Promise((resolve) => setTimeout(resolve, 200))
-      if (open) {
+      if (opens) {
         ;[...frame.querySelectorAll<HTMLElement>('button')]
-          .find((button) => button.textContent === 'Set up')
+          .find((button) => button.textContent === opens)
           ?.click()
       }
     }
@@ -193,13 +210,21 @@ export const settingsFree = pane(
     {
       ...INSTABOX,
       spent: 0,
-      account: { label: 'alex@example.com', plan: 'free', planMachines: 1, claudeToken: false }
+      account: {
+        label: 'alex@example.com',
+        plan: 'free',
+        planMachines: 1,
+        claudeToken: false,
+        claudeRefused: false
+      }
     },
     BOXD
   ],
-  true
+  'Set up'
 )
 export const settingsPaid = pane([INSTABOX, { ...BOXD, connected: true, currency: 'EUR' }])
+export const settingsReplace = pane([INSTABOX], 'Replace')
+export const settingsRefused = pane([REFUSED], 'Take it back')
 
 const place = (view: Partial<CloudView>, choice?: { on: WorkersOn; nextOnly: boolean }) =>
   defineFixture({
@@ -215,7 +240,13 @@ const place = (view: Partial<CloudView>, choice?: { on: WorkersOn; nextOnly: boo
 export const workersOn = place({})
 const FREE: CloudProviderView = {
   ...INSTABOX,
-  account: { label: 'alex@example.com', plan: 'free', planMachines: 1, claudeToken: true }
+  account: {
+    label: 'alex@example.com',
+    plan: 'free',
+    planMachines: 1,
+    claudeToken: true,
+    claudeRefused: false
+  }
 }
 const BOXD_ON: CloudProviderView = {
   ...BOXD,

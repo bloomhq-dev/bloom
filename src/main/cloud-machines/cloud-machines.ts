@@ -32,6 +32,7 @@ import { getSandboxProviderEntry } from '../sandbox-providers/sandbox-provider-c
 import { connectSandboxProvider, getSandboxServices } from '../sandbox-providers/sandbox-services'
 import { persistedStore } from '../ssh/application/ssh-application-context'
 import { resolveCloudStart } from './cloud-branch-home'
+import { ClaudeSignIns } from './claude-sign-ins'
 import { createCloudJobWork } from './cloud-job-work'
 import { CloudJobs } from './cloud-jobs'
 import { readCloudSettings, type CloudJob } from './cloud-settings'
@@ -48,7 +49,8 @@ type Ask = Pick<
 >
 type MachineName = Pick<CloudMachineView, 'jobId' | 'environmentId'> & { title: string }
 
-type ProviderAnswer = Pick<CloudProviderView, 'account' | 'trouble' | 'currency' | 'spent'> & {
+type ProviderAnswer = Pick<CloudProviderView, 'trouble' | 'currency' | 'spent'> & {
+  account: Omit<NonNullable<CloudProviderView['account']>, 'claudeRefused'> | null
   machines: CloudMachineView[]
   spentBy: ReadonlyMap<string, number>
 }
@@ -69,7 +71,8 @@ export class CloudMachines {
     private readonly jobs: CloudJobs,
     /** Workspaces on a machine that no job looks after. */
     private readonly workspaces: CloudWorkspaces,
-    private readonly places: CloudWorkerPlaces
+    private readonly places: CloudWorkerPlaces,
+    private readonly signIns: ClaudeSignIns
   ) {
     this.stopWatching = onEphemeralVmRuntimesChanged(() => this.look())
   }
@@ -88,15 +91,20 @@ export class CloudMachines {
   static async open(runtime: OrcaRuntimeService): Promise<CloudMachines> {
     const userDataPath = getAppEnvironment().getPath('userData')
     const settings = await readCloudSettings(userDataPath)
-    const jobs = new CloudJobs(settings, createCloudJobWork({ runtime, userDataPath, settings }))
+    const signIns = new ClaudeSignIns(runtime, settings)
+    const jobs = new CloudJobs(
+      settings,
+      createCloudJobWork({ runtime, userDataPath, settings, signIns })
+    )
     await jobs.recover()
     const cloud = new CloudMachines(
       runtime,
       userDataPath,
       settings,
       jobs,
-      new CloudWorkspaces(runtime, userDataPath, settings),
-      new CloudWorkerPlaces(runtime, settings)
+      new CloudWorkspaces(runtime, userDataPath, settings, signIns),
+      new CloudWorkerPlaces(runtime, settings),
+      signIns
     )
     cloud.look()
     return cloud
@@ -136,7 +144,12 @@ export class CloudMachines {
           website: entry.website,
           connected,
           limits: this.settings.of(id).limits,
-          account: answer.account,
+          account: answer.account && {
+            ...answer.account,
+            claudeRefused:
+              answer.account.claudeToken === true &&
+              this.settings.of(id).claudeSignIn?.failed === true
+          },
           trouble: answer.trouble,
           currency: answer.currency,
           spent: answer.spent
@@ -218,8 +231,15 @@ export class CloudMachines {
     const now = this.settings.of(id)
     const secrets = there ? [CLAUDE_TOKEN_SECRET] : []
     if (there !== null && now.secrets.join() !== secrets.join()) {
-      await this.settings.setProvider(id, { ...now, secrets })
+      // What is known of an earlier token says nothing of this one.
+      const claudeSignIn = { at: Date.now(), failed: false }
+      await this.settings.setProvider(id, { ...now, secrets, claudeSignIn })
     }
+  }
+
+  /** The third of Claude's steps ended well: what a machine said of the token before is over. */
+  claudeTokenKept(): Promise<void> {
+    return this.signIns.replaced('instabox')
   }
 
   private machineNames(): Map<string, MachineName> {

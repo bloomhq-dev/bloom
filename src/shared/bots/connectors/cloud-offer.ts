@@ -20,11 +20,14 @@ export const cloudConnectedAnswer = (
   planMachines: number | null | undefined
 ): string => `${CLOUD_OFFER_NAMES[id]} is connected.${planLine(planMachines)}`
 
+const refusedLine = (account: Connected['account']): string =>
+  account?.claudeRefused ? ' Claude refused the token that is there, on a machine.' : ''
+
 /** What `--offer` answers the bot, while its owner sees the card. */
 export function cloudOfferReply({ id, connected, account, trouble }: Connected): string {
   const name = CLOUD_OFFER_NAMES[id]
   if (connected && trouble?.kind !== 'key') {
-    return `${name} is already connected.${planLine(account?.planMachines)} The card in this chat says so; go on.`
+    return `${name} is already connected.${planLine(account?.planMachines)}${refusedLine(account)} Your owner now sees its card in this chat${account?.claudeToken ? ', with Replace for the token of Claude' : ''}. Go on: nothing wakes you for it. Never ask for a token.`
   }
   const why = connected ? `${name} refuses the key it had. ` : ''
   return `${why}Your owner now sees a card for the key of ${name} in this chat. End your turn; Bloom wakes you once it is connected. Never ask for the key, and don't send them to Settings. Where people from outside write, or on a phone, the card has no field and says itself where to go.`
@@ -40,6 +43,6 @@ export function cloudConnectorLine({ id, connected, account, trouble }: Connecte
     ? `Not connected. ${offer}`
     : trouble?.kind === 'key'
       ? `The key does not work any more. ${offer}`
-      : `Connected.${planLine(account?.planMachines)}`
+      : `Connected.${planLine(account?.planMachines)}${refusedLine(account)} \`orca bot connectors --offer ${id}\` shows your owner its card${account?.claudeToken ? ', where they can replace the token of Claude' : ''}.`
   return `${CLOUD_OFFER_NAMES[id]} (cloud machines): \`orca orchestration worker-start --on ${id}\`. ${state}`
 }
