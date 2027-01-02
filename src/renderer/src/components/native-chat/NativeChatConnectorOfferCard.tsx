@@ -20,6 +20,7 @@ import { ConnectorPageBrowserPicker } from '../bots/connectors/ConnectorPageBrow
 import { useConnectorSetup } from '../bots/connectors/ConnectorSetupDialogs'
 import { botLinearWorkspaces, botSlackApps, type Bot } from '#shared/bot-types'
 import {
+  CONNECTOR_OFFER_NAMES,
   connectorOfferWorkspace,
   isLinkedConnectorOfferConnected,
   type ConnectorOffer,
@@ -329,6 +330,37 @@ function SourceOffer(props: OfferProps): React.JSX.Element {
   }
 }
 
+/** A card from a build or a time in which this connector could be connected; a button here could only fail. */
+function NotHereOffer({ bot, source }: { bot: Bot; source: LinkedOfferSource }): React.JSX.Element {
+  const t = useTranslate()
+  const label = CONNECTOR_OFFER_NAMES[source]
+  return (
+    <NativeChatCardFrame
+      avatar={
+        <span className="mt-0.5">
+          <BotAppBrandLogo app={{ id: source }} />
+        </span>
+      }
+      label={label}
+      title={label}
+    >
+      <p className="mt-0.5">
+        {source === 'github'
+          ? t(
+              'components.native-chat.connectorOffer.githubNow',
+              '{{name}} works on GitHub as you, through your gh login. There is nothing to connect.',
+              { name: bot.name }
+            )
+          : t(
+              'components.native-chat.connectorOffer.notHere',
+              '{{service}} cannot be connected here.',
+              { service: label }
+            )}
+      </p>
+    </NativeChatCardFrame>
+  )
+}
+
 export function NativeChatConnectorOfferCard({
   offer,
   messageId,
@@ -366,6 +398,9 @@ export function NativeChatConnectorOfferCard({
   // Google's events come from the host's own Google sign-in, not through Orca Cloud.
   if (source === 'google') {
     return <NativeChatGoogleOfferCard bot={bot} messageId={messageId} />
+  }
+  if (!BOT_CONNECTORS.some((entry) => entry.id === source)) {
+    return <NotHereOffer bot={bot} source={source} />
   }
   const props = { bot, offer: { ...offer, source }, messageId }
   return bot.hostId === LOCAL_EXECUTION_HOST_ID ? (

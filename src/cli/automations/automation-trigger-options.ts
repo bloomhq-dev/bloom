@@ -1,4 +1,5 @@
 // `orca automations trigger-options`: each source's events and the filters an --on rule takes.
+import { orcaAccountOff } from '#shared/bloom/bloom-build'
 import { GITHUB2_EVENT_KINDS } from '../../shared/automation-github-triggers'
 import {
   AUTOMATION_EVENT_KINDS,
@@ -76,7 +77,9 @@ export function formatAutomationTriggerOptions(
       const add =
         isLocalChatTrigger({ source }) || source === 'teams'
           ? "its owner adds it under Connectors in the bot's settings"
-          : `\`orca bot connectors --offer ${source}\` shows its owner a Connect card`
+          : orcaAccountOff
+            ? 'it cannot be connected here'
+            : `\`orca bot connectors --offer ${source}\` shows its owner a Connect card`
       return `${source}: none of these start ${bot.name}, which has no ${name} connector (${add}): ${AUTOMATION_EVENT_KINDS[source].map((event) => `${source}.${event}`).join(', ')}`
     }
     // GitHub's newer events and label=, and finished workflow runs, only where this bot's Orca Cloud
