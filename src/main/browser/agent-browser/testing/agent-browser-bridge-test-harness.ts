@@ -38,12 +38,15 @@ export function mockBrowserManager(
     getGuestWebContentsId: vi.fn(() => null),
     getSessionProfileIdForTab: vi.fn(() => null),
     getBrowserPageLoadError: vi.fn(() => null),
+    noteCommandedNavigation: () => {},
     getInFlightNavigationUrl: () => null,
     getBrowserPageCertificateFailure: vi.fn(() => null),
     unregisterGuest: vi.fn(),
     rowState: { getBrowserPageHttpStatus: vi.fn(() => null) },
     paintHolds: { holdPaintForCapture: () => () => {}, holdGuestActive: () => () => {} },
     control: {
+      waitForPersonHold: async () => true,
+      admitAgentCommand: () => new AbortController().signal,
       beginAgentCommand: () => ({
         agent: false,
         run: (execute: () => Promise<unknown>) => execute(),

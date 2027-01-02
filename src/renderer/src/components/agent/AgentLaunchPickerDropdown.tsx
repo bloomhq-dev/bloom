@@ -5,7 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { AgentLaunchPickerPane } from './AgentLaunchPickerPane'
 import type { ChosenModel } from './AgentPickerModelRow'
 import type { ModelTuneParts } from './AgentLaunchModelTune'
-import { useScrollRevealScrollbar } from './agent-picker-rail-scroll'
+import { useScrollRevealScrollbar } from './launch-picker/agent-picker-rail-scroll'
 import {
   AGENT_PICKER_FOOTER_ROW_HEIGHT,
   AgentPickerAgentList,
@@ -17,7 +17,7 @@ import {
   useAgentPickerRailPane,
   type AgentPickerAgentRailProps,
   type AgentPickerRailVariant
-} from './AgentPickerAgentRail'
+} from './launch-picker/AgentPickerAgentRail'
 import {
   AgentPickerChoiceRows,
   AgentPickerCommandChoices,
@@ -165,7 +165,12 @@ export type AgentLaunchPickerDropdownProps = {
 function AgentPickerChoicesOnly(props: AgentLaunchPickerDropdownProps) {
   const t = useTranslate()
   if (!props.selectAgentOnTab) {
-    return null
+    const { blankTerminal, choices = [] } = props
+    const blankChecked = props.agent === null && blankTerminal?.checked !== false
+    const rows = blankTerminal ? [{ ...blankTerminal, checked: blankChecked }, ...choices] : choices
+    return rows.length ? (
+      <AgentPickerChoiceRows alone choices={rows} disabled={props.disabled} />
+    ) : null
   }
   if (props.inPopover) {
     return (
@@ -207,6 +212,8 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
     (choice) => !choice.leading && !choice.searchOnly && !choice.customChat
   )
   const searchChoices = props.choices?.filter((choice) => choice.leading || choice.searchOnly)
+  // A rail tab adds no row, so it must not add height.
+  const rowChoiceCount = (props.choices?.length ?? 0) - (tabs?.length ?? 0)
   const leadingRows = useRef<HTMLDivElement>(null)
   useRetiredAgentPickerDrafts(entries, draftScope, 'select')
   const [paneAgent, setPaneAgent] = useState<string | null>(() =>
@@ -217,7 +224,11 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
   const railPane = useAgentPickerRailPane()
   // A typed-in query opens on an agent's search instead.
   const [terminalPane, setTerminalPane] = useState(
-    () => Boolean(blankTerminal) && agent === null && !props.initialQuery
+    () =>
+      Boolean(blankTerminal) &&
+      blankTerminal?.checked !== false &&
+      agent === null &&
+      !props.initialQuery
   )
   // A typed-in query seeds only the first pane; switching agents starts a clean search.
   const [switched, setSwitched] = useState(false)
@@ -243,6 +254,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
     picked?: AgentPickerDraft
   ) => {
     const nextId = typeof next === 'string' ? next : next.id
+    setTerminalPane(false)
     setFocusSearch(fromSearch)
     setSearchPick(picked)
     setPaneAgent(nextId)
@@ -283,6 +295,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
   const rail: AgentPickerAgentRailProps = {
     entries: props.loadingAgents ? [] : railEntries,
     pane: terminalPane ? null : paneId,
+    unselected: blankTerminal?.checked === false && !switched && !tab,
     chatTabs,
     blankTerminal,
     defaultAgent: props.defaultAgent,
@@ -295,7 +308,6 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
       if (nextEntry && props.agentDisabledReason?.(nextEntry)) {
         return
       }
-      setTerminalPane(false)
       // A rail click keeps focus where it was (the tab's mousedown is prevented).
       showPane(next, Boolean(railPane.searchSlot?.contains(document.activeElement)))
       if (
@@ -333,7 +345,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
               height: agentPickerBodyHeight(
                 // Effort sits in its own column; the footer holds permission and Open in.
                 AGENT_PICKER_FOOTER_ROW_HEIGHT *
-                  ((hasPermissions ? 1 : 0) + (hasOpenAs ? 1 : 0) + (props.choices?.length ?? 0)) +
+                  ((hasPermissions ? 1 : 0) + (hasOpenAs ? 1 : 0) + rowChoiceCount) +
                   EFFORT_COLUMN_EXTRA_PX
               )
             }

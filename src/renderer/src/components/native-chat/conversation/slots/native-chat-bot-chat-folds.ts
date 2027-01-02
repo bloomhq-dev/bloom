@@ -22,7 +22,10 @@ import { NATIVE_CHAT_ONE_LINE_ROW_PX } from '../../viewport/virtualization/nativ
 import { nativeChatBotFoldDisclosureKey } from '../../messages/disclosure/native-chat-disclosure-keys'
 import { nativeChatMessageSlotHeight } from './native-chat-message-slot-height'
 import { timedSlotMessages } from './native-chat-timed-slot-messages'
-import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
+import {
+  createNativeChatCutZoneCursor,
+  type NativeChatTranscriptSlotsInput
+} from './native-chat-transcript-input'
 import type {
   NativeChatMessageSlot,
   NativeChatTranscriptSlot
@@ -159,7 +162,13 @@ export function nativeChatGroupedSlots(
   slots: readonly NativeChatTranscriptSlot[],
   input: Pick<
     NativeChatTranscriptSlotsInput,
-    'botChat' | 'workers' | 'typography' | 'foldedRequestMail' | 'timedRows' | 'unfoldBotUpdates'
+    | 'botChat'
+    | 'workers'
+    | 'typography'
+    | 'foldedRequestMail'
+    | 'timedRows'
+    | 'unfoldBotUpdates'
+    | 'paintedCut'
   >
 ): NativeChatTranscriptSlot[] {
   const withQuestions = questionsAfterTheirTurn(
@@ -237,10 +246,11 @@ function nativeChatBotChatFolds(
     timedRows,
     foldedRequestMail,
     unfoldBotUpdates,
-    typography
+    typography,
+    paintedCut
   }: Pick<
     NativeChatTranscriptSlotsInput,
-    'timedRows' | 'foldedRequestMail' | 'unfoldBotUpdates' | 'typography'
+    'timedRows' | 'foldedRequestMail' | 'unfoldBotUpdates' | 'typography' | 'paintedCut'
   > = {}
 ): NativeChatTranscriptSlot[] {
   const timedAnchors = timedRows?.length
@@ -314,7 +324,21 @@ function nativeChatBotChatFolds(
     }
     members = []
   }
+  const cutZone = createNativeChatCutZoneCursor(paintedCut)
+  let activeZone: number | undefined
   for (const slot of slots) {
+    if (cutZone && slot.kind === 'message') {
+      const zone = cutZone((slot.message.mergedEvents?.at(-1) ?? slot.message).journalPosition)
+      if (zone !== undefined) {
+        if (activeZone !== undefined && zone !== activeZone) {
+          flush()
+          settleRun()
+          last = covered = undefined
+          crossed = false
+        }
+        activeZone = zone
+      }
+    }
     if (nativeChatSlotIsBotUpdate(slot, workers) && !timedAnchors.has(slot.message.id)) {
       if (!unfoldBotUpdates && isHiddenBotRequestMail(slot.message, foldedRequestMail)) {
         // The request card already shows this mail; skip it without splitting surrounding updates.

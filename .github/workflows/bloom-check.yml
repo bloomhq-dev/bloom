@@ -39,6 +39,47 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm check:bloom-icons
 
+  mobile:
+    name: Phone packages and types
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/bloom-setup
+      - name: Install phone dependencies and generate bundles
+        working-directory: mobile
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm run postinstall
+      - name: Check shared packages used by the phone app
+        run: node config/scripts/mobile-web/check-entry/check-phone-shared-packages.mjs
+      - name: Check phone types
+        run: pnpm --dir mobile typecheck
+
+  macos:
+    name: macOS platform tests
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/bloom-setup
+        with:
+          native: 'true'
+      - name: Test macOS-only cases
+        run: >-
+          pnpm test --maxWorkers=2
+          src/main/agent-hooks/installation/scripts/hook-token-argv-isolation.test.ts
+          src/main/browser/network/tunnels/darwin-socket-owner-helper.test.ts
+          src/main/filesystem/open-file-check.test.ts
+          src/main/provider-process/provider-exec-tree-teardown.integration.test.ts
+          src/main/runtime/agent-session/ownership/agent-session-process-identity-probe.test.ts
+          src/main/updater/serve-update-handoff.test.ts
+          src/main/workspaces/removal/execution/dead-worktree-removal.test.ts
+
   tests:
     name: Tests ${{ matrix.part }}
     runs-on: ubuntu-24.04-arm

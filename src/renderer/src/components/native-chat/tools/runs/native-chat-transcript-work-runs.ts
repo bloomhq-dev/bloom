@@ -7,6 +7,7 @@ import {
 import { isNativeChatThought } from '#shared/native-chat/transcript/row-content/native-chat-narration'
 import { agentJournalItemSubagentId } from '#shared/agent-session/journal/agent-session-journal-producer'
 import {
+  nativeChatRowTakesKeptFailure,
   nativeChatWorkRunMember,
   nativeChatWorkRunSpans,
   type NativeChatWorkRunRow
@@ -23,7 +24,24 @@ import type {
   NativeChatTranscriptSlot
 } from '../../conversation/slots/native-chat-transcript-slots'
 
-function workRunRow(slot: NativeChatTranscriptSlot, plansApart: boolean): NativeChatWorkRunRow {
+function takesKeptFailure(
+  slot: NativeChatMessageSlot,
+  next: NativeChatTranscriptSlot | undefined
+): boolean {
+  return (
+    next?.kind === 'message' &&
+    next.keptFailure === true &&
+    next.turnKey === slot.turnKey &&
+    nativeChatRowTakesKeptFailure(slot.message, slot.receipt !== undefined)
+  )
+}
+
+function workRunRow(
+  slot: NativeChatTranscriptSlot,
+  plansApart: boolean,
+  index: number,
+  slots: readonly NativeChatTranscriptSlot[]
+): NativeChatWorkRunRow {
   if (slot.kind !== 'message') {
     return { member: null, draws: true, scope: undefined }
   }
@@ -31,7 +49,8 @@ function workRunRow(slot: NativeChatTranscriptSlot, plansApart: boolean): Native
     member:
       slot.drawsMessage && !(plansApart && nativeChatRowOnlyPlans(slot.message))
         ? // The live line owns the open thought.
-          nativeChatWorkRunMember(slot.message, slot.receipt !== undefined, false)
+          (nativeChatWorkRunMember(slot.message, slot.receipt !== undefined, false) ??
+          (takesKeptFailure(slot, slots[index + 1]) ? 'lead' : null))
         : null,
     draws: true,
     scope: `${agentJournalItemSubagentId(slot.message)}:${slot.turnKey}`
@@ -79,7 +98,7 @@ export function nativeChatTranscriptWorkRuns(
   /** A task list update is a row of its own. */
   plansApart = false
 ): NativeChatTranscriptSlot[] {
-  const rows = slots.map((slot) => workRunRow(slot, plansApart))
+  const rows = slots.map((slot, index) => workRunRow(slot, plansApart, index, slots))
   const idAt = (index: number): string => {
     const slot = slots[index]
     return slot?.kind === 'message' ? slot.message.id : ''

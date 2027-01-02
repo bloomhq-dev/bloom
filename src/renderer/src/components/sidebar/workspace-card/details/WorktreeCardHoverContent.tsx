@@ -28,8 +28,8 @@ import { WorktreeCardHoverIdentityHeader } from './WorktreeCardHoverIdentityHead
 import type { useAnswerCardHold } from '@/components/bots/answer-card/use-answer-card-hold'
 import type { WorktreeCardDetailsHoverControl } from './worktree-card-details-hover-state'
 import { CommentMarkdownAsync } from '../../../comment-markdown/comment-markdown-lazy'
-import { WslMoveStayedWorkspaceText } from '../../../wsl-move/WslMoveStayedWorkspaceNotice'
-import { useStayedWorkspace } from '../../../wsl-move/wsl-move-stayed-workspace-store'
+import { WslMoveStayedWorkspaceText } from '../../../wsl-move/after-move/WslMoveStayedWorkspaceNotice'
+import { useStayedWorkspace } from '../../../wsl-move/after-move/wsl-move-stayed-workspace-store'
 
 const LazyWorktreeCardAutoNameFailureSection = lazyWithRetry(
   () =>

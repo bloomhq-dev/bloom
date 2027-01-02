@@ -50,19 +50,44 @@ export function AddAccountDropdown({
   provider,
   disabledReason,
   pending,
+  onAdd,
   onOpenChange,
   children
 }: {
   provider: string
   disabledReason?: string
   pending?: boolean
+  /** Adds right away, with no menu. */
+  onAdd?: () => void
   onOpenChange?: (open: boolean) => void
-  children: ReactNode
-}): React.JSX.Element {
-  if (disabledReason) {
-    return (
-      <AddAccountButton provider={provider} disabledReason={disabledReason} pending={pending} />
-    )
+  children?: ReactNode
+}) {
+  const t = useTranslate()
+  const label = t('accounts.directory.addProvider', 'Add {{provider}} account', { provider })
+  const opensMenu = !disabledReason && !onAdd
+  const button = (
+    <Button
+      size="icon-sm"
+      variant="ghost-muted-inset"
+      aria-label={label}
+      aria-disabled={disabledReason ? true : undefined}
+      {...(onAdd && !disabledReason ? { onClick: onAdd } : {})}
+    >
+      {pending ? <LoadingSpinner className="size-3.5" /> : <Plus />}
+    </Button>
+  )
+  const trigger = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {opensMenu ? <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger> : button}
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={4}>
+        {disabledReason ?? label}
+      </TooltipContent>
+    </Tooltip>
+  )
+  if (!opensMenu) {
+    return trigger
   }
   return (
     <DropdownMenu modal={false} onOpenChange={onOpenChange}>

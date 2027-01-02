@@ -20,11 +20,8 @@ import { getRepoExecutionHostId } from '#shared/execution-host/execution-host'
 import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
 import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
 import { useBotOfWorkspace } from '@/components/bots/sidebar/bot-of-workspace'
-import { currentWindowKey } from '@/lib/workspace/ownership/window-ownership-client'
-import {
-  getWorkspaceMarkerWindowKey,
-  useWindowOwnershipIndex
-} from '@/lib/workspace/ownership/window-ownership-index'
+import { useWindowOwnershipIndex } from '@/lib/workspace/ownership/window-ownership-index'
+import { getJumpTabWindowKey } from '../selection/worktree-jump-ownership-routing'
 
 const NO_RANGES: readonly never[] = []
 
@@ -56,10 +53,7 @@ export function WorktreeJumpPaletteWorkspaceTabRow({
     controller.hostFilterActive
   )
   const ownershipIndex = useWindowOwnershipIndex()
-  const markerWindowKey =
-    (result.ownerWindowKey && result.ownerWindowKey !== currentWindowKey()
-      ? result.ownerWindowKey
-      : null) ?? getWorkspaceMarkerWindowKey(result.worktreeId, tabExecutionHostId, ownershipIndex)
+  const markerWindowKey = getJumpTabWindowKey(result, tabExecutionHostId, ownershipIndex)
   const recentRow = controller.recentTabRowByItem.get(entry) ?? null
   // A bot's chat is known by the bot: its face and name first, the chat's own name after it.
   const bot = useBotOfWorkspace(result.worktreeId, tabExecutionHostId)

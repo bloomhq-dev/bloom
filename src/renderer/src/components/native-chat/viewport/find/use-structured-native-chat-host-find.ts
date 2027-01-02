@@ -50,6 +50,7 @@ export function useStructuredNativeChatHostFind(
   chat: {
     journalItems: readonly AgentJournalRenderItem[]
     liveJournalItems: readonly AgentJournalRenderItem[]
+    liveRead: NativeChatHostFind['liveRead']
     historyWindow: {
       open: NativeChatHostFind['openAt']
       shown: boolean
@@ -125,7 +126,7 @@ export function useStructuredNativeChatHostFind(
     response?.search === search && (response.forQuery === undefined || response.forQuery === query)
   const localFallback = !isFindOpen || (answered ? !response.available : unknown)
   const drawnMode = localFallback ? 'turkish-i' : (foldSearchVariants ?? false)
-  const { journalItems: items, liveJournalItems: liveItems } = chat
+  const { journalItems: items, liveJournalItems: liveItems, liveRead } = chat
   const { open: openAt, returnToLive, shown, endIsFixed } = chat.historyWindow
   return useMemo(
     () => ({
@@ -137,6 +138,7 @@ export function useStructuredNativeChatHostFind(
       foldSearchVariants: drawnMode,
       items,
       liveItems,
+      liveRead,
       windowEnd: shown ? items.findLast(nativeChatFindIsSettled)?.itemId : undefined,
       windowEndIsFixed: endIsFixed,
       openAt,
@@ -148,6 +150,7 @@ export function useStructuredNativeChatHostFind(
       findsOwnWords,
       items,
       liveItems,
+      liveRead,
       localFallback,
       openAt,
       returnToLive,

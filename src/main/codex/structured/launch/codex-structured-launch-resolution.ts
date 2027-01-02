@@ -15,6 +15,7 @@ import { agentOwnMcpServerNames } from '../../../mcp-servers/agent-own-mcp-serve
 import { withSessionMcpToolsEnv } from '../../../mcp-servers/session-mcp-tools'
 import { pathEnvRelativeTo } from '../../../../shared/shell/command-resolution/node-cli-command-resolution'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
+import { withCodexThreadModel } from './codex-thread-model-selection'
 import {
   assertStructuredAgentResolutionCurrent,
   resolutionSignal,
@@ -49,6 +50,8 @@ import type { StructuredAgentLaunchPartResolver } from '../../../runtime/agent-s
 import type { CodexStructuredLaunch } from '../session-lifecycle/codex-structured-session-state'
 import { codexStructuredPermissionPolicy } from '../../../../shared/agent-launch/permissions/codex-permission-policy'
 import * as launchArgs from './codex-structured-launch-args'
+import { codexUntrustedFolderThreadConfig } from './codex-structured-workspace-trust'
+import type { StructuredChatWorkspaceTrust } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
 import {
   CODEX_OWNER_LEFT_OUT,
   codexReadOnlyThreadConfig
@@ -83,8 +86,12 @@ export type CodexStructuredLaunchPartDeps = {
   }) => Promise<StructuredAgentCommand> | StructuredAgentCommand
   /** Threads share pooled app-servers, which the terminal daemon doesn't run. */
   sharedServers?: () => boolean
+  /** This host's folder-trust choices; absent leaves trust to Codex. */
+  workspaceTrust?: StructuredChatWorkspaceTrust
   /** This host's opt-in to Codex async compaction, read at each thread start/resume. */
   backgroundCompaction?: () => boolean
+  /** Whether new chats in this workspace stay out of the Codex and ChatGPT apps' lists. */
+  hideFromCodexApp?: (workspaceId: string) => boolean
   /** How much context each model works with, read at each thread start/resume. */
   teamSettings?: ChatTeamSettings
 }
@@ -163,8 +170,7 @@ export function withLaunchModel(
   if (options === undefined) {
     return resolved
   }
-  const { model: _savedNextModel, ...settings } = resolved
-  return { ...settings, ...(options.model ? { model: options.model } : {}) }
+  return withCodexThreadModel(resolved, options.model)
 }
 
 /** Derive resume identity from the durable record and the account from the selection. */
@@ -278,8 +284,20 @@ export function codexStructuredLaunchPart(
             })
           )
         : null
+    const untrusted = await codexUntrustedFolderThreadConfig(
+      deps.workspaceTrust,
+      record.location,
+      launchDirectory,
+      codexHome
+    )
     const threadConfig =
-      contextWindow === null ? toolsConfig : { ...toolsConfig, model_context_window: contextWindow }
+      toolsConfig || untrusted || contextWindow !== null
+        ? {
+            ...toolsConfig,
+            ...untrusted,
+            ...(contextWindow === null ? {} : { model_context_window: contextWindow })
+          }
+        : null
     // Codex saves a thread at its first turn; one that exchanged a turn lost its history, not nothing.
     // Turns written since this thread's creation fence ran on it, even before Codex echoed the send.
     // Ephemeral read-only threads are never saved to disk, so a cold retry always replaces them.
@@ -338,6 +356,9 @@ export function codexStructuredLaunchPart(
         ...(basis.readOnly && threadConfig ? { readOnly: basis.readOnly } : {}),
         ...(tools.ownerLeftOut ? { onlyServers: tools.servers.map(({ name }) => name) } : {}),
         ...(basis.readOnly ? { ephemeral: true as const } : {}),
+        ...(deps.hideFromCodexApp?.(record.location.workspaceId)
+          ? { hideFromCodexApp: true as const }
+          : {}),
         ...(!basis.readOnly && deps.backgroundCompaction?.() === true
           ? { backgroundCompaction: true as const }
           : {})

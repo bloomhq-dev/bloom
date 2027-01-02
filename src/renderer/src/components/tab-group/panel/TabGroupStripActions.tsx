@@ -1,3 +1,4 @@
+import type { PaneExpansion } from '@/components/pane-header/PaneExpandAndClose'
 import { useCallback, useRef, useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getIndexedReposById } from '@/store/repos/repository-catalog-index'
@@ -23,6 +24,7 @@ type TabGroupStripActionsProps = {
   /** Studio: the pane's own buttons stand here, before the group's menu. */
   holdsPaneActions?: boolean
   onCloseGroup?: () => void
+  expansion?: PaneExpansion
 }
 
 export function TabGroupStripActions({
@@ -31,6 +33,7 @@ export function TabGroupStripActions({
   isFocused,
   hasSplitGroups,
   holdsPaneActions = false,
+  expansion,
   onCloseGroup
 }: TabGroupStripActionsProps): React.JSX.Element {
   const quickCommandsSlotRef = useRef<HTMLDivElement>(null)
@@ -89,6 +92,7 @@ export function TabGroupStripActions({
           <div className={hasSplitGroups ? 'contents' : PANE_ACTIONS_SINGLE_SLOT_CLASS}>
             <TabGroupPaneActionsMenu
               isFocused={isFocused}
+              expansion={expansion}
               onCloseGroup={hasSplitGroups ? onCloseGroup : undefined}
               hasQuickCommandsTarget={hasQuickCommandsTarget}
               open={paneActionsOpen}

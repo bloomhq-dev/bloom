@@ -1,10 +1,10 @@
-// The things of a room, and how a person's place is remembered. A late answer can land between older lines and a turn can move
+import type { BotGroupLiveReader } from '#shared/bots/groups/bot-group-journal'
+// What came in a room since the person was there last. A late answer can land between older lines and a turn can move
 // to its answer's line, so a room is remembered by the things last on screen, not by a position.
 
 import {
   botGroupTurnHasSavedEnd,
   readBotGroupDisplayTurn,
-  type BotGroupLiveReader,
   type BotGroupTurn
 } from '#shared/bots/groups/bot-group'
 import { isOwnLine, type BotGroupRoomRow } from '#shared/bots/groups/bot-group-room-order'

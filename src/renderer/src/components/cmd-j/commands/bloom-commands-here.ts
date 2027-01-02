@@ -80,6 +80,34 @@ const chatAndTerminalCommands = (): BloomCommandSpec[] => [
     shortcut: 'terminal.closePane',
     place: 'terminal'
   }),
+  row(
+    'here',
+    'here.nextPaneAll',
+    translate('keybindings.title.tabFocusNextPane', 'Focus next pane (all types)'),
+    'pane, split, focus',
+    { call: 'nextPane', shortcut: 'tab.focusNextPane', place: 'workspace' }
+  ),
+  row(
+    'here',
+    'here.previousPaneAll',
+    translate('keybindings.title.tabFocusPreviousPane', 'Focus previous pane (all types)'),
+    'pane, split, focus',
+    { call: 'previousPane', shortcut: 'tab.focusPreviousPane', place: 'workspace' }
+  ),
+  row(
+    'here',
+    'here.chatEarlier',
+    translate('keybindings.title.chatMoveEarlier', 'Move chat before previous pane'),
+    'chat, split, move',
+    { replay: 'key', shortcut: 'chat.moveEarlier', place: 'chat' }
+  ),
+  row(
+    'here',
+    'here.chatLater',
+    translate('keybindings.title.chatMoveLater', 'Move chat after next pane'),
+    'chat, split, move',
+    { replay: 'key', shortcut: 'chat.moveLater', place: 'chat' }
+  ),
   row('here', 'here.nextPane', translate('commandK.here.nextPane', 'Focus next pane'), 'pane', {
     call: 'terminalNextPane',
     shortcut: 'terminal.focusNextPane',

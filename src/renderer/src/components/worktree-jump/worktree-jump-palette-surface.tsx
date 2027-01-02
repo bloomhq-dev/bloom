@@ -1,4 +1,4 @@
-import { handlePaletteButtonKeyDown } from '@/components/cmd-j/palette-button-keydown'
+import { handlePaletteButtonKeyDown } from '@/lib/keyboard/palette-button-keydown'
 import { ShortcutKeyCombo } from '../ui/ShortcutKeyCombo'
 import { WorktreeJumpPaletteTaskSearchStatus } from './tasks/worktree-jump-palette-task-search-status'
 import { useRef } from 'react'
@@ -56,10 +56,13 @@ export function WorktreeJumpPaletteSurface({
   const modKey = navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl'
   const emptyState = getWorktreeJumpPaletteEmptyState(controller, t)
   const resultCount = getWorktreeJumpPaletteResultCount(controller)
-  const noLocalResults = controller.selectableItems.length === 0 && !controller.showCreateAction
+  const noLocalResults =
+    !controller.showCreateAction &&
+    controller.listEntries.every((entry) => entry.type === 'section-header')
   const showLoadingSkeleton = !resultsReady || (controller.isLoading && noLocalResults)
   // Task sources may still answer: say so now instead of implying nothing matched.
   const awaitingTaskResults = resultCount === 0 && controller.taskSearchPending
+  const awaitingChats = resultCount === 0 && controller.messageSearch.searching
   const { scoped, botsEnabled } = controller.botScope
   const scopeHintId = 'worktree-jump-palette-bot-scope-hint'
   const { morePage } = controller
@@ -249,7 +252,7 @@ export function WorktreeJumpPaletteSurface({
         {/* The opening frame paints input + skeleton; results glide in once ready. */}
         {showLoadingSkeleton ? (
           <WorktreeJumpPaletteLoadingSkeleton />
-        ) : noLocalResults && awaitingTaskResults ? null : noLocalResults ? (
+        ) : noLocalResults && (awaitingTaskResults || awaitingChats) ? null : noLocalResults ? (
           <CommandEmpty className="py-0">
             <PaletteState title={emptyState.title} subtitle={emptyState.subtitle} />
           </CommandEmpty>
@@ -273,6 +276,7 @@ export function WorktreeJumpPaletteSurface({
         {!showLoadingSkeleton && (
           <WorktreeJumpPaletteTaskSearchStatus
             loading={controller.taskSearchLoading || awaitingTaskResults}
+            searchingChats={awaitingChats}
             failures={controller.taskSearchFailures}
             wslRefusals={controller.taskSearchWslRefusals}
             onRetry={() => {
@@ -309,6 +313,14 @@ export function WorktreeJumpPaletteSurface({
         data-slot="palette-footer"
         className="flex items-center justify-end border-t border-border/60 py-2.5 pl-[25px] pr-[calc(25px+var(--palette-scrollbar-gutter,0px))] text-[10px] text-muted-foreground/82"
       >
+        {controller.messageSearch.slow && !awaitingChats ? (
+          // It gets the room the keys leave, and wraps out of sight where that is too little.
+          <div className="hidden h-[1lh] min-w-0 flex-1 flex-wrap overflow-hidden before:h-full before:content-[''] @[480px]/palette:flex">
+            <span role="status" className="shrink-0 whitespace-nowrap pr-3">
+              {t('worktreeJumpPalette.messageSearchSlow', 'Searching messages…')}
+            </span>
+          </div>
+        ) : null}
         {/* Wraps on narrow windows and long translations instead of clipping its first keys. */}
         <div className="flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1">
           {pendingEnter.selectedTask ? (
@@ -382,7 +394,7 @@ export function WorktreeJumpPaletteSurface({
                 })} `
               : ''}
             {/* The task status row announces the search while results may still come. */}
-            {scoped || awaitingTaskResults
+            {scoped || awaitingTaskResults || awaitingChats
               ? null
               : controller.deferredQuery.trim()
                 ? t(

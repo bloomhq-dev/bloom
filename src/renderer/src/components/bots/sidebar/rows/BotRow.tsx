@@ -18,7 +18,7 @@ import { BotAvatar } from '../../avatars/BotAvatar'
 import { BotNeedsYouBadge } from '../../needs-you/BotNeedsYouBadge'
 import { BotFolderNeedsYou } from '../../needs-you/BotFolderNeedsYou'
 import { BotActivityAge, BotRowLineView } from './BotRowActivityLine'
-import { BotRowMenuFooter, BotRowMenuItems } from './BotRowContextMenu'
+import { BotRowMenuFooter, BotRowMenuItems, SharedBotRowMenuFooter } from './BotRowContextMenu'
 import { BotRowWindowMenuItems } from './BotRowWindowMenuItems'
 import { openBotFromSidebar } from './open-bot-row'
 import { BotSidebarRow, type BotSidebarRowSelection } from './BotSidebarRow'
@@ -28,6 +28,7 @@ import { behindLine, useRowsBehind } from '../main-bots/use-main-bots'
 import { BotHoverDetails, useBotRowDetails } from './BotHoverDetails'
 import { usageLimitStopBadgeTip } from '../../core/BotUsageLimitMark'
 import { BotUpNextCount } from '../../automations/BotUpNextCount'
+import { useBotAccess } from '@/lib/bots/use-bot-member-limit'
 import { holdBotPurpose, setBotPurpose } from '../../create/bot-purpose-cache'
 import { botSidebarEntryKey } from '../../hosts/bot-sidebar-entry-keys'
 import { BotShareMark, useBotShareLine } from '../../sharing/BotShareMark'
@@ -179,10 +180,13 @@ export function BotRow({
     asks,
     elsewhere
   })
-  const { details, isMarker, shared, hostPillLabel, needsYou, upNextNew, isUnread, behind } = facts
+  const t = useTranslate()
+  const { details, isMarker, hostPillLabel, needsYou, upNextNew, isUnread, behind } = facts
   const { workspaceId, down, offline, description, now } = details
   const shareLine = useBotShareLine(bot)
   useBotPurposeSaid(bot, isMarker, description)
+  const access = useBotAccess(bot)
+  const sharedHost = useSharedBotHostOf(bot.hostId)
 
   // Opening never unfolds; only the chevron folds. A double-click's second click renames, a held key repeats.
   const open = (event: { detail: number; repeat?: boolean }): void => {
@@ -214,7 +218,7 @@ export function BotRow({
         markBehindRead={offline ? null : behind.markRead}
         isActive={facts.isActive}
         dimmed={facts.dimmed}
-        actionsDisabled={offline || shared}
+        actionsDisabled={offline || access === 'use'}
         dragHandle={dragHandle}
         beginRename={beginRename}
         onBeginRenameConsumed={onBeginRenameConsumed}
@@ -242,7 +246,11 @@ export function BotRow({
           ) : null
         }
         line={
-          facts.hasLine ? (
+          sharedHost?.ended ? (
+            <span className="min-w-0 truncate text-xs leading-4 text-muted-foreground">
+              {t('bots.row.noLongerShared', 'No longer shared')}
+            </span>
+          ) : facts.hasLine ? (
             <BotRowLineView
               line={facts.line}
               fallback={description}
@@ -278,19 +286,27 @@ export function BotRow({
           />
         }
         menuItems={
-          shared ? null : (
+          access === 'use' ? null : (
             <>
               <ServerRowsItems rowId={botSidebarEntryKey(bot)} />
               <BotRowMenuItems
                 bot={bot}
                 home={home}
                 offline={offline}
-                onShare={sharingOffered ? () => setSharing('people') : undefined}
+                onShare={
+                  access === 'owner' && sharingOffered ? () => setSharing('people') : undefined
+                }
               />
             </>
           )
         }
-        menuFooter={shared ? null : <BotRowMenuFooter bot={bot} offline={offline} />}
+        menuFooter={
+          access === 'owner' ? (
+            <BotRowMenuFooter bot={bot} offline={offline} />
+          ) : (
+            <SharedBotRowMenuFooter bot={bot} />
+          )
+        }
         selection={selection}
       />
       {sharing === 'people' ? (

@@ -26,7 +26,10 @@ function asNext(resolution: NextHostAccountResolution): NextAccount['next'] {
   // A real switch reads these accounts once more before it gives up.
   return resolution.unread?.size || resolution.skipped?.some((s) => s.reason === 'couldNotCheck')
     ? { kind: 'unsure' }
-    : { kind: 'none', skipped: resolution.skipped ?? [] }
+    : {
+        kind: 'none',
+        skipped: (resolution.skipped ?? []).map(({ id, reason }) => ({ id, reason }))
+      }
 }
 
 /** Asks the resolver a real switch uses, for work that is not there yet. Changes nothing. */

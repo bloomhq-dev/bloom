@@ -11,7 +11,7 @@ vi.mock('@/components/settings/host-scope/host-settings-read', () => ({
     release: () => undefined
   })
 }))
-vi.mock('@/components/agent/agent-launch-picker-host-reads', () => ({
+vi.mock('@/components/agent/picker-catalog/agent-launch-picker-host-reads', () => ({
   readAgentPickerLaunchSupport: () =>
     Promise.resolve({ model: 'claude-opus-5-6', options: { effort: 'medium' } })
 }))

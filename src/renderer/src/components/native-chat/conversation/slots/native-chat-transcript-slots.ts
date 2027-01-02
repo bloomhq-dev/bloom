@@ -8,7 +8,10 @@ import { automationHookId } from '#shared/automation-event-triggers'
 import { nativeChatAutomationTurnKeys } from '#shared/native-chat/transcript/turns/native-chat-automation-turns'
 import { nativeChatQuietAnswers } from '#shared/native-chat/transcript/turns/native-chat-acting-turns'
 import { isNativeChatOrcaCard } from '#shared/native-chat/native-chat-orca-card'
-import type { NativeChatTurnStatus } from '#shared/native-chat/transcript/turns/native-chat-turn-status'
+import {
+  nativeChatStoppedTurnKeys,
+  type NativeChatTurnStatus
+} from '#shared/native-chat/transcript/turns/native-chat-turn-status'
 import { isAgentSessionReplyBoundary } from '#shared/agent-session/journal/agent-session-reply-boundary'
 import { isNativeChatRowInLiveWorkingTurn } from '#shared/native-chat/transcript/turns/native-chat-live-turn-membership'
 import { nativeChatTurnBarRows } from '#shared/native-chat/transcript/turns/native-chat-turn-grouping'
@@ -45,7 +48,12 @@ import {
   nativeChatAgentRowWords
 } from '../../messages/rows/native-chat-message-row-words'
 
-import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
+import {
+  nativeChatReanchoredExpanded,
+  nativeChatResolvePaintedCut,
+  type NativeChatTranscriptSlotsInput
+} from './native-chat-transcript-input'
+import { reconcileNativeChatExpandedKeys } from '../../messages/disclosure/native-chat-expanded-keys'
 import {
   nativeChatSlotOffersFork,
   type NativeChatSideChatForkPoint
@@ -115,6 +123,8 @@ export type NativeChatMessageSlot = {
   joinsStaying?: boolean
   /** Fold prose/tools behind turn status while retaining work that outlives the turn. */
   folded: boolean
+  /** The failed call its closed turn keeps below its words, which joins their row. */
+  keptFailure?: boolean
   /** False when only turn chrome draws: empty/folded rows or reasoning owned by the live line. */
   drawsMessage: boolean
   /** Whether this row's turn hides anything, so its status row offers a caret. */
@@ -193,7 +203,6 @@ export function buildNativeChatTranscript(
     turnStatuses,
     turnDiffs,
     openedPullRequests: openedPullRequestsByTurn,
-    expandedTurnKeys,
     subagentHeads = NO_SUBAGENT_HEADS,
     liveThoughtIds,
     forkOffer,
@@ -208,7 +217,17 @@ export function buildNativeChatTranscript(
   if (input.cutTurnKey !== undefined && input.cutTurnKey !== liveTurnKey) {
     settledTurnKeys.add(input.cutTurnKey)
   }
-  const { quiet, leaving, messages } = nativeChatShownRows(input, settledTurnKeys, imageSources)
+  const paintedCut = nativeChatResolvePaintedCut(input.messages, turnKeys, input.paintedCut)
+  const shownInput = paintedCut === input.paintedCut ? input : { ...input, paintedCut }
+  const { quiet, leaving, messages } = nativeChatShownRows(
+    shownInput,
+    settledTurnKeys,
+    imageSources
+  )
+  const expandedTurnKeys = reconcileNativeChatExpandedKeys(
+    input.expandedTurnKeys,
+    nativeChatReanchoredExpanded(input.expandedTurnKeys, paintedCut)
+  )
   unsettleNativeChatLeavingTurns(settledTurnKeys, leaving)
   const automationTurns = nativeChatAutomationTurnKeys(messages, turnKeys)
   const quietAnswers = nativeChatQuietAnswers(messages, turnKeys, {
@@ -270,10 +289,11 @@ export function buildNativeChatTranscript(
       input.showsMcpApp
     )
   )
-  const { foldedRows, foldableTurnKeys } = nativeChatTurnFold({
+  const { foldedRows, foldableTurnKeys, keptFailures } = nativeChatTurnFold({
     rows: foldRows,
     markerAnswers,
     settledTurnKeys,
+    stoppedTurnKeys: new Set(nativeChatStoppedTurnKeys(turnStatuses.completedByTurn)),
     expandedTurnKeys: openTurnKeys
   })
   const leadRows = new Set([...(turnWork?.values() ?? [])].flatMap((turn) => turn.leads))
@@ -381,6 +401,7 @@ export function buildNativeChatTranscript(
           foldableTurnKeys.has(turnKey) &&
           foldsMore?.has(turnKey) !== false,
         ...(webhookSetupCard && { webhookSetupCard }),
+        ...(keptFailures.has(index) && { keptFailure: true }),
         ...(turnKey !== undefined && automationTurns.has(turnKey) && { inAutomationTurn: true }),
         ...(turnKey !== undefined && actingTurns.has(turnKey) && { inActingTurn: true }),
         turnDiff,
@@ -508,7 +529,7 @@ export function buildNativeChatTranscript(
   }
   // Cards space their own rows.
   if (!turnWork) {
-    markNativeChatActivityJoins(drawn, typography)
+    markNativeChatActivityJoins(drawn, typography, paintedCut)
     markNativeChatTurnBarJoins(drawn, typography)
   }
   return {

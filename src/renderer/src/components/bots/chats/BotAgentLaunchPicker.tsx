@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useState, type ComponentProps } from '
 import { useTranslate } from '@/i18n/use-translate'
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { customChatChoice } from '@/components/agent/custom-chat-picker'
+import { customChatChoice } from '@/components/agent/picker-catalog/custom-chat-picker'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import type { AgentPickerChoice } from '@/components/agent/agent-picker-search-rows'
-import type { AgentPickerRailVariant } from '@/components/agent/AgentPickerAgentRail'
+import type { AgentPickerRailVariant } from '@/components/agent/launch-picker/AgentPickerAgentRail'
 import {
   agentLaunchSetupState,
   agentLaunchSetupSummaryParts
@@ -65,11 +65,12 @@ type Projection = { signature: string; entry: AgentPickerEntry; draft: AgentPick
 /** What a pick in the bot's picker keeps: the choices made, and nothing for what follows the defaults. */
 function botAgentSetupFromDraft(agent: BotAgent, draft: AgentPickerDraft): BotAgentSetup {
   const launch = botLaunchFromChoices(draft.choices)
-  const { permissionMode } = draft.choices
   return {
     agent,
-    ...(launch ? { launch } : {}),
-    ...(isAgentChatPermissionMode(permissionMode) ? { permissionMode } : {})
+    ...(launch && { launch }),
+    ...(isAgentChatPermissionMode(draft.choices.permissionMode) && {
+      permissionMode: draft.choices.permissionMode
+    })
   }
 }
 
@@ -79,13 +80,12 @@ function botAgentSetupOnDefaults(
   value: BotAgentSetup,
   withPermission: boolean
 ): BotAgentSetup | undefined {
-  if (!value.launch && !(withPermission && value.permissionMode)) {
-    return undefined
-  }
-  return {
-    agent: value.agent,
-    ...(!withPermission && value.permissionMode ? { permissionMode: value.permissionMode } : {})
-  }
+  return !value.launch && !(withPermission && value.permissionMode)
+    ? undefined
+    : {
+        agent: value.agent,
+        ...(!withPermission && value.permissionMode && { permissionMode: value.permissionMode })
+      }
 }
 
 /** New bot's "Chat default": the menu's first choice, checked while nothing else is chosen. */
@@ -100,6 +100,7 @@ type BotAgentPickerInput = {
   hostPermission: BotHostPermissionState
   hostLabel: string | null
   computerLabel: string | null
+  hostId?: ExecutionHostId
 }
 
 /** Each agent the host can run a bot on, as a chat that keeps its setup, and those too old to. */
@@ -111,7 +112,8 @@ function useBotAgentPickerEntries({
   withPermission,
   hostPermission,
   hostLabel,
-  computerLabel
+  computerLabel,
+  hostId
 }: BotAgentPickerInput) {
   const t = useTranslate()
   const projections = useMemo(() => new WeakMap<AgentPickerEntry, Projection>(), [])
@@ -128,7 +130,7 @@ function useBotAgentPickerEntries({
       const own = entry.agent === setup.agent
       const tooOldRows = entry.rows.filter(agentMenuRowTooOld)
       // Another agent opens on its own defaults, keeping the bot's permission where it offers it.
-      const permissionMode = permissionOn(entry.agent, own ? setup.permissionMode : carried)
+      const permissionMode = permissionOn(entry.agent, own ? setup.permissionMode : carried, hostId)
       const permissions = withPermission
         ? (agentChatPermissionModes(entry.agent)?.modes ?? [])
         : undefined
@@ -140,6 +142,7 @@ function useBotAgentPickerEntries({
               hostLabel,
               hostName,
               badgeLabel,
+              executionHostId: hostId,
               t
             })
           : undefined
@@ -162,6 +165,7 @@ function useBotAgentPickerEntries({
         defaultSurface: 'chat',
         // A bot's chats take no terminal Arguments, so none may set or hide a choice here.
         arguments: '',
+        ownProviders: true,
         keptSetup: withPermission
           ? {
               permissions,
@@ -243,19 +247,17 @@ type BotAgentLaunchPickerProps = {
 const UNKNOWN_HOST_PERMISSION: BotHostPermissionState = { status: 'unknown' }
 
 export function BotAgentLaunchPicker(props: BotAgentLaunchPickerProps): React.JSX.Element {
-  const { withPermission = true } = props
-  if (!withPermission) {
-    return (
-      <BotAgentLaunchPickerInner
-        {...props}
-        withPermission={false}
-        hostPermission={UNKNOWN_HOST_PERMISSION}
-        hostLabel={null}
-        computerLabel={null}
-      />
-    )
-  }
-  return <BotAgentLaunchPickerWithPermission {...props} />
+  return props.withPermission === false ? (
+    <BotAgentLaunchPickerInner
+      {...props}
+      withPermission={false}
+      hostPermission={UNKNOWN_HOST_PERMISSION}
+      hostLabel={null}
+      computerLabel={null}
+    />
+  ) : (
+    <BotAgentLaunchPickerWithPermission {...props} />
+  )
 }
 
 function BotAgentLaunchPickerWithPermission(props: BotAgentLaunchPickerProps): React.JSX.Element {
@@ -266,9 +268,6 @@ function BotAgentLaunchPickerWithPermission(props: BotAgentLaunchPickerProps): R
       props.model.state === 'settled' ? props.model.pickerContext?.executionHostId : undefined
     )?.id ??
     LOCAL_EXECUTION_HOST_ID
-  const hostPermission = useBotHostPermissionSettings(effectiveHostId, menuOpen)
-  const hostLabel = useBotHostLabel(effectiveHostId)
-  const computerLabel = useBotComputerLabel(effectiveHostId)
   return (
     <BotAgentLaunchPickerInner
       {...props}
@@ -276,9 +275,9 @@ function BotAgentLaunchPickerWithPermission(props: BotAgentLaunchPickerProps): R
       withPermission
       menuOpen={menuOpen}
       onMenuOpenChange={setMenuOpen}
-      hostPermission={hostPermission}
-      hostLabel={hostLabel}
-      computerLabel={computerLabel}
+      hostPermission={useBotHostPermissionSettings(effectiveHostId, menuOpen)}
+      hostLabel={useBotHostLabel(effectiveHostId)}
+      computerLabel={useBotComputerLabel(effectiveHostId)}
     />
   )
 }
@@ -402,7 +401,8 @@ function BotAgentLaunchPickerInner({
     withPermission,
     hostPermission,
     hostLabel,
-    computerLabel
+    computerLabel,
+    hostId
   })
   const { model: hintedModel, observeModel } = defaultModelHint ?? {}
   const openEntry = menuOpen ? entries.find((entry) => entry.agent === value.agent) : undefined

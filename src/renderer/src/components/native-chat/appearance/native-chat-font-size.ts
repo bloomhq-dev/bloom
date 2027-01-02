@@ -1,4 +1,5 @@
 import {
+  DEFAULT_NATIVE_CHAT_FONT_SIZE,
   normalizeNativeChatAppearanceSettings,
   resolveNativeChatAppearanceSettings,
   stepNativeChatFontSize,
@@ -6,6 +7,10 @@ import {
 } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import { keybindingMatchesAction } from '#shared/keybindings/matching'
 import type { KeybindingInput, KeybindingOverrides } from '#shared/keybindings/types'
+
+export function nativeChatFontSizeToPercent(fontSize: number): number {
+  return Math.round((fontSize / DEFAULT_NATIVE_CHAT_FONT_SIZE) * 100)
+}
 
 /** Why: Match terminal interface locks chat text to the terminal size, so the zoom chord falls through to UI zoom. */
 export function nativeChatOwnsFontZoom(

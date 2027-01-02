@@ -34,17 +34,19 @@ export function NativeChatFindBar({
   const host = useContext(NativeChatHostFindContext)
   // Local Find keeps the reader in place when opened with a retained query.
   const [initialQuery] = useState(() => (host && find.isOpenedHere?.() ? null : searchQuery))
-  const { matchCount, activeIndex, step, incomplete, elsewhere } = useNativeChatHostFind({
-    host,
-    revealRow: find.revealRow,
-    rootRef,
-    barRef,
-    query: searchQuery,
-    mine,
-    isVisible,
-    revealMatch,
-    restoredQuery: initialQuery
-  })
+  const { matchCount, activeIndex, step, incomplete, searching, elsewhere } = useNativeChatHostFind(
+    {
+      host,
+      revealRow: find.revealRow,
+      rootRef,
+      barRef,
+      query: searchQuery,
+      mine,
+      isVisible,
+      revealMatch,
+      restoredQuery: initialQuery
+    }
+  )
 
   const opened = useRef(false)
   useEffect(() => {
@@ -62,7 +64,9 @@ export function NativeChatFindBar({
   const status = incomplete
     ? t('components.native-chat.find.incomplete', 'Chat search incomplete')
     : searchQuery && matchCount === 0 && elsewhere === 0
-      ? t('components.native-chat.find.noResults', 'No results')
+      ? searching
+        ? null
+        : t('components.native-chat.find.noResults', 'No results')
       : `${activeIndex + 1}/${matchCount}`
   const previousLabel = t('components.native-chat.find.previousMatch', 'Previous match')
   const nextLabel = t('components.native-chat.find.nextMatch', 'Next match')

@@ -24,6 +24,7 @@ import {
   NATIVE_CHAT_BOT_FIND_UNFOLDED_ATTRIBUTE,
   NATIVE_CHAT_FIND_FOLD_ATTRIBUTE
 } from './native-chat-find-query'
+import { useLiveJournalItems } from '../../session/structured/read/streamed-reply-hold'
 import {
   askForMatch,
   askHost,
@@ -175,6 +176,7 @@ export function useNativeChatHostFind({
   'matchCount' | 'activeIndex' | 'step'
 > & {
   incomplete: boolean
+  searching: boolean
   /** With `mine` and no match of it: how many the whole chat has. */
   elsewhere: number
 } {
@@ -204,7 +206,7 @@ export function useNativeChatHostFind({
   const searchedRef = useRef<Searched>({ query: restoredQuery ?? null, onlyMine })
   const items = host?.items
   const itemOf = useMemo(() => new Map((items ?? []).map((item) => [item.itemId, item])), [items])
-  const liveItems = host?.liveItems
+  const liveItems = useLiveJournalItems(host?.liveRead) ?? host?.liveItems
   const windowEnd = host?.windowEnd
   const extendableEnd = host?.windowEndIsFixed ? undefined : windowEnd
   const settled = useMemo(
@@ -425,6 +427,7 @@ export function useNativeChatHostFind({
   // An older host left out the stored messages that are not drawn.
   const incomplete =
     current?.result === null || (onlyMine && host?.findsOwnWords === false && query.length > 0)
+  const searching = active && current === null
   const result = host?.localFallback ? null : current?.result
   const hit = current?.landed
   const landed = hit && inRange(hit.sequence, range) ? hit : undefined
@@ -513,6 +516,7 @@ export function useNativeChatHostFind({
   return {
     ...shownCount(drawn, merge, hostCount, activePlace, current?.elsewhere),
     step: merge ? step : drawn.step,
-    incomplete
+    incomplete,
+    searching
   }
 }

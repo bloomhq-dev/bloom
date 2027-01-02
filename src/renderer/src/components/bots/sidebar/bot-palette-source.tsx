@@ -15,11 +15,18 @@ import {
   type PaletteDocument
 } from '../../../../../shared/palette-match/palette-document'
 import { preparePaletteQuery } from '../../../../../shared/palette-match/palette-query'
-import { openBotWorkspace, useBotHomeWorkspaces, useBots, useBotsEnabled } from '@/lib/bot-catalog'
+import {
+  chatOpenedByBot,
+  openBotWorkspace,
+  useBotHomeWorkspaces,
+  useBots,
+  useBotsEnabled
+} from '@/lib/bot-catalog'
 import { readBotWaits, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import {
   BotGroupRoomUnavailableError,
   openBotGroup,
+  roomOpenedByGroup,
   roomTab,
   roomTabIsElsewhere
 } from '@/lib/bot-group-catalog'
@@ -315,6 +322,7 @@ function botRow(
         {markerWindowKey ? null : <BotPaletteUpNext bot={bot} />}
       </>
     ),
+    opensChat: () => chatOpenedByBot(bot),
     onSelect: () => {
       const generation = currentBotPaletteGeneration()
       let quiet = false
@@ -375,6 +383,7 @@ function groupRow(
         />
       </>
     ),
+    opensChat: () => roomOpenedByGroup(group),
     onSelect: () => {
       const generation = currentBotPaletteGeneration()
       // Focus the room that opened, including a restored thread.

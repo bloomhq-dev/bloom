@@ -111,6 +111,8 @@ export function agentLaunchSurfaceFactory(
       noteStartedFor(sessionId, starterOfLaunch(context))
       const created = await createStructuredAgentSessionForWorktree({
         runtime: context.runtime,
+        // A person's chat without a picked model starts on the last one, as in agentSession.create.
+        seedSource: isPersonRpcCaller(context) && !seeded?.model ? 'chat' : 'configured',
         ensureHost: async () => {
           await context.runtime.parts.chatHost.ensureStructuredAgentSessionHost()
           const host = requireInstalledHost()

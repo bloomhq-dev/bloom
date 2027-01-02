@@ -6,7 +6,8 @@ import {
   NativeChatViewTabContext
 } from '../../../pane/ownership/native-chat-view-memory'
 import { subscribeRuntimeHostContactRegained } from '@/runtime/hosts/connections/runtime-host-contact-regained'
-import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { subscribeBackendReady } from '@/runtime/hosts/wsl/wsl-distro-running-signal'
+import { useCallback, useContext, useEffect, useMemo, useRef } from 'react'
 import { keptChatPlace } from '@/attention/chat-left-off'
 import { notifyStructuredAttentionView } from '@/attention/agent-subject-read-actions'
 import { structuredAttentionReadObservation } from '#shared/agent-session/view/structured-attention-read-observation'
@@ -14,11 +15,13 @@ import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/ru
 import { getSpeculativeStructuredAgentSessionReadOwner } from '@/runtime/native-chat/session-read/structured-agent-session-read-owner'
 import { nativeChatShowsPromptSuggestions } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import { beginChatOpen } from '@/diagnostics/telemetry/open-timing'
+import { useHeldReadSnapshot } from './streamed-reply-hold'
 import type { StructuredAgentSessionReadSnapshot } from '@/runtime/native-chat/session-read/structured-agent-session-read-owner-contract'
 
 function useReadOwnerSnapshot(
   sessionId: string,
-  target: RuntimeClientTarget
+  target: RuntimeClientTarget,
+  mayHoldReply?: () => boolean
 ): {
   owner: ReturnType<typeof getSpeculativeStructuredAgentSessionReadOwner>
   snapshot: StructuredAgentSessionReadSnapshot
@@ -28,7 +31,7 @@ function useReadOwnerSnapshot(
     [sessionId, target]
   )
   useNativeChatPaneLifetimeEffect(useCallback(() => owner.retain(), [owner]))
-  const snapshot = useSyncExternalStore(owner.subscribe, owner.getSnapshot, owner.getSnapshot)
+  const snapshot = useHeldReadSnapshot(owner, mayHoldReply)
   return { owner, snapshot }
 }
 
@@ -39,9 +42,11 @@ export function useStructuredAgentSessionRead(args: {
   isViewed?: boolean
   /** Draws reply and reasoning text (a transcript), so a shown window takes live text. */
   showsReplyText?: boolean
+  /** Answers whether this reader may sit out a revision of reply text alone; it must be stable. */
+  mayHoldReply?: () => boolean
 }) {
   const { sessionId, target, isVisible = true, showsReplyText = false } = args
-  const { owner, snapshot } = useReadOwnerSnapshot(sessionId, target)
+  const { owner, snapshot } = useReadOwnerSnapshot(sessionId, target, args.mayHoldReply)
   const tab = useContext(NativeChatViewTabContext)
   const isViewed = args.isViewed ?? isVisible
   const environmentId = target.kind === 'environment' ? target.environmentId : null
@@ -63,8 +68,17 @@ export function useStructuredAgentSessionRead(args: {
               hasNativeChatViewMemoryPrefix(tab, 'reading-position:') ||
               keptChatPlace(sessionId)?.place !== undefined
           : undefined,
-        subscribeRetryNow: (retry) =>
-          environmentId ? subscribeRuntimeHostContactRegained(environmentId, retry) : () => {}
+        subscribeRetryNow: (retry) => {
+          if (environmentId) {
+            return subscribeRuntimeHostContactRegained(environmentId, retry)
+          }
+          const stopReady = subscribeBackendReady(retry)
+          const stopPort = window.api?.fs?.onPortReplaced?.(retry)
+          return () => {
+            stopReady()
+            stopPort?.()
+          }
+        }
       })
       if (!watchOpen) {
         return deactivate
@@ -78,7 +92,8 @@ export function useStructuredAgentSessionRead(args: {
     return undefined
   }, [isVisible, owner, sessionId, environmentId, showsPromptSuggestions, showsReplyText, tab])
   useEffect(() => {
-    const observedCursor = snapshot.state.cursor
+    // A held snapshot's cursor trails the reply text on screen.
+    const observedCursor = owner.getSnapshot().state.cursor
     if (!isViewed) {
       lastView.current = null
       return
@@ -99,6 +114,7 @@ export function useStructuredAgentSessionRead(args: {
   }, [isViewed, observationKey, owner, sessionId, snapshot.state.cursor, target])
 
   return {
+    owner,
     state: snapshot.state,
     readCurrent: snapshot.current,
     catchUpFailed: snapshot.catchUpFailed,

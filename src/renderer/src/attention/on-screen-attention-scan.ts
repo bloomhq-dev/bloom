@@ -35,6 +35,7 @@ import {
 import { paneKeyTabId } from '@/store/slices/workspace-attention/workspace-live-markers'
 import { chatPaneAddressTabId } from '../../../shared/agent-session/view/structured-agent-session-projection'
 import { isOrcaWindowForegroundFocused } from '@/attention/orca-window-foreground-focus'
+import { usePaneExpansion } from '@/lib/workspace/tabs/pane-expansion'
 import type { ClientWorkspaceViewReporter } from './client-workspace-view-report'
 
 type ScanStore = {
@@ -86,6 +87,7 @@ export function startOnScreenAttentionScan(
   let lastActiveGroupIds: unknown = undefined
   let lastGroups: unknown = undefined
   let lastGroupLayouts: unknown = undefined
+  let lastExpansion: unknown = undefined
   let lastAgentStatus: unknown = undefined
   let lastAcknowledged: unknown = undefined
   let lastLayouts: unknown = undefined
@@ -132,6 +134,7 @@ export function startOnScreenAttentionScan(
       s.activeGroupIdByWorktree === lastActiveGroupIds &&
       s.groupsByWorktree === lastGroups &&
       s.layoutByWorktree === lastGroupLayouts &&
+      usePaneExpansion.getState() === lastExpansion &&
       s.agentStatusByPaneKey === lastAgentStatus &&
       s.acknowledgedAgentsByPaneKey === lastAcknowledged &&
       s.terminalLayoutsByTabId === lastLayouts &&
@@ -149,6 +152,7 @@ export function startOnScreenAttentionScan(
     lastActiveGroupIds = s.activeGroupIdByWorktree
     lastGroups = s.groupsByWorktree
     lastGroupLayouts = s.layoutByWorktree
+    lastExpansion = usePaneExpansion.getState()
     lastAgentStatus = s.agentStatusByPaneKey
     lastAcknowledged = s.acknowledgedAgentsByPaneKey
     lastLayouts = s.terminalLayoutsByTabId
@@ -254,6 +258,8 @@ export function startOnScreenAttentionScan(
   maybeAck({ force: true })
   // Subscribe to all store changes; the ref-equality guard above skips unrelated updates.
   const unsubscribe = store.subscribe(() => maybeAck())
+  // Restoring a split brings its other panes back on screen without a store change.
+  const stopExpansion = usePaneExpansion.subscribe(() => maybeAck())
   const stopViews = env.subscribeStructuredViews((view) => maybeAck({ force: true, view }))
   // A chat whose new part was just seen is read now; one that was just left is not on screen any more.
   const stopLeftOff = env.subscribeLeftOff?.(() => maybeAck({ force: true }))
@@ -272,6 +278,7 @@ export function startOnScreenAttentionScan(
   return () => {
     presence.dispose()
     unsubscribe()
+    stopExpansion()
     stopViews()
     stopLeftOff?.()
     stopPresenceSignals()

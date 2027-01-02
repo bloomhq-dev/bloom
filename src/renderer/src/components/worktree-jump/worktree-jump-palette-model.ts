@@ -17,6 +17,7 @@ import { CREATE_WORKSPACE_QUICK_ACTION_ID } from '@/components/cmd-j/quick-actio
 import type { CREATE_WORKTREE_ITEM_ID } from '@/lib/workspace/search/worktrees/worktree-palette-create-action'
 
 import type { CmdJTaskSearchResult } from '../cmd-j/task-search-results'
+import type { PaletteChat } from '../cmd-j/palette-chat-names'
 import type { PaletteExtraResult } from '../cmd-j/palette-extra-results'
 
 export type TaskPaletteItem = { id: string; type: 'task'; result: CmdJTaskSearchResult }
@@ -69,6 +70,7 @@ export type ExtraPaletteItem = {
   type: 'extra'
   sourceId: string
   result: PaletteExtraResult
+  chat?: PaletteChat
 }
 
 /** A page inside the window: the parts of a row (right arrow), or the question before an action that ends something. */

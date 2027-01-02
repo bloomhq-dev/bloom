@@ -95,7 +95,7 @@ export function useQuickReplyPaneKeys({
   /** A question with no replies has its field here too, not only in the comment box. */
   inline: boolean
   onPick: (reply: BotItemQuickReply) => void
-  onAnswerInBox: (words: string) => void
+  onAnswerInBox: ((words: string) => void) | undefined
 }): void {
   const onPaneKey = useEffectEvent((event: KeyboardEvent): void => {
     const node = rows.current
@@ -144,7 +144,7 @@ export function useQuickReplyPaneKeys({
       // Prevented, or the digit lands in the field it just focused.
       event.preventDefault()
       if (replies.length === 0 && !inline) {
-        onAnswerInBox('')
+        onAnswerInBox?.('')
       } else {
         focusAtEnd(field.current)
       }

@@ -13,7 +13,7 @@ pnpm_version=12.18.0
 rustup_version=1.29.4
 rustup_sha=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8
 # The public commit of Orca that Bloom came from; update it with every merge of a newer Orca.
-orca_commit=5295be1d143c49f3fa2756b27820b05b69a9fdff
+orca_commit=7ab6a84d2861e2ce12952b36a4c42b488b8d8674
 
 here=$(cd "$(dirname "$0")" && pwd -P)
 code=$(cd "$here/../.." && pwd -P)

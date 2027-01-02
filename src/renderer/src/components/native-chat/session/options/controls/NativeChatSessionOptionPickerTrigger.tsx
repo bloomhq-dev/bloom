@@ -23,6 +23,9 @@ export function NativeChatSessionOptionPickerTrigger({
   agentIcon?: string | null
   /** The logo that stands in for the whole label in a compact toolbar. */
   compactAgentIcon?: string | null
+  /** Said before the model: that the person chose it themselves. */
+  leadLabel?: string | null
+  executionHostId?: string
   /** The step the chat is on, whose flower then stands for the agent's logo. */
   step?: CareStep | null
   /** Who runs the model, whose logo then stands for the agent's. */
@@ -105,7 +108,11 @@ export function NativeChatSessionOptionPickerTrigger({
                   aria-hidden
                   className="inline-flex shrink-0"
                 >
-                  <AgentVariantIcon agent={props.agentIcon} size={12} />
+                  <AgentVariantIcon
+                    agent={props.agentIcon}
+                    executionHostId={props.executionHostId}
+                    size={12}
+                  />
                 </span>
               ) : null}
               <span className="truncate text-chat-foreground">{props.modelLabel}</span>
@@ -151,10 +158,16 @@ export function NativeChatSessionOptionPickerTrigger({
                 ) : !props.compactAgentIcon ? (
                   <SlidersHorizontal className="size-3.5" />
                 ) : isTuiAgent(props.compactAgentIcon) ? (
-                  <AgentVariantIcon agent={props.compactAgentIcon} size={14} className="size-3.5" />
+                  <AgentVariantIcon
+                    agent={props.compactAgentIcon}
+                    executionHostId={props.executionHostId}
+                    size={14}
+                    className="size-3.5"
+                  />
                 ) : (
                   <AgentTypeIcon
                     agentType={props.compactAgentIcon}
+                    executionHostId={props.executionHostId}
                     size={14}
                     className="size-3.5"
                   />

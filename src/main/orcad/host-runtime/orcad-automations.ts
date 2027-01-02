@@ -17,6 +17,7 @@ export function startOrcadAutomations(
   store: Store,
   usage: OrcadUsageClients,
   registerCleanup: (cleanup: () => void) => void,
+  allowRemoteHostScheduling: boolean,
   onTelemetryTick?: () => unknown
 ): AutomationService {
   // Loaded before this host built its runtime.
@@ -24,7 +25,7 @@ export function startOrcadAutomations(
     store,
     runtime,
     ...usage,
-    allowRemoteHostScheduling: true,
+    allowRemoteHostScheduling,
     ...(onTelemetryTick ? { onTelemetryTick } : {}),
     isHostQuitting: () => isHostShuttingDown() || runtime.parts.window.isFrozenForQuit()
   })

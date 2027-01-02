@@ -1,6 +1,6 @@
 import type React from 'react'
 import { ChevronLeft } from 'lucide-react'
-import { handlePaletteButtonKeyDown } from '@/components/cmd-j/palette-button-keydown'
+import { handlePaletteButtonKeyDown } from '@/lib/keyboard/palette-button-keydown'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { PaletteMorePage } from '../worktree-jump-palette-model'
 

@@ -23,6 +23,7 @@ import { getUsageRowProviderName } from './usage-chip-title'
 import {
   getUsageRosterRowState,
   usageRowWords,
+  needsKeychainPermission,
   type UsageRosterRowState
 } from './usage-roster-row-state'
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
@@ -287,6 +288,26 @@ export function UsageRosterPanel({
                 key={p.provider}
                 onSelect={() => onSignIn(p.provider)}
                 className="w-full cursor-pointer rounded-none px-4 py-2.5"
+              >
+                {rowNode}
+              </DropdownMenuItem>
+            )
+          }
+          if (
+            actionsAvailable &&
+            onRefreshProvider &&
+            !hasAnyWindow &&
+            needsKeychainPermission(reading)
+          ) {
+            return (
+              <DropdownMenuItem
+                key={p.provider}
+                aria-describedby={noteId}
+                onSelect={(event) => {
+                  event.preventDefault()
+                  onRefreshProvider(p.provider)
+                }}
+                className="w-full cursor-pointer rounded-none px-3.5 py-2.5"
               >
                 {rowNode}
               </DropdownMenuItem>

@@ -49,34 +49,69 @@ export function hasAccountLimits(p?: ProviderRateLimits | null): boolean {
 
 const AccountDisplay = createContext<UsagePercentageDisplay>('used')
 
+/** Until the person scrolls, readings that arrive leave the keyboard's row in view, or else the account in use. */
+function keepRowInView(list: HTMLDivElement | null): (() => void) | undefined {
+  const rows = list?.firstElementChild
+  if (!list || !rows) {
+    return undefined
+  }
+  let placedAt = list.scrollTop
+  const keep = (): void => {
+    const row =
+      list.querySelector<HTMLElement>('[role=menuitem]:focus-visible') ??
+      list.querySelector<HTMLElement>('[data-current=true]')
+    if (row) {
+      const below = row.offsetTop + row.offsetHeight - list.clientHeight
+      list.scrollTop = Math.min(row.offsetTop, Math.max(list.scrollTop, below))
+    }
+    placedAt = list.scrollTop
+  }
+  const resized = new ResizeObserver(keep)
+  const onFocus = ({ target }: FocusEvent): void => {
+    // A key scrolls to the row it focuses, but only after this event. The pointer focuses rows too.
+    if (target instanceof Element && target.matches(':focus-visible')) {
+      queueMicrotask(keep)
+    }
+  }
+  const stop = (): void => {
+    resized.disconnect()
+    list.style.overflowAnchor = ''
+    list.removeEventListener('focusin', onFocus)
+    list.removeEventListener('scroll', onScroll)
+  }
+  // Any other scroll came from the person.
+  const onScroll = (): void => {
+    if (Math.abs(list.scrollTop - placedAt) > 1) {
+      stop()
+    }
+  }
+  // The browser's own correction for growing rows would look like the person's scroll.
+  list.style.overflowAnchor = 'none'
+  resized.observe(list)
+  resized.observe(rows)
+  list.addEventListener('focusin', onFocus)
+  list.addEventListener('scroll', onScroll, { passive: true })
+  return stop
+}
+
 export function AccountUsageList({
-  display,
   listed,
+  display,
   children
 }: {
-  display: UsagePercentageDisplay
   listed: boolean
+  display: UsagePercentageDisplay
   children: React.ReactNode
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const list = ref.current
-      const row = list?.querySelector<HTMLElement>('[data-current=true]')
-      if (list && row) {
-        const below = row.offsetTop + row.offsetHeight - list.clientHeight
-        list.scrollTop = Math.min(row.offsetTop, below)
-      }
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [listed])
+  useEffect(() => (listed ? keepRowInView(ref.current) : undefined), [listed])
   return (
     <AccountDisplay value={display}>
       <div
         ref={ref}
         className="@container/accounts relative flex max-h-[min(400px,50vh)] min-h-0 flex-col gap-0.5 overflow-y-auto pb-1 scrollbar-sleek"
       >
-        {children}
+        <div className="flex flex-col gap-0.5">{children}</div>
       </div>
     </AccountDisplay>
   )
@@ -133,7 +168,6 @@ export function LiveAccountUsage({
         return (
           <UsageReadingTooltip
             key={line.id}
-            account
             read={() => formatUsageReading(reading, { label, window }, display, t, line.blocked)}
           >
             <div className="grid min-h-5 grid-cols-[minmax(2.75rem,max-content)_minmax(28px,1fr)_2.125rem_5rem] items-center gap-x-1.5 tabular-nums">

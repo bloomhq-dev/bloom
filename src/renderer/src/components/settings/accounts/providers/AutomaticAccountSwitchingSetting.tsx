@@ -187,7 +187,9 @@ export function AutomaticAccountSwitchingSetting({
   const [saving, startTransition] = useTransition()
   const locale = useIntlLocale()
   const named = (list: readonly AutomaticAccountSwitchProvider[]): string =>
-    new Intl.ListFormat(locale, { type: 'conjunction' }).format(list.map(getAgentLabel))
+    new Intl.ListFormat(locale, { type: 'conjunction' }).format(
+      list.map((agent) => getAgentLabel(agent))
+    )
   const able = AUTOMATIC_ACCOUNT_SWITCH_PROVIDERS.filter(rotates)
   const on = able.filter((provider) => !providers?.isOff(provider))
   const off = able.filter((provider) => providers?.isOff(provider))

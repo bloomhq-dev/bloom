@@ -139,7 +139,7 @@ export function VmBuildSheet({
     <div className="flex min-h-full justify-center pt-12">
       <div className="flex w-full max-w-2xl flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground">
             <span className="grid size-4 shrink-0 place-items-center">
               {building ? (
                 <Loader2 className="size-4 text-muted-foreground motion-safe:animate-spin" />
@@ -163,7 +163,7 @@ export function VmBuildSheet({
             tabIndex={building ? undefined : -1}
             aria-hidden={!building}
             className={cn(
-              'text-xs text-muted-foreground transition-opacity duration-150 hover:text-foreground hover:underline motion-reduce:transition-none',
+              'shrink-0 whitespace-nowrap text-xs text-muted-foreground transition-opacity duration-150 hover:text-foreground hover:underline motion-reduce:transition-none',
               !building && 'pointer-events-none opacity-0'
             )}
           >

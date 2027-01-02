@@ -28,6 +28,7 @@ import {
   botChatTreeWorkerRunning,
   WorkerStateIcon
 } from '../../chat-tree/BotChatTreeWorkerRow'
+import { resolveBotChatTreeWorkerExecutionHostId } from '../../work/orchestration-worker-workspace-label'
 import { useWorkerStop, WorkerActivityDetails } from '../../work/WorkerActivityRow'
 import type { BotItemFileContext } from '../opening/bot-item-file-open'
 import { useBotItemFileContext } from './bot-item-link-context'
@@ -236,6 +237,7 @@ function WorkerChip({
           summary={worker.summary}
           chat={chat}
           workspaceId={worker.worktreeId ?? null}
+          workspaceExecutionHostId={resolveBotChatTreeWorkerExecutionHostId(worker, bot.hostId)}
         />
       </HoverCardContent>
     </HoverCard>

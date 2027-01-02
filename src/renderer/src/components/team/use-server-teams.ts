@@ -1,7 +1,7 @@
 // The same choices on the paired servers that have bots: read while the page is open, written only
 // when the person changes something.
 import { useCallback, useEffect, useState } from 'react'
-import { readAgentPickerLaunchSupport } from '@/components/agent/agent-launch-picker-host-reads'
+import { readAgentPickerLaunchSupport } from '@/components/agent/picker-catalog/agent-launch-picker-host-reads'
 import { readHostSettings } from '@/components/settings/host-scope/host-settings-read'
 import {
   hostSupportsLaunchChoices,

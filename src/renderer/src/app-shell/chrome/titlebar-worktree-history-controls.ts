@@ -8,6 +8,7 @@ function hasWorktreeHistory(activeView: UISlice['activeView']): boolean {
     activeView === 'artifacts' ||
     activeView === 'skills' ||
     activeView === 'team' ||
+    activeView === 'plugins' ||
     activeView === 'services'
   )
 }

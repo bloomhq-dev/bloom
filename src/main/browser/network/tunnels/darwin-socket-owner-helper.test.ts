@@ -5,7 +5,10 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { runProcess, spawnProcess } from '@orca/process-host'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { setDarwinSocketOwnerHelperPathForTests } from './darwin-socket-owner-helper'
+import {
+  darwinSocketOwnerHelperPath,
+  setDarwinSocketOwnerHelperPathForTests
+} from './darwin-socket-owner-helper'
 import {
   assertSocksClientOwnerLookup,
   holdSocksClientOwnerLookup,
@@ -19,6 +22,17 @@ afterEach(async () => {
   }
   setDarwinSocketOwnerHelperPathForTests(null)
 })
+
+it.skipIf(process.platform === 'win32')(
+  'finds the socket owner in the outer app from both main and a nested utility',
+  () => {
+    const app = '/Applications/Bloom.app/Contents'
+    const utility = `${app}/Frameworks/Bloom Helper.app/Contents/MacOS/Bloom Helper`
+    const expected = `${app}/MacOS/bloom-socket-owner`
+    expect(darwinSocketOwnerHelperPath(utility, `${app}/Resources`)).toBe(expected)
+    expect(darwinSocketOwnerHelperPath(`${app}/MacOS/Bloom`, undefined)).toBe(expected)
+  }
+)
 
 describe.skipIf(process.platform !== 'darwin')('the macOS connection owner check', () => {
   let dir = ''

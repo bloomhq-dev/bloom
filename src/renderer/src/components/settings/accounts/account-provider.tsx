@@ -143,7 +143,6 @@ export function AccountProvider({
   refreshAction,
   headerAction,
   signIn,
-  finishingSignIn,
   children
 }: {
   id: string
@@ -165,7 +164,6 @@ export function AccountProvider({
   refreshAction?: ReactNode
   headerAction?: ReactNode
   signIn?: ReactNode
-  finishingSignIn?: ReactNode
   children: ReactNode
 }): React.JSX.Element {
   const directory = useContext(ProviderDirectory)
@@ -261,11 +259,7 @@ export function AccountProvider({
           </span>
         </AccountActionPlace>
       </div>
-      <AccountSignInTransition
-        form={signIn ?? directory.signIn(id)}
-        open={shown}
-        finishing={finishingSignIn}
-      >
+      <AccountSignInTransition form={signIn ?? directory.signIn(id)} open={shown}>
         <AccountActionPlace value={accountActionPlace(provider, 'account_row')}>
           <ProviderName value={name}>
             {readsUsage ? (

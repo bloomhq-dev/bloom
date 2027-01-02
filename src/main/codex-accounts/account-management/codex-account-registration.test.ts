@@ -63,7 +63,6 @@ function setup(
       }),
       removeUnlessUnproven: removed
     },
-    login: async () => {},
     resolveSystemDefault: async () =>
       ownLogin === 'unreadable'
         ? undefined
@@ -76,7 +75,7 @@ function setup(
           }
   } as unknown as Dependencies
   return {
-    add: () => new CodexAccountRegistration(dependencies).add({ runtime: 'host' }),
+    add: () => new CodexAccountRegistration(dependencies).add({ runtime: 'host' }, async () => {}),
     settings: () => settings,
     save,
     removed

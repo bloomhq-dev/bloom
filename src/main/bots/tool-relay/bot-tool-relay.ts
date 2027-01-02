@@ -7,6 +7,7 @@ import { resolve } from 'node:path'
 import { BoundedMap } from '#shared/collections/bounded-map'
 import { COMPOSIO_HEADER_SOURCE } from '#shared/composio/composio-apps'
 import { readComposioKey } from '../../composio/composio-key-store'
+import { registerBotToolRelayClose } from '../../shutdown-hooks/core-shutdown-hooks'
 import * as sharedProcesses from '../../mcp-servers/shared-process/shared-mcp-processes'
 import type { McpCommandServer } from '../../mcp-servers/mcp-shared-process-servers'
 import type { BotService } from '../services/bot-service-list'
@@ -557,3 +558,5 @@ export const botToolRelay = new BotToolRelay(
   () => sharedProcesses.sharedMcpProcesses,
   serviceGateSource
 )
+
+registerBotToolRelayClose(() => botToolRelay.close())

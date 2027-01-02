@@ -1,6 +1,6 @@
 import { openBotChat, openBotHomeTab } from '@/lib/bot-catalog'
 import { reviewAccessRequest } from '@/lib/bot-access-requests'
-import { botTarget, type BotOnHost } from '@/lib/bot-hosts'
+
 import type { Bot } from '#shared/bot-types'
 import type { BotSessionActivityRow } from '#shared/bots/work/bot-activity-model'
 import { openBotAutomation } from '../automations/bot-automation-open'
@@ -10,9 +10,9 @@ import { botWorkerRowOpener } from '../work/bot-worker-open'
 import type { BotNeedView } from './use-bot-now'
 
 /** A worker's terminal or a terminal run asks in its own pane. */
-export const paneOpener = (row: BotSessionActivityRow, bot: BotOnHost): (() => void) | null =>
+export const paneOpener = (row: BotSessionActivityRow, bot: Bot): (() => void) | null =>
   row.kind === 'worker'
-    ? botWorkerRowOpener(row, botTarget(bot))
+    ? botWorkerRowOpener(row, bot)
     : row.kind === 'run'
       ? () => openBotAutomation(bot.hostId, row.automationId, row.runId)
       : null
@@ -37,6 +37,8 @@ export function botNeedOpener(bot: Bot, need: BotNeedView): (() => void) | null 
       return () => manageConnectors(bot, need.connector.key)
     case 'access':
       return () => reviewAccessRequest(need.request)
+    case 'wish':
+      return () => void openBotHomeTab(bot)
     case 'paired-ask':
       return () => openPairedAsk(bot)
   }

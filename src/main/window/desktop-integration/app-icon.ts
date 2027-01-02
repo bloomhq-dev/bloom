@@ -3,6 +3,7 @@ import {
   type ChildProcess,
   type ExecFileOptions
 } from 'node:child_process'
+import { access } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { app, BrowserWindow, nativeImage } from 'electron'
 import standardIcon from '../../../../resources/bloom/icon-light.png?asset'
@@ -13,6 +14,7 @@ import {
   stopFollowingMacAppearanceInDock
 } from './mac-standard-dock-icon'
 import { fitAppIconToPlatformShape } from './platform-app-icon-shape'
+import { isFileMissing } from '#shared/errors/errno-code'
 import { toError } from '#shared/errors/to-error'
 
 type ExecFile = (
@@ -26,6 +28,7 @@ type MacDockIconChildProcess = Pick<ChildProcess, 'kill' | 'once'>
 
 type PersistMacDockIconOptions = {
   appBundlePath?: string
+  canRestoreLaunchIcon?: boolean
   execFile?: ExecFile
   isDevApp?: boolean
   platform?: NodeJS.Platform
@@ -51,6 +54,7 @@ const defaultExecFile: ExecFile = (file, args, optionsOrCallback, callback) => {
 
 let macDockIconPersistenceGeneration = 0
 let macDockIconPersistenceQueue = Promise.resolve()
+let macLaunchIconIsClassic: Promise<boolean> | undefined
 
 export function getAppIconPath(value: unknown): string {
   // A missing import (removed file, copied settings) falls back instead of showing a blank tile.
@@ -246,10 +250,31 @@ export function persistMacDockIcon(value: unknown, options: PersistMacDockIconOp
     }
     // No choice writes into the signed bundle; this takes off what an earlier Orca icon wrote there.
     const cleared = await clearMacCustomIconMetadata(execFile, appBundlePath)
-    if (iconId === 'classic' && cleared && generation === macDockIconPersistenceGeneration) {
+    if (
+      iconId === 'classic' &&
+      cleared &&
+      options.canRestoreLaunchIcon !== false &&
+      generation === macDockIconPersistenceGeneration
+    ) {
       followMacAppearanceInDock()
     }
   })
+}
+
+async function applyMacDockIcon(value: unknown, image: Electron.NativeImage): Promise<void> {
+  const appBundlePath = app.isPackaged ? getMacAppBundlePath() : undefined
+  if (!appBundlePath) {
+    app.dock?.setIcon(image)
+    return
+  }
+  // AppKit resets to the launch icon, even after Finder's custom Icon\r file is gone.
+  macLaunchIconIsClassic ??= access(resolve(appBundlePath, 'Icon\r')).then(
+    () => false,
+    isFileMissing
+  )
+  const canRestoreLaunchIcon = await macLaunchIconIsClassic
+  app.dock?.setIcon(value === 'classic' && canRestoreLaunchIcon ? nativeImage.createEmpty() : image)
+  persistMacDockIcon(value, { appBundlePath, canRestoreLaunchIcon })
 }
 
 export function applyAppIcon(value: unknown): void {
@@ -262,7 +287,7 @@ export function applyAppIcon(value: unknown): void {
       followMacAppearanceInDock()
     } else {
       stopFollowingMacAppearanceInDock()
-      app.dock?.setIcon(image)
+      void applyMacDockIcon(value, image).catch(handleMacDockIconQueueError)
     }
   }
   for (const window of BrowserWindow.getAllWindows()) {
@@ -270,5 +295,4 @@ export function applyAppIcon(value: unknown): void {
       window.setIcon(image)
     }
   }
-  persistMacDockIcon(value)
 }
