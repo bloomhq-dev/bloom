@@ -14,6 +14,7 @@ import { useNativeChatSurface } from '../../use-native-chat-surface'
 import { NativeChatDock } from '../../pane/dock/NativeChatDock'
 import type { NativeChatMessageListHandle } from '../../messages/actions/use-native-chat-reveal-latest'
 import { NativeChatComposer } from '../NativeChatComposer'
+import { startNativeChatReply } from './native-chat-reply-context'
 
 const SCOPE = 'reply-fixture'
 const at = (minute: number): number => new Date(2027, 0, 2, 9, minute).getTime()
@@ -155,12 +156,32 @@ const reply = async (frame: HTMLElement, id: string): Promise<void> => {
   await frames(30)
 }
 
+const PARTS = [
+  'Dates follow the language of the computer',
+  'Long names are cut off at 40 letters',
+  'I would fix the dates first.'
+]
+
+/** As the Reply of a selected part does, one part after the other. */
+const pickParts = async (frame: HTMLElement): Promise<void> => {
+  // Dev mode runs this twice; a part already there is not added again.
+  for (const text of PARTS) {
+    startNativeChatReply(row(frame, 'plan'), {
+      messageId: 'plan',
+      author: 'agent',
+      text,
+      part: true
+    })
+  }
+  await frames(30)
+}
+
 const replySent = says(
   'answer',
   'user',
   withNativeChatReplyContext(
     'Leave those, 40 letters is enough.',
-    { author: 'agent', excerpt: 'Long names are cut off at 40 letters' },
+    { quotes: [{ author: 'agent', excerpt: 'Long names are cut off at 40 letters' }] },
     'Claude'
   ),
   12
@@ -196,7 +217,7 @@ const FAR_BACK: NativeChatMessage[] = [
     'user',
     withNativeChatReplyContext(
       'Undo that.',
-      { author: 'agent', excerpt: 'Step 7 moves table 7 over.' },
+      { quotes: [{ author: 'agent', excerpt: 'Step 7 moves table 7 over.' }] },
       'Claude'
     ),
     12
@@ -206,7 +227,7 @@ const FAR_BACK: NativeChatMessage[] = [
     'user',
     withNativeChatReplyContext(
       'And this?',
-      { author: 'agent', excerpt: 'Words nobody said.' },
+      { quotes: [{ author: 'agent', excerpt: 'Words nobody said.' }] },
       'Claude'
     ),
     13
@@ -224,3 +245,21 @@ export const farBack = chat({
   older: [[says('between', 'assistant', `${PLAN}\n\n${PLAN}\n\n${PLAN}`, 0)], BEFORE_SUMMARY]
 })
 export const narrow = chat({}, (frame) => reply(frame, 'done'), 340)
+export const parts = chat({}, pickParts)
+export const narrowParts = chat({}, pickParts, 340)
+export const sentParts = chat({
+  extra: [
+    says(
+      'answer',
+      'user',
+      withNativeChatReplyContext(
+        'The first one now, the second can wait.',
+        {
+          quotes: PARTS.map((part) => ({ author: 'agent', excerpt: part }))
+        },
+        'Claude'
+      ),
+      12
+    )
+  ]
+})

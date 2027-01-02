@@ -1,17 +1,15 @@
 // Which message a sent reply quotes. The sent text names no message, so its words find it.
 import {
   NATIVE_CHAT_REPLY_FORGOTTEN_EXCERPT_MAX,
-  nativeChatReplyExcerpt,
-  type nativeChatReplyQuoteOf
+  nativeChatReplyExcerpt
 } from '@/store/native-chat/replies/native-chat-reply-quote'
 import {
   nativeChatNoticeBlock,
   nativeChatNoticeLook
 } from '#shared/native-chat/transcript/notices/native-chat-notice'
+import type { NativeChatSentReplyQuote } from '#shared/native-chat/input/quotes/native-chat-reply-quote'
 import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import { nativeChatRowCopyText } from '../../messages/actions/native-chat-message-copy-text'
-
-export type NativeChatSentQuote = NonNullable<ReturnType<typeof nativeChatReplyQuoteOf>>
 
 /** Letters and digits only: a selected part is quoted as drawn, without the message's markup. */
 const wordsOf = (text: string): string =>
@@ -33,11 +31,13 @@ export function nativeChatQuotableOf(message: NativeChatMessage): NativeChatQuot
 const PICKED_MAX = 200
 /** The message each quote was last picked on in this window, for quotes that fit more than one. */
 const picked = new Map<string, string>()
-const pickedKey = ({ author, excerpt }: Pick<NativeChatSentQuote, 'author' | 'excerpt'>): string =>
-  `${author}\n${excerpt}`
+const pickedKey = ({
+  author,
+  excerpt
+}: Pick<NativeChatSentReplyQuote, 'author' | 'excerpt'>): string => `${author}\n${excerpt}`
 
 export function rememberNativeChatQuotedMessage(
-  quote: Pick<NativeChatSentQuote, 'author' | 'excerpt'>,
+  quote: Pick<NativeChatSentReplyQuote, 'author' | 'excerpt'>,
   messageId: string
 ): void {
   const key = pickedKey(quote)
@@ -52,7 +52,7 @@ export function rememberNativeChatQuotedMessage(
 /** The nearest message above the reply with the quoted words, whole messages first. */
 export function findNativeChatQuotedMessage(
   messages: readonly NativeChatQuotable[],
-  { author, excerpt }: Pick<NativeChatSentQuote, 'author' | 'excerpt'>
+  { author, excerpt }: Pick<NativeChatSentReplyQuote, 'author' | 'excerpt'>
 ): string | null {
   const said = messages.filter((message) => message.author === author)
   const known = picked.get(pickedKey({ author, excerpt }))

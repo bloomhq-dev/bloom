@@ -265,11 +265,11 @@ export function botGroupReplyDraft(
   return name ? addressBotReply(name, draft, room) : draft
 }
 
-/** A quoted reply to `botId`'s message: an explicit mention wins, an unaddressed draft gets the
- *  member's current name at send time, and a member that left the room leaves the
- *  draft to the room's default. `null` when that name is ambiguous. */
+/** A reply quoting these members: an explicit mention wins, an unaddressed draft gets each one's
+ *  current name at send time, and one that left the room is not named, so without any other the
+ *  draft is left to the room's default. `null` when a name is ambiguous. */
 export function botGroupQuotedReplyDraft(
-  botId: string,
+  botIds: readonly string[],
   draft: string,
   group: Room,
   bots: readonly Named[]
@@ -278,8 +278,22 @@ export function botGroupQuotedReplyDraft(
   if (audience === 'invalid' || audience.addressed) {
     return draft
   }
-  const addressed = botGroupReplyDraft(botId, draft, group, bots)
-  return addressed === draft || botGroupSingleRecipient(addressed, group, bots) === botId
+  const asked: string[] = []
+  let addressed = draft
+  for (const botId of [...new Set(botIds)].toReversed()) {
+    const named = botGroupReplyDraft(botId, addressed, group, bots)
+    if (named !== addressed) {
+      addressed = named
+      asked.push(botId)
+    }
+  }
+  if (asked.length === 0) {
+    return draft
+  }
+  const reached = botGroupDraftAudience(addressed, group, bots)
+  return reached !== 'invalid' &&
+    reached.ids.length === asked.length &&
+    asked.every((id) => reached.ids.includes(id))
     ? addressed
     : null
 }

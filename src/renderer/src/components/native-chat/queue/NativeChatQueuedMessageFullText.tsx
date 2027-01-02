@@ -2,20 +2,18 @@ import {
   NATIVE_CHAT_UNKERNED_CSS,
   nativeChatTextHasUnkernedRun
 } from '@/components/native-chat/composer/editor/native-chat-unkerned-runs'
-import {
-  NativeChatReplyQuoteFull,
-  type NativeChatReplyQuote
-} from '../composer/reply/NativeChatReplyQuoteChip'
+import type { NativeChatSentReplyQuote } from '#shared/native-chat/input/quotes/native-chat-reply-quote'
+import { NativeChatReplyQuoteFull } from '../composer/reply/NativeChatReplyQuoteChip'
 
-/** An opened queued card: the user's words first, then a reply's whole quote, muted. */
+/** An opened queued card: the user's words first, then a reply's whole quotes, muted. */
 export function QueuedMessageFullText({
   id,
   text,
-  quote
+  quotes
 }: {
   id: string
   text: string
-  quote: NativeChatReplyQuote | null
+  quotes: readonly NativeChatSentReplyQuote[]
 }): React.JSX.Element {
   return (
     <div id={id} className="scrollbar-sleek mt-1 max-h-60 overflow-y-auto">
@@ -27,7 +25,9 @@ export function QueuedMessageFullText({
           {text}
         </p>
       ) : null}
-      {quote ? <NativeChatReplyQuoteFull quote={quote} /> : null}
+      {quotes.map((quote, at) => (
+        <NativeChatReplyQuoteFull key={at} quote={quote} />
+      ))}
     </div>
   )
 }

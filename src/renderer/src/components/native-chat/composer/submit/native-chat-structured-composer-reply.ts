@@ -1,7 +1,10 @@
 import type { AgentType } from '#shared/agent-status/contracts/agent-status-types'
 import { formatAgentTypeLabel } from '#shared/agent-status/presentation/agent-type-label'
 import { withNativeChatReplyContext } from '@/store/native-chat/replies/native-chat-reply-quote'
-import type { NativeChatReplyTarget } from '@/store/native-chat/replies/native-chat-reply-target'
+import {
+  nativeChatReplyBotIds,
+  type NativeChatReplyTarget
+} from '@/store/native-chat/replies/native-chat-reply-target'
 import type { NativeChatStructuredComposerTransport } from './native-chat-structured-composer-transport'
 
 /** The text a send carries for the picked reply, and that reply when this send uses it. */
@@ -20,7 +23,7 @@ export function addressNativeChatReply(
   if (!target) {
     return { text, reply: null }
   }
-  const body = transport.addressReply?.(text, target.groupBotId) ?? { text }
+  const body = transport.addressReply?.(text, nativeChatReplyBotIds(target)) ?? { text }
   if ('error' in body) {
     return body
   }

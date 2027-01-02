@@ -3,7 +3,7 @@
 import { useCallback, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { NativeChatCatchUp } from '../history/native-chat-catch-up'
 import type { NativeChatRailItem } from '../rail/native-chat-message-rail-items'
-import type { NativeChatSentQuote } from '../../composer/reply/native-chat-quoted-message'
+import type { NativeChatSentReplyQuote } from '#shared/native-chat/input/quotes/native-chat-reply-quote'
 import type { NativeChatOlderPageResult } from '@/runtime/native-chat/session-read/native-chat-pagination'
 
 /** Bound runaway paging beyond any expected session size. */
@@ -28,7 +28,7 @@ export type NativeChatHistoryJumpTarget =
   /** The message a sent reply quotes; found by its words, above the reply. */
   | {
       kind: 'quoted'
-      quote: Pick<NativeChatSentQuote, 'author' | 'excerpt'>
+      quote: Pick<NativeChatSentReplyQuote, 'author' | 'excerpt'>
       replyId: string
       budget: { pages: number }
       onFound: (messageId: string) => void

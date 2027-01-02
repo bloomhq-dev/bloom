@@ -1,4 +1,4 @@
-// A message the next send replies to, kept per draft scope apart from the draft record so the
+// What the next send replies to, kept per draft scope apart from the draft record so the
 // draft schema stays unchanged. Each window keeps the unsent replies picked in it in memory. A
 // chat's or group's is also saved, and read back once when a window's drafts load; a reply read back
 // is dropped when another window ends or replaces it.
@@ -15,7 +15,7 @@ import type { NativeChatComposerDraftOwner } from '@/store/native-chat/drafts/na
 import {
   NATIVE_CHAT_REPLY_FORGOTTEN_EXCERPT_MAX,
   nativeChatReplyExcerpt,
-  nativeChatReplyQuoteOf
+  nativeChatReplyQuotesOf
 } from './native-chat-reply-quote'
 import {
   installNativeChatDraftRecord,
@@ -39,21 +39,34 @@ export type NativeChatReplySource = {
   forgotten?: boolean
 }
 
-export type NativeChatReplyTarget = {
-  /** Unique per Reply click: a send consumes only the target it captured, never a newer one. */
+export type NativeChatReplyQuote = {
   readonly id: string
-  /** The message Reply was picked on, which the strip can jump to. Empty for a reply rebuilt from
-   *  sent text (Rewind, Edit, a queued edit, a returned send): it keeps its quote but names no message. */
+  /** The message Reply was picked on, which the strip can jump to. Empty for a quote rebuilt from
+   *  sent text (Rewind, Edit, a queued edit, a returned send): it keeps its words but names no message. */
   readonly messageId: string
   readonly author: 'agent' | 'user'
   /** The original speaker's name, even if a different agent will answer. */
   readonly agentLabel?: string
   /** A live group reply addresses the member by id, even after a rename. */
   readonly groupBotId?: string
-  /** The workspace whose chat this is, so removing the workspace forgets the reply. */
-  readonly owner?: NativeChatComposerDraftOwner
+  /** Only what the person selected, so a Reply to another whole message leaves it. */
+  readonly part?: true
   /** What the strip shows and the quote carries; the agent already holds the full message. */
   readonly excerpt: string
+}
+
+export type NativeChatReplyTarget = {
+  /** New with every change: a send consumes only the target it captured, never a newer one. */
+  readonly id: string
+  /** In the order they were picked; never empty. */
+  readonly quotes: readonly NativeChatReplyQuote[]
+  /** The workspace whose chat this is, so removing the workspace forgets the reply. */
+  readonly owner?: NativeChatComposerDraftOwner
+}
+
+/** The group members whose messages the reply quotes. */
+export function nativeChatReplyBotIds(target: NativeChatReplyTarget | null): string[] {
+  return (target?.quotes ?? []).flatMap(({ groupBotId }) => groupBotId ?? [])
 }
 
 /** Scopes remembered at once; older targets are dropped first. */
@@ -87,14 +100,51 @@ function notify(scopeKey: string): void {
   }
 }
 
-export function createNativeChatReplyTarget(message: NativeChatReplySource): NativeChatReplyTarget {
+const nextId = (): string => {
   sequence += 1
+  return `${Date.now().toString(36)}-${sequence}`
+}
+
+const sameQuote = (a: NativeChatReplyQuote, b: NativeChatReplyQuote): boolean =>
+  a.messageId === b.messageId &&
+  a.author === b.author &&
+  a.excerpt === b.excerpt &&
+  a.agentLabel === b.agentLabel
+
+/** Picks what the next send answers: a selected part comes after the quotes already there, a whole
+ *  message takes the place of an earlier whole one. */
+export function addNativeChatReply(
+  scopeKey: string,
+  message: NativeChatReplySource
+): NativeChatReplyQuote {
+  const quote = createNativeChatReplyQuote(message)
+  const held = readNativeChatReplyTarget(scopeKey)?.quotes ?? []
+  const same = quote.part && held.find((other) => sameQuote(other, quote))
+  setNativeChatReplyTarget(scopeKey, {
+    id: nextId(),
+    quotes: same ? held : [...held.filter((other) => quote.part || other.part), quote]
+  })
+  return same || quote
+}
+
+/** Takes one quote off; the last one ends the reply. */
+export function removeNativeChatReplyQuote(scopeKey: string, quoteId: string): void {
+  const quotes = readNativeChatReplyTarget(scopeKey)?.quotes.filter(({ id }) => id !== quoteId)
+  if (quotes?.length) {
+    setNativeChatReplyTarget(scopeKey, { id: nextId(), quotes })
+  } else {
+    cancelNativeChatReplyTarget(scopeKey)
+  }
+}
+
+function createNativeChatReplyQuote(message: NativeChatReplySource): NativeChatReplyQuote {
   return {
-    id: `${Date.now().toString(36)}-${sequence}`,
+    id: nextId(),
     messageId: message.messageId,
     author: message.author,
     agentLabel: message.botName,
     groupBotId: message.botId,
+    ...(message.part ? { part: true } : {}),
     excerpt: message.part
       ? // Every line break, so a Unicode separator cannot carry text out of the quote.
         message.text.trim().replace(/\r\n|[\r\u2028\u2029]/g, '\n')
@@ -105,16 +155,22 @@ export function createNativeChatReplyTarget(message: NativeChatReplySource): Nat
   }
 }
 
-const SavedReply = lazyZodSchema(() =>
-  z.object({
+const SavedReply = lazyZodSchema(() => {
+  const quote = z.object({
     id: z.string(),
     messageId: z.string(),
     author: z.enum(['agent', 'user']),
     agentLabel: z.string().optional(),
     groupBotId: z.string().optional(),
+    part: z.literal(true).optional(),
     excerpt: z.string()
   })
-)
+  return z.union([
+    z.object({ id: z.string(), quotes: z.array(quote).min(1) }),
+    // Saved before a reply could hold several quotes.
+    quote.transform((only) => ({ id: only.id, quotes: [only] }))
+  ])
+})
 
 function parseSavedReply(text: string): NativeChatReplyTarget | undefined {
   try {
@@ -254,14 +310,19 @@ export function nativeChatReplyWasCancelled(scopeKey: string): boolean {
   return cancelled.has(scopeKey)
 }
 
-/** Esc in a message box: drops that box's reply, if it has one, before anything else Esc does there. */
+/** Esc in a message box: drops that box's newest quote, if it has one, before anything else Esc does there. */
 export function cancelNativeChatReplyFrom(target: EventTarget | null): boolean {
   const scopeKey =
     target instanceof Element
       ? target.closest<HTMLElement>('[data-native-chat-composer-scope]')?.dataset
           .nativeChatComposerScope
       : undefined
-  return scopeKey ? cancelNativeChatReplyTarget(scopeKey) : false
+  const newest = scopeKey ? readNativeChatReplyTarget(scopeKey)?.quotes.at(-1) : undefined
+  if (!scopeKey || !newest) {
+    return false
+  }
+  removeNativeChatReplyQuote(scopeKey, newest.id)
+  return true
 }
 
 /** Puts back a reply a refused send had taken, unless its reply was decided since `takenAt`
@@ -274,14 +335,14 @@ export function restoreNativeChatReplyTarget(
 ): boolean {
   const current = readNativeChatReplyTarget(scopeKey)
   if (takenAt === undefined && current) {
-    // Words handed back into a box that already has a reply. Only the same quote, itself rebuilt
-    // from sent text, is already there. A live Reply may be another message with the same words,
-    // so against one, as against any other quote, the words keep their quote.
+    // Words handed back into a box that already has a reply. Only the same quotes, themselves rebuilt
+    // from sent text, are already there. A live Reply may be another message with the same words,
+    // so against one, as against any other quote, the words keep their quotes.
     return (
-      !current.messageId &&
-      current.author === target.author &&
-      current.excerpt === target.excerpt &&
-      current.agentLabel === target.agentLabel
+      current.quotes.length === target.quotes.length &&
+      current.quotes.every(
+        (quote, at) => !quote.messageId && sameQuote(quote, { ...target.quotes[at], messageId: '' })
+      )
     )
   }
   if (takenAt !== undefined && nativeChatReplyCustody(scopeKey) !== takenAt) {
@@ -388,19 +449,23 @@ export function nativeChatReplyTargetFromSentText(text: string): {
   rest: string
   target: NativeChatReplyTarget | null
 } {
-  const quote = nativeChatReplyQuoteOf(text)
-  if (!quote) {
+  const sent = nativeChatReplyQuotesOf(text)
+  if (!sent) {
     return { rest: text, target: null }
   }
-  sequence += 1
   return {
-    rest: quote.rest,
+    rest: sent.rest,
     target: {
-      id: `${Date.now().toString(36)}-${sequence}`,
-      messageId: '',
-      author: quote.author,
-      ...(quote.label ? { agentLabel: quote.label } : {}),
-      excerpt: quote.excerpt
+      id: nextId(),
+      quotes: sent.quotes.map(({ author, label, excerpt }) => ({
+        id: nextId(),
+        messageId: '',
+        author,
+        ...(label ? { agentLabel: label } : {}),
+        // Only parts come in numbers.
+        ...(sent.quotes.length > 1 ? { part: true } : {}),
+        excerpt
+      }))
     }
   }
 }

@@ -1,13 +1,10 @@
 import { createContext, useLayoutEffect, useRef, type RefObject } from 'react'
 import {
-  createNativeChatReplyTarget,
-  setNativeChatReplyTarget,
+  addNativeChatReply,
   type NativeChatReplySource
 } from '@/store/native-chat/replies/native-chat-reply-target'
-import {
-  rememberNativeChatQuotedMessage,
-  type NativeChatSentQuote
-} from './native-chat-quoted-message'
+import type { NativeChatSentReplyQuote } from '#shared/native-chat/input/quotes/native-chat-reply-quote'
+import { rememberNativeChatQuotedMessage } from './native-chat-quoted-message'
 import { nativeChatPrimaryComposer } from '@/store/native-chat/mounted-composers/native-chat-composer-destination'
 
 export type NativeChatReplyBot = Required<Pick<NativeChatReplySource, 'botId' | 'botName'>>
@@ -17,7 +14,7 @@ export const NativeChatReplyBotContext = createContext<NativeChatReplyBot | null
 
 /** Goes to the message a sent reply quotes; `onMissing` when this chat no longer holds it. */
 export type NativeChatQuotedMessageJump = (
-  reply: { quote: Pick<NativeChatSentQuote, 'author' | 'excerpt'>; messageId: string },
+  reply: { quote: Pick<NativeChatSentReplyQuote, 'author' | 'excerpt'>; messageId: string },
   options: { focus: boolean; onMissing: () => void }
 ) => void
 
@@ -26,7 +23,7 @@ export const NativeChatQuotedMessageJumpContext = createContext<NativeChatQuoted
   null
 )
 
-/** Points the chat's message box at `source` and hands the user back to typing there. Does nothing
+/** Quotes `source` above the chat's message box and hands the user back to typing there. Does nothing
  *  while the box is not shown (a question card answers instead); a queued-message editor never takes it. */
 export function startNativeChatReply(from: Element | null, source: NativeChatReplySource): boolean {
   const root = from?.closest<HTMLElement>('[data-native-chat-root]') ?? null
@@ -34,12 +31,11 @@ export function startNativeChatReply(from: Element | null, source: NativeChatRep
   if (!composer) {
     return false
   }
-  const target = createNativeChatReplyTarget({
+  const quote = addNativeChatReply(composer.scopeKey, {
     ...source,
     forgotten: readNativeChatMessageForgotten(root, source.messageId)
   })
-  setNativeChatReplyTarget(composer.scopeKey, target)
-  rememberNativeChatQuotedMessage(target, source.messageId)
+  rememberNativeChatQuotedMessage(quote, source.messageId)
   composer.handle.focus()
   return true
 }

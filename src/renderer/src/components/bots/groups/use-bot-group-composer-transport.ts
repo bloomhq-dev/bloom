@@ -207,12 +207,12 @@ export function useBotGroupComposerTransport(props: {
       ? { sessionPending: true, sessionPendingNotice: attachmentBlockedNotice }
       : {}),
     capturePresentation: chosen?.capturePresentation ?? (() => () => true),
-    addressReply: (text, botId) => {
-      const sent = group && botId ? botGroupQuotedReplyDraft(botId, text, group, bots) : text
+    addressReply: (text, botIds) => {
+      const sent = group ? botGroupQuotedReplyDraft(botIds, text, group, bots) : text
       if (sent === null) {
         return { error: botFailureText(botFailure('groupMentionAmbiguous'), t) }
       }
-      if (group && botId && sent === text) {
+      if (group && botIds.length > 0 && sent === text) {
         const audience = botGroupDraftAudience(text, group, bots)
         // The replied-to bot has left or is not loaded yet; the room's default must not get its words.
         if (audience !== 'invalid' && !audience.addressed) {

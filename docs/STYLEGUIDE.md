@@ -135,7 +135,9 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 30. **Reply comes first under a message.** The arrow with the word, before Copy, under answers and the person's own messages. It always shows under the newest answer; under older ones it comes with the other buttons. In a narrow chat only the arrow stays, and only then it has a tooltip.
     - One word for one thing: a selected part of an answer offers Reply too, for only that part, and so do the right-click menu and the key. "Add to Chat" stays for text that is no message of this chat.
     - The quote stands above the message box with its arrow in coral, and the cursor is in the box. The cross or Escape takes it away.
-    - In the sent message the quote is one line. A click goes to the original, also when that has to be loaded first, and rings it for a moment.
+    - Several parts can go in one message. Each next part comes under the others as one line with the name, its words and its own cross; three lines show, the rest scrolls. Escape takes the newest. Reply on a whole message takes the place of an earlier whole one and leaves the parts.
+    - The agent gets the quotes in that order, then the words. In a room every quoted bot is asked, unless the words name somebody.
+    - In the sent message each quote is one line. A click goes to the original, also when that has to be loaded first, and rings it for a moment.
     - The agent gets the beginning of the message, a selected part in full, and more of a message from before a summary, because it no longer has that one.
 
 ### Signs for states
