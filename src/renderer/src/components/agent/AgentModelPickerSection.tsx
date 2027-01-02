@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { CommandGroup, CommandItem } from '@/components/ui/command'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { ProviderLogo } from '@/components/inference-providers/ProviderLogo'
+import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
 import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 import type { AgentPickerChoice } from './agent-picker-search-rows'
 import type { AgentDedicatedChoices } from '#shared/agent-launch/choices/agent-launch-choices'
@@ -123,7 +123,7 @@ export function AgentModelPickerSection({
             selection="palette"
             density="lane"
             // Grows by a line where a provider and model do not fit on one.
-            className={row.source ? 'h-auto min-h-8 py-1' : undefined}
+            className={row.source ? 'h-auto min-h-8' : undefined}
             disabled={disabled || row.disabled}
             data-jump={row.key}
             data-current={row.current}
@@ -141,7 +141,10 @@ export function AgentModelPickerSection({
               (row.icon ?? (row.toggles === 'open' ? <ChevronUp /> : <ChevronDown />))
             )}
             <span
-              className="flex min-w-0 flex-1 items-baseline justify-between gap-2"
+              className={cn(
+                'flex min-w-0 flex-1 items-baseline justify-between gap-2',
+                row.source && 'my-1'
+              )}
               title={[row.label, section.title, row.detail].filter(Boolean).join(' · ')}
             >
               {/* The source gives way first: variants of one model differ at the end of the name. */}

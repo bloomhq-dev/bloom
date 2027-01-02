@@ -10,7 +10,7 @@ import {
   VERCEL_TOKEN_PASS,
   type InferenceProvider
 } from '#shared/inference-providers/inference-providers'
-import { knownPrice } from '#shared/inference-providers/model-origin'
+import { knownPrice } from '#shared/agent-session/options/model-catalog/model-origin'
 import type { UsageReadingPoint } from '#shared/agent-usage/rate-limits/usage-readings-types'
 import { learnedUsdPerPercent } from '#shared/job-costs/job-limit-share'
 import {
@@ -129,17 +129,15 @@ const providerIdOf = (model: string | null): string | null =>
 /** Whether this limit is about this work: each provider keeps its own, also for one model. */
 function isOfReading(model: string | null, reading: ProviderRateLimits): boolean {
   const providerId = providerIdOf(model)
-  switch (reading.provider) {
-    case 'routerplus':
-      return isRouterPlusModel(model, reading)
-    case 'token-pass':
-      return providerId === VERCEL_TOKEN_PASS.id
-    // A key without a plan belongs to OpenCode's own pay-as-you-go models.
-    case 'opencode-go':
-      return providerId === (reading.apiSpend ? 'opencode' : 'opencode-go')
-    default:
-      return false
+  if (reading.provider === 'routerplus') {
+    return isRouterPlusModel(model, reading)
   }
+  if (reading.provider === 'token-pass') {
+    return providerId === VERCEL_TOKEN_PASS.id
+  }
+  // A key without a plan belongs to OpenCode's own pay-as-you-go models.
+  const goId = reading.apiSpend ? 'opencode' : 'opencode-go'
+  return reading.provider === 'opencode-go' && providerId === goId
 }
 
 function isRouterPlusModel(model: string | null, reading: ProviderRateLimits | null): boolean {

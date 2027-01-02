@@ -30,7 +30,7 @@ import type { StructuredAgentSessionMutationContext } from '../operations/struct
 import { readStructuredSessionRecovery } from '../recovery/structured-agent-session-recovery-read'
 import { fillUnknownModelEfforts } from '../../../../shared/agent-session/options/model-catalog/agent-session-model-efforts'
 import { isRoutingRuntime } from '#shared/inference-providers/inference-providers'
-import { withOtherProviderModels } from '../../../inference-providers/provider-model-catalog'
+import { withOtherProviderModels } from '../../agent-model-catalog/provider-model-catalog'
 import { listedModelDescribing } from '../../../../shared/agent-session/options/model-catalog/structured-agent-session-listed-model'
 
 /** A live child's own answer, or the answer at rest; the goal, usage and rewind either way. */

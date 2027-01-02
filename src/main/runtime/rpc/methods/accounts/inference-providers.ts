@@ -10,7 +10,7 @@ import {
   providerKeysStatus,
   saveProviderKey
 } from '../../../../inference-providers/provider-key-store'
-import { giveProviderKey } from '../../../../inference-providers/give-provider-key'
+import { giveProviderKey } from '../../../environments/give-provider-key'
 
 // Replies say whether there is a key, never what it is. A phone or teammate has no part in this.
 export const INFERENCE_PROVIDER_METHODS = [

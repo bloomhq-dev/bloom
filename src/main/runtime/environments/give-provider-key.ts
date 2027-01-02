@@ -1,8 +1,8 @@
 import { managedProvider } from '#shared/inference-providers/inference-providers'
 import type { ProviderKeysStatus } from '#shared/inference-providers/provider-keys'
-import { getRuntimeEnvironmentRegistryRoot } from '../runtime/environments/catalog/runtime-environment-registry-root'
-import { desktopServerCalls } from '../runtime/environments/requests/desktop-server-calls'
-import { readProviderKey } from './provider-key-store'
+import { getRuntimeEnvironmentRegistryRoot } from './catalog/runtime-environment-registry-root'
+import { desktopServerCalls } from './requests/desktop-server-calls'
+import { readProviderKey } from '../../inference-providers/provider-key-store'
 
 const GIVE_TIMEOUT_MS = 20_000
 
@@ -19,8 +19,7 @@ export async function giveProviderKey(
   }
   const call =
     desktopServerCalls?.call ??
-    (await import('../runtime/environments/requests/runtime-environment-transport-routing'))
-      .callRuntimeEnvironment
+    (await import('./requests/runtime-environment-transport-routing')).callRuntimeEnvironment
   const response = await call(
     getRuntimeEnvironmentRegistryRoot(),
     environmentId,

@@ -1,6 +1,6 @@
 // The busy workers in a bot's card: what each does, which agent and model, how long, and its tokens.
 import { useState } from 'react'
-import { ModelSourceIcon } from '@/components/inference-providers/ProviderLogo'
+import { ModelSourceIcon } from '@/components/agent/icons/ProviderLogo'
 import { Button } from '@/components/ui/button'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'

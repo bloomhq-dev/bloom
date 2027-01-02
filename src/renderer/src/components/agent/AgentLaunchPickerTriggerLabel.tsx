@@ -42,7 +42,9 @@ function AgentLaunchPickerTriggerLabel({
       <span
         className={cn(
           'min-w-0 flex-1 text-left',
-          wide ? 'line-clamp-2 whitespace-normal [overflow-wrap:anywhere]' : 'truncate',
+          wide
+            ? 'my-1.5 line-clamp-2 leading-4 whitespace-normal [overflow-wrap:anywhere]'
+            : 'truncate',
           muted && 'text-muted-foreground'
         )}
       >
@@ -131,7 +133,7 @@ export function AgentLaunchPickerTrigger({
               ? terminalBadge || wide
                 ? 'max-w-80'
                 : 'max-w-72'
-              : cn('w-full min-w-0', wide && 'h-auto min-h-9 py-1.5 leading-4')
+              : cn('w-full min-w-0', wide && 'h-auto min-h-9')
           }
           disabled={disabled || !settled}
           onKeyDown={(event) => {

@@ -1,5 +1,5 @@
 /** What a computer tells about its keys: never the key, not even a part of it. */
-export type ProviderKeyState = {
+type ProviderKeyState = {
   providerId: string
   /** `unreadable`: saved under another sign-in of this computer, so it has to be entered again. */
   key: 'saved' | 'none' | 'unreadable'

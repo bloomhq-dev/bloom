@@ -8,8 +8,8 @@ import { planStartupWithPromptCandidate } from '../../../shared/agent-launch/sta
 import { buildSleepingAgentLaunchConfig } from '../../../shared/agent-session/lifecycle/resume/sleeping-agent-launch-config'
 import type { SleepingAgentLaunchConfig } from '../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
-import { managedChoice } from '#shared/inference-providers/model-origin'
-import { terminalRefusal } from '../../inference-providers/opencode-provider-start'
+import { managedChoice } from '#shared/agent-session/options/model-catalog/model-origin'
+import { terminalRefusal } from './opencode-provider-start'
 import { probeOpenCodeLaunchModelContext } from './opencode-launch-model-context'
 import {
   isOpenCodeLaunchEffort,

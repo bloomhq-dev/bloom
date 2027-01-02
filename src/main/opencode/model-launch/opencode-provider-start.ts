@@ -12,11 +12,11 @@ import {
   managedChoice,
   managedModelId,
   providerAndModel
-} from '#shared/inference-providers/model-origin'
+} from '#shared/agent-session/options/model-catalog/model-origin'
 import { hasReachedAppVersion } from '#shared/app-lifecycle/identity/app-version'
-import { readOpenCodeInlineConfig } from '../opencode/opencode-inline-config'
+import { readOpenCodeInlineConfig } from '../opencode-inline-config'
 import { readEnvironmentVariable } from '#shared/shell/launch/environment-overlay'
-import { readProviderKey } from './provider-key-store'
+import { readProviderKey } from '../../inference-providers/provider-key-store'
 import {
   configProblem,
   configuredModel,
@@ -31,11 +31,11 @@ import {
 /** The first on which the rules below were proven; an older one could leave them unread. */
 const RULES_SINCE = '2.6.7'
 
-export class ProviderStartRefusal extends Error {
+class ProviderStartRefusal extends Error {
   override readonly name = 'ProviderStartRefusal'
 }
 
-export const modelRefusal = (provider: ManagedInferenceProvider, model: string): string =>
+const modelRefusal = (provider: ManagedInferenceProvider, model: string): string =>
   provider.managed.models.length === 1
     ? `${provider.name} only runs ${provider.managed.models[0].name} in Bloom, so “${model}” was not started.`
     : `${provider.name} does not run “${model}”. Choose one of its models in the list.`
@@ -43,7 +43,7 @@ export const modelRefusal = (provider: ManagedInferenceProvider, model: string):
 export const terminalRefusal = (provider: ManagedInferenceProvider): string =>
   `${provider.name} works in chats, not in a terminal. Start this one as a chat.`
 
-export const noKeyRefusal = (provider: ManagedInferenceProvider): string =>
+const noKeyRefusal = (provider: ManagedInferenceProvider): string =>
   `This computer has no key of ${provider.name}. Add it in Settings, Providers.`
 
 function problemWords(provider: ManagedInferenceProvider, { file, why }: ConfigProblem): string {
@@ -66,7 +66,7 @@ const providerRule = (resource: string, effect: 'allow' | 'deny') => ({
 })
 
 /** Every place OpenCode takes an id, an address or a body from, filled in, so no file fills it. */
-export function managedOpenCodeConfig(
+function managedOpenCodeConfig(
   inline: Record<string, unknown>,
   provider: ManagedInferenceProvider,
   model: ManagedModel,
@@ -166,7 +166,7 @@ function withRestrictedProvidersShut(
   }
 }
 
-export type ProviderStart = {
+type ProviderStart = {
   /** Null for a provider the person set up in OpenCode. */
   providerId: string | null
   env: Record<string, string>

@@ -1,6 +1,9 @@
 import { isPiModelOptionId } from '#shared/agent-session/options/catalog-providers/agent-session-option-catalog-pi'
 import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
-import { providerAndModel, routedModelWords } from '#shared/inference-providers/model-origin'
+import {
+  providerAndModel,
+  routedModelWords
+} from '#shared/agent-session/options/model-catalog/model-origin'
 import type { AgentPickerEntry } from '#shared/agent-launch/picker/agent-launch-picker'
 import { getAgentSessionOptionLaunchCatalog } from '#shared/agent-session/options/agent-session-option-catalog'
 

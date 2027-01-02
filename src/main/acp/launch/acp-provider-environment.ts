@@ -1,8 +1,11 @@
 import { homedir } from 'node:os'
 import { isRoutingRuntime } from '#shared/inference-providers/inference-providers'
 import { overlayLaunchEnvironment } from '#shared/shell/launch/environment-overlay'
-import { childEnvironmentView } from '../acp/launch/acp-structured-launch-skill-roots'
-import { openCodeProviderStart, PROVIDER_KEY_VARIABLES } from './opencode-provider-start'
+import { childEnvironmentView } from './acp-structured-launch-skill-roots'
+import {
+  openCodeProviderStart,
+  PROVIDER_KEY_VARIABLES
+} from '../../opencode/model-launch/opencode-provider-start'
 
 type LaunchEnvironment = {
   env: Record<string, string>

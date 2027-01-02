@@ -1,6 +1,6 @@
 // Who runs the model, apart from the program that asks for it: one list for every screen and start.
 
-export type InferenceProviderLogo = 'relace' | 'vercel' | 'routerplus' | 'opencode'
+type InferenceProviderLogo = 'relace' | 'vercel' | 'routerplus' | 'opencode'
 
 /** US dollars for a million tokens, as the provider publishes them. */
 export type InferencePrice = { input: number; cacheRead: number; output: number }
@@ -16,7 +16,7 @@ export type ManagedModel = {
 }
 
 /** Bloom holds the key and writes the setup of these; every other one is set up in OpenCode itself. */
-export type ManagedProvider = {
+type ManagedProvider = {
   baseUrl: string
   /** Only the OpenCode process gets this; its config names the variable, never the key. */
   keyVariable: string
@@ -38,7 +38,7 @@ export type InferenceProvider = {
 
 /** The programs that leave the choice of provider to the person. */
 export const ROUTING_RUNTIMES = ['opencode', 'opencode2'] as const
-export type RoutingRuntime = (typeof ROUTING_RUNTIMES)[number]
+type RoutingRuntime = (typeof ROUTING_RUNTIMES)[number]
 
 export const isRoutingRuntime = (agent: string | null | undefined): agent is RoutingRuntime =>
   agent === 'opencode' || agent === 'opencode2'

@@ -2,13 +2,13 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { AgentPickerModelRow } from '@/components/agent/AgentPickerModelRow'
 import { pickerRowLabel } from '@/components/agent/agent-launch-model-label'
-import { routedModelWords } from '#shared/inference-providers/model-origin'
+import { routedModelWords } from '#shared/agent-session/options/model-catalog/model-origin'
 import { AgentLaunchPickerTrigger } from '@/components/agent/AgentLaunchPickerTriggerLabel'
 import { Command, CommandList } from '@/components/ui/command'
 import { DropdownMenu } from '@/components/ui/dropdown-menu'
 import { TeamCard, TeamRow, TeamSection } from '@/components/team/TeamParts'
 import { startWords } from '@/components/team/team-words'
-import { ProviderLogo } from './ProviderLogo'
+import { ProviderLogo } from '../agent/icons/ProviderLogo'
 
 const MODELS = [
   'relace/deepseek-ai/DeepSeek-V4.1-Flash-1214',

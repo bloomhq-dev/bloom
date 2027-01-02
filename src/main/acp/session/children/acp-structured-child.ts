@@ -13,7 +13,7 @@ import { acpRunningPermission } from '../../options/acp-live-permission-mode'
 import { AcpAgentError } from '../../transport/acp-errors'
 import { acpAuthenticationRequired, acpSignInRequiredFailure } from '../../turns/acp-prompt-failure'
 import type { AcpStructuredSession } from '../acp-structured-session-contract'
-import { needsOtherProviderStart } from '../../../inference-providers/opencode-provider-start'
+import { needsOtherProviderStart } from '../../../opencode/model-launch/opencode-provider-start'
 
 export type AcpStructuredChild = Pick<
   AcpStructuredSession,

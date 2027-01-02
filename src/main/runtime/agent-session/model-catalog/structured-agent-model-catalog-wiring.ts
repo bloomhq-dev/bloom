@@ -181,7 +181,7 @@ async function constructCatalogOwner(
             import('../../../native-chat/agent-model-catalog/agent-model-catalog-service'),
             import('../../../native-chat/agent-session-wire/providers/structured-agent-session-provider-support'),
             import('../records/agent-session-passive-read-folder'),
-            import('../../../inference-providers/provider-model-catalog')
+            import('../../../native-chat/agent-model-catalog/provider-model-catalog')
           ])
           const service = createAgentModelCatalogService({
             store: agentModelCatalogStore,

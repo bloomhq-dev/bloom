@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ProviderLogo } from '@/components/inference-providers/ProviderLogo'
+import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
 import type {

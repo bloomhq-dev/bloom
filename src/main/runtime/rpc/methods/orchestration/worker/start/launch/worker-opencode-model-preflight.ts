@@ -1,5 +1,5 @@
 import { homedir } from 'node:os'
-import { providerRefusalHere } from '../../../../../../../inference-providers/opencode-provider-start'
+import { providerRefusalHere } from '../../../../../../../opencode/model-launch/opencode-provider-start'
 import {
   prepareFederationConfiguredWorkerStart,
   resolveWorkerConfiguredAgentParams

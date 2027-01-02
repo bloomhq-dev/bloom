@@ -8,6 +8,7 @@ import { forgetHostModelCatalogSnapshots } from '@/runtime/native-chat/model-cat
 import { ROUTING_RUNTIMES } from '#shared/inference-providers/inference-providers'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
+import { errorMessage } from '#shared/errors/error-message'
 import type { ProviderKeysStatus } from '#shared/inference-providers/provider-keys'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { INFERENCE_PROVIDERS_RUNTIME_CAPABILITY } from '#shared/remote-runtime/protocol/account-runtime-capabilities'
@@ -118,7 +119,7 @@ export function useProviderKeys(): {
               await callRuntimeRpc(targetOf(place), 'inferenceProviders.saveKey', params, WAIT)
             )
           } catch (error) {
-            failed.push(`${place.name}: ${error instanceof Error ? error.message : String(error)}`)
+            failed.push(`${place.name}: ${errorMessage(error)}`)
           }
         }
         if (failed.length > 0) {

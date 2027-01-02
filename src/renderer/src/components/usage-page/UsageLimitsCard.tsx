@@ -1,6 +1,6 @@
 import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
 import { formatPlanLabel } from '@/lib/provider-accounts/usage-roster-formatting'
-import { ProviderLogo } from '@/components/inference-providers/ProviderLogo'
+import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
 import { cn } from '@/lib/class-names'
 import { SettingsGroup } from '../settings/section-layout/SettingsGroup'
 import type { Translate } from '@/i18n/use-translate'

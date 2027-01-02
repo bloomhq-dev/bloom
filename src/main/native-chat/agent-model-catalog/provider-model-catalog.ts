@@ -1,13 +1,19 @@
 // The models of the providers Bloom sets up, in every list of OpenCode's models.
-import type { AgentModelCatalogService } from '../native-chat/agent-model-catalog/agent-model-catalog-service-contract'
+import type { AgentModelCatalogService } from './agent-model-catalog-service-contract'
 import type { AgentSessionModelCatalogResult } from '#shared/agent-session/agent-session-wire'
 import type { AgentSessionModelOption } from '#shared/agent-session/options/model-catalog/agent-session-model-option'
 import {
   isRoutingRuntime,
   MANAGED_PROVIDERS
 } from '#shared/inference-providers/inference-providers'
-import { managedChoice, managedModelId } from '#shared/inference-providers/model-origin'
-import { providerKeyPresent, providerKeysStatus } from './provider-key-store'
+import {
+  managedChoice,
+  managedModelId
+} from '#shared/agent-session/options/model-catalog/model-origin'
+import {
+  providerKeyPresent,
+  providerKeysStatus
+} from '../../inference-providers/provider-key-store'
 
 const managedModels = (hasKey: (providerId: string) => boolean): AgentSessionModelOption[] =>
   MANAGED_PROVIDERS.filter(({ id }) => hasKey(id)).flatMap((provider) =>

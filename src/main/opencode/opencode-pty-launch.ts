@@ -33,7 +33,38 @@ import { installOpenCodeStartupPromptForLaunch } from './startup-prompts/opencod
 import { needsOpenCodePrivateServer, withOpenCodeStandaloneServer } from './opencode-private-server'
 import { applyOpenCodeRootModelOverlay } from './model-launch/opencode-root-model-launch'
 import { modelInOpenCodeCommand } from './model-launch/opencode-root-model-overlay'
-import { openCodeProviderStart } from '../inference-providers/opencode-provider-start'
+import { openCodeProviderStart } from './model-launch/opencode-provider-start'
+
+/** Refuses what Bloom may not start in a terminal, and hands on the rules for the rest. */
+async function keepTerminalToItsProvider(
+  command: string,
+  launchEnv: Record<string, string>,
+  probeEnv: Record<string, string>,
+  options: { shell?: AgentStartupShell; cwd?: string; envToDelete: string[] },
+  cli: { version: string | null; pluginApi: string | null }
+): Promise<string> {
+  const rules = await openCodeProviderStart({
+    agent: 'opencode',
+    model: options.shell ? modelInOpenCodeCommand(command, options.shell) : null,
+    version: cli.version,
+    env: { ...probeEnv, ...launchEnv },
+    homePath: homedir(),
+    directory: options.cwd ?? homedir(),
+    surface: 'terminal'
+  })
+  if (!rules.env.OPENCODE_CONFIG_CONTENT) {
+    return command
+  }
+  Object.assign(launchEnv, rules.env)
+  const deletion = options.envToDelete.indexOf('OPENCODE_CONFIG_CONTENT')
+  if (deletion !== -1) {
+    options.envToDelete.splice(deletion, 1)
+  }
+  // A shared server would never read this start's rules.
+  return cli.pluginApi === 'v2' && options.shell
+    ? withOpenCodeStandaloneServer(command, options.shell)
+    : command
+}
 
 export async function prepareOpenCodePtyLaunch(options: {
   command: string | undefined
@@ -82,7 +113,13 @@ export async function prepareOpenCodePtyLaunch(options: {
     env: probeEnv
   })
   if (!capabilities || capabilities.pluginApi === 'unknown') {
-    return { env, command }
+    const launchEnv = { ...env }
+    const names = /\bopencode2?\b/.test(command ?? '')
+    if (!options.wsl && command && names) {
+      const unknown = { version: capabilities?.version ?? null, pluginApi: null }
+      await keepTerminalToItsProvider(command, launchEnv, probeEnv, options, unknown)
+    }
+    return { env: Object.keys(launchEnv).length > 0 ? launchEnv : env, command }
   }
   const launchEnv: Record<string, string> = {
     ...env,
@@ -163,27 +200,7 @@ export async function prepareOpenCodePtyLaunch(options: {
     }
   }
   if (!options.wsl && command) {
-    const rules = await openCodeProviderStart({
-      agent: 'opencode',
-      model: options.shell ? modelInOpenCodeCommand(command, options.shell) : null,
-      version: capabilities.version,
-      env: { ...probeEnv, ...launchEnv },
-      homePath: homedir(),
-      directory: options.cwd ?? homedir(),
-      surface: 'terminal'
-    })
-    if (rules.env.OPENCODE_CONFIG_CONTENT) {
-      Object.assign(launchEnv, rules.env)
-      const deletion = options.envToDelete.indexOf('OPENCODE_CONFIG_CONTENT')
-      if (deletion !== -1) {
-        options.envToDelete.splice(deletion, 1)
-      }
-      // A shared server would never read this start's rules.
-      command =
-        capabilities.pluginApi === 'v2' && options.shell
-          ? withOpenCodeStandaloneServer(command, options.shell)
-          : command
-    }
+    command = await keepTerminalToItsProvider(command, launchEnv, probeEnv, options, capabilities)
   }
   if (options.wsl) {
     addWslEnvKeys(launchEnv, ['ORCA_OPENCODE_PLUGIN_API'])

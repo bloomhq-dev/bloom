@@ -1,5 +1,5 @@
 import { pickerRowLabel } from '@/components/agent/agent-launch-model-label'
-import { routedModelWords } from '#shared/inference-providers/model-origin'
+import { routedModelWords } from '#shared/agent-session/options/model-catalog/model-origin'
 import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 

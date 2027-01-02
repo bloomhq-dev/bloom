@@ -1,6 +1,9 @@
-import type { AcpDialect } from '../acp/acp-dialects/acp-dialect'
-import { AcpAuthRequiredError, acpErrorDataWords } from '../acp/transport/acp-errors'
-import { managedChoice, modelOrigin } from '#shared/inference-providers/model-origin'
+import type { AcpDialect } from './acp-dialect'
+import { AcpAuthRequiredError, acpErrorDataWords } from '../transport/acp-errors'
+import {
+  managedChoice,
+  modelOrigin
+} from '#shared/agent-session/options/model-catalog/model-origin'
 
 /** A failed turn says which provider refused it; another one never takes over. */
 export function withProviderNamedFailures(

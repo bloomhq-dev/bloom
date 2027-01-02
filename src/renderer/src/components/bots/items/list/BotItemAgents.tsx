@@ -1,6 +1,6 @@
 // Which agent and model work on an item, with the tokens so far: each pair once, never a list of workers.
 import { useMemo } from 'react'
-import { ModelSourceIcon } from '@/components/inference-providers/ProviderLogo'
+import { ModelSourceIcon } from '@/components/agent/icons/ProviderLogo'
 import { useTranslate } from '@/i18n/use-translate'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'

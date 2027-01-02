@@ -17,8 +17,8 @@ import { isTuiAgent } from '../../../../../../../../shared/agent-launch/catalog/
 import type { RuntimeHostPart } from '../../../../../../construction/runtime-host-part'
 import type { AgentMailPart } from '../../../../../../orchestration/mailbox/agent-mail-part'
 import type { AgentMessageSender } from '../../../../../../../../shared/agent-session/journal/agent-session-message-source'
-import { terminalRefusal } from '../../../../../../../inference-providers/opencode-provider-start'
-import { managedChoice } from '#shared/inference-providers/model-origin'
+import { terminalRefusal } from '../../../../../../../opencode/model-launch/opencode-provider-start'
+import { managedChoice } from '#shared/agent-session/options/model-catalog/model-origin'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 import { structuredWorkerSession } from '../../../../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 

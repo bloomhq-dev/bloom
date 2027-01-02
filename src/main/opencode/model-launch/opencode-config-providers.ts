@@ -4,11 +4,8 @@ import { isPlainRecord } from '#shared/validation/plain-record'
 import { isNonBlankString } from '#shared/validation/non-empty-string'
 import { readEnvironmentVariable } from '#shared/shell/launch/environment-overlay'
 import type { ManagedInferenceProvider } from '#shared/inference-providers/inference-providers'
-import {
-  openCodeModelConfigFiles,
-  openCodeUserConfigFiles
-} from '../opencode/model-launch/opencode-model-config-files'
-import { parseJsoncObject, readConfigText } from '../opencode/model-launch/opencode-config-text'
+import { openCodeModelConfigFiles, openCodeUserConfigFiles } from './opencode-model-config-files'
+import { parseJsoncObject, readConfigText } from './opencode-config-text'
 
 type ConfigObject = Record<string, unknown>
 
@@ -76,7 +73,7 @@ const settingsOf = (entry: ConfigObject): ConfigObject => ({
   ...(isPlainRecord(entry.settings) ? entry.settings : {})
 })
 
-export function baseUrlOf(entry: ConfigObject): string | null {
+function baseUrlOf(entry: ConfigObject): string | null {
   const settings = settingsOf(entry)
   const said = settings.baseURL ?? settings.baseUrl ?? entry.api
   return isNonBlankString(said) ? said.trim().replace(/\/+$/, '') : null

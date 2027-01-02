@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { ManagedInferenceProvider } from '#shared/inference-providers/inference-providers'
+import { errorMessage } from '#shared/errors/error-message'
 import { ProviderHead, ProviderModels, ProviderRow } from './ProviderHead'
 
 export type ProviderComputer = {
@@ -77,7 +78,7 @@ export function ProviderKeyCard({
     try {
       await work()
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : String(error))
+      setFailure(errorMessage(error))
     }
     setBusy(null)
   }

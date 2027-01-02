@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { launchModelLabel, pickerModelName } from '@/components/agent/agent-launch-model-label'
-import { routedModelWords } from '#shared/inference-providers/model-origin'
+import { routedModelWords } from '#shared/agent-session/options/model-catalog/model-origin'
 import { readModelMenuCatalog } from '@/runtime/native-chat/model-catalogs/model-menu-catalog-read'
 import type { AgentSessionModelCatalogResult } from '#shared/agent-session/agent-session-wire'
 import {

@@ -17,7 +17,7 @@ import { withChatModel } from '../../options/protocol/agent-session-execution-op
 import { unlistedModelLabel } from '../../options/model-catalog/model-id-label'
 import { listedModelDescribing } from '../../options/model-catalog/structured-agent-session-listed-model'
 import type { StructuredAgentSessionTargetSelection } from '../../requests/structured-agent-session-send-mutation'
-import { providerAndModel, routedModelWords } from '../../../inference-providers/model-origin'
+import { providerAndModel, routedModelWords } from '../../options/model-catalog/model-origin'
 import { isRecord } from '../../../validation/record'
 import { isNonNegativeSafeInteger } from '../../../validation/non-negative-safe-integer'
 

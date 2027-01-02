@@ -8,7 +8,7 @@ import type {
 } from '#shared/agent-launch/picker/agent-launch-picker'
 import { switchSurface } from './agent-model-own-draft'
 import type { AgentPickerChoice } from './agent-picker-search-rows'
-import { ProviderLogo } from '@/components/inference-providers/ProviderLogo'
+import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
 import type { AgentModelPickerRow } from './AgentModelPickerSection'
 import { AgentModelPickerSetup } from './AgentModelPickerSetup'
 

@@ -1,7 +1,7 @@
 import type { Translate } from '@/i18n/use-translate'
 import { formatContextTokenCount } from '#shared/native-chat/native-chat-context-usage-summary'
 import { agentModel } from '#shared/agent-status/presentation/agent-model-words'
-import { providerAndModel } from '#shared/inference-providers/model-origin'
+import { providerAndModel } from '#shared/agent-session/options/model-catalog/model-origin'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 
 /** "Claude · Opus 5.6", "RouterPlus — DeepSeek V4.1". */

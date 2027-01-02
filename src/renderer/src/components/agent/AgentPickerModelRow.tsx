@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { ProviderLogo } from '@/components/inference-providers/ProviderLogo'
+import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
 import { CommandItem } from '@/components/ui/command'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -37,7 +37,7 @@ export function AgentPickerModelRow({
       value={value}
       keywords={detail ? [label, detail] : [label]}
       selection="palette"
-      className={source ? 'h-auto min-h-8 py-1 leading-4' : undefined}
+      className={source ? 'h-auto min-h-8' : undefined}
       disabled={disabled}
       data-current={current}
       aria-current={current || undefined}
@@ -47,7 +47,7 @@ export function AgentPickerModelRow({
     >
       {source ? <ProviderLogo provider={source} size={14} /> : null}
       <span
-        className="flex min-w-0 flex-1 items-baseline gap-2"
+        className={cn('flex min-w-0 flex-1 items-baseline gap-2', source && 'my-1 leading-4')}
         title={detail ? `${label} ${detail}` : label}
       >
         <span

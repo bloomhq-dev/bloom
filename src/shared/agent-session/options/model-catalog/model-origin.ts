@@ -1,5 +1,5 @@
-import { splitOpenCodeModel } from '../agent-usage/rate-limits/routerplus-model-usage'
-import { labelFromModelId } from '../agent-session/options/model-catalog/model-id-label'
+import { splitOpenCodeModel } from '../../../agent-usage/rate-limits/routerplus-model-usage'
+import { labelFromModelId } from './model-id-label'
 import {
   inferenceProvider,
   isKnownProvider,
@@ -9,10 +9,10 @@ import {
   type InferenceProvider,
   type ManagedInferenceProvider,
   type ManagedModel
-} from './inference-providers'
+} from '../../../inference-providers/inference-providers'
 
 /** Which program asked, who ran the model and which model; null is not known, and never a guess. */
-export type ModelOrigin = {
+type ModelOrigin = {
   runtime: string
   provider: InferenceProvider | null
   /** As that provider spells it. */
@@ -28,7 +28,7 @@ export function modelOrigin(runtime: string, model: string | null | undefined): 
     : { runtime, provider: null, model: said }
 }
 
-export type ManagedChoice =
+type ManagedChoice =
   | { kind: 'unmanaged' }
   | { kind: 'allowed'; provider: ManagedInferenceProvider; model: ManagedModel }
   | { kind: 'refused'; provider: ManagedInferenceProvider; model: string }

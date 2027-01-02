@@ -4,8 +4,8 @@ import {
   launchAntigravityChatAuth
 } from '../../antigravity/chat/antigravity-chat-auth-environment'
 import { resolveAcpVersionedSpec } from './acp-launch-version'
-import { managedChoice } from '#shared/inference-providers/model-origin'
-import { withInferenceProviderEnv } from '../../inference-providers/acp-provider-environment'
+import { managedChoice } from '#shared/agent-session/options/model-catalog/model-origin'
+import { withInferenceProviderEnv } from './acp-provider-environment'
 import { botToolsOffInstruction } from '../../bots/tools/bot-launch-tools'
 import { withSessionMcpToolsEnv } from '../../mcp-servers/session-mcp-tools'
 import { acpSpecRelays } from '../process/acp-relay-work-markers'
