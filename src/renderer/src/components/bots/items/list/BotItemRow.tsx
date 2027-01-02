@@ -38,6 +38,7 @@ type BotItemRowProps = {
   stale: boolean
   /** In the Snoozed group: grey like Stale, its wake time where the age goes. */
   snoozed?: boolean
+  unseen?: boolean
   snoozing: BotItemSnoozing
   selected: boolean
   /** Some row is checked: every row shows its checkbox. */
@@ -144,6 +145,7 @@ function BotItemRowView({
   item,
   stale,
   snoozed = false,
+  unseen,
   snoozing,
   selected,
   selecting,
@@ -266,6 +268,9 @@ function BotItemRowView({
                       'group-has-[:focus-visible]/item:invisible group-hover/item:invisible group-has-[[aria-expanded=true]]/item:invisible'
                   )}
                 >
+                  {unseen ? (
+                    <span aria-hidden className="size-1.5 rounded-full bg-foreground" />
+                  ) : null}
                   {person ? (
                     <span className="max-w-28 truncate text-xs text-muted-foreground">
                       {person}

@@ -141,10 +141,10 @@ export async function splitUsageCacheFileViaWorker(
 }
 
 /** Reads the next few seconds of logs into Bloom's day-book. */
-export function fillUsageBookViaWorker(
+export async function fillUsageBookViaWorker(
   request: UsageBookFillRequest
 ): Promise<UsageBookFillAnswer> {
-  return getSharedClient().fillUsageBook(request)
+  return (await getSharedClient()).fillUsageBook(request)
 }
 
 export async function stopUsageScanWorker(): Promise<void> {

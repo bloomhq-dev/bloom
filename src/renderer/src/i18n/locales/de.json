@@ -36329,7 +36329,8 @@
       "olderStay": "Ihre Chats und Dateien bleiben.",
       "olderExcept": "Auch ihre Chats werden gelöscht, außer auf Computern mit einem älteren Orca.",
       "changed": "Etwas hat sich geändert. Diese Bots wurden noch nicht gelöscht.",
-      "olderExceptShared": "Auch die Chats aller Personen mit ihnen werden gelöscht, außer auf Computern mit einem älteren Orca."
+      "olderExceptShared": "Auch die Chats aller Personen mit ihnen werden gelöscht, außer auf Computern mit einem älteren Orca.",
+      "deleteDescription": "Ihre Ordner bleiben auf der Festplatte erhalten, samt Seele und Gedächtnis: {{names}}."
     },
     "sideChats": "Neben-Chats",
     "imessage": {

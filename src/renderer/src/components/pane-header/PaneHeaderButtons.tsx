@@ -39,7 +39,7 @@ export function isPaneHeaderButtonsTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(`[${PANE_HEADER_BUTTONS_ATTRIBUTE}]`) !== null
 }
 
-function paneHeaderButtonShown(
+export function paneHeaderButtonShown(
   settings: GlobalSettings | null | undefined,
   button: PaneHeaderButtonId
 ): boolean {

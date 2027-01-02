@@ -70,7 +70,12 @@ export async function loadJobSelector(root, routingRoot = root) {
       return { file, workflow, trigger: pullRequestTrigger(workflow) }
     })
     .filter(({ trigger }) => trigger)
-  const read = readOutputs(workflows.find(({ file }) => file === PR_WORKFLOW).workflow)
+  // Bloom runs its checks directly on pull_request, without Orca's classifier outputs.
+  const pr = workflows.find(({ file }) => file === PR_WORKFLOW)
+  if (!pr && !workflows.some(({ file }) => file === '.github/workflows/bloom-check.yml')) {
+    throw new Error('Expected a pull request check workflow')
+  }
+  const read = pr ? readOutputs(pr.workflow) : new Set()
   const prJobs = PR_CHECK_JOBS.filter((job) => read.has(job))
   return (file) => {
     const started = new Map()
@@ -81,12 +86,18 @@ export async function loadJobSelector(root, routingRoot = root) {
         : 'pr-code-change-scope.mjs'
       started.set(`pr.yml ${job}`, `${ROUTING}/${list}`)
     }
-    const e2e = [...selectPrE2eSpecs([file]), ...(hasWslSourceChange([file]) ? ['pr.yml wsl'] : [])]
+    const e2e = pr
+      ? [...selectPrE2eSpecs([file]), ...(hasWslSourceChange([file]) ? ['pr.yml wsl'] : [])]
+      : []
     for (const job of e2e) {
       started.set(job, `${ROUTING}/pr-e2e-source-routing.mjs`)
     }
     for (const { file: workflow, trigger } of workflows) {
-      if (!trigger.paths || matchesPathFilter(trigger.paths, file)) {
+      if (
+        trigger.paths
+          ? matchesPathFilter(trigger.paths, file)
+          : !trigger['paths-ignore'] || !matchesPathFilter(trigger['paths-ignore'], file)
+      ) {
         started.set(workflow, workflow)
       }
     }

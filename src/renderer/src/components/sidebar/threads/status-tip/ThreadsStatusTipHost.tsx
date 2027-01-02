@@ -43,6 +43,7 @@ export function ThreadsStatusTipHost({
       'settings',
       'orcaProfileAuthStatus',
       'activeView',
+      'bloodSidebarInWindow',
       'sidebarOpen',
       'sidebarBody',
       'appRailIntroStage'

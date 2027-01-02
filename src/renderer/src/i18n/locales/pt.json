@@ -37050,7 +37050,8 @@
       "olderStay": "Os chats e arquivos deles continuam.",
       "olderExcept": "Os chats deles também são excluídos, exceto em computadores com um Orca mais antigo.",
       "changed": "Algo mudou, então estes bots ainda não foram excluídos.",
-      "olderExceptShared": "Os chats de todos com eles também são excluídos, exceto em computadores com um Orca mais antigo."
+      "olderExceptShared": "Os chats de todos com eles também são excluídos, exceto em computadores com um Orca mais antigo.",
+      "deleteDescription": "As pastas permanecem no disco, com sua alma e memória: {{names}}."
     },
     "sideChats": "Chats paralelos",
     "imessage": {

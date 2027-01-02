@@ -36220,7 +36220,8 @@
       "olderStay": "Sohbetleri ve dosyaları kalır.",
       "olderExcept": "Orca’nın daha eski olduğu bilgisayarlar dışında sohbetleri de silinir.",
       "changed": "Bir şey değişti, bu yüzden bu botlar henüz silinmedi.",
-      "olderExceptShared": "Orca’nın daha eski olduğu bilgisayarlar dışında herkesin onlarla sohbetleri de silinir."
+      "olderExceptShared": "Orca’nın daha eski olduğu bilgisayarlar dışında herkesin onlarla sohbetleri de silinir.",
+      "deleteDescription": "Klasörleri ruhu ve belleğiyle birlikte diskte kalır: {{names}}."
     },
     "sideChats": "Yan sohbetler",
     "imessage": {

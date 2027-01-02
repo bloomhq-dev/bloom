@@ -13,6 +13,7 @@ import type { AppState, AppStoreGet, AppStoreSet } from '../../types'
 /** Where each page closes to. */
 const CLOSES_TO = {
   settings: 'previousViewBeforeSettings',
+  team: 'previousViewBeforeTeam',
   tasks: 'previousViewBeforeTasks',
   activity: 'previousViewBeforeActivity',
   automations: 'previousViewBeforeAutomations',

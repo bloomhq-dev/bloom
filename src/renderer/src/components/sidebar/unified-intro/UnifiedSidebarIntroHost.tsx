@@ -63,7 +63,13 @@ export function UnifiedSidebarIntroHost(): React.JSX.Element | null {
     }
   }, [open, answered])
   const blocked = useAppStoreFields(
-    ['activeView', 'activeContextualTourId', 'activeModal', 'appRailIntroStage'],
+    [
+      'activeView',
+      'bloodSidebarInWindow',
+      'activeContextualTourId',
+      'activeModal',
+      'appRailIntroStage'
+    ],
     (s) =>
       s.activeView === 'settings' ||
       s.activeContextualTourId !== null ||
@@ -75,6 +81,7 @@ export function UnifiedSidebarIntroHost(): React.JSX.Element | null {
       'settings',
       'orcaProfileAuthStatus',
       'activeView',
+      'bloodSidebarInWindow',
       'sidebarOpen',
       'sidebarBody',
       'appRailIntroStage',

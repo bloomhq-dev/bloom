@@ -69,7 +69,7 @@ export async function movingFiles(
   }
   await assertRead(stores)
   return {
-    look: stores.lookAround.get(botId),
+    look: BotLookSchema.parse(stores.lookAround.get(botId)),
     memory: await stores.memory.history(botId),
     salvage: await stores.salvage.get(botId),
     team: stores.shareRoles.teamOf(botId),

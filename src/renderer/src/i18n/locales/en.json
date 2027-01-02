@@ -36397,7 +36397,8 @@
       "olderStay": "Their chats and files stay.",
       "olderExcept": "Their chats go too, except on computers with an older Orca.",
       "changed": "Something changed, so these bots weren't deleted yet.",
-      "olderExceptShared": "Everyone's chats with them go too, except on computers with an older Orca."
+      "olderExceptShared": "Everyone's chats with them go too, except on computers with an older Orca.",
+      "deleteDescription": "Their folders stay on disk, with their soul and memory: {{names}}."
     },
     "discord": {
       "connect": {

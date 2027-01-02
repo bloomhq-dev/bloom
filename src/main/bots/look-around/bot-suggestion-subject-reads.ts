@@ -152,9 +152,9 @@ async function ownerSpokeAfter(
   if (!bot.chatSessionId) {
     return 0
   }
-  const { items } = await botChatReads(runtime)
+  const { items } = (await botChatReads(runtime)
     .messagesSince(bot.chatSessionId, since)
-    .catch(() => ({ items: [] }))
+    .catch(() => null)) ?? { items: [] }
   return Math.max(
     0,
     ...items.flatMap(({ body, observedAt }) =>

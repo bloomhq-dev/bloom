@@ -96,6 +96,7 @@ function SidebarAnnouncement({
       'settings',
       'appRailIntroStage',
       'activeView',
+      'bloodSidebarInWindow',
       'activeContextualTourId',
       'activeModal'
     ],

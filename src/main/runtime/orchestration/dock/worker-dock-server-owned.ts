@@ -15,7 +15,7 @@ import {
   REMOTE_DISPATCH_LINK_JOINS
 } from '../db/dispatch-context/dispatch-links-by-id'
 import type { OrchestrationDb } from '../db/orchestration-db'
-import { epoch } from './worker-dock-row-values'
+import { epoch } from '../db/utc-timestamp'
 
 type Identity = WorkerDockSnapshot['identities'][number]
 

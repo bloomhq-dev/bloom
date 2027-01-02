@@ -47,7 +47,7 @@ function getTabGroupBodyElement(groupId: string, worktreeId: string): HTMLElemen
   )
 }
 
-function getTabGroupPanelRect(groupId: string, worktreeId: string): DOMRect | null {
+export function getTabGroupPanelRect(groupId: string, worktreeId: string): DOMRect | null {
   return getTabGroupBodyElement(groupId, worktreeId)?.parentElement?.getBoundingClientRect() ?? null
 }
 

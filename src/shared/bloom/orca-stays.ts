@@ -215,6 +215,10 @@ export const FILES_LEFT: readonly Kept[] = [
 
 /** One word alone is mostly a folder, a key or an ID, so it is left. In these files it is a word for a person. */
 export const ONE_WORD: readonly RegExp[] = [
+  /\/main\/backend\/backend-hosted-browser\.ts$/,
+  /\/main\/telegram\/telegram-outbound-files\.ts$/,
+  /\/native-chat\/move\/use-native-chat-moved-place\.tsx$/,
+  /\/shared\/orchestration\/mailbox\/sender-address-name\.ts$/,
   /\/main\/bots\/items\/bot-items-mail-text\.ts$/,
   /\/main\/bots\/soul-memory\/bot-memory-journal\.ts$/,
   /\/main\/bots\/tool-oauth\/bot-tool-oauth-(?:sign-in|discovery)\.ts$/,
@@ -288,6 +292,7 @@ export const ONE_WORD_LEFT: readonly Kept[] = [
  */
 export const SAME_BUILD: { constants: readonly string[]; texts: readonly RegExp[] } = {
   constants: [
+    'BACKEND_OUTCOME_UNKNOWN_MESSAGE',
     'FOREGROUND_BACKLOG_WARNING',
     'PTY_ALLOCATION_HINT',
     'SIGN_IN_NEEDED',
