@@ -3,7 +3,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { ClaudeSignIns, saysSignInRefused } from './claude-sign-ins'
 import { readCloudSettings, type CloudSettings } from './cloud-settings'
@@ -22,11 +22,13 @@ it.each([
   expect(saysSignInRefused(text)).toBe(refused)
 })
 
+const NOW = 1_800_000_000_000
 let folder = ''
 let settings: CloudSettings
 let asked = 0
 beforeEach(async () => {
   asked = 0
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW })
   folder = await mkdtemp(join(tmpdir(), 'sign-ins-'))
   settings = await readCloudSettings(folder)
   await settings.setProvider('instabox', {
@@ -34,7 +36,10 @@ beforeEach(async () => {
     secrets: ['CLAUDE_CODE_OAUTH_TOKEN']
   })
 })
-afterEach(() => rm(folder, { recursive: true, force: true }))
+afterEach(async () => {
+  vi.useRealTimers()
+  await rm(folder, { recursive: true, force: true })
+})
 
 /** A chat of a machine: the 401 of a token from outside is kept there as a failed answer, not as signed out. */
 const history = {
@@ -95,7 +100,7 @@ it('keeps a refusal until a new token or a turn that went well, and never brings
   await signIns.look('instabox', 'two', old)
   expect([refused(), asked]).toEqual([false, 1])
 
-  const later = Date.now() + 60_000
+  const later = NOW + 60_000
   await signIns.look('instabox', 'one', row('failure', later))
   expect(refused()).toBe(true)
   await signIns.look('instabox', 'two', row('success', later + 1))

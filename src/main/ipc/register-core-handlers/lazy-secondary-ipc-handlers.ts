@@ -168,10 +168,7 @@ export function registerLazySecondaryIpcHandlers(
   closeOwnWindowWhen(isSecretInWindow)
   registerLazyIpcHandleGroup(PRIVATE_TERMINAL_CHANNELS, async (ipc) => {
     const { registerPrivateTerminalHandlers } = await import('../private-terminal')
-    registerPrivateTerminalHandlers(ipc, async () => {
-      const { cloudMachinesOf } = await import('../../cloud-machines/cloud-machines')
-      await (await cloudMachinesOf(runtime)).claudeTokenKept()
-    })
+    registerPrivateTerminalHandlers(ipc)
   })
   registerLazyIpcHandleGroup(TERMINAL_PREVIEW_IPC_CHANNELS, async (ipc) => {
     const { registerTerminalPreviewHandlers } = await import('../terminal-views/terminal-preview')

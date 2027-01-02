@@ -20,6 +20,7 @@ import type { WorkerStartReceipt } from '#shared/orchestration/workers/orchestra
 import { isEnvironmentProviderError } from '../environment-providers/environment-provider-driver'
 import { resumeEphemeralVmWorkspace } from '../ephemeral-vm/workspace-resume'
 import { acceptEphemeralVmWorkspaceWake } from '../ephemeral-vm/workspace-resume-wake'
+import { whenTokenKept } from '../private-terminal/token-kept'
 import { OrchestrationError } from '../runtime/orchestration/orchestration-error'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { RpcContext } from '../runtime/rpc/core'
@@ -49,8 +50,7 @@ type Ask = Pick<
 >
 type MachineName = Pick<CloudMachineView, 'jobId' | 'environmentId'> & { title: string }
 
-type ProviderAnswer = Pick<CloudProviderView, 'trouble' | 'currency' | 'spent'> & {
-  account: Omit<NonNullable<CloudProviderView['account']>, 'claudeRefused'> | null
+type ProviderAnswer = Pick<CloudProviderView, 'account' | 'trouble' | 'currency' | 'spent'> & {
   machines: CloudMachineView[]
   spentBy: ReadonlyMap<string, number>
 }
@@ -63,6 +63,7 @@ export class CloudMachines {
   private timer: NodeJS.Timeout | null = null
 
   private readonly stopWatching: () => void
+  private readonly stopHearing: () => void
 
   private constructor(
     private readonly runtime: OrcaRuntimeService,
@@ -72,9 +73,10 @@ export class CloudMachines {
     /** Workspaces on a machine that no job looks after. */
     private readonly workspaces: CloudWorkspaces,
     private readonly places: CloudWorkerPlaces,
-    private readonly signIns: ClaudeSignIns
+    signIns: ClaudeSignIns
   ) {
     this.stopWatching = onEphemeralVmRuntimesChanged(() => this.look())
+    this.stopHearing = whenTokenKept(() => signIns.replaced('instabox'))
   }
 
   private async lookOnce(): Promise<void> {
@@ -146,9 +148,9 @@ export class CloudMachines {
           limits: this.settings.of(id).limits,
           account: answer.account && {
             ...answer.account,
-            claudeRefused:
-              answer.account.claudeToken === true &&
-              this.settings.of(id).claudeSignIn?.failed === true
+            ...(answer.account.claudeToken && this.settings.of(id).claudeSignIn?.failed
+              ? { claudeRefused: true as const }
+              : {})
           },
           trouble: answer.trouble,
           currency: answer.currency,
@@ -235,11 +237,6 @@ export class CloudMachines {
       const claudeSignIn = { at: Date.now(), failed: false }
       await this.settings.setProvider(id, { ...now, secrets, claudeSignIn })
     }
-  }
-
-  /** The third of Claude's steps ended well: what a machine said of the token before is over. */
-  claudeTokenKept(): Promise<void> {
-    return this.signIns.replaced('instabox')
   }
 
   private machineNames(): Map<string, MachineName> {
@@ -491,6 +488,7 @@ export class CloudMachines {
 
   close(): Promise<void> {
     this.stopWatching()
+    this.stopHearing()
     if (this.timer) {
       clearInterval(this.timer)
       this.timer = null

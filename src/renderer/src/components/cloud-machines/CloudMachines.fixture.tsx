@@ -33,8 +33,7 @@ const INSTABOX: CloudProviderView = {
     label: 'alex@example.com',
     plan: 'paid',
     planMachines: 100,
-    claudeToken: true,
-    claudeRefused: false
+    claudeToken: true
   },
   trouble: null,
   currency: 'USD',
@@ -214,8 +213,7 @@ export const settingsFree = pane(
         label: 'alex@example.com',
         plan: 'free',
         planMachines: 1,
-        claudeToken: false,
-        claudeRefused: false
+        claudeToken: false
       }
     },
     BOXD
@@ -244,8 +242,7 @@ const FREE: CloudProviderView = {
     label: 'alex@example.com',
     plan: 'free',
     planMachines: 1,
-    claudeToken: true,
-    claudeRefused: false
+    claudeToken: true
   }
 }
 const BOXD_ON: CloudProviderView = {

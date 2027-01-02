@@ -25,7 +25,7 @@ const INSTABOX: CloudProviderView = {
   currency: null,
   spent: null
 }
-const connected = (claudeToken: boolean, claudeRefused = false): CloudProviderView => ({
+const connected = (claudeToken: boolean, claudeRefused?: true): CloudProviderView => ({
   ...INSTABOX,
   connected: true,
   account: {
@@ -33,7 +33,7 @@ const connected = (claudeToken: boolean, claudeRefused = false): CloudProviderVi
     plan: 'paid',
     planMachines: 100,
     claudeToken,
-    claudeRefused
+    ...(claudeRefused ? { claudeRefused } : {})
   }
 })
 

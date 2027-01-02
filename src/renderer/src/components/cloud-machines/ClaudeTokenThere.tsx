@@ -42,7 +42,7 @@ export function ClaudeTokenThere({
                   'cloudMachines.token.refusedText',
                   'Claude refused the token at InstaBox. Replace it.'
                 )
-              : part.isReplaced
+              : part.isReplaced && !part.isOpen
                 ? t(
                     'cloudMachines.token.replaced',
                     'It has the new one. Machines use it within a minute.'

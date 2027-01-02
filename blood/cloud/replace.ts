@@ -36,7 +36,10 @@ const said = (name: string): string => {
 
 const settingsFile = path.join(copy.session.userDataDir, 'cloud-machines.json')
 type Kept = { providers: { instabox: { claudeSignIn?: { at: number; failed: boolean } } } }
-const kept = (): Kept => JSON.parse(readFileSync(settingsFile, 'utf8')) as Kept
+const kept = (): Kept => {
+  const now: Kept = JSON.parse(readFileSync(settingsFile, 'utf8'))
+  return now
+}
 
 const button = (name: string) => copy.page!.getByRole('button', { name, exact: true })
 const make = () => button('Run claude setup-token')

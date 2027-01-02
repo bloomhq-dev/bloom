@@ -19,9 +19,9 @@ import { buildInheritedLocalPtyEnvironment } from '../providers/local-pty/local-
 import { destroyPtyProcess } from '../providers/local-pty/local-pty-termination'
 import { setPrivateTerminalOpen } from './private-terminal-open'
 import { privateShellArgs, usableShell } from './private-terminal-shell'
+import { tokenKept } from './token-kept'
 
 const KILL_AFTER_MS = 3_000
-const warn = (error: unknown): void => console.warn('[private-terminal]', error)
 
 type Running = { id: string; owner: WebContents; proc: IPty; ended: boolean }
 
@@ -71,9 +71,7 @@ export function closePrivateTerminal(): void {
 
 export async function runInPrivateTerminal(
   owner: WebContents,
-  { step, cols, rows }: PrivateTerminalRun,
-  /** Before the window hears it. */
-  onKept: () => Promise<void>
+  { step, cols, rows }: PrivateTerminalRun
 ): Promise<PrivateTerminalRunning> {
   closePrivateTerminal()
   const own = turn
@@ -112,7 +110,8 @@ export async function runInPrivateTerminal(
     one.proc.onExit(({ exitCode, signal }) => {
       destroyPtyProcess(one.proc, { alreadyKilled: true })
       const well = exitCode === 0 && !signal
-      const told = well && step === 'keep' ? onKept().catch(warn) : Promise.resolve()
+      // Before the window hears it, which then asks how things stand.
+      const told = well && step === 'keep' ? tokenKept() : Promise.resolve()
       void told.then(() => tell({ kind: 'exit', id: one.id, well }))
       // What it showed stays on the screen until the person closes it, so it still counts as open.
       if (running === one) {

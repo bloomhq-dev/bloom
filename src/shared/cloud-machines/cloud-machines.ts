@@ -94,7 +94,7 @@ export type CloudProviderView = {
     /** Whether the token of Claude is kept there, by its name; null when it cannot be seen. */
     claudeToken: boolean | null
     /** Claude refused that token on a machine, and nothing went well or was replaced since. */
-    claudeRefused: boolean
+    claudeRefused?: true
   } | null
   /** Why it did not answer, in words for a person. */
   trouble: { kind: 'key' | 'unreachable' | 'other'; text: string } | null
