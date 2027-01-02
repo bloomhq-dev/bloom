@@ -61,6 +61,13 @@ export function providerRequestBody(
       `${provider.name}: “${routing}” could bring in another provider, so this was not sent.`
     )
   }
+  // The agent runs its own tools; one of another kind runs at the gateway, at someone else's price.
+  const tools: unknown[] = Array.isArray(said.tools) ? said.tools : said.tools ? [said.tools] : []
+  if (tools.some((tool) => !isPlainRecord(tool) || tool.type !== 'function')) {
+    throw new ProviderRequestRefusal(
+      `${provider.name}: a tool in this question would run somewhere else, so this was not sent.`
+    )
+  }
   const kept = SAID_BY_OPENCODE.flatMap((key) =>
     Object.hasOwn(said, key) && said[key] !== undefined ? [[key, said[key]] as const] : []
   )

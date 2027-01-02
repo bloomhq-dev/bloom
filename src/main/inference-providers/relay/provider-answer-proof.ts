@@ -44,10 +44,8 @@ function gatewayProof(part: unknown): Proof | null {
   const provider = text(routing.finalProvider)
   const attempts = (Array.isArray(routing.modelAttempts) ? routing.modelAttempts : []).map(record)
   const ran = attempts.findLast(({ success }) => success !== false)
-  const proof = ofModel(
-    text(ran?.canonicalSlug) ?? text(routing.canonicalSlug) ?? text(routing.originalModelId),
-    provider
-  )
+  // `originalModelId` is only the question again.
+  const proof = ofModel(text(ran?.canonicalSlug) ?? text(routing.canonicalSlug), provider)
   return provider === null
     ? { ...proof, proof: proof.proof === 'different' ? 'different' : 'not-reported' }
     : provider === 'token-pass'
@@ -67,6 +65,12 @@ function answerModelProof(provider: ManagedInferenceProvider, part: unknown): Pr
     : proof
 }
 
+/** A gateway that repeats the question proves nothing, but another name in its place does. */
+function otherModelProof(part: unknown): Proof | null {
+  const proof = ofModel(text(record(part).model), null)
+  return proof.proof === 'different' ? proof : null
+}
+
 /** Follows one answer; `different` is final, whatever comes after it. */
 export function answerProof(provider: ManagedInferenceProvider, headers: Headers) {
   let proof = provider.id === 'routerplus' ? routerPlusProof(headers) : NOT_REPORTED
@@ -74,9 +78,9 @@ export function answerProof(provider: ManagedInferenceProvider, headers: Headers
     read(part: unknown): void {
       const next =
         provider.id === 'vercel-token-pass'
-          ? gatewayProof(part)
+          ? (otherModelProof(part) ?? gatewayProof(part))
           : provider.id === 'routerplus'
-            ? null
+            ? otherModelProof(part)
             : answerModelProof(provider, part)
       if (next && proof.proof !== 'different') {
         proof = next

@@ -1,11 +1,13 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ProviderRelay } from './provider-relay'
-import { readAnswers } from './provider-answer-book'
+import { keepAnswer, readAnswers, type AnswerRecord } from './provider-answer-book'
 import { testAccount } from '../checks/provider-test'
+import { accountsUsage } from '../provider-account-usage'
+import { nameAccount } from '../provider-key-store'
 
 const KEY = 'stand-in-key'
 const DEEPSEEK = 'deepseek/deepseek-v4.1-flash-1214'
@@ -27,12 +29,25 @@ function account(providerId: string): string {
 let folder: string
 let relay: ProviderRelay
 let sent: { url: string; headers: Headers; body: Record<string, unknown>; signal: AbortSignal }[]
-let answer: (signal: AbortSignal) => Response
+let answer: (signal: AbortSignal) => Response | Promise<Response>
+let readKey: () => Promise<string>
 
-const sse = (parts: unknown[], headers: Record<string, string> = {}, end = 'data: [DONE]\n\n') =>
-  new Response(parts.map((part) => `data: ${JSON.stringify(part)}\n\n`).join('') + end, {
-    headers: { 'content-type': 'text/event-stream', ...headers }
-  })
+const STREAM = { 'content-type': 'text/event-stream' }
+const asText = (parts: unknown[], end = 'data: [DONE]\n\n') =>
+  parts.map((part) => `data: ${JSON.stringify(part)}\n\n`).join('') + end
+const sse = (parts: unknown[], headers: Record<string, string> = {}, end?: string) =>
+  new Response(asText(parts, end), { headers: { ...STREAM, ...headers } })
+/** Says these parts, and then nothing more until somebody hangs up. */
+const unfinished = (signal: AbortSignal, parts: unknown[]) =>
+  new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(asText(parts, '')))
+        signal.addEventListener('abort', () => controller.error(new Error('aborted')))
+      }
+    }),
+    { headers: STREAM }
+  )
 const words = (model: string, text = 'hello') => ({
   model,
   choices: [{ delta: { content: text } }]
@@ -47,8 +62,10 @@ beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'bloom-relay-'))
   vi.stubEnv('ORCA_BLOOD_USER_DIR', folder)
   sent = []
+  readKey = async () => KEY
   relay = new ProviderRelay({
-    readKey: async () => KEY,
+    quietMs: 500,
+    readKey: () => readKey(),
     fetch: async (url, init) => {
       const body = JSON.parse(String(init.body))
       sent.push({ url, headers: new Headers(init.headers), body, signal: init.signal! })
@@ -64,7 +81,7 @@ afterEach(async () => {
   await rm(folder, { recursive: true, force: true })
 })
 
-const open = (accountId: string) => relay.grant('chat-1', accountId)
+const open = (accountId: string, chat = 'chat-1') => relay.grant(chat, accountId)
 const ask = (
   { url, token }: { url: string; token: string },
   accountId: string,
@@ -103,7 +120,8 @@ it('asks only the one model, and lets nobody name another provider', async () =>
     { models: ['other'] },
     { provider: { only: ['other'] } },
     { providerOptions: {} },
-    { plugins: [{ id: 'web' }] }
+    { plugins: [{ id: 'web' }] },
+    { tools: [{ type: 'provider', id: 'gateway.perplexitySearch' }] }
   ]) {
     expect((await ask(grant, 'relace', more)).status).toBe(400)
   }
@@ -180,7 +198,57 @@ it.each<[string, string, string, () => Response]>([
     'ordinary credits',
     () => sse([words(DEEPSEEK), gateway('deepseek', DEEPSEEK)])
   ],
-  ['not-reported', 'vercel-token-pass', 'nothing', () => sse([words(DEEPSEEK)])]
+  ['not-reported', 'vercel-token-pass', 'nothing', () => sse([words(DEEPSEEK)])],
+  [
+    'not-reported',
+    'vercel-token-pass',
+    'only the question again',
+    () =>
+      sse([
+        words(DEEPSEEK),
+        {
+          choices: [
+            {
+              delta: {
+                provider_metadata: {
+                  gateway: { routing: { finalProvider: 'token-pass', originalModelId: DEEPSEEK } }
+                }
+              }
+            }
+          ]
+        }
+      ])
+  ],
+  [
+    'different',
+    'routerplus',
+    'another name beside a good header',
+    () => sse([words('other-model')], { 'x-tm-provider': 'fireworks' })
+  ],
+  [
+    'different',
+    'vercel-token-pass',
+    'another name without routing',
+    () => sse([words('other-model')])
+  ],
+  [
+    'different',
+    'fireworks-nexus',
+    'a stream that calls itself text',
+    () => sse([words('other-model')], { 'content-type': 'text/plain' })
+  ],
+  [
+    'different',
+    'fireworks-nexus',
+    'lines that end in another way',
+    () => new Response(asText([words('other-model')]).replaceAll('\n', '\r'), { headers: STREAM })
+  ],
+  [
+    'different',
+    'fireworks-nexus',
+    'a mark before the first line',
+    () => new Response(`\uFEFF${asText([words('other-model')])}`, { headers: STREAM })
+  ]
 ])('says %s for %s on %s', async (proof, providerId, _what, given) => {
   const accountId = account(providerId)
   answer = given
@@ -217,6 +285,80 @@ it('stops the account for every later chat until a test is good', async () => {
   await again.text()
 })
 
+it('lets the chat itself go on too after a good test', async () => {
+  const other = account('fireworks-nexus')
+  const grant = await open(other)
+  answer = () => sse([words('other-model')])
+  await (await ask(grant, other)).text()
+  answer = () => sse([words(MODELS[other])])
+  await testAccount(other, { readKey: async () => KEY, fetch: async () => answer(null!) })
+  const again = await ask(grant, other)
+  expect(again.status).toBe(200)
+  await again.text()
+})
+
+it.each<[string, () => Response]>([
+  ['a page', () => new Response('<html>', { headers: { 'content-type': 'text/html' } })],
+  ['an empty answer', () => Response.json({})],
+  ['only an end', () => sse([])],
+  ['an error and an end', () => sse([{ error: { message: 'no' } }])]
+])('takes %s for no good test', async (_what, given) => {
+  const other = account('fireworks-nexus')
+  answer = () => sse([words('other-model')])
+  await (await ask(await open(other), other)).text()
+  await testAccount(other, { readKey: async () => KEY, fetch: async () => given() })
+  expect((await ask(await open(other), other)).status).toBe(400)
+  expect(sent).toHaveLength(1)
+})
+
+it('stops every chat on the account at once, also a question still being read', async () => {
+  const other = account('fireworks-nexus')
+  answer = (signal) => unfinished(signal, [words(MODELS[other])])
+  const running = await ask(await open(other, 'chat-2'), other)
+  const held = Promise.withResolvers<string>()
+  const keyAsked = vi.fn(() => held.promise)
+  readKey = keyAsked
+  const reading = ask(await open(other, 'chat-3'), other)
+  await vi.waitFor(() => expect(keyAsked).toHaveBeenCalled())
+  readKey = async () => KEY
+  answer = () => sse([words('other-model')])
+  await (await ask(await open(other), other)).text()
+  held.resolve(KEY)
+  expect((await reading).status).toBe(400)
+  expect(await running.text()).toContain('Something else answered')
+  expect(sent).toHaveLength(2)
+})
+
+it('sends nothing for a chat that ended while its question was read', async () => {
+  const grant = await open('relace')
+  readKey = async () => {
+    grant.release()
+    return KEY
+  }
+  expect((await ask(grant, 'relace')).status).toBe(401)
+  expect(sent).toEqual([])
+})
+
+it('says that an answer broke off or went quiet, and never ends it as if it were whole', async () => {
+  const grant = await open('relace')
+  answer = () => sse([words(MODELS.relace)], {}, '')
+  expect(await (await ask(grant, 'relace')).text()).toContain('stopped in the middle')
+  answer = (signal) => unfinished(signal, [words(MODELS.relace)])
+  expect(await (await ask(grant, 'relace')).text()).toContain('stopped in the middle')
+  expect(await readAnswers()).toMatchObject([{ complete: false }, { complete: false }])
+  answer = () => sse([words(MODELS.relace)], {}, 'data: [DONE]')
+  await (await ask(grant, 'relace')).text()
+  expect((await readAnswers()).at(-1)).toMatchObject({ complete: true })
+})
+
+it('tells a refusal inside an answer plainly, without the key', async () => {
+  const error = { code: 402, message: `no money for ${KEY}` }
+  answer = () => sse([words(MODELS.relace, `hello ${KEY}`), { error }])
+  const text = await (await ask(await open('relace'), 'relace')).text()
+  expect(text).toContain('is used up')
+  expect(text).not.toContain(KEY)
+})
+
 it('stops a used-up account for good, and never repeats the key', async () => {
   answer = () =>
     new Response(
@@ -233,18 +375,7 @@ it('stops a used-up account for good, and never repeats the key', async () => {
 })
 
 it('ends the question at the provider when the agent stops', async () => {
-  answer = (signal) =>
-    new Response(
-      new ReadableStream({
-        start(controller) {
-          controller.enqueue(
-            new TextEncoder().encode(`data: ${JSON.stringify(words(MODELS.relace))}\n\n`)
-          )
-          signal.addEventListener('abort', () => controller.error(new Error('aborted')))
-        }
-      }),
-      { headers: { 'content-type': 'text/event-stream' } }
-    )
+  answer = (signal) => unfinished(signal, [words(MODELS.relace)])
   const response = await ask(await open('relace'), 'relace')
   const reader = response.body!.getReader()
   await reader.read()
@@ -269,4 +400,62 @@ it('writes down counts and cost, and no word of the chat or the key', async () =
   const file = await readFile(join(folder, 'inference-provider-answers.jsonl'), 'utf8')
   expect(file).not.toMatch(/private|stand-in-key/)
   expect(file).not.toContain(grant.token)
+})
+
+it('counts a request that was given up, and says the cost is not all known', async () => {
+  const router = account('routerplus')
+  await nameAccount(router, 'Work')
+  const grant = await open(router)
+  answer = () => sse([words(DEEPSEEK), { choices: [], usage: { ...usage, cost: 0.002 } }])
+  await (await ask(grant, router)).text()
+  answer = (signal) =>
+    new Promise((_resolve, reject) =>
+      signal.addEventListener('abort', () => reject(new Error('aborted')))
+    )
+  const stop = new AbortController()
+  const given = fetch(`${grant.url}/chat/completions`, {
+    method: 'POST',
+    signal: stop.signal,
+    headers: { authorization: `Bearer ${grant.token}` },
+    body: JSON.stringify({ model: DEEPSEEK, messages: [], stream: true })
+  }).catch(() => null)
+  await vi.waitFor(() => expect(sent).toHaveLength(2))
+  stop.abort()
+  await given
+  await vi.waitFor(async () => expect(await readAnswers()).toHaveLength(2))
+  expect(await accountsUsage({ kind: 'days', days: 1 })).toMatchObject([
+    { accountId: router, requests: 2, usd: 0.002, reported: false }
+  ])
+})
+
+it('keeps every count, and the stop of an account, when its book grows too long', async () => {
+  const router = account('routerplus')
+  await nameAccount(router, 'Work')
+  const book = join(folder, 'inference-provider-answers.jsonl')
+  const one: AnswerRecord = {
+    at: Date.now(),
+    session: 'chat-1',
+    accountId: router,
+    address: 'api.routerplus.com',
+    asked: DEEPSEEK,
+    proof: 'confirmed',
+    provider: 'x'.repeat(200),
+    model: DEEPSEEK,
+    requestId: null,
+    status: 200,
+    complete: true,
+    use: { input: 1, cacheRead: 0, output: 1, costUsd: 0.5 }
+  }
+  const many = 20_000
+  await keepAnswer({ ...one, proof: 'different' })
+  for (let round = 0; round < 3; round++) {
+    const text = await readFile(book, 'utf8')
+    const line = JSON.stringify({ ...one, requestId: `round-${round}` })
+    await writeFile(book, text + `${line}\n`.repeat(many))
+    await keepAnswer({ ...one, requestId: `last-${round}` })
+  }
+  const requests = 3 * many + 4
+  const counted = { accountId: router, requests, usd: requests / 2, reported: true }
+  expect(await accountsUsage({ kind: 'days', days: 1 })).toMatchObject([counted])
+  expect((await readAnswers()).filter(({ proof }) => proof === 'different')).toHaveLength(1)
 })

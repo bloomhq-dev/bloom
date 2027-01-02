@@ -8,7 +8,12 @@ import { readFetchResponseTextWithinLimit } from '#shared/network/fetch-response
 import { readProviderKey } from '../provider-key-store'
 import { keepAnswer, noteStopped, stoppedBy, type AnswerRecord } from './provider-answer-book'
 import { noteAnswerLimits } from './provider-answer-limits'
-import { DifferentAnswer, passAnswerOn, type ReadAnswer } from './provider-answer-stream'
+import {
+  DifferentAnswer,
+  passAnswerOn,
+  RefusedInAnswer,
+  type ReadAnswer
+} from './provider-answer-stream'
 import { refusalWords } from './provider-refusal'
 import {
   askProvider,
@@ -20,6 +25,8 @@ import {
 const MAX_REQUEST_BYTES = 64 * 1024 * 1024
 const MAX_REFUSAL_BYTES = 64 * 1024
 const BODY_DEADLINE_MS = 60_000
+/** Not every client gives up on a provider that says nothing any more. */
+const QUIET_MS = 5 * 60_000
 
 type Grant = {
   session: string
@@ -27,8 +34,8 @@ type Grant = {
   /** A key the person gave OpenCode themselves, for a computer where Bloom has none. */
   ownKey: string | null
   calls: Set<AbortController>
-  /** Set once something else answered: this start asks nothing more. */
-  stopped: string | null
+  /** Its OpenCode is gone; a question still being read then goes nowhere. */
+  ended: boolean
 }
 
 export type ProviderRelayGrant = { url: string; token: string; release: () => void }
@@ -50,6 +57,20 @@ export const differentWords = (
 
 const errorBody = (message: string): string =>
   JSON.stringify({ error: { message, type: 'bloom_provider_relay' } })
+
+const QUIET = new Error('The provider said nothing any more.')
+
+/** Until the agent took what it has, or went away. */
+const roomIn = (res: ServerResponse): Promise<void> =>
+  new Promise((resolve) => {
+    const go = (): void => {
+      res.off('drain', go)
+      res.off('close', go)
+      resolve()
+    }
+    res.on('drain', go)
+    res.on('close', go)
+  })
 
 async function readBody(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = []
@@ -83,6 +104,7 @@ export class ProviderRelay {
       fetch?: ProviderFetch
       readKey?: typeof readProviderKey
       keep?: typeof keepAnswer
+      quietMs?: number
     } = {}
   ) {}
 
@@ -94,14 +116,14 @@ export class ProviderRelay {
   ): Promise<ProviderRelayGrant> {
     const { port } = await this.listen()
     const token = randomBytes(32).toString('base64url')
-    const grant: Grant = { session, accountId, ownKey, calls: new Set(), stopped: null }
+    const grant: Grant = { session, accountId, ownKey, calls: new Set(), ended: false }
     this.grants.set(token, grant)
     return {
       url: `http://127.0.0.1:${port}/v1`,
       token,
       release: () => {
         this.grants.delete(token)
-        grant.calls.forEach((call) => call.abort())
+        this.end(grant)
       }
     }
   }
@@ -109,12 +131,24 @@ export class ProviderRelay {
   async close(): Promise<void> {
     const open = await this.listening?.catch(() => null)
     this.listening = null
-    for (const grant of this.grants.values()) {
-      grant.calls.forEach((call) => call.abort())
-    }
+    this.grants.forEach((grant) => this.end(grant))
     this.grants.clear()
     open?.server.closeAllConnections()
     open?.server.close()
+  }
+
+  private end(grant: Grant): void {
+    grant.ended = true
+    grant.calls.forEach((call) => call.abort())
+  }
+
+  /** Every chat on this account, not only the one that found out. */
+  private stopAccount(accountId: string, said: string): void {
+    for (const grant of this.grants.values()) {
+      if (grant.accountId === accountId) {
+        grant.calls.forEach((call) => call.abort(new Refusal(400, said)))
+      }
+    }
   }
 
   private listen(): Promise<{ server: Server; port: number }> {
@@ -188,11 +222,13 @@ export class ProviderRelay {
     const account = managedAccount(grant.accountId)!
     const { provider, accountId } = account
     const title = accountTitle(account)
-    const earlier = grant.stopped === null ? await stoppedBy(accountId) : null
-    const stopped = grant.stopped ?? (earlier && differentWords(title, earlier))
-    if (stopped) {
-      throw new Refusal(400, stopped)
+    const refuseStopped = async (): Promise<void> => {
+      const earlier = await stoppedBy(accountId)
+      if (earlier) {
+        throw new Refusal(400, differentWords(title, earlier))
+      }
     }
+    await refuseStopped()
     const [model] = provider.managed.models
     const body = providerRequestBody(await readBody(req), provider, model)
     // Read for each question, so a key taken out of this computer stops a running chat too.
@@ -209,12 +245,35 @@ export class ProviderRelay {
       return
     }
     grant.calls.add(call)
+    try {
+      // Again: something else may have answered another chat while this question was read.
+      await refuseStopped()
+      if (grant.ended) {
+        throw new Refusal(401, 'This chat may not ask here any more. Send a new message.')
+      }
+    } catch (error) {
+      grant.calls.delete(call)
+      throw error
+    }
     const read: ReadAnswer = {
       proof: { proof: 'not-reported', provider: null, model: null },
       use: null,
       done: false
     }
     let response: Response | null = null
+    const quiet = setTimeout(() => call.abort(QUIET), this.deps.quietMs ?? QUIET_MS)
+    const recordOf = (): AnswerRecord => ({
+      at: Date.now(),
+      session: grant.session,
+      accountId,
+      address: new URL(provider.managed.baseUrl).host,
+      asked: model.id,
+      ...read.proof,
+      requestId: response?.headers.get('x-request-id') ?? null,
+      status: response?.status ?? null,
+      complete: read.done,
+      use: read.use
+    })
     // Said only once it is written down, so an answer the agent has is never without its record.
     let finish = (): void => void res.end()
     try {
@@ -229,20 +288,20 @@ export class ProviderRelay {
         finish = () => this.fail(res, status, message, retryAfter)
         return
       }
-      const type = response.headers.get('content-type') ?? 'application/json'
+      quiet.refresh()
       await passAnswerOn(
         response,
-        provider,
+        { provider, key, stream: body.stream === true },
         {
+          heard: () => void quiet.refresh(),
           write: async (text) => {
             if (!res.headersSent) {
+              const type = text.startsWith('{') ? 'application/json' : 'text/event-stream'
               res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' })
             }
             if (!res.write(text) && !res.destroyed) {
-              await new Promise<void>((resolve) => {
-                res.once('drain', resolve)
-                res.once('close', resolve)
-              })
+              await roomIn(res)
+              quiet.refresh()
             }
           }
         },
@@ -250,10 +309,18 @@ export class ProviderRelay {
       )
     } catch (error) {
       if (error instanceof DifferentAnswer) {
-        const said = (grant.stopped = differentWords(title, read.proof))
+        const said = differentWords(title, read.proof)
         finish = () => this.fail(res, 400, said)
-        grant.calls.forEach((other) => other !== call && other.abort())
-      } else if (!call.signal.aborted) {
+        grant.calls.delete(call)
+        await noteStopped(recordOf()).catch(() => undefined)
+        this.stopAccount(accountId, said)
+      } else if (error instanceof RefusedInAnswer) {
+        const { status, message } = refusalWords(title, error.status, error.body, key)
+        finish = () => this.fail(res, status, message)
+      } else if (call.signal.reason instanceof Refusal) {
+        const { status, message } = call.signal.reason
+        finish = () => this.fail(res, status, message)
+      } else if (!call.signal.aborted || call.signal.reason === QUIET) {
         finish = () =>
           this.fail(
             res,
@@ -262,25 +329,10 @@ export class ProviderRelay {
           )
       }
     } finally {
+      clearTimeout(quiet)
       grant.calls.delete(call)
-      if (response) {
-        const record: AnswerRecord = {
-          at: Date.now(),
-          session: grant.session,
-          accountId,
-          address: new URL(provider.managed.baseUrl).host,
-          asked: model.id,
-          ...read.proof,
-          requestId: response.headers.get('x-request-id'),
-          status: response.status,
-          complete: read.done,
-          use: read.use
-        }
-        if (record.proof === 'different') {
-          await noteStopped(record).catch(() => undefined)
-        }
-        await (this.deps.keep ?? keepAnswer)(record).catch(() => undefined)
-      }
+      // Also without an answer: it was sent, and the provider may count it.
+      await (this.deps.keep ?? keepAnswer)(recordOf()).catch(() => undefined)
       finish()
     }
   }

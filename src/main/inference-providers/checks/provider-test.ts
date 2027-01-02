@@ -11,7 +11,12 @@ import {
   type AnswerRecord
 } from '../relay/provider-answer-book'
 import { noteAnswerLimits } from '../relay/provider-answer-limits'
-import { DifferentAnswer, passAnswerOn, type ReadAnswer } from '../relay/provider-answer-stream'
+import {
+  DifferentAnswer,
+  passAnswerOn,
+  RefusedInAnswer,
+  type ReadAnswer
+} from '../relay/provider-answer-stream'
 import { refusalWords } from '../relay/provider-refusal'
 import { askProvider, providerRequestBody, type ProviderFetch } from '../relay/provider-request'
 
@@ -64,9 +69,18 @@ export async function testAccount(
     fail(`${title} could not be reached.`)
     return
   }
-  let broken = false
-  await passAnswerOn(response, provider, { write: async () => undefined }, read).catch((error) => {
-    broken = !(error instanceof DifferentAnswer)
+  let broken: string | null = null
+  await passAnswerOn(
+    response,
+    { provider, key, stream: true },
+    { write: async () => undefined },
+    read
+  ).catch((error: unknown) => {
+    if (error instanceof RefusedInAnswer) {
+      broken = refusalWords(title, error.status, error.body, key).message
+    } else if (!(error instanceof DifferentAnswer)) {
+      broken = `${title} stopped in the middle of its answer.`
+    }
   })
   const record: AnswerRecord = {
     at: Date.now(),
@@ -82,8 +96,8 @@ export async function testAccount(
   }
   await noteStopped(record)
   await keepAnswer(record)
-  if (broken || (!read.done && read.proof.proof !== 'different')) {
-    fail(`${title} stopped in the middle of its answer.`)
+  if (broken !== null) {
+    fail(broken)
   } else {
     failures.delete(accountId)
   }
