@@ -9,7 +9,8 @@
 </p>
 
 <p align="center">
-<b>A calm home for your coding agents, on your Mac.</b><br>
+<b>A calm home for your coding agents.</b><br>
+Bloom runs on the Mac today.<br>
 Bloom is built on <a href="https://github.com/stablyai/orca">Orca</a>, under the MIT License. It is not made or supported by the makers of Orca.
 </p>
 
@@ -35,12 +36,10 @@ The pictures on this page show a made-up shop: a small stand-in program plays th
 **[Download Bloom 2027.1.2][download]**: on that page, take `Bloom-2027.1.2-arm64.dmg`.
 
 1. Open the DMG and drag Bloom to Applications. Then eject the disk image.
-2. Open Bloom. The first time, macOS says that _"Bloom" was not opened_, because Apple could not check it. Click **Done**, not Move to Trash.
-3. Open **System Settings > Privacy & Security** and scroll down to Security. Click **Open Anyway** next to the line about Bloom. The button is there for about an hour after step 2.
-4. Confirm with **Open Anyway** and your password. From then on, Bloom opens normally.
+2. Open Bloom. The first time, macOS asks whether you want to open an app from the internet. Click **Open**.
 
 > [!NOTE]
-> macOS warns you because Bloom has no paid Apple certificate yet. Do this only with a DMG from the download page above. You can compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-*-arm64.dmg`. A company Mac can forbid Open Anyway.
+> Bloom is signed with an Apple certificate (Developer ID) and checked by Apple for harmful software. Does macOS say that Apple could not check it? Then do not open it: download it again from the page above, and compare it with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-*-arm64.dmg`. A company Mac can still forbid apps from the internet.
 
 > [!IMPORTANT]
 > **Open only projects you trust.** A project can bring its own commands along, for example in the folder `.claude` or in the file `.mcp.json`. Those can run at once when an agent starts there, without a question, also when agents ask you first. If you do not know who made a project, do not start an agent in it. This is so in every Bloom: from the DMG, and built yourself.
@@ -60,7 +59,9 @@ A few agents, such as Pi and Auggie, cannot ask at all. In either Bloom, give mo
 
 ### Update
 
-Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applications and choose **Replace**. Your chats and settings stay. macOS asks for steps 2 to 4 again, and may ask once whether Bloom may use "Bloom Safe Storage" in your keychain: choose **Always Allow**.
+Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applications and choose **Replace**. Your chats and settings stay. macOS may ask step 2 again.
+
+**From version 2027.1.2 or older**, which had no Apple certificate, Bloom is another app in the eyes of macOS. It may ask once whether Bloom may use "Bloom Safe Storage" in your keychain: choose **Always Allow**. It may also ask again for what you allowed before, such as a folder, the microphone or your screen. If something you allowed does not work, turn Bloom off and on again in **System Settings > Privacy & Security**.
 
 ### Remove
 
@@ -195,6 +196,28 @@ One design, Studio, light and dark. Bots, Recent sessions and Projects stand und
 
 The list in the sidebar is drawn by code in [Blood](https://github.com/anomalyco/blood), a programming language with its own drawing code. Orca's own sidebar is still there: switch off **Unified sidebar** in the experimental settings.
 
+### One window for everything
+
+Press **Command K** and type what you want: open a chat or start one, change a setting, or see what waits for you.
+
+### You choose what a bot may do
+
+On the page **Services** you choose for each bot and each service, such as Notion, Sentry or Vercel: **Nothing**, **Read only**, **Ask me first** or **All**. A question shows exactly what would be sent, before it is sent.
+
+A bot still works on your Mac as you. What it can reach past these choices, such as files, commands and what you set up in your own Claude or Codex, stands on the same page under **Outside these rules**.
+
+### Your limits, in words
+
+**Settings > Usage** has a line for every limit of your accounts: how much is used, when it starts again, and whether it lasts at this pace. What is used up stands first. Below it you see which bots, projects and models used it. A guess says that it is one.
+
+### Where work runs
+
+Everything runs on your Mac, until you choose another place.
+
+- **Cloud machines.** With a key of [InstaBox](https://instabox.sh) or [boxd](https://boxd.sh), in **Settings > Cloud machines**, workers and new workspaces can run on a machine there. Your code then goes to that company, and Bloom asks for that once per project. A `.env` file stays home unless you choose to send it. A machine sleeps after 15 quiet minutes, and its work is brought home before it is deleted. You pay the company, not Bloom.
+- **Which computer.** When you have more than one place, the chat says at each worker where it runs, such as InstaBox.
+- **Providers.** In **Settings > Providers** you can connect Relace, Vercel Token Pass, RouterPlus or Fireworks Nexus with a key of your own. Each runs one model for now, DeepSeek V4.1 Flash 1214, and needs OpenCode. The agent never gets the key. When an account is used up, the work stops and says so.
+
 ## Next to an installed Orca
 
 Bloom and Orca can be installed and open at the same time. Each has its own chats and settings.
@@ -239,7 +262,8 @@ You do not need Blood to build Bloom, because the compiled sidebar is in the rep
 
 ## Good to know
 
-- Bloom is made for a Mac with an Apple chip. There is no version for an Intel Mac, Windows or Linux.
+- Bloom runs on the Mac today, with an Apple chip. There is no version for an Intel Mac, Windows or Linux now.
+- Cloud machines at boxd and the four providers were tried with stand-ins, not with a real account. At InstaBox only a short test was done with a real one.
 - It was not tested with remote computers, or with Orca's phone app on a real phone.
 - **Notifications on a phone:** while Orca's phone app is connected to your Mac, over your own Wi-Fi or Tailscale, Bloom sends it notifications with the start of the answer. They go straight from your Mac to your phone, encrypted. In Bloom from the DMG, nothing goes through Orca's notification service. Bloom you built yourself does use that service, once a phone is paired and allows notifications.
 - In the sidebar you cannot select several bots at once, or drag projects to another place.
