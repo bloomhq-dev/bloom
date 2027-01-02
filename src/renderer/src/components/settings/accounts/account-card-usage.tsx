@@ -201,7 +201,7 @@ export function AccountCardUsage({
   onRefresh?: () => void
   refreshDisabled?: boolean
   inUse?: boolean
-  /** Local Claude account whose missing reading shows as reading or unavailable. */
+  /** Local Claude account whose missing reading shows as reading, or can be read now. */
   unreadAccountId?: string
   reset?: AccountCardResetAction | null
   t?: Translate
@@ -212,13 +212,16 @@ export function AccountCardUsage({
   const offersReset = reading !== null && canOfferReset(reading, { canRedeemReset, now: resetNow })
   const showReset = Boolean(reset && (offersReset || reset.isRedeeming || reset.failed))
   const readInFlight = isRefreshing || accountReadInFlight
-  const failedUnread =
+  const canReadNow =
     unreadAccountId !== undefined && !reading && !readInFlight && onRefresh !== undefined
   return (
     <div className="space-y-1.5">
-      {failedUnread ? (
-        <AccountUsageNote onRetry={onRefresh}>
-          {t('accounts.limits.failed', 'Could not be read.')}
+      {canReadNow ? (
+        <AccountUsageNote
+          onRetry={onRefresh}
+          retryLabel={t('accounts.limits.readNow', 'Read it now')}
+        >
+          {t('accounts.limits.notReadYet', 'Not read yet.')}
         </AccountUsageNote>
       ) : (
         <AccountUsageSummary

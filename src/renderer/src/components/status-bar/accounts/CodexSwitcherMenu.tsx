@@ -11,7 +11,7 @@ import {
   AccountRuntimeToggle,
   CodexRestartStatusPrompt
 } from '../composition/StatusBarAccountControls'
-import { AccountUsageReading, AccountUsageUnavailable } from './AccountUsageGauge'
+import { AccountUsageMissing, AccountUsageReading } from './AccountUsageGauge'
 import { isUnavailableInactiveUsage } from '../usage/InlineProviderUsage'
 import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
 import { ProviderDetailsMenu } from '../usage/ProviderDetailsMenu'
@@ -269,7 +269,7 @@ function CodexSwitcherForOwner({
     }
     // Why: a remote host may predate per-account readings, and an unread id is never read.
     return hasActiveRuntimeEnvironment || !usageId || target.active ? null : (
-      <AccountUsageUnavailable />
+      <AccountUsageMissing tried={Boolean(inactiveUsage)} />
     )
   }
 

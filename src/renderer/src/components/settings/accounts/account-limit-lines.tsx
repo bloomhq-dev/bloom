@@ -76,7 +76,7 @@ export function AccountLimitLines({
             </span>
             <span
               className={cn(
-                'col-span-full text-right empty:hidden @min-[440px]/panel:col-span-1 @min-[440px]/panel:min-w-[8.25rem]',
+                'col-span-full text-right empty:hidden @min-[440px]/panel:col-span-1 @min-[440px]/panel:min-w-[9.25rem]',
                 usedUp ? 'font-medium text-destructive' : 'text-muted-foreground'
               )}
             >
@@ -104,10 +104,12 @@ export function SignInForUsageNote(): React.JSX.Element {
 export function AccountUsageNote({
   children,
   onRetry,
+  retryLabel,
   retrying = false
 }: {
   children: ReactNode
   onRetry?: () => void
+  retryLabel?: string
   retrying?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -118,7 +120,7 @@ export function AccountUsageNote({
         <>
           {' '}
           <AccountLink aria-disabled={retrying || undefined} onClick={() => !retrying && onRetry()}>
-            {t('accounts.limits.tryAgain', 'Try again')}
+            {retryLabel ?? t('accounts.limits.tryAgain', 'Try again')}
           </AccountLink>
         </>
       ) : null}

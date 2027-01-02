@@ -192,8 +192,11 @@ export const MANY: World = { ...TWO, setup: true }
 /** What the main process would answer, for the row that is in use now. */
 let answer: NextAccount['next'] = { kind: 'off' }
 let claudeNow: ClaudeRateLimitAccountsState = TWO.claude
+/** A sign-in outlives its page, so each example ends the one before it. */
+let endSignIn = (): void => {}
 
 export function stubHost(world: World): void {
+  endSignIn()
   toast.dismiss()
   answer = world.next ?? { kind: 'off' }
   claudeNow = world.claude
@@ -222,7 +225,10 @@ export function stubHost(world: World): void {
       answer = before ? { kind: 'account', accountId: before } : { kind: 'off' }
       return claudeNow
     },
-    add: () => new Promise(() => {})
+    add: () =>
+      new Promise((_resolve, reject) => {
+        endSignIn = () => reject(new Error('Claude sign-in was cancelled.'))
+      })
   })
 }
 

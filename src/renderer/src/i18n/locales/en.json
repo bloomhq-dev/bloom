@@ -29803,7 +29803,9 @@
       "used": "{{percent}} used",
       "notRead": "not read",
       "usedUp": "used up",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "readNow": "Read it now",
+      "notReadYet": "Not read yet."
     },
     "card": {
       "inUseFor": "{{account}}, in use",

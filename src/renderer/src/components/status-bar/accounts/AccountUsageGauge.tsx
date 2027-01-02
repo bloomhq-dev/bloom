@@ -67,6 +67,21 @@ export function AccountUsageUnavailable({ reason }: { reason?: string }): React.
   )
 }
 
+/** Without a reading: "could not be read" only where a read was tried. */
+export function AccountUsageMissing({ tried }: { tried: boolean }): React.JSX.Element {
+  const t = useTranslate()
+  return tried ? (
+    <AccountUsageUnavailable />
+  ) : (
+    <span
+      data-usage-not-checked
+      className="flex min-h-7 items-center text-xs text-muted-foreground"
+    >
+      {t('accounts.switcher.notRead', 'Not read yet')}
+    </span>
+  )
+}
+
 /** Muted placeholder for a reading that says nothing about ordinary requests (Fable only). */
 export function AccountUsageNotChecked({
   provider = 'claude'
@@ -292,5 +307,7 @@ export function renderClaudeRowUsage(
     return <AccountUsageGauge limits={limits} isFetching={fetching} detailed />
   }
   // Why local only: an older host publishes no per-account readings, so "unavailable" could be false.
-  return claudeInactiveUsageId(target) && !hasRemote ? <AccountUsageUnavailable /> : null
+  return claudeInactiveUsageId(target) && !hasRemote ? (
+    <AccountUsageMissing tried={Boolean(inactive)} />
+  ) : null
 }
