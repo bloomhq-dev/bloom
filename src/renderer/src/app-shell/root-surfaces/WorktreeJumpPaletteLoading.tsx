@@ -38,7 +38,7 @@ export function WorktreeJumpPaletteLoading(): React.JSX.Element {
       inputRef.current?.focus()
     }
   }, [openSession])
-  const title = t('auto.components.WorktreeJumpPalette.4ee378034d', 'Jump to...')
+  const title = t('commandK.placeholder', 'Type a command or search')
   return (
     <Dialog
       open={openSession !== null}
@@ -49,7 +49,7 @@ export function WorktreeJumpPaletteLoading(): React.JSX.Element {
         aria-describedby={undefined}
         aria-busy="true"
         surface="palette-loading"
-        className="@container/palette top-[min(10%,4rem)] w-[900px] max-w-[96vw] translate-y-0 overflow-hidden sm:max-w-[96vw]"
+        className="@container/palette top-[min(12%,5rem)] w-[640px] max-w-[94vw] translate-y-0 overflow-hidden sm:max-w-[94vw]"
         onCloseAutoFocus={(event) => {
           const { activeModal } = useAppStore.getState()
           if (activeModal === 'worktree-palette') {
@@ -81,7 +81,7 @@ export function WorktreeJumpPaletteLoading(): React.JSX.Element {
             }}
           />
         </div>
-        <div className="h-[min(406px,600px,calc(100vh-14rem))] overflow-hidden px-2.5 pt-2 pb-2.5">
+        <div className="h-[min(406px,calc(72vh-7.5rem))] overflow-hidden px-2.5 pt-2 pb-2.5">
           <WorktreeJumpPaletteLoadingSkeleton />
         </div>
         <div aria-live="polite" className="sr-only">

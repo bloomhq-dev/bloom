@@ -9,6 +9,7 @@ import { parseCmdJTaskSourceUrl } from '@/lib/workspace/search/worktrees/worktre
 import { getWorktreePaletteCreateActionState } from '@/lib/workspace/search/worktrees/worktree-palette-create-action'
 import type { CmdJActiveGroupSnapshot } from '@/components/cmd-j/quick-action-context'
 import type { WorkspaceVisibleTabType } from '#shared/workspace-layout/tab-groups/tab-types'
+import type { PaletteMorePage } from '../worktree-jump-palette-model'
 
 export function useWorktreeJumpPaletteLocalState({
   createLookupGuard
@@ -26,18 +27,21 @@ export function useWorktreeJumpPaletteLocalState({
   // What the other sections last searched, held while scoped so their work stays memoized.
   const [scopeHeldQuery, setScopeHeldQuery] = useState('')
   const scoped = scope === 'bots'
+  const [morePage, setMorePage] = useState<PaletteMorePage | null>(null)
+  // A page shows only its own rows, like the bots scope.
+  const narrowed = scoped || morePage !== null
   const liveQueryRef = useRef(query)
   // Keyboard handlers must see the current query before effects flush.
   // react-doctor-disable-next-line react-doctor/no-ref-current-in-render
   liveQueryRef.current = query
   // Showing only bots, a link is searched as a bot name; the recovery row hands it back.
   const taskSourceUrl = useMemo(
-    () => (scoped ? null : parseCmdJTaskSourceUrl(query)),
-    [query, scoped]
+    () => (narrowed ? null : parseCmdJTaskSourceUrl(query)),
+    [query, narrowed]
   )
   const includesSettings = useMemo(
-    () => !scoped && !taskSourceUrl && prepareCmdJMiddleQuery(query) !== null,
-    [query, scoped, taskSourceUrl]
+    () => !narrowed && !taskSourceUrl && prepareCmdJMiddleQuery(query) !== null,
+    [query, narrowed, taskSourceUrl]
   )
   const search = useMemo(() => ({ openSession, query }), [openSession, query])
   const deferredSearch = useDeferredValue(search)
@@ -46,7 +50,7 @@ export function useWorktreeJumpPaletteLocalState({
   const deferredQuery =
     urgentSearch !== search &&
     deferredSearch.openSession === openSession &&
-    !scoped &&
+    !narrowed &&
     !taskSourceUrl &&
     query.trim()
       ? deferredSearch.query
@@ -58,7 +62,7 @@ export function useWorktreeJumpPaletteLocalState({
   )
   const createWorktreeName = taskSourceUrl ? query.trim() : deferredCreateAction.createWorktreeName
   const showCreateAction =
-    !scoped && (deferredCreateAction.showCreateAction || taskSourceUrl !== null)
+    !narrowed && (deferredCreateAction.showCreateAction || taskSourceUrl !== null)
   const [selectedItemId, setSelectedItemId] = useState('')
   const latestQueryRef = useRef('')
   const autoSelectedItemIdRef = useRef<string | null>(null)
@@ -93,6 +97,7 @@ export function useWorktreeJumpPaletteLocalState({
       setFilter(EMPTY_PALETTE_FILTER)
       setScope('all')
       setScopeHeldQuery('')
+      setMorePage(null)
     }
   }
   return {
@@ -101,13 +106,15 @@ export function useWorktreeJumpPaletteLocalState({
     settingsState,
     setSettingsState,
     includesSettings,
-    showingRecents: !scoped && !query.trim() && !paletteSearchQuery,
+    showingRecents: !narrowed && !query.trim() && !paletteSearchQuery,
     query,
     setQuery,
     scope,
     setScope,
     scopeHeldQuery,
     setScopeHeldQuery,
+    morePage,
+    setMorePage,
     deferredQuery,
     revealSearchNow: () => setUrgentSearch(search),
     liveQueryRef,

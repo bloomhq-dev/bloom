@@ -9,10 +9,8 @@ import { PaletteCreateWorktreeRow } from '@/components/cmd-j/PaletteCreateWorktr
 import type { PaletteListEntry } from '../worktree-jump-palette-model'
 import type { WorktreeJumpPaletteController } from '../use-worktree-jump-palette-controller'
 import { WorktreeJumpPaletteWorktreeRow } from './worktree-jump-palette-worktree-row'
-import {
-  WorktreeJumpPaletteActionRow,
-  WorktreeJumpPaletteProjectRow
-} from './worktree-jump-palette-project-action-rows'
+import { WorktreeJumpPaletteProjectRow } from './worktree-jump-palette-project-action-rows'
+import { WorktreeJumpPaletteCommandRow } from './worktree-jump-palette-command-row'
 import { WorktreeJumpPaletteWorkspaceTabRow } from './worktree-jump-palette-workspace-tab-row'
 import {
   WorktreeJumpPaletteBrowserRow,
@@ -44,7 +42,7 @@ export function WorktreeJumpPaletteEntry({
   const t = useTranslate()
   if (entry.type === 'section-header') {
     return (
-      <div className="mx-0.5 mt-2.5 mb-1 h-4 truncate px-3 text-[11px] font-medium leading-4 uppercase tracking-wider text-muted-foreground/70 first:mt-0.5">
+      <div className="mx-0.5 mt-3 mb-1 h-4 truncate px-3 text-[12px] font-semibold leading-4 text-muted-foreground first:mt-1">
         {entry.label}
       </div>
     )
@@ -104,7 +102,7 @@ export function WorktreeJumpPaletteEntry({
         <span className="truncate">{entry.label}</span>
         {entry.onSeeMore ? (
           <span className="h-6 shrink-0 rounded-md border border-input bg-background px-2 text-xs font-medium leading-6 text-foreground">
-            {t('worktreeJumpPalette.seeMore', 'See more')}
+            {t('commandK.showMore', 'Show more')}
           </span>
         ) : null}
       </CommandItem>
@@ -142,7 +140,7 @@ export function WorktreeJumpPaletteEntry({
   }
   if (entry.type === 'settings' || entry.type === 'quick-action') {
     return (
-      <WorktreeJumpPaletteActionRow entry={entry} renderKey={renderKey} controller={controller} />
+      <WorktreeJumpPaletteCommandRow entry={entry} renderKey={renderKey} controller={controller} />
     )
   }
   if (entry.type === 'workspace-tab') {

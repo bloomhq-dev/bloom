@@ -34,11 +34,27 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
   },
   {
     id: 'worktree.palette',
-    title: 'Search everything',
+    title: 'Commands and search',
     group: 'Global',
     scope: 'global',
-    searchKeywords: ['shortcut', 'global', 'search', 'palette', 'switch worktree', 'jump'],
-    defaultBindings: platformBindings(['Mod+K'])
+    searchKeywords: [
+      'shortcut',
+      'global',
+      'search',
+      'palette',
+      'switch worktree',
+      'jump',
+      'command k',
+      'commands'
+    ],
+    defaultBindings: {
+      darwin: ['Mod+K', 'Mod+J'],
+      linux: ['Mod+K', 'Mod+Shift+P'],
+      win32: ['Mod+K', 'Mod+Shift+P']
+    },
+    allowInTerminal: true,
+    // Why: Ctrl+K cuts the rest of the line in a shell.
+    shellKeepsInTerminal: { linux: ['Mod+K'], win32: ['Mod+K'] }
   },
   {
     id: 'worktree.navigateUp',

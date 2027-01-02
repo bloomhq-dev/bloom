@@ -145,6 +145,7 @@ export function useBotPaletteSource({
       const offline = offlineHosts.split('\n').includes(hostId)
       return {
         purpose,
+        needsYou: activityOf(entry).signal === 'attention',
         at: botSidebarEntryRecency(entry, activityOf(entry).activityAt),
         document: botPaletteDocument(id, name, purpose),
         row: (): BotPaletteRow => {
@@ -181,6 +182,7 @@ export function useBotPaletteSource({
       return catalog.map((item, order): PaletteExtraResult => ({
         ...item.row(),
         order,
+        needsYou: item.needsYou,
         lastActiveAt: item.at,
         titleRanges: [],
         rank: null,

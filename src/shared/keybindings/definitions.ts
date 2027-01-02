@@ -54,11 +54,11 @@ export const LEGACY_TAB_SWITCH_BINDINGS: Readonly<Partial<Record<KeybindingActio
   'tab.previousAllTypes': ['Mod+Alt+BracketLeft']
 }
 
+/** Older profiles keep Ctrl+Shift+J beside the new keys; on a Mac their old key is a default now. */
 export function getLegacySearchBindings(platform: NodeJS.Platform): KeybindingOverrides {
-  return {
-    'worktree.palette': [platform === 'darwin' ? 'Mod+J' : 'Mod+Shift+J'],
-    'terminal.clear': ['Mod+K']
-  }
+  return platform === 'darwin'
+    ? {}
+    : { 'worktree.palette': ['Mod+K', 'Mod+Shift+P', 'Mod+Shift+J'] }
 }
 
 export const DEFINITIONS_BY_ID = new Map<KeybindingActionId, KeybindingDefinition>(

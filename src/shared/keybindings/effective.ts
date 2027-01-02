@@ -302,7 +302,19 @@ export function getActiveKeybindingsInContext(
   options?: KeybindingMatchOptions
 ): string[] {
   if (keybindingIsActiveInContext(definition, options)) {
-    return getEffectiveKeybindingsForDefinition(definition, platform, overrides)
+    const bindings = getEffectiveKeybindingsForDefinition(definition, platform, overrides)
+    const shellKeeps =
+      options?.context === 'terminal'
+        ? definition.shellKeepsInTerminal?.[getKeybindingPlatform(platform)]
+        : undefined
+    return shellKeeps?.length
+      ? bindings.filter(
+          (binding) =>
+            !shellKeeps.some((kept) =>
+              bindingIdentitiesOverlap(definition, binding, definition, kept, platform)
+            )
+        )
+      : bindings
   }
   if (definition.allowInTerminal !== 'non-default-chords' || !overrides?.[definition.id]) {
     return []
