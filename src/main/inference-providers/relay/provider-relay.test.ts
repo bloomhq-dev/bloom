@@ -459,3 +459,20 @@ it('keeps every count, and the stop of an account, when its book grows too long'
   expect(await accountsUsage({ kind: 'days', days: 1 })).toMatchObject([counted])
   expect((await readAnswers()).filter(({ proof }) => proof === 'different')).toHaveLength(1)
 })
+
+it('asks no third or fourth time for what OpenCode would repeat without end', async () => {
+  const grant = await open('relace')
+  const parts = [words(MODELS.relace), { error: { code: 402, message: 'no money' } }]
+  answer = () => sse(parts)
+  expect(await (await ask(grant, 'relace')).text()).toContain('is used up')
+  expect((await ask(grant, 'relace')).status).toBe(402)
+  expect(sent).toHaveLength(1)
+  answer = () => sse([words(MODELS.relace)], {}, '')
+  for (let time = 0; time < 3; time++) {
+    await (await ask(grant, 'relace')).text()
+  }
+  const last = await ask(grant, 'relace')
+  expect(last.status).toBe(400)
+  expect(await last.text()).toContain('the work stopped')
+  expect(sent).toHaveLength(4)
+})

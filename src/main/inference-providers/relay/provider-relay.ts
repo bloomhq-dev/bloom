@@ -1,6 +1,6 @@
 // Bloom's loopback relay to the providers it sets up. OpenCode asks here with a token of its own start;
 // Bloom adds the key, asks only the one model, and reads in the answer who really gave it.
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { accountTitle, managedAccount } from '#shared/inference-providers/inference-providers'
 import { errorMessage } from '#shared/errors/error-message'
@@ -27,6 +27,8 @@ const MAX_REFUSAL_BYTES = 64 * 1024
 const BODY_DEADLINE_MS = 60_000
 /** Not every client gives up on a provider that says nothing any more. */
 const QUIET_MS = 5 * 60_000
+/** Each time may be paid, and OpenCode itself would go on without end. */
+const MOST_BROKEN = 3
 
 type Grant = {
   session: string
@@ -36,6 +38,8 @@ type Grant = {
   calls: Set<AbortController>
   /** Its OpenCode is gone; a question still being read then goes nowhere. */
   ended: boolean
+  /** The last question whose answer broke off, and what it gets when it is asked again. */
+  broken: { question: string; times: number; refusal: Refusal | null } | null
 }
 
 export type ProviderRelayGrant = { url: string; token: string; release: () => void }
@@ -116,7 +120,14 @@ export class ProviderRelay {
   ): Promise<ProviderRelayGrant> {
     const { port } = await this.listen()
     const token = randomBytes(32).toString('base64url')
-    const grant: Grant = { session, accountId, ownKey, calls: new Set(), ended: false }
+    const grant: Grant = {
+      session,
+      accountId,
+      ownKey,
+      calls: new Set(),
+      ended: false,
+      broken: null
+    }
     this.grants.set(token, grant)
     return {
       url: `http://127.0.0.1:${port}/v1`,
@@ -231,6 +242,23 @@ export class ProviderRelay {
     await refuseStopped()
     const [model] = provider.managed.models
     const body = providerRequestBody(await readBody(req), provider, model)
+    const question = createHash('sha256').update(JSON.stringify(body)).digest('base64')
+    const before = grant.broken?.question === question ? grant.broken : null
+    if (before?.refusal) {
+      // OpenCode asks again after any failure inside an answer; only a status of its own stops it.
+      grant.broken = null
+      throw before.refusal
+    }
+    const breakOff = (status: number, message: string): void => {
+      const times = (before?.times ?? 0) + 1
+      const final = status === 401 || status === 402
+      const refusal = final
+        ? new Refusal(status, message)
+        : times >= MOST_BROKEN
+          ? new Refusal(400, `${message} That was ${times} times, so the work stopped.`)
+          : null
+      grant.broken = { question, times, refusal }
+    }
     // Read for each question, so a key taken out of this computer stops a running chat too.
     const key =
       (await (this.deps.readKey ?? readProviderKey)(accountId).catch((error: unknown) => {
@@ -307,6 +335,9 @@ export class ProviderRelay {
         },
         read
       )
+      if (before) {
+        grant.broken = null
+      }
     } catch (error) {
       if (error instanceof DifferentAnswer) {
         const said = differentWords(title, read.proof)
@@ -316,17 +347,19 @@ export class ProviderRelay {
         this.stopAccount(accountId, said)
       } else if (error instanceof RefusedInAnswer) {
         const { status, message } = refusalWords(title, error.status, error.body, key)
+        if (res.headersSent) {
+          breakOff(status, message)
+        }
         finish = () => this.fail(res, status, message)
       } else if (call.signal.reason instanceof Refusal) {
         const { status, message } = call.signal.reason
         finish = () => this.fail(res, status, message)
       } else if (!call.signal.aborted || call.signal.reason === QUIET) {
-        finish = () =>
-          this.fail(
-            res,
-            502,
-            `${title} could not be reached, or stopped in the middle of its answer.`
-          )
+        const said = `${title} could not be reached, or stopped in the middle of its answer.`
+        if (response) {
+          breakOff(502, said)
+        }
+        finish = () => this.fail(res, 502, said)
       }
     } finally {
       clearTimeout(quiet)
