@@ -38,7 +38,10 @@ function stateWords({ state }: ProviderComputer, t: Translate): string {
     case 'older':
       return t('settings.providers.state.older', 'Needs a newer version of Bloom')
     case 'away':
-      return t('settings.providers.state.away', 'Not connected')
+      return t(
+        'settings.providers.state.away',
+        'Not connected. A key it has stays there until you take it out'
+      )
     case 'cannot-seal':
       return t(
         'settings.providers.state.cannotSeal',
