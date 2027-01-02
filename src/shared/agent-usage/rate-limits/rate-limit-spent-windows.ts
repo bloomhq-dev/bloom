@@ -1,4 +1,5 @@
 import type { ExtraUsageBalance, ProviderRateLimits, RateLimitWindow } from './rate-limit-types'
+import { modelLimitsOf } from './model-limits'
 import { validResetAt } from './rate-limit-reset-format'
 
 export function overageCarriesTurns(extra: ExtraUsageBalance | null | undefined): boolean {
@@ -66,8 +67,8 @@ function compareFreesAt(a: RateLimitWindow, b: RateLimitWindow): number {
 }
 
 /** Each window with no usable room until a spent window in its scope frees up, mapped to that spent
- *  window. Scopes are the account-wide windows (not ZCode's MCP month) and each grouped pool. Fable
- *  is a per-model cap under the account limits, so it can be blocked but never blocks. Nothing is
+ *  window. Scopes are the account-wide windows (not ZCode's MCP month) and each grouped pool. A
+ *  model's own cap sits under the account limits, so it can be blocked but never blocks. Nothing is
  *  blocked while overage carries turns. */
 export function getBlockedUsageWindows(
   limits: ProviderRateLimits
@@ -76,11 +77,12 @@ export function getBlockedUsageWindows(
   if (overageCarriesTurns(limits.extraUsage)) {
     return blocked
   }
+  const modelLimits = modelLimitsOf(limits)
   const accountWide = [
     limits.session,
     limits.weekly,
     limits.provider === 'zcode' ? null : limits.monthly,
-    limits.fableWeekly
+    ...modelLimits
   ]
   const scopes = new Map<string, (RateLimitWindow | null | undefined)[]>([['', accountWide]])
   for (const bucket of limits.buckets ?? []) {
@@ -96,7 +98,7 @@ export function getBlockedUsageWindows(
       .filter(
         (window) =>
           window.usedPercent >= 100 &&
-          window !== limits.fableWeekly &&
+          !modelLimits.includes(window) &&
           (validResetAt(window.resetsAt) !== null || window.windowMinutes > 0)
       )
       .sort((a, b) => compareFreesAt(b, a))
@@ -107,7 +109,7 @@ export function getBlockedUsageWindows(
           lapsesBy(window, other) &&
           // Two spent windows that lapse together: only the longer one stays undimmed.
           (window.usedPercent < 100 ||
-            window === limits.fableWeekly ||
+            modelLimits.includes(window) ||
             !lapsesBy(other, window) ||
             window.windowMinutes < other.windowMinutes)
       )

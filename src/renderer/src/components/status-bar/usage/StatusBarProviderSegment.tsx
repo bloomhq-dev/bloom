@@ -13,6 +13,7 @@ import type {
   ProviderRateLimits,
   RateLimitWindow
 } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import { modelLimitsOf } from '../../../../../shared/agent-usage/rate-limits/model-limits'
 import {
   type UsagePercentageDisplay,
   clampUsedPercent,
@@ -184,7 +185,7 @@ function isExtraUsageActive(p: ProviderRateLimits): boolean {
   ) {
     return false
   }
-  return [p.session, p.weekly, p.monthly, p.fableWeekly].some(
+  return [p.session, p.weekly, p.monthly, ...modelLimitsOf(p)].some(
     (w) => w != null && clampUsedPercent(w.usedPercent) >= CAP_THRESHOLD_PERCENT
   )
 }
@@ -409,7 +410,11 @@ export function ProviderSegment({
                   : formatStatusBarSectionLabel(p, section, activeNow, t, sectionPoolLabels)
               }
               display={display}
-              showLabel={showLabels && section.label !== '' && !(compactBar && section.labelFirst)}
+              showLabel={
+                (showLabels || section.ofModel === true) &&
+                section.label !== '' &&
+                !(compactBar && section.labelFirst)
+              }
               labelFirst={section.labelFirst}
               compact={compactBar}
             />

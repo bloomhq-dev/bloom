@@ -37548,6 +37548,7 @@
       "month": "Month",
       "resetPassed": "reset {{time}}, no reading since",
       "resets": "resets {{time}}",
+      "resetsInColumn": "Resets in",
       "oldReading": "reading from {{time}}",
       "left": "{{percent}}% left",
       "amountLeft": "{{amount}} left"
@@ -38560,7 +38561,11 @@
       "plenty": "plenty left"
     },
     "description": "How far your limits are, how long they last, and what used them.",
+    "limits": {
+      "named": "{{limit}}: {{words}}"
+    },
     "answer": {
+      "limitOf": "{{name}} ({{limit}})",
       "full": "{{name}} is used up until it resets.",
       "several": "At this pace these are used up before they reset: {{names}}.",
       "one": "At this pace {{name}} is {{words}}, before it resets.",

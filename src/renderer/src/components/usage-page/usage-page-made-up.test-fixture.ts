@@ -465,3 +465,32 @@ export function madeUpProviders(): UsageComputer[] {
       }
     }))
 }
+
+/** Claude with its week, and with a model that has a limit of its own. */
+const claudeWeek = (week: number, model: number | null, more = {}): ProviderRateLimits =>
+  reading('claude', {
+    planType: 'max_20x',
+    weekly: window(week, WEEK_MINUTES, 2.9 * DAY),
+    fableWeekly:
+      model === null ? null : { ...window(model, WEEK_MINUTES, 2.9 * DAY), modelName: 'Fable' },
+    ...more
+  })
+export const MODEL_LIMITS = {
+  weekOnly: claudeWeek(54, null),
+  weekAndModel: claudeWeek(64, 31),
+  modelNearlyUsed: claudeWeek(54, 91),
+  modelUsedUp: claudeWeek(64, 100),
+  weekUsedUp: claudeWeek(100, 72),
+  twoModels: claudeWeek(54, 31, {
+    modelWeeklies: [{ ...window(12, WEEK_MINUTES, 2.9 * DAY), modelName: 'Another model' }]
+  })
+}
+export const madeUpModelLimits = (claudeNow: ProviderRateLimits): UsageComputer[] =>
+  withLimits([
+    claudeNow,
+    reading('opencode-go', {
+      session: window(8, 300, 2.6 * HOUR),
+      weekly: window(35, WEEK_MINUTES, 2.87 * DAY),
+      monthly: window(41, 30 * 24 * 60, 15 * DAY)
+    })
+  ])

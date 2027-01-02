@@ -144,7 +144,9 @@ function getWindowSectionLabel(
     case 'weekly':
       return t('auto.components.status.bar.tooltip.252c096536', 'Weekly')
     case 'fableWeekly':
-      return t('auto.components.status.bar.tooltip.a79c64f87e', 'Fable')
+      return section.name ?? t('auto.components.status.bar.tooltip.a79c64f87e', 'Fable')
+    case 'modelWeekly':
+      return section.name
     case 'monthly':
       return t('auto.components.status.bar.tooltip.7f7f208060', 'Monthly')
     case 'plan':

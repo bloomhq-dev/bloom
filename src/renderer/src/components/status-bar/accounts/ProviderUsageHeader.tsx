@@ -7,6 +7,7 @@ import { getEarlierReadingLabel } from '#shared/agent-usage/status-copy/earlier-
 import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import {
   getProviderDisplayName,
+  getUsageWindowSections,
   hasUsageData
 } from '#shared/agent-usage/display/usage-provider-windows'
 import { formatTimeAgo, ProviderIcon } from '../usage/provider-usage-labels'
@@ -82,8 +83,18 @@ export function ProviderUsageHeader({
             detail={hideControls ? undefined : age}
           />
         ) : null}
-        <span className="ml-auto shrink-0">
-          {hideControls && !hasSavedLimits ? null : <UsageDisplayToggle asMenuItem />}
+        {/* The names of the two columns under it. */}
+        <span className="ml-auto flex shrink-0 items-center">
+          {hideControls && !hasSavedLimits ? null : (
+            <>
+              {hasSavedLimits || getUsageWindowSections(p).some(({ window }) => window) ? (
+                <span className="mr-1.5 @max-[240px]:hidden">
+                  {t('statusBar.usage.resetsInColumn', 'Resets in')}
+                </span>
+              ) : null}
+              <UsageDisplayToggle asMenuItem />
+            </>
+          )}
         </span>
       </div>
     </div>

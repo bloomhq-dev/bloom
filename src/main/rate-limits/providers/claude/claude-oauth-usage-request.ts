@@ -1,5 +1,6 @@
 import { getRateLimitHttpClient } from '../../rate-limit-http-client'
 import type {
+  ModelRateLimit,
   ProviderRateLimits,
   RateLimitWindow
 } from '#shared/agent-usage/rate-limits/rate-limit-types'
@@ -25,6 +26,7 @@ import {
 
 const OAUTH_USAGE_URL = 'https://api.anthropic.com/api/oauth/usage'
 const API_TIMEOUT_MS = 10_000
+const WEEK_MINUTES = 10_080
 
 type OAuthUsageLimit = {
   kind?: string
@@ -51,23 +53,37 @@ async function ensureProxyFromEnvironment(): Promise<void> {
   }).catch(() => {})
 }
 
-function mapFableWeeklyWindow(data: OAuthUsageResponse): RateLimitWindow | null {
-  const scoped = Array.isArray(data.limits)
-    ? data.limits.find(
-        (limit) =>
-          limit?.kind === 'weekly_scoped' &&
-          Number.isFinite(limit.percent) &&
-          limit.scope?.model?.display_name?.trim().toLowerCase() === 'fable'
-      )
-    : undefined
+/** Every limit of a single model, under the name that comes with it. */
+function mapModelWeeklies(data: OAuthUsageResponse): ModelRateLimit[] {
+  const found = new Map<string, ModelRateLimit>()
+  for (const limit of Array.isArray(data.limits) ? data.limits : []) {
+    const modelName = limit?.kind === 'weekly_scoped' && limit.scope?.model?.display_name?.trim()
+    const window =
+      modelName && Number.isFinite(limit.percent)
+        ? mapClaudeUsageWindow(
+            { used_percentage: limit.percent, resets_at: limit.resets_at },
+            WEEK_MINUTES
+          )
+        : null
+    if (modelName && window && !found.has(modelName.toLowerCase())) {
+      found.set(modelName.toLowerCase(), { ...window, modelName })
+    }
+  }
+  return [...found.values()]
+}
+
+// Account switching follows Fable by itself, so it keeps its own place.
+const isFable = ({ modelName }: ModelRateLimit): boolean => modelName.toLowerCase() === 'fable'
+
+function mapFableWeeklyWindow(
+  data: OAuthUsageResponse,
+  models: readonly ModelRateLimit[]
+): RateLimitWindow | null {
   return (
-    mapClaudeUsageWindow(
-      scoped ? { used_percentage: scoped.percent, resets_at: scoped.resets_at } : undefined,
-      10080
-    ) ??
-    mapClaudeUsageWindow(data.fable_weekly, 10080) ??
-    mapClaudeUsageWindow(data.fable_seven_day, 10080) ??
-    mapClaudeUsageWindow(data.seven_day_fable, 10080)
+    models.find(isFable) ??
+    mapClaudeUsageWindow(data.fable_weekly, WEEK_MINUTES) ??
+    mapClaudeUsageWindow(data.fable_seven_day, WEEK_MINUTES) ??
+    mapClaudeUsageWindow(data.seven_day_fable, WEEK_MINUTES)
   )
 }
 
@@ -217,12 +233,14 @@ export async function fetchClaudeOAuthUsage(
     return abortedClaudeRateLimitResult()
   }
   const session = mapClaudeUsageWindow(data.five_hour, 300)
-  const weekly = mapClaudeUsageWindow(data.seven_day, 10080)
+  const weekly = mapClaudeUsageWindow(data.seven_day, WEEK_MINUTES)
+  const models = mapModelWeeklies(data)
   return {
     provider: 'claude',
     session,
     weekly,
-    fableWeekly: mapFableWeeklyWindow(data),
+    fableWeekly: mapFableWeeklyWindow(data, models),
+    modelWeeklies: models.filter((model) => !isFable(model)),
     // Why only without plan windows: there, spend is overage after a cap, not the account's limit.
     monthly: session || weekly ? null : mapClaudeSpendLimitWindow(data),
     extraUsage: mapClaudeExtraUsage(data, session || weekly ? undefined : planType),
