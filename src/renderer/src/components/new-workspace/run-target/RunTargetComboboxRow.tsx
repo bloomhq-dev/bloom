@@ -1,5 +1,5 @@
 import React from 'react'
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { FilePathCursorTooltip } from '@/components/file-actions/file-path-cursor-tooltip'
 import { cn } from '@/lib/class-names'
 import { ProjectOptionDetail } from '../project-selection/ProjectComboboxRow'
@@ -15,6 +15,7 @@ export function RunTargetRow({
   line,
   armed,
   current,
+  ticked = false,
   optionId,
   dimmed = false,
   disabled = false,
@@ -33,6 +34,7 @@ export function RunTargetRow({
   line?: string
   armed: boolean
   current: boolean
+  ticked?: boolean
   optionId: string | undefined
   /** Not-ready hosts are dormant, not errors — quiet them without disabling. */
   dimmed?: boolean
@@ -116,8 +118,9 @@ export function RunTargetRow({
         </span>
       )}
       {trailing}
+      {ticked ? <Check className="size-3.5 shrink-0 self-center text-muted-foreground" /> : null}
       {submenu ? (
-        <span className="flex shrink-0 items-center pl-1.5">
+        <span className="flex shrink-0 items-center self-center pl-1.5">
           <ChevronRight className="size-3.5 text-muted-foreground" />
         </span>
       ) : null}

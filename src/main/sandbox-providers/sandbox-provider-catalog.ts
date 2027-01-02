@@ -2,9 +2,8 @@ import { CLOUD_KEYS } from '#shared/cloud-machines/cloud-keys'
 import type { SandboxProvider, SandboxProviderId } from './sandbox-provider'
 
 /** For trying Bloom against the local stand-in; never another computer, as the key goes along. */
-function standInUrl(): string | undefined {
-  const url = process.env.BLOOM_INSTABOX_STAND_IN
-  return url && /^http:\/\/127\.0\.0\.1:\d+\/v1$/.test(url) ? url : undefined
+function standInUrl(url: string | undefined): string | undefined {
+  return url && /^http:\/\/127\.0\.0\.1:\d+(\/v1)?$/.test(url) ? url : undefined
 }
 
 export type SandboxProviderEntry = Readonly<{
@@ -28,7 +27,11 @@ export const SANDBOX_PROVIDERS: readonly SandboxProviderEntry[] = [
     keyPage: CLOUD_KEYS.boxd.page,
     keyPrefix: 'bxd_',
     offered: 'untried',
-    connect: async (key) => (await import('./boxd/boxd-provider')).createBoxdProvider(key)
+    connect: async (key) =>
+      (await import('./boxd/boxd-provider')).createBoxdProvider(
+        key,
+        standInUrl(process.env.BLOOM_BOXD_STAND_IN)
+      )
   },
   {
     id: 'boat',
@@ -48,7 +51,7 @@ export const SANDBOX_PROVIDERS: readonly SandboxProviderEntry[] = [
     offered: 'yes',
     connect: async (key) =>
       (await import('./instabox/instabox-provider')).createInstaboxProvider(key, {
-        baseUrl: standInUrl()
+        baseUrl: standInUrl(process.env.BLOOM_INSTABOX_STAND_IN)
       })
   }
 ]

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { Settings } from 'lucide-react'
 import { Popover, PopoverContent } from '@/components/ui/popover'
 import { cn } from '@/lib/class-names'
@@ -70,7 +70,13 @@ export default function RunTargetCombobox({
   disabled = false
 }: RunTargetComboboxProps): React.JSX.Element {
   const t = useTranslate()
-  const [submenu, setSubmenu] = useState<'recipes' | 'add-host' | 'add-host-keyboard' | null>(null)
+  const [submenu, setSubmenu] = useState<
+    'recipes' | 'clouds' | 'clouds-keyboard' | 'add-host' | 'add-host-keyboard' | null
+  >(null)
+  const cloudsOpenedBy =
+    submenu === 'clouds' ? 'pointer' : submenu === 'clouds-keyboard' ? 'keyboard' : null
+  // On its way to the providers the pointer crosses rows that it does not mean.
+  const pointerIsComing = useRef(false)
   const addHostOpen = submenu === 'add-host' || submenu === 'add-host-keyboard'
 
   const hasAddHost = Boolean(onAddSshHost || onAddRemoteServer || onAddWslDistro)
@@ -152,7 +158,13 @@ export default function RunTargetCombobox({
         onManageHosts?.()
         return
       }
-      setSubmenu(row.kind === 'recipes' ? 'recipes' : 'add-host-keyboard')
+      setSubmenu(
+        row.kind === 'recipes'
+          ? 'recipes'
+          : row.kind === 'clouds'
+            ? 'clouds-keyboard'
+            : 'add-host-keyboard'
+      )
     },
     [close, onManageHosts, rows, selectHost]
   )
@@ -169,10 +181,17 @@ export default function RunTargetCombobox({
       if (
         event.key === 'ArrowRight' &&
         open &&
-        (armedRow?.kind === 'recipes' || armedRow?.kind === 'add-host')
+        (armedRow?.kind === 'recipes' ||
+          armedRow?.kind === 'clouds' ||
+          armedRow?.kind === 'add-host')
       ) {
         event.preventDefault()
         activate(armedRow.key)
+        return
+      }
+      if (event.key === 'ArrowLeft' && submenu === 'clouds') {
+        event.preventDefault()
+        setSubmenu(null)
         return
       }
       if (event.key === 'Enter' && open) {
@@ -297,8 +316,21 @@ export default function RunTargetCombobox({
               selectedRecipeId={selectedRecipe?.id ?? null}
               matchedRecipes={matchedRecipes}
               recipesOpen={submenu === 'recipes'}
+              cloudsOpenedBy={cloudsOpenedBy}
+              pointerIsComing={pointerIsComing}
+              onCloudsOpenedBy={(by) =>
+                setSubmenu(by && (by === 'keyboard' ? 'clouds-keyboard' : 'clouds'))
+              }
+              onReturnFocus={() => inputRef.current?.focus()}
               onArm={(key, nextSubmenu) => {
+                if (pointerIsComing.current) {
+                  return
+                }
                 arm(key)
+                if (cloudsOpenedBy && nextSubmenu !== 'recipes') {
+                  // Its own list decides when the pointer has left it.
+                  return
+                }
                 if (submenu === 'add-host-keyboard') {
                   inputRef.current?.focus()
                 }
@@ -323,6 +355,9 @@ export default function RunTargetCombobox({
                     armedRow?.key === RUN_TARGET_ADD_HOST_KEY ? `${listId}-armed` : undefined
                   }
                   onArm={() => {
+                    if (pointerIsComing.current) {
+                      return
+                    }
                     arm(RUN_TARGET_ADD_HOST_KEY)
                     if (!addHostOpen) {
                       setSubmenu('add-host')
@@ -362,6 +397,9 @@ export default function RunTargetCombobox({
                   data-armed={armedRow?.key === RUN_TARGET_MANAGE_HOSTS_KEY || undefined}
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseMove={() => {
+                    if (pointerIsComing.current) {
+                      return
+                    }
                     arm(RUN_TARGET_MANAGE_HOSTS_KEY)
                     setSubmenu(null)
                   }}

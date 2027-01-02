@@ -74,9 +74,10 @@ export function useCloudRunTargets({
     }
   }
 
-  const options = recipes.flatMap((recipe): RunTargetHostOption[] => {
-    const provider = providers.find(({ id }) => id === cloudProviderOfRecipe(recipe.id))
-    if (!provider) {
+  // In the order of the other lists of places.
+  const options = providers.flatMap((provider): RunTargetHostOption[] => {
+    const recipe = recipes.find(({ id }) => cloudProviderOfRecipe(id) === provider.id)
+    if (!recipe) {
       return []
     }
     return [

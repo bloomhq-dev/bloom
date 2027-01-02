@@ -1,5 +1,6 @@
 // The places where workers can run, each with what it means in words.
-import { Check, Laptop, Plus, Server } from 'lucide-react'
+import { useState } from 'react'
+import { Check, ChevronRight, Cloud, Laptop, Plus, Server } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
@@ -12,6 +13,7 @@ import {
   isWslHostRuntimeEnvironment
 } from '#shared/remote-runtime/host-catalog/runtime-environments'
 import { CloudProviderLogo } from './CloudProviderLogo'
+import { CloudSideList, type SideListOpenedBy } from './CloudSideList'
 import { cloudFirstTimeWords, cloudPlaceWords } from './cloud-words'
 import { openCloudSettings } from './open-cloud-settings'
 import { PLACE_GROUP_HEADING } from './place-group-heading'
@@ -67,35 +69,91 @@ export function WorkersOnList({
   onLeave: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const [openedBy, setOpenedBy] = useState<SideListOpenedBy>(null)
   const clouds = places.filter(({ on }) => isCloudProvider(on))
+  const hasSideList = clouds.length > 1
   const groups = [
     {
       name: t('cloudMachines.groupComputers', 'Your computers'),
       rows: places.filter(({ on }) => !isCloudProvider(on))
     },
-    { name: t('cloudMachines.groupCloud', 'Cloud machines'), rows: clouds }
+    {
+      name: t('cloudMachines.groupCloud', 'Cloud machines'),
+      rows: hasSideList ? [] : clouds
+    }
   ].filter(({ rows }) => rows.length > 0)
+  const chosenCloud = clouds.find(({ on }) => on === chosen)
+  const drawPlace = (place: WorkerPlaceChoice): React.JSX.Element => (
+    <PlaceRow
+      key={place.on}
+      place={place}
+      isChosen={place.on === chosen}
+      onChoose={() => {
+        setOpenedBy(null)
+        onChoose(place.on)
+      }}
+    />
+  )
   return (
     <div
       className="max-h-[min(26rem,calc(var(--radix-popover-content-available-height)-5rem))] overflow-y-auto p-1 scrollbar-sleek"
       role="group"
       aria-label={t('cloudMachines.workersTitle', 'Workers run on')}
-      onKeyDown={moveFocus}
+      onKeyDown={(event) => {
+        if (openedBy && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+          event.preventDefault()
+          setOpenedBy(event.key === 'ArrowRight' ? 'keyboard' : null)
+        } else {
+          moveFocus(event)
+        }
+      }}
     >
       {groups.map(({ name, rows }) => (
         <div key={name} role="group" aria-label={name}>
           <p className={PLACE_GROUP_HEADING} aria-hidden>
             {name}
           </p>
-          {rows.map((place) => (
-            <PlaceRow
-              key={place.on}
-              place={place}
-              isChosen={place.on === chosen}
-              onChoose={() => onChoose(place.on)}
-            />
-          ))}
-          {rows === clouds && clouds.length > 1 ? (
+          {rows.map(drawPlace)}
+        </div>
+      ))}
+      {hasSideList ? (
+        <div className="pt-1">
+          <CloudSideList
+            openedBy={openedBy}
+            onOpenedBy={setOpenedBy}
+            role="group"
+            tone="panel"
+            className="w-76"
+            row={
+              <Button
+                type="button"
+                variant={chosenCloud || openedBy ? 'secondary' : 'ghost'}
+                size="choice-row"
+                aria-haspopup="dialog"
+                aria-expanded={openedBy !== null}
+                ref={chosenCloud ? showRow : undefined}
+                // A press of Enter or Space counts as a click without a pointer.
+                onClick={(event) => setOpenedBy(event.detail === 0 ? 'keyboard' : 'pointer')}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowRight') {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    setOpenedBy('keyboard')
+                  }
+                }}
+              >
+                <span className={ICON_BOX}>
+                  <Cloud className="size-4 text-muted-foreground" />
+                </span>
+                <PlaceWords
+                  name={t('cloudMachines.groupCloud', 'Cloud machines')}
+                  words={chosenCloud?.name}
+                />
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+              </Button>
+            }
+          >
+            {clouds.map(drawPlace)}
             <Button
               type="button"
               variant="ghost"
@@ -111,9 +169,9 @@ export function WorkersOnList({
               </span>
               {t('cloudMachines.addAnother', 'Add another')}
             </Button>
-          ) : null}
+          </CloudSideList>
         </div>
-      ))}
+      ) : null}
     </div>
   )
 }
@@ -122,6 +180,15 @@ export function WorkersOnList({
 const showRow = (row: HTMLElement | null): void => row?.scrollIntoView({ block: 'nearest' })
 
 const ICON_BOX = 'flex size-5 shrink-0 items-center justify-center'
+
+function PlaceWords({ name, words }: { name: string; words?: string }): React.JSX.Element {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="block truncate text-[13px] leading-[18px] font-medium">{name}</span>
+      {words ? <span className="block truncate text-xs text-muted-foreground">{words}</span> : null}
+    </span>
+  )
+}
 
 function PlaceRow({
   place: { on, name, words, more },
@@ -150,10 +217,7 @@ function PlaceRow({
           <Icon className="size-4 text-muted-foreground" />
         )}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] leading-[18px] font-medium">{name}</span>
-        <span className="block truncate text-xs text-muted-foreground">{words}</span>
-      </span>
+      <PlaceWords name={name} words={words} />
       {isChosen ? <Check className="size-3.5 shrink-0 text-muted-foreground" /> : null}
     </Button>
   )

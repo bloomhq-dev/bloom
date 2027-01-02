@@ -3,8 +3,10 @@ import { PLACE_GROUP_HEADING } from '@/components/cloud-machines/place-group-hea
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { HostRowIcon } from '../../host-picker/host-row-icon'
+import { CloudTargetsSubmenuRow } from './CloudTargetsSubmenuRow'
 import { RunTargetRow } from './RunTargetComboboxRow'
 import { RecipesSubmenuRow } from './RunTargetSubmenus'
+import type { SideListOpenedBy } from '@/components/cloud-machines/CloudSideList'
 import type {
   EphemeralVmRecipeOption,
   RunTargetHostOption,
@@ -20,8 +22,12 @@ export default function RunTargetRowList({
   selectedRecipeId,
   matchedRecipes,
   recipesOpen,
+  cloudsOpenedBy,
+  pointerIsComing,
   onArm,
   onRecipesOpenChange,
+  onCloudsOpenedBy,
+  onReturnFocus,
   onSelectHost,
   onSelectRecipe
 }: {
@@ -32,7 +38,11 @@ export default function RunTargetRowList({
   selectedRecipeId: string | null
   matchedRecipes: readonly EphemeralVmRecipeOption[]
   recipesOpen: boolean
-  onArm: (key: string, submenu: 'recipes' | null) => void
+  cloudsOpenedBy: SideListOpenedBy
+  pointerIsComing: React.RefObject<boolean>
+  onArm: (key: string, submenu: 'recipes' | 'clouds' | null) => void
+  onCloudsOpenedBy: (by: SideListOpenedBy) => void
+  onReturnFocus: () => void
   onRecipesOpenChange: (open: boolean) => void
   onSelectHost: (option: RunTargetHostOption) => void
   onSelectRecipe: (recipeId: string) => void
@@ -74,6 +84,24 @@ export default function RunTargetRowList({
         />
       )
     }
+    if (row.kind === 'clouds') {
+      return (
+        <div key={row.key} className="pt-1">
+          <CloudTargetsSubmenuRow
+            openedBy={cloudsOpenedBy}
+            onOpenedBy={onCloudsOpenedBy}
+            options={row.options}
+            selectedHostId={selectedHostId}
+            armed={armed}
+            optionId={optionId}
+            pointerIsComing={pointerIsComing}
+            onArm={() => onArm(row.key, 'clouds')}
+            onReturnFocus={onReturnFocus}
+            onSelectHost={onSelectHost}
+          />
+        </div>
+      )
+    }
     return (
       <RecipesSubmenuRow
         key={row.key}
@@ -89,7 +117,7 @@ export default function RunTargetRowList({
     )
   }
   const clouds = rows.filter(isCloudRow)
-  if (clouds.length === 0) {
+  if (clouds.length === 0 && !rows.some(({ kind }) => kind === 'clouds')) {
     return <>{rows.map(drawRow)}</>
   }
   const computers = rows.filter((row) => row.kind === 'host' && !isCloudRow(row))

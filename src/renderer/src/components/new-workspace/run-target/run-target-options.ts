@@ -14,6 +14,7 @@ export type EphemeralVmRecipeOption = NonNullable<OrcaHooks['environmentRecipes'
 
 export const RUN_TARGET_ADD_HOST_KEY = 'add-host'
 export const RUN_TARGET_MANAGE_HOSTS_KEY = 'manage-hosts'
+export const RUN_TARGET_CLOUDS_KEY = 'cloud-machines'
 const RUN_TARGET_RECIPES_KEY = 'per-workspace-env'
 
 export type RunTargetHostOption = {
@@ -39,9 +40,10 @@ export type RunTargetHostOption = {
   keepsRecipe?: boolean
 }
 
-/** A row in the run-target list. Hosts commit; the last two open a submenu or settings. */
+/** A row in the run-target list. Hosts commit; the others open a submenu or settings. */
 export type RunTargetRowModel =
   | { key: string; kind: 'host'; option: RunTargetHostOption }
+  | { key: typeof RUN_TARGET_CLOUDS_KEY; kind: 'clouds'; options: RunTargetHostOption[] }
   | { key: typeof RUN_TARGET_RECIPES_KEY; kind: 'recipes' }
   | { key: typeof RUN_TARGET_ADD_HOST_KEY; kind: 'add-host' }
   | { key: typeof RUN_TARGET_MANAGE_HOSTS_KEY; kind: 'manage-hosts' }
@@ -103,11 +105,16 @@ function buildHostRows(
     // Why the query again: ranks an exact name first so typing it always reaches the host.
     { query }
   )
-  const rows: RunTargetRowModel[] = [
+  // Typing finds a provider by its name, without the list beside the row.
+  const hasSideList = query === '' && clouds.length > 1
+  const rows = [
     ...ready,
     ...needsSetup.shown.map(({ option }) => option),
-    ...clouds
-  ].map((option) => ({ key: `host:${option.id}`, kind: 'host', option }))
+    ...(hasSideList ? [] : clouds)
+  ].map((option): RunTargetRowModel => ({ key: `host:${option.id}`, kind: 'host', option }))
+  if (hasSideList) {
+    rows.push({ key: RUN_TARGET_CLOUDS_KEY, kind: 'clouds', options: clouds })
+  }
   return { rows, hiddenHostCount: needsSetup.hiddenCount }
 }
 
