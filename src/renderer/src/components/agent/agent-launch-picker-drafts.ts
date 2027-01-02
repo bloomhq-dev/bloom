@@ -35,13 +35,21 @@ const appSession: AgentPickerDraftOwner = {}
 const sessionDrafts = new WeakMap<AgentPickerDraftOwner, Map<string, RetainedSetup>>()
 // Why: a form re-derives its source (and may reset its scope) from each pick; the open panel stays the authority.
 const pickedSetups = new WeakSet<RetainedSetup>()
+/** Scopes that start from what runs, not from the last pick in the open panel. */
+const anewScopes = new WeakSet<AgentPickerDraftOwner>()
 
 export function invalidateAgentPickerDrafts(scope: AgentPickerDraftOwner) {
   sessionDrafts.set(scope, new Map())
 }
 
-export function useAgentPickerDraftScope(resetSignal?: unknown) {
-  const scope = useMemo(() => ({ resetSignal }), [resetSignal])
+export function useAgentPickerDraftScope(resetSignal?: unknown, anew = false) {
+  const scope = useMemo(() => {
+    const owner = { resetSignal }
+    if (anew) {
+      anewScopes.add(owner)
+    }
+    return owner
+  }, [resetSignal, anew])
   useEffect(
     () => () => {
       sessionDrafts.delete(scope)
@@ -129,7 +137,14 @@ export function useAgentPickerSetup({
   )
   const subscribedDraft = useSyncExternalStore(subscribe, () => read()?.draft)
   // The last pick the form took while this panel is open, carried into a record its scope reset recreates.
-  const [picked, setPicked] = useState<AgentPickerDraft>()
+  const [lastPick, setLastPick] = useState<{
+    draft: AgentPickerDraft
+    scope: AgentPickerDraftOwner
+  }>()
+  const picked =
+    lastPick && (lastPick.scope === draftScope || !anewScopes.has(draftScope))
+      ? lastPick.draft
+      : undefined
   const matches = useCallback(
     (record: RetainedSetup) =>
       (open && pickedSetups.has(record)) || sameSource(record.source, initial),
@@ -275,7 +290,7 @@ export function useAgentPickerSetup({
     getDraft,
     change,
     activate: () => {
-      setPicked(undefined)
+      setLastPick(undefined)
       if (
         live.current === lifetime &&
         sessionDrafts.get(draftScope) === collection &&
@@ -305,7 +320,7 @@ export function useAgentPickerSetup({
       store(accepted)
       if (pick) {
         pickedSetups.add(record!)
-        setPicked(accepted)
+        setLastPick({ draft: accepted, scope: draftScope })
       }
       return true
     }

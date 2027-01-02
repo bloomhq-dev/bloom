@@ -1,6 +1,10 @@
 import { useId, useState } from 'react'
 import { SlidingGround } from '@/components/ui/sliding-ground'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { cn } from '@/lib/class-names'
+
+/** As many choices fit beside each other; more of them take a second line. */
+const ONE_LINE = 5
 
 type FieldChoice = {
   value: string
@@ -43,7 +47,7 @@ export function ChoiceField({
         variant="field"
         size="xs"
         role="radiogroup"
-        className="relative isolate -mx-0.5 w-auto"
+        className={cn('relative isolate -mx-0.5 w-auto', choices.length > ONE_LINE && 'flex-wrap')}
         aria-labelledby={titleId}
         aria-describedby={saysId}
         value={value ?? ''}

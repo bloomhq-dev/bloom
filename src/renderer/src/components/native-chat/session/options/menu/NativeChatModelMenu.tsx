@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { AgentPickerParts } from '@/components/agent/AgentLaunchPickerDropdown'
 import type { ModelTuneParts } from '@/components/agent/AgentLaunchModelTune'
-import type { ChatCareDial } from '@/components/care-dial/chat-care-dial'
+import type { CareSide, ChatCareDial } from '@/components/care-dial/chat-care-dial'
 import { CareDialSteps } from '@/components/care-dial/CareDialSteps'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { Button } from '@/components/ui/button'
@@ -28,6 +28,21 @@ import { ModelTune } from './ModelTune'
 
 const NO_IDS: ReadonlySet<string> = new Set()
 
+const countedSide = ({ turn, own, ...side }: CareSide, count: () => void): CareSide => ({
+  ...side,
+  turn: (step) => {
+    count()
+    turn(step)
+  },
+  own: own && {
+    ...own,
+    turn: () => {
+      count()
+      own.turn()
+    }
+  }
+})
+
 type NativeChatModelMenuProps = {
   /** Null on a host without steps. */
   care: ChatCareDial | null
@@ -52,11 +67,12 @@ type NativeChatModelMenuProps = {
 export function NativeChatModelMenu(props: NativeChatModelMenuProps): React.JSX.Element {
   const { care, harnessSwitch, model, context } = props
   const active = harnessSwitch?.activeAgent ?? props.agent ?? ''
+  const [turns, setTurns] = useState(0)
   const stepsOf = (agent: string): React.ReactNode => {
     const side = care?.side(agent)
     return side ? (
       <CareDialSteps
-        side={side}
+        side={countedSide(side, () => setTurns((count) => count + 1))}
         disabledReason={
           agent !== active || harnessSwitch?.pendingSwitch || model.settable
             ? null
@@ -83,6 +99,7 @@ export function NativeChatModelMenu(props: NativeChatModelMenuProps): React.JSX.
       onClose={props.onSaved}
       onNotePick={props.onNotePick}
       chosen={chosen}
+      turns={turns}
       contextRow={context.contextRow}
       tune={(parts: ModelTuneParts) => (
         <ModelTune

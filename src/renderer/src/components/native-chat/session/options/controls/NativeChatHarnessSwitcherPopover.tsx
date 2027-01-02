@@ -69,6 +69,8 @@ type NativeChatHarnessSwitcherPopoverProps = {
   chosen?: ChosenModel
   /** What else holds for the chosen model. */
   contextRow?: React.ReactNode
+  /** Counts the presses on a step; after each the models follow the chat again. */
+  turns: number
   /** Places the parts of the menu, with the notes under them. */
   arrange: (parts: AgentPickerParts, notes: React.ReactNode) => React.ReactNode
   tune: (parts: ModelTuneParts) => React.ReactNode
@@ -131,6 +133,7 @@ function HarnessSwitcherBody({
   onSetOption,
   onClose,
   onNotePick,
+  turns,
   chosen,
   contextRow,
   arrange,
@@ -147,7 +150,7 @@ function HarnessSwitcherBody({
   onPaneChange: (agent: Agent) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const draftScope = useAgentPickerDraftScope()
+  const draftScope = useAgentPickerDraftScope(turns, true)
   const { activeAgent, selectedAgent, pickedTargetSelection, unavailable, target } = harnessSwitch
   const [searchQuery, setSearchQuery] = useState('')
   const hostName = useAppStateValue((state) =>
