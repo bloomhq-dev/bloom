@@ -21,6 +21,8 @@ import {
   dayWords,
   groupName,
   hasAny,
+  costOfWords,
+  isUnderOneCent,
   moneyWords,
   percentWords,
   periodWords,
@@ -129,28 +131,35 @@ function costWords(subject: UsageSubject, words: UsageWording): string {
   const reported = reportedCost(subject)
   if (reported?.all) {
     return t('usagePage.list.costReported', 'Cost: {{cost}}, as {{name}} told it.', {
-      cost: moneyWords(reported.usd, locale),
+      cost: costOfWords(reported.usd, words),
       name: subjectName(subject, t)
     })
   }
   const cost = listCost(subject.rows)
-  if (!cost && reported?.usd) {
+  // "At least under 1 cent" says nothing.
+  if (!cost && reported?.usd && !isUnderOneCent(reported.usd)) {
     return t(
       'usagePage.list.costAtLeast',
       'Cost: at least {{cost}}, as {{name}} told it. Some answers were broken off.',
       { cost: moneyWords(reported.usd, locale), name: subjectName(subject, t) }
     )
   }
-  return cost
-    ? t('usagePage.list.costKnown', 'Cost: about {{cost}} at its list prices of {{day}}.', {
-        cost: moneyWords(cost.usd, locale),
-        day: dayWords(Date.parse(`${cost.of}T12:00`), locale, {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric'
-        })
+  if (!cost) {
+    return t('usagePage.list.costUnknown', 'Cost: not available.')
+  }
+  const day = dayWords(Date.parse(`${cost.of}T12:00`), locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  })
+  return isUnderOneCent(cost.usd)
+    ? t('usagePage.list.costUnderOneCent', 'Cost: under 1 cent at its list prices of {{day}}.', {
+        day
       })
-    : t('usagePage.list.costUnknown', 'Cost: not available.')
+    : t('usagePage.list.costKnown', 'Cost: about {{cost}} at its list prices of {{day}}.', {
+        cost: moneyWords(cost.usd, locale),
+        day
+      })
 }
 
 /** What used the chosen agent, by bot, project, item, model or computer. */

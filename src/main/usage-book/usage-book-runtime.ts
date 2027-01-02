@@ -32,6 +32,7 @@ import { bookOwners, type OwnedChat } from './usage-book-owners'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { checkDueAccounts } from '../inference-providers/checks/provider-check'
 import { accountsUsage } from '../inference-providers/provider-account-usage'
+import { readRouterPlusKeySources } from '../rate-limits/providers/routerplus/routerplus-opencode-accounts'
 import { invokeHostUsageAnalytics } from '../usage/host-usage-analytics'
 
 /** A turn's items and end are counted some seconds after it, and a job's can come later. */
@@ -217,10 +218,12 @@ function createUsageBook(runtime: OrcaRuntimeService): UsageBookRuntime {
         bots: { ...view.botNames, ...botNames() },
         items: await itemTitles([...uids])
       }
-      const accounts = await accountsUsage(asked).catch((error: unknown) => {
-        warn(error)
-        return []
-      })
+      const accounts = await accountsUsage(asked, Date.now(), readRouterPlusKeySources).catch(
+        (error: unknown) => {
+          warn(error)
+          return []
+        }
+      )
       // The page reads again soon, and then shows what they said.
       void checkDueAccounts().catch(warn)
       return { ...view, limits, names, accounts }

@@ -133,6 +133,29 @@ function foundLimits(computers: readonly UsageComputer[]): Found[] {
 const providerIdOf = (model: string | null): string | null =>
   model === null ? null : (splitOpenCodeModel(model)?.providerId ?? null)
 
+/** Accounts of Bloom whose key is the one the row's own limits were read with, by computer. */
+function sameKeyAccounts(
+  computers: readonly UsageComputer[],
+  reading: ProviderRateLimits,
+  computerIds: readonly string[]
+): ReadonlySet<string> {
+  if (reading.provider !== 'routerplus') {
+    return new Set()
+  }
+  return new Set(
+    computers
+      .filter(({ id }) => computerIds.includes(id))
+      .flatMap(({ id, answer }) => {
+        // That computer's own setup: another computer may call another key by the same name.
+        const own = answer?.limits.find((limit) => limit.reading.provider === 'routerplus')
+        const setup = own?.reading.routerPlus?.accounts[0]?.providerId
+        return (answer?.accounts ?? [])
+          .filter(({ sameKeyAs }) => sameKeyAs !== undefined && sameKeyAs === setup)
+          .map(({ accountId }) => `${id}|${accountId}`)
+      })
+  )
+}
+
 /** Whether this limit is about this work: each provider keeps its own, also for one model. */
 function isOfReading(model: string | null, reading: ProviderRateLimits): boolean {
   const providerId = providerIdOf(model)
@@ -263,6 +286,7 @@ export function usageSubjects(
   const subjects: Omit<UsageSubject, 'weightPerPercent' | 'accounts'>[] = found.map(
     ({ reading, points, past, computerIds }, index) => {
       const agent = AGENT_OF[reading.provider] ?? null
+      const sameKey = sameKeyAccounts(computers, reading, computerIds)
       return {
         id: `${reading.provider}:${index}`,
         provider: reading.provider,
@@ -276,7 +300,9 @@ export function usageSubjects(
           (row) =>
             row.agent === agent &&
             computerIds.includes(row.computerId) &&
-            (agent !== 'opencode' || isOfReading(row.model, reading))
+            (agent !== 'opencode' ||
+              isOfReading(row.model, reading) ||
+              sameKey.has(`${row.computerId}|${providerIdOf(row.model)}`))
         )
       }
     }

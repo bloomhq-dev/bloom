@@ -174,7 +174,7 @@ export function UsagePageView({
               <p className="text-muted-foreground">
                 {t(
                   'usagePage.empty.text',
-                  'Sign in to an agent and let it work. Then you see here how far each limit is, when it is used up at your pace, and what used it.'
+                  'Sign in to an agent and let it work. Then you see here how far each limit is, when it runs out at your pace, and what used it.'
                 )}
               </p>
             </div>

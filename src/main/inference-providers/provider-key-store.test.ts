@@ -125,3 +125,18 @@ it('shows after a restart what was left, until the provider is asked again or ha
   await saveProviderKey(id, 'another-key')
   expect(await (await start()).left()).toBeNull()
 })
+
+// Only an equal key proves that two RouterPlus rows are one account, and no key may leave.
+it('names the OpenCode setup of an account only where both use the very same key', async () => {
+  sealWith({ kind: 'os-keychain' })
+  await saveProviderKey('routerplus--abc123', KEY)
+  await saveProviderKey('routerplus--def456', 'another-key')
+  const { accountsUsage } = await import('./provider-account-usage')
+  const accounts = await accountsUsage({ kind: 'days', days: 1 }, 0, async () => [
+    { providerId: 'routerplus', apiKey: KEY }
+  ])
+  expect(
+    Object.fromEntries(accounts.map(({ accountId, sameKeyAs }) => [accountId, sameKeyAs ?? null]))
+  ).toEqual({ 'routerplus--abc123': 'routerplus', 'routerplus--def456': null })
+  expect(JSON.stringify(accounts)).not.toContain(KEY)
+})

@@ -38671,14 +38671,14 @@
   },
   "usagePage": {
     "forecast": {
-      "usedUpAt": "used up around {{time}}",
-      "usedUpOn": "used up {{date}}",
-      "today": "used up today",
-      "tonight": "used up tonight",
-      "night": "used up {{day}} night",
-      "morning": "used up {{day}} morning",
-      "afternoon": "used up {{day}} afternoon",
-      "evening": "used up {{day}} evening",
+      "runsOutAt": "runs out around {{time}}",
+      "runsOutOn": "runs out {{date}}",
+      "today": "runs out today",
+      "tonight": "runs out tonight",
+      "night": "runs out {{day}} night",
+      "morning": "runs out {{day}} morning",
+      "afternoon": "runs out {{day}} afternoon",
+      "evening": "runs out {{day}} evening",
       "justLasts": "just lasts",
       "lasts": "lasts",
       "used": "used up",
@@ -38687,11 +38687,10 @@
     },
     "description": "How far your limits are, how long they last, and what used them.",
     "answer": {
-      "limitSays": "{{limit}}: {{words}}",
       "limitOf": "{{name}} ({{limit}})",
       "full": "{{name}} is used up until it resets.",
-      "several": "At this pace these are used up before they reset: {{names}}.",
-      "one": "At this pace {{name}} is {{words}}, before it resets.",
+      "several": "At this pace these run out before they reset: {{names}}.",
+      "one": "At this pace {{name}} {{words}}, before it resets.",
       "lasts": "At this pace every limit lasts until it resets.",
       "early": "It is too early to say how long your limits last.",
       "note": "An estimate, from the pace so far. The small line in a bar shows how much of the time has passed. Limits read at {{time}}."
@@ -38727,7 +38726,8 @@
       "costKnown": "Cost: about {{cost}} at its list prices of {{day}}.",
       "costUnknown": "Cost: not available.",
       "costReported": "Cost: {{cost}}, as {{name}} told it.",
-      "costAtLeast": "Cost: at least {{cost}}, as {{name}} told it. Some answers were broken off."
+      "costAtLeast": "Cost: at least {{cost}}, as {{name}} told it. Some answers were broken off.",
+      "costUnderOneCent": "Cost: under 1 cent at its list prices of {{day}}."
     },
     "chart": {
       "atReset": "about {{percent}}%",
@@ -38768,7 +38768,7 @@
     "waiting": "Looking at what your agents used…",
     "empty": {
       "title": "Nothing used yet",
-      "text": "Sign in to an agent and let it work. Then you see here how far each limit is, when it is used up at your pace, and what used it."
+      "text": "Sign in to an agent and let it work. Then you see here how far each limit is, when it runs out at your pace, and what used it."
     },
     "since": "Bloom knows the tokens from {{date}}.",
     "view": {
@@ -38837,7 +38837,19 @@
     "limits": {
       "usedAndCost": "{{tokens}} tokens, about {{cost}}",
       "used": "{{tokens}} tokens",
-      "usedAndReported": "{{tokens}} tokens, {{cost}}"
+      "usedAndReported": "{{tokens}} tokens, {{cost}}",
+      "underOneCent": "under 1 cent"
+    },
+    "row": {
+      "pass": "Pass",
+      "credit": "Credit",
+      "afterPass": "for after the Pass",
+      "used": "Used",
+      "left": "Left",
+      "leftOf": "{{left}} of {{of}}",
+      "until": "until {{date}}",
+      "freeAgain": "free again {{time}}",
+      "readFrom": "Read from {{name}} {{time}}"
     }
   },
   "team": {

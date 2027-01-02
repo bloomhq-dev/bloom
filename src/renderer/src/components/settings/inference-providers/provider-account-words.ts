@@ -185,7 +185,7 @@ export function foundWords(
       : null
 }
 
-function limitWords(
+export function limitWords(
   { left, of, unit, resetsAt }: ProviderLimit,
   { t, locale }: ProviderWording
 ): string {
@@ -216,7 +216,7 @@ function limitWords(
 type Limits = ProviderAccountState['limits']
 
 /** The limits belong to the account, so the computer that asked last speaks for all. */
-export function newestLimitWords(
+function newestLimitWords(
   each: readonly Limits[],
   name: string,
   wording: ProviderWording
