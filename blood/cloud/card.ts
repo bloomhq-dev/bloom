@@ -145,7 +145,7 @@ try {
   await card.getByText('claude setup-token').waitFor({ timeout: 10_000 })
   await shoot('4-steps')
   standIn.settings.secretNames.push('CLAUDE_CODE_OAUTH_TOKEN')
-  await card.getByText('Claude signs in by itself').waitFor({ timeout: 60_000 })
+  await card.getByText('InstaBox has a token of Claude').waitFor({ timeout: 60_000 })
   check('Bloom saw the name of the token by itself', true)
   await shoot('5-done')
 

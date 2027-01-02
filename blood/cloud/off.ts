@@ -138,7 +138,7 @@ try {
   const text = await page.evaluate(() => document.documentElement.outerHTML)
   check('the key is nowhere on the page', !text.includes(INSTABOX_STAND_IN_KEY))
   standIn.settings.secretNames.push('CLAUDE_CODE_OAUTH_TOKEN')
-  await page.getByText('Claude signs in by itself').waitFor({ timeout: 90_000 })
+  await page.getByText('InstaBox has a token of Claude').waitFor({ timeout: 90_000 })
   await shoot('3-claude')
   check('Bloom saw the name of the token by itself', true)
   await page.getByRole('button', { name: 'More about InstaBox' }).click()

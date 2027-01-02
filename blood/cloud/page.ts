@@ -3,7 +3,7 @@
 // Nothing real runs: `claude` and `npx` are stand-ins, and every page of the web is one of this file's own.
 //   blood/cloud/run.sh page [PICTURES]   With PART=chat or PART=settings only that half.
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   INSTABOX_STAND_IN_KEY,
@@ -11,6 +11,7 @@ import {
 } from '../../src/main/sandbox-providers/instabox/instabox-stand-in.test-fixture'
 import { sleep, until } from '../test-copy'
 import { lookFor } from './look-for'
+import { ownPrograms } from './own-programs'
 import { makeStage } from './stage'
 
 const TOKEN = `sk-ant-oat01-${'MadeUpToken'.repeat(8)}_1234AA`
@@ -40,49 +41,7 @@ const stage = makeStage(
 )
 const { copy, say, check, shoot } = stage
 work = stage.work
-const steps = path.join(work, 'steps')
-const at = (name: string): string => path.join(steps, name)
-const ran = (): string[] =>
-  existsSync(at('ran.txt')) ? readFileSync(at('ran.txt'), 'utf8').trim().split('\n') : []
-
-mkdirSync(at('bin'), { recursive: true })
-const script = (name: string, text: string): void =>
-  writeFileSync(at(name), `#!/bin/sh\n${text}`, { mode: 0o755 })
-script(
-  'bash',
-  `case "$2" in
-  'claude setup-token' | 'npx instabox@latest'*)
-    echo "$1 $2" >> ${at('ran.txt')}
-    PATH=${at('bin')}:/usr/bin:/bin exec /bin/sh -c "$2" ;;
-  *) exec /bin/bash "$@" ;;
-esac
-`
-)
-script(
-  'bin/claude',
-  `echo 'Opening browser to sign in…'
-[ -e ${at('refuse')} ] && { echo 'Sign-in was cancelled.'; exit 1; }
-echo $$ > ${at('pid.txt')}
-stty size > ${at('size.txt')}
-printf 'Paste the code here if asked > '; read -r code
-printf '\\nYour token, valid for 1 year:\\n\\n\\033[33m%s\\033[0m\\n\\nKeep it safe. You cannot see it again.\\n' "$(printf %s ${Buffer.from(
-    TOKEN
-  )
-    .toString('base64')
-    .match(/.{1,20}/g)!
-    .join("''")} | base64 -d)"
-`
-)
-script(
-  'bin/npx',
-  `[ "$1" = instabox@latest ] || exit 9
-if [ "$2" = --no-skills ]; then echo 'Signed in as Sam.'; echo 'InstaBox is ready.'; exit 0; fi
-printf 'Value for %s: ' "$4"; stty -echo; read -r value; stty echo
-printf %s "$value" | (sha256sum 2>/dev/null || shasum -a 256) | cut -d' ' -f1 > ${at('kept.txt')}
-echo "\${#value}" > ${at('long.txt')}
-echo; echo 'Saved for Claude.'
-`
-)
+const { at, ran } = ownPrograms(path.join(work, 'steps'), TOKEN)
 
 const isAlive = (pid: number): boolean => {
   try {
@@ -379,7 +338,7 @@ small{color:#777}code:not([hidden]){display:block;margin:16px 0;padding:12px;bac
     check('the last tick waits for InstaBox', (await ticks()) === 2)
     await shoot('4-waits')
     standIn.settings.secretNames.push('CLAUDE_CODE_OAUTH_TOKEN')
-    await card.getByText('Claude signs in by itself').waitFor({ timeout: 70_000 })
+    await card.getByText('InstaBox has a token of Claude').waitFor({ timeout: 70_000 })
     await terminal.waitFor({ state: 'detached', timeout: 5_000 })
     check('InstaBox has it: the terminal is gone', (await terminal.count()) === 0)
     await shoot('5-done')
