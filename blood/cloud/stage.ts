@@ -7,7 +7,11 @@ import { sleep, TestCopy, until } from '../test-copy'
 
 export type Stage = ReturnType<typeof makeStage>
 
-export function makeStage(pictures: string | undefined, extraEnv: () => Record<string, string>) {
+export function makeStage(
+  pictures: string | undefined,
+  extraEnv: () => Record<string, string>,
+  extraArgs: string[] = []
+) {
   const began = Date.now()
   const say = (text: string): void =>
     console.log(`${((Date.now() - began) / 1000).toFixed(1).padStart(6)} s  ${text}`)
@@ -35,12 +39,15 @@ export function makeStage(pictures: string | undefined, extraEnv: () => Record<s
 
   const copy = new TestCopy('one', work)
   async function open(): Promise<void> {
-    await copy.open({
-      ...extraEnv(),
-      ...(process.env.ORCA_ORCAD_TEMPLATE_PATH
-        ? { ORCA_ORCAD_TEMPLATE_PATH: process.env.ORCA_ORCAD_TEMPLATE_PATH }
-        : {})
-    })
+    await copy.open(
+      {
+        ...extraEnv(),
+        ...(process.env.ORCA_ORCAD_TEMPLATE_PATH
+          ? { ORCA_ORCAD_TEMPLATE_PATH: process.env.ORCA_ORCAD_TEMPLATE_PATH }
+          : {})
+      },
+      extraArgs
+    )
     // A server has no keychain to ask; on a Mac the test program adds a pretend one.
     await copy.app!.evaluate(({ safeStorage }) => {
       if (process.platform === 'linux') {

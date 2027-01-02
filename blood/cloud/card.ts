@@ -7,6 +7,7 @@ import {
   INSTABOX_STAND_IN_KEY,
   startInstaboxStandIn
 } from '../../src/main/sandbox-providers/instabox/instabox-stand-in.test-fixture'
+import { cloudKeyPrompt } from '../../src/shared/cloud-machines/cloud-keys'
 import { sleep, until } from '../test-copy'
 import { makeStage } from './stage'
 
@@ -19,15 +20,9 @@ const standIn = await startInstaboxStandIn(
   { create: never, home: never, command: never, remove: never } as never,
   'pro'
 )
-// The page for a key is a real one: here it is only asked for, and ends at a door that is shut.
-const SHUT = '127.0.0.1:9'
-const stage = makeStage(process.argv[2], () => ({
-  BLOOM_INSTABOX_STAND_IN: standIn.url,
-  https_proxy: `http://${SHUT}`,
-  HTTPS_PROXY: `http://${SHUT}`,
-  no_proxy: '127.0.0.1,localhost',
-  NO_PROXY: '127.0.0.1,localhost'
-}))
+// The page for a key is a real one: here it is only asked for. No page finds any address but this computer's.
+const SHUT = ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost']
+const stage = makeStage(process.argv[2], () => ({ BLOOM_INSTABOX_STAND_IN: standIn.url }), SHUT)
 const { copy, say, check, shoot, work } = stage
 
 const filesIn = (folder: string): string[] =>
@@ -78,20 +73,28 @@ async function pageHoldsIt(): Promise<string[]> {
 try {
   await stage.open()
   const page = copy.page!
-  const ways = await copy.app!.evaluate(({ app, session }) => {
+  await copy.app!.evaluate(({ app, clipboard }) => {
     const failed: string[] = []
-    Object.assign(globalThis, { failedPages: failed })
+    const copied: string[] = []
+    Object.assign(globalThis, { failedPages: failed, copiedTexts: copied })
+    // Never the clipboard of the person at this computer.
+    clipboard.writeText = (text) => void copied.push(text)
     app.on('web-contents-created', (_event, contents) => {
       contents.on('did-fail-load', (_failed, _code, _why, url) => void failed.push(url))
     })
-    return Promise.all(
+  })
+  const isFound = await copy.app!.evaluate(({ session }) =>
+    Promise.all(
       [session.defaultSession, session.fromPartition('persist:orca-browser')].map((each) =>
-        each.resolveProxy('https://dashboard.instabox.sh')
+        each.resolveHost('dashboard.instabox.sh').then(
+          () => true,
+          () => false
+        )
       )
     )
-  })
-  if (!ways.every((way) => way.includes(SHUT))) {
-    throw new Error(`The way out is open: ${ways.join()}`)
+  )
+  if (isFound.some(Boolean)) {
+    throw new Error('The way out is open.')
   }
   const bot = await copy.makeBot('Poppy')
   const card = page.getByRole('group', { name: 'InstaBox', exact: true })
@@ -156,6 +159,16 @@ try {
   await field.fill(KEY)
   const atTheKey = await pageHoldsIt()
   check('the right one: nowhere but in the field', atTheKey.length === 0, atTheKey.join())
+  await card.getByRole('button', { name: 'Copy prompt' }).click()
+  await card.getByRole('button', { name: 'Copied' }).waitFor({ timeout: 5000 })
+  const copied: string[] = await copy.app!.evaluate(() => Reflect.get(globalThis, 'copiedTexts'))
+  check(
+    'with the key in the field, Copy prompt copies the prompt and no key',
+    copied.length === 1 &&
+      copied[0] === cloudKeyPrompt('instabox') &&
+      !holds(Buffer.from(copied[0])),
+    String(copied.length)
+  )
   await connect.click()
   await card.getByText('Connected', { exact: true }).waitFor({ timeout: 15_000 })
   const heard = await until(
@@ -185,6 +198,26 @@ try {
   await card.getByText('Connected', { exact: true }).first().waitFor({ timeout: 40_000 })
   await until(() => said('again.txt'), Boolean)
   check('connected before: both say so at once', said('again.txt').includes('already connected'))
+
+  await copy.rpc('repo.add', { path: stage.project })
+  const { repos } = await copy.rpc<{ repos: { id: string }[] }>('repo.list', {})
+  await page.evaluate((initialRepoId) => {
+    window.__store
+      ?.getState()
+      .openModal('new-workspace-composer', { initialRepoId, startsWorkspace: true })
+  }, repos[0]!.id)
+  await page.getByRole('combobox', { name: 'Run on', exact: true }).click()
+  await page.getByRole('option', { name: /InstaBox/ }).waitFor({ timeout: 10_000 })
+  await shoot('6-where-it-runs')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => {
+    const store = window.__store?.getState()
+    store?.openSettingsTarget({ pane: 'cloud-machines', repoId: null })
+    store?.openSettingsPage()
+  })
+  await page.getByRole('button', { name: 'More about InstaBox' }).waitFor({ timeout: 10_000 })
+  await shoot('7-settings')
 
   // ---- where the key may not be
   const report = await page.evaluate(async () => {

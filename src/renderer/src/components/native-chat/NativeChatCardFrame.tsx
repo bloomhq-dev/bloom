@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 
+// In dark the usual border has the colour of the card itself.
+const WIDE_LINE = 'border-t border-border dark:border-question-card-border'
+
 /** A transcript card with optional avatar, heading, state, title, body and action slots. */
 export function NativeChatCardFrame({
   avatar,
@@ -10,6 +13,7 @@ export function NativeChatCardFrame({
   title,
   footer,
   label,
+  lead,
   children
 }: {
   avatar?: ReactNode
@@ -23,8 +27,12 @@ export function NativeChatCardFrame({
   footer?: ReactNode
   /** Names the card for screen readers when its title isn't plain text. */
   label?: string
+  /** Stands beside the avatar under the title; `children` and the footer then run over the full width, each
+   *  under a line from edge to edge and on the avatar's own left edge. */
+  lead?: ReactNode
   children?: ReactNode
 }): React.JSX.Element {
+  const isWide = lead !== undefined
   return (
     <div
       role="group"
@@ -33,7 +41,7 @@ export function NativeChatCardFrame({
       // Scope --card and --muted to this fill so ring-card matches the card and bg-muted steps off it.
       className="@container/card w-full min-w-0 rounded-xl border border-border [--card:color-mix(in_srgb,var(--chat-source-foreground)_var(--chat-user-mix),var(--chat-canvas))] [--muted:color-mix(in_srgb,var(--chat-source-foreground)_7%,var(--card))] bg-card text-sm text-card-foreground shadow-xs"
     >
-      <div className="flex gap-3 p-3">
+      <div className={cn('flex gap-3', isWide ? 'items-center p-5' : 'p-3')}>
         {avatar}
         <div className="min-w-0 flex-1">
           {heading || status || trailing ? (
@@ -51,10 +59,15 @@ export function NativeChatCardFrame({
           {title ? (
             <div className="font-semibold text-foreground [overflow-wrap:anywhere]">{title}</div>
           ) : null}
-          {children}
+          {isWide ? lead : children}
         </div>
       </div>
-      {footer ? <div className="border-t border-border px-3 py-2">{footer}</div> : null}
+      {isWide && children ? <div className={cn(WIDE_LINE, 'p-5')}>{children}</div> : null}
+      {footer ? (
+        <div className={isWide ? cn(WIDE_LINE, 'p-5') : 'border-t border-border px-3 py-2'}>
+          {footer}
+        </div>
+      ) : null}
     </div>
   )
 }

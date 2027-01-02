@@ -3,6 +3,7 @@ import { publishBots } from '@/lib/bot-catalog-snapshot'
 import type { Bot } from '#shared/bot-types'
 import type { BotOfferAnswer } from '#shared/bots/requests/bot-offer-answers'
 import { cloudOfferText } from '#shared/bots/connectors/cloud-offer'
+import { CLOUD_KEYS } from '#shared/cloud-machines/cloud-keys'
 import type { CloudProviderView } from '#shared/cloud-machines/cloud-machines'
 import { makeTestBot } from '#shared/bots/core/bot.test-fixture'
 import { NativeChatFromOutsideProvider } from './markdown/code/run/native-chat-run-scope'
@@ -15,7 +16,7 @@ const INSTABOX: CloudProviderView = {
   id: 'instabox',
   name: 'InstaBox',
   untried: false,
-  keyPage: 'https://dashboard.instabox.sh/api-keys',
+  keyPage: CLOUD_KEYS.instabox.page,
   website: 'https://instabox.sh',
   connected: false,
   limits: { maxMachines: 10, maxPerMonth: 20 },
@@ -69,9 +70,9 @@ function card(
       <NativeChatFromOutsideProvider value={outside}>
         <div className="bg-background p-5">
           <NativeChatConnectorOfferCard
-            offer={{ botId: bot.id, source: 'instabox' }}
+            offer={{ botId: bot.id, source: provider.id }}
             messageId={CARD}
-            fallback={cloudOfferText('instabox', bot.name)}
+            fallback={cloudOfferText(provider.id, bot.name)}
           />
         </div>
       </NativeChatFromOutsideProvider>
@@ -98,6 +99,14 @@ function card(
 const told = { sent: { chosen: ['connected'] } }
 
 export const empty = card(INSTABOX)
+export const boxd = card({
+  ...INSTABOX,
+  id: 'boxd',
+  name: 'boxd',
+  untried: true,
+  keyPage: CLOUD_KEYS.boxd.page,
+  website: 'https://boxd.sh'
+})
 export const emptyNarrow = card(INSTABOX, { width: 360 })
 export const wrongKey = card(INSTABOX, { typed: 'not-a-real-key' })
 export const notNow = card(INSTABOX, { answer: { dismissed: true } })

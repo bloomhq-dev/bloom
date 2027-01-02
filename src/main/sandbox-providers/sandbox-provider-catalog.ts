@@ -1,3 +1,4 @@
+import { CLOUD_KEYS } from '#shared/cloud-machines/cloud-keys'
 import type { SandboxProvider, SandboxProviderId } from './sandbox-provider'
 
 /** For trying Bloom against the local stand-in; never another computer, as the key goes along. */
@@ -24,7 +25,7 @@ export const SANDBOX_PROVIDERS: readonly SandboxProviderEntry[] = [
     id: 'boxd',
     name: 'boxd',
     website: 'https://boxd.sh',
-    keyPage: 'https://app.boxd.sh/keys',
+    keyPage: CLOUD_KEYS.boxd.page,
     keyPrefix: 'bxd_',
     offered: 'untried',
     connect: async (key) => (await import('./boxd/boxd-provider')).createBoxdProvider(key)
@@ -42,7 +43,7 @@ export const SANDBOX_PROVIDERS: readonly SandboxProviderEntry[] = [
     id: 'instabox',
     name: 'InstaBox',
     website: 'https://instabox.sh',
-    keyPage: 'https://dashboard.instabox.sh/api-keys',
+    keyPage: CLOUD_KEYS.instabox.page,
     keyPrefix: 'ibk_',
     offered: 'yes',
     connect: async (key) =>

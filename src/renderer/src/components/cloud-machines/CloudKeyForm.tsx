@@ -1,14 +1,13 @@
 // The field for a provider's key and what it may do: the same in Settings and on the card in a chat.
 import { useId, useRef } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { Check, Copy, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
 import { useTranslate } from '@/i18n/use-translate'
+import { CLOUD_KEYS, cloudKeyPrompt, wordList } from '#shared/cloud-machines/cloud-keys'
 import type { CloudProviderView } from '#shared/cloud-machines/cloud-machines'
 import { useCloudKey } from './use-cloud-key'
-
-/** What to tick, in the words of InstaBox's own page. */
-const INSTABOX_THINGS = ['Machines', 'Snapshots']
 
 export function CloudKeyForm({
   provider,
@@ -27,8 +26,10 @@ export function CloudKeyForm({
   const field = useRef<HTMLInputElement>(null)
   const key = useCloudKey(provider.id, field, onConnected)
   const { name } = provider
+  const { asks } = CLOUD_KEYS[provider.id]
+  const prompt = cloudKeyPrompt(provider.id)
   return (
-    <form className="space-y-3" onSubmit={key.onSubmit}>
+    <form className="space-y-3.5" onSubmit={key.onSubmit}>
       <div className="space-y-1.5">
         <div className="flex gap-2">
           <Input
@@ -55,16 +56,16 @@ export function CloudKeyForm({
           </p>
         ) : null}
       </div>
-      {provider.id === 'instabox' ? (
+      {asks ? (
         <div className="space-y-1.5 text-xs text-muted-foreground">
           <p>
-            {t(
-              'cloudMachines.key.make',
-              'Make a Restricted key and turn on Read, Write and Delete for:'
-            )}
+            {t('cloudMachines.key.make', 'Make a {{kind}} key and turn on {{rights}} for:', {
+              kind: asks.kind,
+              rights: wordList(asks.rights)
+            })}
           </p>
           <p className="flex flex-wrap gap-1.5">
-            {INSTABOX_THINGS.map((thing) => (
+            {asks.things.map((thing) => (
               <span
                 key={thing}
                 className="rounded-md bg-muted px-2 py-0.5 text-foreground select-text"
@@ -75,7 +76,7 @@ export function CloudKeyForm({
           </p>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           variant="outline"
@@ -85,8 +86,25 @@ export function CloudKeyForm({
           <ExternalLink className="size-3.5" />
           {t('cloudMachines.settings.makeKey', 'Make a key at {{name}}', { name })}
         </Button>
-        {end}
+        {prompt ? <CopyPrompt text={prompt} /> : null}
+        {end ? <div className="ml-auto">{end}</div> : null}
       </div>
     </form>
+  )
+}
+
+function CopyPrompt({ text }: { text: string }): React.JSX.Element {
+  const t = useTranslate()
+  const copy = useClipboardTextCopyFeedback(text)
+  const isCopied = copy.status === 'copied'
+  return (
+    <Button type="button" variant="outline" size="sm" onClick={() => void copy.copyText()}>
+      {isCopied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+      <span aria-live="polite">
+        {isCopied
+          ? t('components.native-chat.copyMessage.copied', 'Copied')
+          : t('cloudMachines.key.copyPrompt', 'Copy prompt')}
+      </span>
+    </Button>
   )
 }

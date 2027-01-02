@@ -98,37 +98,35 @@ function AskingCard({
       avatar={<CloudProviderLogo id={id} size="lg" />}
       label={name}
       title={title}
-    >
-      <p className="text-xs text-muted-foreground">
-        {isRefused
-          ? t(
-              'cloudMachines.card.refused',
-              'The old key does not work any more. Your machines stay as they are.'
-            )
-          : t('cloudMachines.card.keyKept', "Your key stays in this computer's keychain.")}
-      </p>
-      <div className="mt-3">
-        {answering.dismissed && !isReopened ? (
-          <Button type="button" variant="outline" size="sm" onClick={() => setIsReopened(true)}>
-            {t('cloudMachines.settings.connect', 'Connect')}
-          </Button>
-        ) : provider ? (
-          <CloudKeyForm
-            provider={provider}
-            onConnected={onConnected}
-            onOpenKeyPage={(url) =>
-              openAppHttpLink(url, { destination: 'orca', localSource: true })
-            }
-            end={
-              answering.dismissed ? null : (
-                <Button type="button" variant="ghost" size="sm" onClick={answering.dismiss}>
-                  {t('components.native-chat.offerCard.notNow', 'Not now')}
-                </Button>
+      lead={
+        <p className="text-xs text-muted-foreground">
+          {isRefused
+            ? t(
+                'cloudMachines.card.refused',
+                'The old key does not work any more. Your machines stay as they are.'
               )
-            }
-          />
-        ) : null}
-      </div>
+            : t('cloudMachines.card.keyKept', "Your key stays in this computer's keychain.")}
+        </p>
+      }
+    >
+      {answering.dismissed && !isReopened ? (
+        <Button type="button" variant="outline" size="sm" onClick={() => setIsReopened(true)}>
+          {t('cloudMachines.settings.connect', 'Connect')}
+        </Button>
+      ) : provider ? (
+        <CloudKeyForm
+          provider={provider}
+          onConnected={onConnected}
+          onOpenKeyPage={(url) => openAppHttpLink(url, { destination: 'orca', localSource: true })}
+          end={
+            answering.dismissed ? null : (
+              <Button type="button" variant="ghost" size="sm" onClick={answering.dismiss}>
+                {t('components.native-chat.offerCard.notNow', 'Not now')}
+              </Button>
+            )
+          }
+        />
+      ) : null}
     </NativeChatCardFrame>
   )
 }
@@ -173,7 +171,7 @@ function ConnectedCard({
             }
           />
         ) : isClaudeIn ? (
-          <p className="flex items-center gap-2.5 py-1">
+          <p className="flex items-center gap-2.5">
             <AgentIcon agent="claude" size={18} />
             <span className="min-w-0 flex-1">
               {t('cloudMachines.token.there', 'Claude signs in by itself')}
@@ -182,11 +180,12 @@ function ConnectedCard({
           </p>
         ) : undefined
       }
-    >
-      <p className="text-xs text-muted-foreground">
-        {provider.trouble?.text ?? planShort(provider, t)}
-      </p>
-    </NativeChatCardFrame>
+      lead={
+        <p className="text-xs text-muted-foreground">
+          {provider.trouble?.text ?? planShort(provider, t)}
+        </p>
+      }
+    />
   )
 }
 
@@ -201,7 +200,7 @@ function ClaudeSignIn({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="space-y-3 py-1">
+    <div className="space-y-3.5">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
         <AgentIcon agent="claude" size={18} />
         <div className="min-w-0 flex-1 basis-40">

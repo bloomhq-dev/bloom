@@ -6,6 +6,7 @@ import {
   connectorOfferBody
 } from '#shared/bots/connectors/bot-connector-offer'
 import { cloudConnectedAnswer, cloudOfferReply } from '#shared/bots/connectors/cloud-offer'
+import { cloudKeyPrompt } from '#shared/cloud-machines/cloud-keys'
 import { BotConnectorOffer } from '#shared/rpc-contract/bots-look-around-params'
 import {
   DESKTOP_RPC_CALLER,
@@ -70,6 +71,16 @@ describe('the card for the key of a cloud machine', () => {
         trouble: { kind: 'other', text: SAMPLE }
       })
     ).not.toContain(SAMPLE)
+  })
+
+  it('tells an agent with a browser to leave the key alone, and holds none', () => {
+    expect(cloudKeyPrompt('instabox')).toBe(`Make an API key for Bloom at InstaBox, in my browser.
+1. Open https://dashboard.instabox.sh/api-keys. If it asks to sign in, stop and let me do that.
+2. Press Create Key. Name it "Bloom".
+3. Under Permissions choose Restricted. Turn on Read, Write and Delete for Machines, and Read, Write and Delete for Snapshots.
+4. Check that all six are on and that Full access is off. Then stop: I press Create and copy the key myself.
+Do not read, copy or repeat the key, and change nothing else on the page.`)
+    expect(cloudKeyPrompt('boxd')).toBeNull()
   })
 
   it('says and logs a wrong key without the key', async () => {

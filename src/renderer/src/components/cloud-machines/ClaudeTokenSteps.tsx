@@ -15,7 +15,7 @@ export function ClaudeTokenSteps({ className }: { className?: string }): React.J
   const t = useTranslate()
   return (
     <div className={cn('space-y-3 text-xs', className)}>
-      <ol className="list-decimal space-y-3 pl-5">
+      <ol className="list-inside list-decimal space-y-3">
         <li>
           {isMacUserAgent()
             ? t(

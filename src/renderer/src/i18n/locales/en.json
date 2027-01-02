@@ -39028,7 +39028,8 @@
     },
     "key": {
       "paste": "Paste your key",
-      "make": "Make a Restricted key and turn on Read, Write and Delete for:"
+      "make": "Make a {{kind}} key and turn on {{rights}} for:",
+      "copyPrompt": "Copy prompt"
     },
     "keyRefused": "{{name}} no longer takes the key. Machines stay as they are.",
     "openSettings": "Settings",

@@ -130,7 +130,7 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - A machine sleeps after 15 quiet minutes, never while its agent works. Bloom never deletes one by itself; Delete brings home what was not saved first, and keeps the machine when that fails.
     - It has the provider's name everywhere, "On InstaBox", never an id or an address, with its own icon beside it (`CloudProviderLogo`).
     - Its card in Settings begins with the numbers the provider told, then one line per choice. Only who pays, that code leaves the computer, and that a limit at the provider alone holds for certain are said there.
-    - A bot that needs one puts the card for the key in its own chat; nobody is sent to Settings. The field is only in a window on the bot's own computer. On a phone, a paired computer and in a chat where people from outside write, one line says where to go. The key never enters the chat; the bot hears "connected" and the number of machines.
+    - A bot that needs one puts the card for the key in its own chat; nobody is sent to Settings. The field is only in a window on the bot's own computer. On a phone, a paired computer and in a chat where people from outside write, one line says where to go. The key never enters the chat; the bot hears "connected" and the number of machines. The logo, the field, the words and the buttons share one left edge, with a line from edge to edge under the header in every state. Copy prompt gives an agent with a browser the steps, never the key; the facts of a provider's key stand once, in `cloud-keys.ts`.
 
 ### Signs for states
 
