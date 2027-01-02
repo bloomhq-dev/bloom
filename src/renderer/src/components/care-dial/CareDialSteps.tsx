@@ -73,11 +73,11 @@ export function CareDialSteps({
             <Button
               key={candidate}
               type="button"
-              variant="ghost"
+              variant="choice-toggle-quiet"
+              size="choice-row"
               data-care-step={candidate}
               aria-pressed={candidate === step}
               disabled={disabledReason !== null || gone}
-              className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-left font-normal whitespace-normal aria-pressed:bg-primary/12"
               onClick={() => onTurn(candidate)}
               onKeyDown={(event) => {
                 // As in the model list: Enter picks and is done, a click leaves the menu open.
@@ -90,7 +90,7 @@ export function CareDialSteps({
             >
               <CareLotus step={candidate} className="h-[17px] w-[22px]" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px] leading-[18px] font-medium">
+                <span className="block text-[13px] leading-[18px] font-medium text-foreground">
                   {careStepName(candidate, t)}
                 </span>
                 <span className="block text-2xs leading-[15px] text-pretty text-muted-foreground">
@@ -111,8 +111,8 @@ export function CareDialSteps({
       <Button
         type="button"
         variant="ghost-muted-inset"
-        size="xs"
-        className="absolute top-1.5 right-1.5 justify-start gap-2 @lg/menu:static @lg/menu:mt-auto @lg/menu:h-8 @lg/menu:w-full @lg/menu:px-2"
+        size="menu-row"
+        className="absolute top-1.5 right-1.5 @lg/menu:static @lg/menu:mt-auto @lg/menu:w-full"
         onClick={() => {
           onClose()
           appStoreActions.openTeamPage()
