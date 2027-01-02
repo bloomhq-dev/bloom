@@ -199,6 +199,49 @@ try {
   await until(() => said('again.txt'), Boolean)
   check('connected before: both say so at once', said('again.txt').includes('already connected'))
 
+  await page
+    .getByRole('button', { name: /^Workers run on/ })
+    .first()
+    .click()
+  const places = page.getByRole('group', { name: 'Workers run on' })
+  const place = places
+    .getByRole('group', { name: 'Cloud machines' })
+    .getByRole('button', { name: /InstaBox/ })
+  check(
+    'the list of places has one row for InstaBox, with its one line',
+    (await place.innerText()).replaceAll('\n', ' ') ===
+      'InstaBox 10 at a time, ready in about a minute' &&
+      (await places.getByRole('button', { name: 'Add another' }).count()) === 0,
+    await places.innerText()
+  )
+  await place.hover()
+  await page.getByRole('tooltip').waitFor({ timeout: 5000 })
+  check(
+    'the rest stands in its tooltip and is read aloud',
+    (await place.getAttribute('aria-description'))?.includes('about 3 minutes') === true
+  )
+  await shoot('8-workers-run-on')
+  await place.click()
+  await page.getByRole('button', { name: 'Only the next job' }).click()
+  await page.keyboard.press('Escape')
+  const { bots } = await copy.rpc<{ bots: { id: string; chatSessionId: string }[] }>(
+    'bots.list',
+    {}
+  )
+  const chosen = await until(
+    () =>
+      copy.rpc<{ on: string; nextOnly: boolean }>('cloudMachines.workersOn', {
+        of: { sessionId: bots.find(({ id }) => id === other)!.chatSessionId }
+      }),
+    ({ nextOnly }) => nextOnly,
+    5000
+  )
+  check(
+    'InstaBox is chosen for only the next job',
+    chosen.on === 'instabox' && chosen.nextOnly,
+    JSON.stringify(chosen)
+  )
+
   await copy.rpc('repo.add', { path: stage.project })
   const { repos } = await copy.rpc<{ repos: { id: string }[] }>('repo.list', {})
   await page.evaluate((initialRepoId) => {
@@ -209,7 +252,10 @@ try {
   await page.getByRole('combobox', { name: 'Run on', exact: true }).click()
   await page.getByRole('option', { name: /InstaBox/ }).waitFor({ timeout: 10_000 })
   await shoot('6-where-it-runs')
-  await page.keyboard.press('Escape')
+  await page.getByRole('option', { name: /InstaBox/ }).click()
+  await page.getByText('Send the code of storefront to InstaBox?').waitFor({ timeout: 10_000 })
+  check('a new workspace there asks first, before code leaves', true)
+  await page.getByRole('button', { name: 'Cancel', exact: true }).last().click()
   await page.keyboard.press('Escape')
   await page.evaluate(() => {
     const store = window.__store?.getState()

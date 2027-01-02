@@ -1,6 +1,9 @@
 // A cloud provider as a place of its own in "Run on", with the one question before code goes there.
 import { useState } from 'react'
 import { CloudConsent } from '@/components/cloud-machines/CloudConsent'
+import { Plus } from 'lucide-react'
+import { cloudFirstTimeWords, cloudPlaceWords } from '@/components/cloud-machines/cloud-words'
+import { openCloudSettings } from '@/components/cloud-machines/open-cloud-settings'
 import { CloudProviderLogo } from '@/components/cloud-machines/CloudProviderLogo'
 import {
   askCloud,
@@ -81,25 +84,42 @@ export function useCloudRunTargets({
         id: recipe.id,
         hostId: LOCAL_EXECUTION_HOST_ID,
         label: provider.name,
-        detail: !linkable
-          ? t(
+        line: linkable
+          ? cloudPlaceWords(provider, t)
+          : t('cloudMachines.targetNeedsGithubShort', 'Needs a project at GitHub'),
+        detail: linkable
+          ? cloudFirstTimeWords(t)
+          : t(
               'cloudMachines.targetNeedsGithub',
               'Needs a project with an address at GitHub. Workers can go there without.'
-            )
-          : provider.trouble
-            ? t('cloudMachines.placeTrouble', 'Cannot be reached now')
-            : t('cloudMachines.target', 'About a minute, 3 the first time'),
+            ),
         available: linkable,
         group: 'ready',
         icon: <CloudProviderLogo id={provider.id} size="xs" />,
-        twoLines: true,
+        isCloud: true,
         keepsRecipe: true,
         ...(linkable ? { onSelect: () => void choose(recipe.id, provider) } : {})
       }
     ]
   })
+  const another: RunTargetHostOption[] =
+    options.length > 1
+      ? [
+          {
+            id: 'add-cloud',
+            hostId: LOCAL_EXECUTION_HOST_ID,
+            label: t('cloudMachines.addAnother', 'Add another'),
+            detail: '',
+            available: true,
+            icon: <Plus className="size-4 text-muted-foreground" />,
+            isCloud: true,
+            keepsRecipe: true,
+            onSelect: openCloudSettings
+          }
+        ]
+      : []
   return {
-    options,
+    options: [...options, ...another],
     otherRecipes: recipes.filter(({ id }) => cloudProviderOfRecipe(id) === null),
     chosenId: options.find(({ id }) => id === recipeValue)?.id ?? null,
     consent: {

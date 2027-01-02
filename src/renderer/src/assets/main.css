@@ -1262,6 +1262,10 @@ body[data-modal-overlay-open]
     --chat-user-message,
     color-mix(in srgb, var(--chat-source-foreground) var(--chat-user-mix), var(--chat-canvas))
   );
+  --chat-card-surface: var(
+    --chat-card,
+    color-mix(in srgb, var(--chat-source-foreground) var(--chat-user-mix), var(--chat-canvas))
+  );
   --chat-user-border: color-mix(
     in srgb,
     var(--chat-source-foreground) var(--chat-user-border-mix),

@@ -110,6 +110,27 @@ export function money(
   })
 }
 
+/** How many can work side by side: what the person set, and what the plan lets through. */
+export const sideBySide = ({ limits, account }: CloudProviderView): number =>
+  Math.min(limits.maxMachines, account?.planMachines ?? limits.maxMachines)
+
+/** The one line of a provider in a list of places. Only InstaBox's speed was measured. */
+export function cloudPlaceWords(provider: CloudProviderView, t: Translate): string {
+  if (provider.trouble) {
+    return t('cloudMachines.placeTrouble', 'Cannot be reached now')
+  }
+  const count = sideBySide(provider)
+  return provider.id === 'instabox'
+    ? t('cloudMachines.placeAtATimeReady', '{{count}} at a time, ready in about a minute', {
+        count
+      })
+    : t('cloudMachines.placeAtATime', '{{count}} at a time', { count })
+}
+
+/** The rest of it, for a tooltip and a screen reader. */
+export const cloudFirstTimeWords = (t: Translate): string =>
+  t('cloudMachines.placeFirstTime', 'The first time in a project takes about 3 minutes.')
+
 /** The plan in a few words, beside the name: "Free plan, 1 machine at a time". */
 export function planShort({ account }: CloudProviderView, t: Translate): string {
   const count = account?.planMachines ?? null

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
-import { appStoreActions } from '@/store/actions'
+import { openCloudSettings } from './open-cloud-settings'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import type {
   CloudJobState,
@@ -94,8 +94,7 @@ export function CloudMachinesList({
               className="text-foreground underline underline-offset-2"
               onClick={() => {
                 onLeave()
-                appStoreActions.openSettingsPage()
-                appStoreActions.openSettingsTarget({ pane: 'cloud-machines', repoId: null })
+                openCloudSettings()
               }}
             >
               {t('cloudMachines.openSettings', 'Settings')}

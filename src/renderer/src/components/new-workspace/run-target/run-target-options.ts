@@ -31,8 +31,10 @@ export type RunTargetHostOption = {
   trailing?: (select: () => void) => React.ReactNode
   onSelect?: () => void
   keepOpen?: boolean
-  /** Its detail is a second line, not a tooltip. */
-  twoLines?: boolean
+  /** One short line under the name; the detail stays a tooltip. */
+  line?: string
+  /** Stands under Cloud machines, after all computers. */
+  isCloud?: boolean
   /** Choosing it is not choosing this computer, so a recipe stays chosen. */
   keepsRecipe?: boolean
 }
@@ -86,9 +88,11 @@ function buildHostRows(
 
   const isReadyGroup = (option: RunTargetHostOption): boolean =>
     option.group ? option.group === 'ready' : option.available
-  const ready = hostOptions.filter((option) => isReadyGroup(option) && hostMatches(option))
+  const clouds = hostOptions.filter((option) => option.isCloud && hostMatches(option))
+  const computers = hostOptions.filter((option) => !option.isCloud)
+  const ready = computers.filter((option) => isReadyGroup(option) && hostMatches(option))
   const needsSetup = boundHostList(
-    hostOptions
+    computers
       .filter((option) => !isReadyGroup(option) && hostMatches(option))
       .map((option) => ({
         id: option.id,
@@ -99,9 +103,11 @@ function buildHostRows(
     // Why the query again: ranks an exact name first so typing it always reaches the host.
     { query }
   )
-  const rows: RunTargetRowModel[] = [...ready, ...needsSetup.shown.map(({ option }) => option)].map(
-    (option) => ({ key: `host:${option.id}`, kind: 'host', option })
-  )
+  const rows: RunTargetRowModel[] = [
+    ...ready,
+    ...needsSetup.shown.map(({ option }) => option),
+    ...clouds
+  ].map((option) => ({ key: `host:${option.id}`, kind: 'host', option }))
   return { rows, hiddenHostCount: needsSetup.hiddenCount }
 }
 

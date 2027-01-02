@@ -274,7 +274,7 @@ export default function RunTargetCombobox({
             role="presentation"
             className="max-h-72 min-h-0 flex-1 overflow-y-auto p-1 scrollbar-sleek"
           >
-            {heading ? (
+            {heading && !hostOptions.some(({ isCloud }) => isCloud) ? (
               <div aria-hidden="true" className="px-2.5 pt-1.5 pb-1 text-xs text-muted-foreground">
                 {heading}
               </div>

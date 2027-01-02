@@ -12,6 +12,7 @@ export function RunTargetRow({
   label,
   detail,
   description,
+  line,
   armed,
   current,
   optionId,
@@ -28,6 +29,8 @@ export function RunTargetRow({
   label: string
   detail: string
   description?: string
+  /** One short line under the name. */
+  line?: string
   armed: boolean
   current: boolean
   optionId: string | undefined
@@ -44,7 +47,7 @@ export function RunTargetRow({
   trailing?: React.ReactNode
 }): React.JSX.Element {
   const displayDetail = detail ? translateProjectOptionDetail(detail) : ''
-  const showDetail = stacked && Boolean(displayDetail)
+  const showDetail = Boolean(line) || (stacked && Boolean(displayDetail))
   const tooltipText =
     displayDetail && description && description !== displayDetail
       ? `${displayDetail} — ${description}`
@@ -92,10 +95,14 @@ export function RunTargetRow({
       {showDetail ? (
         <span className={cn('flex min-w-0 flex-1 flex-col', dimmed && 'opacity-60')}>
           <span className={cn('truncate', current && 'font-medium')}>{label}</span>
-          <ProjectOptionDetail
-            detail={detail}
-            className="text-xs leading-4 text-muted-foreground"
-          />
+          {line ? (
+            <span className="truncate text-xs leading-4 text-muted-foreground">{line}</span>
+          ) : (
+            <ProjectOptionDetail
+              detail={detail}
+              className="text-xs leading-4 text-muted-foreground"
+            />
+          )}
         </span>
       ) : (
         <span

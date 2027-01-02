@@ -1,36 +1,28 @@
 // The places where workers can run, each with what it means in words.
-import { Check, Laptop, Server } from 'lucide-react'
+import { Check, Laptop, Plus, Server } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import type { CloudProviderView, CloudView, WorkersOn } from '#shared/cloud-machines/cloud-machines'
+import type { CloudView, WorkersOn } from '#shared/cloud-machines/cloud-machines'
 import { isCloudProvider } from '#shared/cloud-machines/cloud-machines'
 import {
   isEphemeralVmRuntimeEnvironment,
   isWslHostRuntimeEnvironment
 } from '#shared/remote-runtime/host-catalog/runtime-environments'
 import { CloudProviderLogo } from './CloudProviderLogo'
+import { cloudFirstTimeWords, cloudPlaceWords } from './cloud-words'
+import { openCloudSettings } from './open-cloud-settings'
+import { PLACE_GROUP_HEADING } from './place-group-heading'
 import { connectedProviders } from './use-cloud-machines'
 
-export type WorkerPlaceChoice = { on: WorkersOn; name: string; words: string }
-
-/** How many can work side by side: what the person set, and what the plan lets through. */
-export const sideBySide = ({ limits, account }: CloudProviderView): number =>
-  Math.min(limits.maxMachines, account?.planMachines ?? limits.maxMachines)
-
-const cloudWords = (provider: CloudProviderView, t: Translate): string => {
-  const count = sideBySide(provider)
-  return provider.trouble
-    ? t('cloudMachines.placeTrouble', 'Cannot be reached now')
-    : t(
-        'cloudMachines.placeCloud',
-        'Each on a machine of its own, {{count}} side by side. About a minute to start, 3 the first time in a project.',
-        {
-          count,
-          defaultValue_one:
-            'On a machine of its own, one after another: your plan allows 1. About a minute to start, 3 the first time in a project.'
-        }
-      )
+export type WorkerPlaceChoice = {
+  on: WorkersOn
+  name: string
+  words: string
+  /** What does not fit in the one line: a tooltip, and read aloud. */
+  more?: string
 }
 
 export function useWorkerPlaces(cloud: CloudView): WorkerPlaceChoice[] {
@@ -39,8 +31,10 @@ export function useWorkerPlaces(cloud: CloudView): WorkerPlaceChoice[] {
   return [
     {
       on: 'here',
-      name: t('cloudMachines.placeHere', 'This computer'),
-      words: t('cloudMachines.placeHereWords', 'Starts at once, and shares it with your other work')
+      name: isMacUserAgent()
+        ? t('cloudMachines.placeHereMac', 'This Mac')
+        : t('cloudMachines.placeHere', 'This computer'),
+      words: t('cloudMachines.placeStartsAtOnce', 'Starts at once')
     },
     ...environments
       .filter(
@@ -54,7 +48,8 @@ export function useWorkerPlaces(cloud: CloudView): WorkerPlaceChoice[] {
     ...connectedProviders(cloud).map((provider): WorkerPlaceChoice => ({
       on: provider.id,
       name: provider.name,
-      words: cloudWords(provider, t)
+      words: cloudPlaceWords(provider, t),
+      more: `${cloudFirstTimeWords(t)} ${t('cloudMachines.placeOthersWait', 'The jobs that do not fit wait their turn.')}`
     }))
   ]
 }
@@ -62,44 +57,115 @@ export function useWorkerPlaces(cloud: CloudView): WorkerPlaceChoice[] {
 export function WorkersOnList({
   places,
   chosen,
-  onChoose
+  onChoose,
+  onLeave
 }: {
   places: readonly WorkerPlaceChoice[]
   chosen: WorkersOn | null
   onChoose: (on: WorkersOn) => void
+  /** Settings opens; the list closes. */
+  onLeave: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
+  const clouds = places.filter(({ on }) => isCloudProvider(on))
+  const groups = [
+    {
+      name: t('cloudMachines.groupComputers', 'Your computers'),
+      rows: places.filter(({ on }) => !isCloudProvider(on))
+    },
+    { name: t('cloudMachines.groupCloud', 'Cloud machines'), rows: clouds }
+  ].filter(({ rows }) => rows.length > 0)
   return (
-    <div className="flex flex-col p-1" role="group" onKeyDown={moveFocus}>
-      {places.map(({ on, name, words }) => {
-        const Icon = on === 'here' ? Laptop : Server
-        return (
-          <Button
-            key={on}
-            type="button"
-            variant={on === chosen ? 'secondary' : 'ghost'}
-            size="choice-row"
-            aria-pressed={on === chosen}
-            className="items-start"
-            onClick={() => onChoose(on)}
-          >
-            <span className="flex h-[18px] shrink-0 items-center">
-              {isCloudProvider(on) ? (
-                <CloudProviderLogo id={on} size="xs" />
-              ) : (
-                <Icon className="size-3.5 text-muted-foreground" />
-              )}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] leading-[18px] font-medium">{name}</span>
-              <span className="block text-xs text-muted-foreground">{words}</span>
-            </span>
-            <span className="flex h-[18px] w-3.5 shrink-0 items-center">
-              {on === chosen ? <Check className="size-3.5 text-muted-foreground" /> : null}
-            </span>
-          </Button>
-        )
-      })}
+    <div
+      className="max-h-[min(26rem,calc(var(--radix-popover-content-available-height)-5rem))] overflow-y-auto p-1 scrollbar-sleek"
+      role="group"
+      aria-label={t('cloudMachines.workersTitle', 'Workers run on')}
+      onKeyDown={moveFocus}
+    >
+      {groups.map(({ name, rows }) => (
+        <div key={name} role="group" aria-label={name}>
+          <p className={PLACE_GROUP_HEADING} aria-hidden>
+            {name}
+          </p>
+          {rows.map((place) => (
+            <PlaceRow
+              key={place.on}
+              place={place}
+              isChosen={place.on === chosen}
+              onChoose={() => onChoose(place.on)}
+            />
+          ))}
+          {rows === clouds && clouds.length > 1 ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="choice-row"
+              className="min-h-9 text-[13px] text-muted-foreground"
+              onClick={() => {
+                onLeave()
+                openCloudSettings()
+              }}
+            >
+              <span className={ICON_BOX}>
+                <Plus className="size-4" />
+              </span>
+              {t('cloudMachines.addAnother', 'Add another')}
+            </Button>
+          ) : null}
+        </div>
+      ))}
     </div>
+  )
+}
+
+// In a long list the chosen place can stand below the fold.
+const showRow = (row: HTMLElement | null): void => row?.scrollIntoView({ block: 'nearest' })
+
+const ICON_BOX = 'flex size-5 shrink-0 items-center justify-center'
+
+function PlaceRow({
+  place: { on, name, words, more },
+  isChosen,
+  onChoose
+}: {
+  place: WorkerPlaceChoice
+  isChosen: boolean
+  onChoose: () => void
+}): React.JSX.Element {
+  const Icon = on === 'here' ? Laptop : Server
+  const row = (
+    <Button
+      type="button"
+      variant={isChosen ? 'secondary' : 'ghost'}
+      size="choice-row"
+      aria-pressed={isChosen}
+      aria-description={more}
+      ref={isChosen ? showRow : undefined}
+      onClick={onChoose}
+    >
+      <span className={ICON_BOX}>
+        {isCloudProvider(on) ? (
+          <CloudProviderLogo id={on} size="sm" />
+        ) : (
+          <Icon className="size-4 text-muted-foreground" />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] leading-[18px] font-medium">{name}</span>
+        <span className="block truncate text-xs text-muted-foreground">{words}</span>
+      </span>
+      {isChosen ? <Check className="size-3.5 shrink-0 text-muted-foreground" /> : null}
+    </Button>
+  )
+  return more ? (
+    <Tooltip>
+      <TooltipTrigger asChild>{row}</TooltipTrigger>
+      <TooltipContent side="right" className="max-w-64">
+        {more}
+      </TooltipContent>
+    </Tooltip>
+  ) : (
+    row
   )
 }
 

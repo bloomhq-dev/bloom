@@ -2615,8 +2615,6 @@
     }
   },
   "cloudMachines": {
-    "placeCloud_one": "On a machine of its own, one after another: your plan allows 1. About a minute to start, 3 the first time in a project.",
-    "placeCloud_other": "Each on a machine of its own, {{count}} side by side. About a minute to start, 3 the first time in a project.",
     "planAtATime_one": "1 machine at a time",
     "planAtATime_other": "{{count}} machines at a time",
     "stopAllTitle_one": "Stop this one?",

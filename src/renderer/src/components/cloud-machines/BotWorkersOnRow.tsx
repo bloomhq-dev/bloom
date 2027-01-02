@@ -43,6 +43,7 @@ export function BotWorkersOnRow({ botId }: { botId: string }): React.JSX.Element
             <WorkersOnList
               places={places}
               chosen={choice.on}
+              onLeave={() => setOpen(false)}
               onChoose={(on) => {
                 setWhy(null)
                 choose(on, false)

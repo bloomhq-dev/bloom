@@ -132,13 +132,11 @@ export function WorkersOnButton({
           </div>
         ) : (
           <>
-            <p className="px-3 pt-2.5 text-xs font-semibold text-muted-foreground">
-              {t('cloudMachines.workersTitle', 'Workers run on')}
-            </p>
             <WorkersOnList
               places={places}
               chosen={choice.on}
               onChoose={(next) => void pick(next)}
+              onLeave={() => setOpen(false)}
             />
             {provider && <LimitsLeft />}
             <div className="flex gap-1 border-t border-border p-1.5">

@@ -56,6 +56,7 @@
   --tab-active: #f0e7dc;
 
   --chat-user-message: #f0e7dc;
+  --chat-card: var(--panel-surface);
   --chat-code-block: #f4f2ee;
   --chat-mention-foreground: var(--studio-accent-ink);
   --chat-mention-surface: #ffe9e5;
@@ -118,6 +119,7 @@
 
   --chat-canvas-mix: 0%;
   --chat-user-message: #322b25;
+  --chat-card: var(--panel-surface);
   --chat-code-block: #1d1a18;
   --chat-mention-surface: #43241f;
   --orca-security-primary: #ff6f5f;

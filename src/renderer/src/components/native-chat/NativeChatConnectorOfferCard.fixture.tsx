@@ -284,3 +284,6 @@ export const googleUseAnotherWaiting = defineFixture({
     await new Promise((resolve) => setTimeout(resolve, 300))
   }
 })
+
+export const offersStudio = defineFixture({ ...offers, look: 'studio' })
+export const githubConnectedStudio = defineFixture({ ...githubConnected, look: 'studio' })

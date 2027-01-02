@@ -7,10 +7,15 @@ import type {
   CloudView,
   WorkersOn
 } from '#shared/cloud-machines/cloud-machines'
+import { useAppStore } from '@/store'
+import type { PublicKnownRuntimeEnvironment } from '#shared/remote-runtime/host-catalog/runtime-environments'
+import type { Repo } from '#shared/repository/repo-types'
 import { ConfirmationDialogProvider } from '../dismiss/confirmation/confirmation-dialog'
 import { SettingsInsetGroup } from '../bots/settings-view/BotSettingsRows'
 import { CloudMachinesPane } from '../settings/cloud-machines/CloudMachinesPane'
+import WorkspaceRunTargetCombobox from '../new-workspace/run-target/WorkspaceRunTargetCombobox'
 import { BotWorkersOnRow } from './BotWorkersOnRow'
+import { refreshCloud } from './use-cloud-machines'
 import { CloudMachinesList } from './CloudMachinesList'
 import { WorkersOnButton } from './WorkersOnButton'
 
@@ -208,6 +213,125 @@ const place = (view: Partial<CloudView>, choice?: { on: WorkersOn; nextOnly: boo
     )
   })
 export const workersOn = place({})
+const FREE: CloudProviderView = {
+  ...INSTABOX,
+  account: { label: 'alex@example.com', plan: 'free', planMachines: 1, claudeToken: true }
+}
+const BOXD_ON: CloudProviderView = {
+  ...BOXD,
+  connected: true,
+  currency: 'EUR',
+  limits: { maxMachines: 5, maxPerMonth: 20 }
+}
+const servers = (count: number): void =>
+  useAppStore.setState({
+    runtimeEnvironments: ['north-1', 'north-2', 'studio', 'attic', 'office', 'garage', 'lab']
+      .slice(0, count)
+      .map(
+        (name) =>
+          ({
+            id: name,
+            name,
+            createdAt: 1,
+            updatedAt: 1,
+            lastUsedAt: null,
+            runtimeId: null,
+            preferredEndpointId: '',
+            endpoints: []
+          }) satisfies PublicKnownRuntimeEnvironment
+      )
+  })
+const withServers = (fixture: ReturnType<typeof place>, count: number) =>
+  defineFixture({
+    ...fixture,
+    setup: () => {
+      fixture.setup?.()
+      servers(count)
+    }
+  })
+export const placesOne = withServers(place({ providers: [FREE, BOXD] }), 2)
+export const placesTwo = withServers(place({ providers: [INSTABOX, BOXD_ON] }), 2)
+export const placesMany = withServers(place({ providers: [INSTABOX, BOXD_ON] }), 7)
+
+const STOREFRONT: Repo = {
+  id: 'r',
+  path: '/Users/sam/storefront',
+  displayName: 'storefront',
+  badgeColor: '#888',
+  addedAt: 1,
+  upstream: { owner: 'sam-dev', repo: 'storefront' }
+}
+
+const runTarget = (providers: CloudProviderView[]) =>
+  defineFixture({
+    width: 420,
+    look: 'studio',
+    setup: () => {
+      answering({ providers })
+      void refreshCloud()
+      useAppStore.setState({ repos: [STOREFRONT] })
+    },
+    render: () => (
+      <div className="h-[460px] p-4">
+        <WorkspaceRunTargetCombobox
+          heading="Run on"
+          hostOptions={[
+            {
+              id: 'mac',
+              kind: 'ready',
+              projectId: 'github:sam-dev/storefront',
+              hostId: 'local',
+              repoId: 'r',
+              label: 'Local Mac',
+              detail: 'storefront',
+              path: '/Users/sam/storefront'
+            },
+            {
+              id: 'rs',
+              kind: 'ready',
+              projectId: 'github:sam-dev/storefront',
+              hostId: 'runtime:north-1',
+              repoId: 'r2',
+              label: 'north-1',
+              detail: 'storefront',
+              path: '/srv/storefront'
+            },
+            {
+              id: 'needs-setup:ssh:devbox',
+              kind: 'needs-setup',
+              projectId: 'github:sam-dev/storefront',
+              hostId: 'ssh:devbox',
+              label: 'devbox',
+              detail: 'Project location not set',
+              isAvailable: true,
+              attention: false,
+              canSetLocation: true
+            }
+          ]}
+          hostValue="mac"
+          hostExecutionHostId="local"
+          onHostChange={() => {}}
+          recipes={providers.map(({ id, name }) => ({
+            id: `sandbox-${id}`,
+            name,
+            create: 'bloom'
+          }))}
+          recipeValue={null}
+          onRecipeChange={() => {}}
+          onAddSshHost={() => {}}
+          onManageHosts={() => {}}
+          onSetLocation={() => {}}
+        />
+      </div>
+    ),
+    interact: async (frame) => {
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      frame.querySelector<HTMLInputElement>('[aria-label="Run on"][role="combobox"]')?.focus()
+    }
+  })
+export const runTargetOne = runTarget([FREE])
+export const runTargetTwo = runTarget([INSTABOX, BOXD_ON])
+export const runTargetNone = runTarget([])
 export const workersWait = place({
   jobs: [job('Returns form', 'waiting', { needsOk: true })]
 })

@@ -1,6 +1,5 @@
 // What runs there and what it cost this month, each against its limit. Only numbers the provider told.
-import { money } from '@/components/cloud-machines/cloud-words'
-import { sideBySide } from '@/components/cloud-machines/WorkersOnList'
+import { money, sideBySide } from '@/components/cloud-machines/cloud-words'
 import { Progress } from '@/components/ui/progress'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { CloudProviderView } from '#shared/cloud-machines/cloud-machines'

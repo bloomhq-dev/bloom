@@ -6,6 +6,8 @@ import {
 } from '@/lib/workspace/creation/project-host-setup-options'
 import { syncSshConfigTargetsPassively } from '@/runtime/hosts/ssh/ssh-config-passive-sync'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import { useTranslate } from '@/i18n/use-translate'
 import RunTargetCombobox from './RunTargetCombobox'
 import { CloudConsentAt, useCloudRunTargets } from './cloud-run-targets'
 import { ConnectHostButton, NeedsSetupHostIcon, SetLocationButton } from './RunTargetRowActions'
@@ -45,6 +47,7 @@ export default function WorkspaceRunTargetCombobox({
   onAddWslDistro?: (distro: WslHostDistro) => void
   onManageHosts?: () => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const [connectingHosts, setConnectingHosts] = useState<ReadonlySet<ExecutionHostId>>(
     () => new Set()
   )
@@ -94,6 +97,12 @@ export default function WorkspaceRunTargetCombobox({
         label,
         fieldLabel,
         detail: identity ?? option.path,
+        line:
+          cloud.options.length === 0
+            ? undefined
+            : hostId === LOCAL_EXECUTION_HOST_ID
+              ? t('cloudMachines.placeStartsAtOnce', 'Starts at once')
+              : t('cloudMachines.placeServer', 'Your own server'),
         searchText: option.detail,
         available: true,
         onSelect: () => onHostChange?.(id)
