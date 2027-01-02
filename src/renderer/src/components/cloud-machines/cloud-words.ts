@@ -110,6 +110,26 @@ export function money(
   })
 }
 
+/** The plan in a few words, beside the name: "Free plan, 1 machine at a time". */
+export function planShort({ account }: CloudProviderView, t: Translate): string {
+  const count = account?.planMachines ?? null
+  return [
+    account?.plan === 'free'
+      ? t('cloudMachines.planFree', 'Free plan')
+      : account?.plan === 'paid'
+        ? t('cloudMachines.planPaid', 'Paid plan')
+        : null,
+    count === null
+      ? null
+      : t('cloudMachines.planAtATime', '{{count}} machines at a time', {
+          count,
+          defaultValue_one: '1 machine at a time'
+        })
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
 /** What the plan lets run, where the number is chosen and before ten are started. */
 export function planWords(provider: CloudProviderView, t: Translate): string | null {
   const { account, name } = provider

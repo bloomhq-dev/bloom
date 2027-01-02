@@ -1,7 +1,7 @@
 // A cloud provider as a place of its own in "Run on", with the one question before code goes there.
 import { useState } from 'react'
-import { Cloud } from 'lucide-react'
 import { CloudConsent } from '@/components/cloud-machines/CloudConsent'
+import { CloudProviderLogo } from '@/components/cloud-machines/CloudProviderLogo'
 import {
   askCloud,
   connectedProviders,
@@ -91,7 +91,7 @@ export function useCloudRunTargets({
             : t('cloudMachines.target', 'About a minute, 3 the first time'),
         available: linkable,
         group: 'ready',
-        icon: <Cloud className="size-3.5 shrink-0 text-muted-foreground" />,
+        icon: <CloudProviderLogo id={provider.id} size="xs" />,
         twoLines: true,
         keepsRecipe: true,
         ...(linkable ? { onSelect: () => void choose(recipe.id, provider) } : {})

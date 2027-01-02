@@ -1,6 +1,10 @@
 // The one copy of the cloud machines in this window. It is read again while something shows it.
 import { useEffect, useSyncExternalStore } from 'react'
-import type { CloudProviderView, CloudView } from '#shared/cloud-machines/cloud-machines'
+import type {
+  CloudProviderId,
+  CloudProviderView,
+  CloudView
+} from '#shared/cloud-machines/cloud-machines'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
@@ -37,6 +41,10 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 const read = (): CloudView => view
+
+/** As last read, for code that just changed it. */
+export const cloudProviderNow = (id: CloudProviderId): CloudProviderView | undefined =>
+  view.providers.find((provider) => provider.id === id)
 
 const watchers = { all: 0, jobs: 0 }
 let timer: ReturnType<typeof setInterval> | null = null
@@ -93,6 +101,8 @@ export async function askCloud<T = { done: true }>(
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: callers name the result of the method they give.
     return (await callRuntimeRpc(HERE, method as 'cloudMachines.agree', params as never)) as T
   } finally {
+    // A read that began before this one knows nothing of it.
+    await reading
     await refreshCloud()
   }
 }

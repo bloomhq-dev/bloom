@@ -1,344 +1,175 @@
-import { errorMessage } from '#shared/errors/error-message'
-import { useId, useState } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { useState } from 'react'
+import { ExternalLink, MoreHorizontal } from 'lucide-react'
+import { CloudKeyForm } from '@/components/cloud-machines/CloudKeyForm'
+import { CloudProviderLogo } from '@/components/cloud-machines/CloudProviderLogo'
+import { planShort } from '@/components/cloud-machines/cloud-words'
 import { askCloud } from '@/components/cloud-machines/use-cloud-machines'
-import { money, planWords } from '@/components/cloud-machines/cloud-words'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import {
-  MOST_CLOUD_MACHINES,
-  SLEEP_AFTER_QUIET_MINUTES,
-  type CloudProviderView
-} from '#shared/cloud-machines/cloud-machines'
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { useTranslate } from '@/i18n/use-translate'
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
+import type { CloudProviderView } from '#shared/cloud-machines/cloud-machines'
+import { errorMessage } from '#shared/errors/error-message'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
-import { SettingsRow } from '../form-controls/SettingsFormControls'
 import { ClaudeTokenRow } from './ClaudeTokenRow'
+import { CloudLimits } from './CloudLimits'
+import { CloudNumbers } from './CloudNumbers'
 
-/** What the key should be allowed to do, in the words of the provider's own page. */
-const INSTABOX_SCOPES = [
-  'machines:read',
-  'machines:write',
-  'machines:delete',
-  'images:read',
-  'images:write',
-  'images:delete'
-]
+const openOutside = (url: string): void => void window.api.shell.openUrl(url)
 
 export function CloudProviderCard({
   provider,
-  machines
+  running
 }: {
   provider: CloudProviderView
-  machines: number
+  /** How many of its machines are awake. */
+  running: number
 }): React.JSX.Element {
-  const t = useTranslate()
-  const { name } = provider
+  // One that nobody tried for real waits until the person asks for it.
+  const [isOpen, setIsOpen] = useState(!provider.untried)
+  const isRefused = provider.trouble?.kind === 'key'
   return (
-    <SettingsGroup
-      title={name}
-      description={
-        provider.untried
-          ? t(
-              'cloudMachines.settings.untried',
-              'Not tried for real yet, only against a copy of it. Start with one small job.'
-            )
-          : t(
-              'cloudMachines.settings.about',
-              'A machine of its own for each job. You pay {{name}}, not Bloom.',
-              { name }
-            )
-      }
-      action={
-        <Button
-          variant="ghost-muted"
-          size="sm"
-          onClick={() => void window.api.shell.openUrl(provider.website)}
-        >
-          {new URL(provider.website).host}
-          <ExternalLink className="size-3.5" />
-        </Button>
-      }
-    >
+    <SettingsGroup>
+      <Header provider={provider} onConnect={isOpen ? null : () => setIsOpen(true)} />
+      {(provider.connected ? isRefused : isOpen) ? (
+        <div data-settings-row="" className="py-4">
+          <CloudKeyForm provider={provider} onOpenKeyPage={openOutside} />
+        </div>
+      ) : null}
       {provider.connected ? (
         <>
-          <ConnectedRow provider={provider} machines={machines} />
-          <LimitsRow
-            key={`${provider.limits.maxMachines}:${provider.limits.maxPerMonth}`}
-            provider={provider}
-          />
-          {provider.id === 'instabox' && <ClaudeTokenRow provider={provider} />}
+          {provider.account ? <CloudNumbers provider={provider} running={running} /> : null}
+          <CloudLimits provider={provider} />
+          {provider.id === 'instabox' ? <ClaudeTokenRow provider={provider} /> : null}
         </>
-      ) : (
-        <KeyRow provider={provider} />
-      )}
+      ) : null}
     </SettingsGroup>
   )
 }
 
-function KeyRow({ provider }: { provider: CloudProviderView }): React.JSX.Element {
-  const t = useTranslate()
-  const id = useId()
-  const [key, setKey] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [why, setWhy] = useState<string | null>(null)
-  const { name } = provider
-  const connect = (event: React.FormEvent): void => {
-    event.preventDefault()
-    setBusy(true)
-    setWhy(null)
-    askCloud('cloudMachines.connect', { provider: provider.id, key })
-      .then(() => setKey(''))
-      .catch((error: unknown) => setWhy(errorMessage(error)))
-      .finally(() => setBusy(false))
-  }
-  return (
-    <form data-settings-row="" className="space-y-2.5 py-3.5" onSubmit={connect}>
-      <label htmlFor={id} className="block text-sm font-medium">
-        {t('cloudMachines.settings.key', 'Your key')}
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <Input
-          id={id}
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          value={key}
-          className="min-w-48 flex-1"
-          aria-invalid={why !== null}
-          aria-describedby={`${id}-about`}
-          onChange={(event) => setKey(event.target.value)}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => void window.api.shell.openUrl(provider.keyPage)}
-        >
-          <ExternalLink className="size-3.5" />
-          {t('cloudMachines.settings.makeKey', 'Make a key at {{name}}', { name })}
-        </Button>
-        <Button type="submit" disabled={busy || key.trim().length < 8}>
-          {busy
-            ? t('cloudMachines.settings.trying', 'Trying it')
-            : t('cloudMachines.settings.connect', 'Connect')}
-        </Button>
-      </div>
-      {why && (
-        <p role="alert" className="text-xs text-destructive">
-          {why}
-        </p>
-      )}
-      <div id={`${id}-about`} className="space-y-1 text-xs text-muted-foreground">
-        {provider.id === 'instabox' && (
-          <p>
-            {t(
-              'cloudMachines.settings.scopes',
-              'Choose a restricted key and tick only these, so it cannot touch your account or your card:'
-            )}{' '}
-            <span className="font-mono text-foreground select-text">
-              {INSTABOX_SCOPES.join('  ')}
-            </span>
-          </p>
-        )}
-        <p>
-          {t(
-            'cloudMachines.settings.keyKept',
-            'It is kept in the keychain of this computer, goes to {{name}} only, and is never shown again. You take it back on the same page at {{name}}.',
-            { name }
-          )}
-        </p>
-      </div>
-    </form>
-  )
-}
-
-function ConnectedRow({
+function Header({
   provider,
-  machines
+  onConnect
 }: {
   provider: CloudProviderView
-  machines: number
+  /** Null once the field is there. */
+  onConnect: (() => void) | null
 }): React.JSX.Element {
   const t = useTranslate()
-  const locale = useIntlLocale()
-  const [open, setOpen] = useState(false)
   const [why, setWhy] = useState<string | null>(null)
-  const { name, account, trouble, spent, currency } = provider
-  return (
-    <SettingsRow
-      label={
-        trouble?.kind === 'key'
-          ? t('cloudMachines.settings.keyRefused', 'The key does not work any more')
-          : t('cloudMachines.settings.connected', 'Connected')
-      }
-      description={
-        why ? (
-          <span role="alert" className="text-destructive">
-            {why}
-          </span>
-        ) : trouble ? (
-          <span className="text-destructive">
-            {trouble.kind === 'key'
-              ? t(
-                  'cloudMachines.settings.keyRefusedText',
-                  '{{name}} refuses it. Your machines stay there as they are. Take the key away here and give a new one.',
-                  { name }
-                )
-              : trouble.text}
-          </span>
-        ) : (
-          [
-            account?.label,
-            t('cloudMachines.settings.machines', '{{count}} machines now', {
-              count: machines,
-              defaultValue_one: '1 machine now'
-            }),
-            spent === null
-              ? null
-              : t('cloudMachines.settings.spent', '{{spent}} this month', {
-                  spent: money(spent, currency, locale)
-                })
-          ]
-            .filter(Boolean)
-            .join(' · ')
+  const { name, connected, trouble, untried } = provider
+  const problem =
+    why ??
+    (trouble?.kind === 'key'
+      ? t(
+          'cloudMachines.settings.keyRefusedText',
+          '{{name}} refuses the key. Your machines stay as they are; give a new key here.',
+          { name }
         )
-      }
-      control={
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm">
-              {t('cloudMachines.settings.takeAway', 'Take the key away')}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" tone="panel" className="w-72">
-            <div className="flex flex-col gap-3 p-3">
-              <div className="space-y-1">
-                <p className="text-sm font-medium">
-                  {t('cloudMachines.settings.takeAwayTitle', 'Take away the key of {{name}}?', {
-                    name
-                  })}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t(
-                    'cloudMachines.settings.takeAwayText',
-                    'Bloom forgets it. Machines stay at {{name}} with their work and their cost, and the key itself lives on until you delete it there.',
-                    { name }
-                  )}
-                </p>
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button variant="ghost" size="sm" autoFocus onClick={() => setOpen(false)}>
-                  {t('cloudMachines.cancel', 'Cancel')}
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => {
-                    setOpen(false)
-                    setWhy(null)
-                    askCloud('cloudMachines.disconnect', { provider: provider.id }).catch(
-                      (error: unknown) => setWhy(errorMessage(error))
-                    )
-                  }}
-                >
-                  {t('cloudMachines.settings.takeAwayYes', 'Take away')}
-                </Button>
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-      }
-    />
+      : trouble?.text)
+  const words = connected
+    ? planShort(provider, t)
+    : untried
+      ? t('cloudMachines.settings.untried', 'Not tried for real yet')
+      : t(
+          'cloudMachines.settings.about',
+          'Your code goes to their machines, and you pay {{name}}, not Bloom.',
+          { name }
+        )
+  return (
+    <div data-settings-row="" className="flex flex-wrap items-center gap-x-3 gap-y-2 py-4">
+      <CloudProviderLogo id={provider.id} size="lg" />
+      <div className="min-w-0 flex-1 basis-48">
+        <h3 className="flex flex-wrap items-baseline gap-x-2.5 text-settings-heading font-semibold">
+          {name}
+          {connected && !trouble ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-status-success">
+              <span className="size-1.5 rounded-full bg-current" aria-hidden />
+              {t('cloudMachines.settings.connected', 'Connected')}
+            </span>
+          ) : null}
+        </h3>
+        {problem ? (
+          <p role="alert" className="text-xs text-destructive">
+            {problem}
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">{words}</p>
+        )}
+      </div>
+      {connected ? (
+        <div className="flex items-center gap-1">
+          <Button variant="outline" size="sm" onClick={() => openOutside(provider.website)}>
+            <ExternalLink className="size-3.5" />
+            {t('cloudMachines.settings.open', 'Open {{name}}', { name })}
+          </Button>
+          <KeyMenu provider={provider} onFailed={setWhy} />
+        </div>
+      ) : onConnect ? (
+        <Button variant="outline" size="sm" onClick={onConnect}>
+          {t('cloudMachines.settings.connect', 'Connect')}
+        </Button>
+      ) : null}
+    </div>
   )
 }
 
-/** At most so many machines and so much a month; saved when the field is left. */
-function LimitsRow({ provider }: { provider: CloudProviderView }): React.JSX.Element {
+function KeyMenu({
+  provider,
+  onFailed
+}: {
+  provider: CloudProviderView
+  onFailed: (why: string | null) => void
+}): React.JSX.Element {
   const t = useTranslate()
-  const id = useId()
-  const { name, limits, currency } = provider
-  const [machines, setMachines] = useState(String(limits.maxMachines))
-  const [month, setMonth] = useState(limits.maxPerMonth === null ? '' : String(limits.maxPerMonth))
-  const [why, setWhy] = useState<string | null>(null)
-  const save = (): void => {
-    const maxMachines = Math.round(Number(machines))
-    const maxPerMonth = month.trim() === '' ? null : Number(month)
-    if (!(maxMachines >= 1 && maxMachines <= MOST_CLOUD_MACHINES)) {
-      setWhy(
-        t('cloudMachines.settings.badMachines', 'Choose 1 to {{most}} machines.', {
-          most: MOST_CLOUD_MACHINES
-        })
-      )
-      return
-    }
-    if (maxPerMonth !== null && !(maxPerMonth >= 1)) {
-      setWhy(
-        t('cloudMachines.settings.badMonth', 'Choose an amount of 1 or more, or leave it empty.')
-      )
-      return
-    }
-    setWhy(null)
-    if (maxMachines !== limits.maxMachines || maxPerMonth !== limits.maxPerMonth) {
-      askCloud('cloudMachines.setLimits', {
-        provider: provider.id,
-        maxMachines,
-        maxPerMonth
-      }).catch((error: unknown) => setWhy(errorMessage(error)))
+  const confirm = useConfirmationDialog()
+  const { id, name, account } = provider
+  const takeAway = async (): Promise<void> => {
+    onFailed(null)
+    const isSure = await confirm({
+      title: t('cloudMachines.settings.takeAwayTitle', 'Take away the key of {{name}}?', { name }),
+      description: t(
+        'cloudMachines.settings.takeAwayText',
+        'Bloom forgets it. Machines stay at {{name}} with their work and their cost, and the key itself lives on until you delete it there.',
+        { name }
+      ),
+      confirmLabel: t('cloudMachines.settings.takeAwayYes', 'Take away'),
+      confirmVariant: 'destructive'
+    })
+    if (isSure) {
+      await askCloud('cloudMachines.disconnect', { provider: id })
     }
   }
-  const field = {
-    onBlur: save,
-    onKeyDown: (event: React.KeyboardEvent) => {
-      if (event.key === 'Enter') {
-        save()
-      }
-    },
-    className: 'inline-flex h-8 w-16 text-right'
-  }
-  const plan = planWords(provider, t)
   return (
-    <div data-settings-row="" className="space-y-1.5 py-3.5">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <label htmlFor={`${id}-machines`}>{t('cloudMachines.settings.atMost', 'At most')}</label>
-        <Input
-          id={`${id}-machines`}
-          inputMode="numeric"
-          value={machines}
-          onChange={(event) => setMachines(event.target.value)}
-          {...field}
-        />
-        <label htmlFor={`${id}-month`}>
-          {t('cloudMachines.settings.machinesAnd', 'machines at the same time and {{currency}}', {
-            currency: currency === 'EUR' ? '€' : '$'
-          })}
-        </label>
-        <Input
-          id={`${id}-month`}
-          inputMode="decimal"
-          value={month}
-          onChange={(event) => setMonth(event.target.value)}
-          {...field}
-        />
-        <span>{t('cloudMachines.settings.aMonth', 'a month')}</span>
-      </div>
-      {why && (
-        <p role="alert" className="text-xs text-destructive">
-          {why}
-        </p>
-      )}
-      <p className="text-xs text-muted-foreground">
-        {[
-          plan,
-          t(
-            'cloudMachines.settings.limitsText',
-            'Above this Bloom starts no new machine; what runs goes on. A machine sleeps after {{minutes}} quiet minutes, never while its agent works. Set a limit at {{name}} too: only that one holds for certain.',
-            { minutes: SLEEP_AFTER_QUIET_MINUTES, name }
-          )
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      </p>
-    </div>
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost-muted"
+          size="icon-sm"
+          aria-label={t('cloudMachines.settings.more', 'More about {{name}}', { name })}
+        >
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {account ? (
+          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+            {account.label}
+          </DropdownMenuLabel>
+        ) : null}
+        <DropdownMenuItem
+          variant="destructive"
+          onSelect={() => void takeAway().catch((error: unknown) => onFailed(errorMessage(error)))}
+        >
+          {t('cloudMachines.settings.takeAway', 'Take the key away')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

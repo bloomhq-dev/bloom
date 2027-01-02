@@ -14,10 +14,12 @@ import type {
   CloudJobState,
   CloudJobView,
   CloudMachineView,
+  CloudProviderId,
   CloudProviderView
 } from '#shared/cloud-machines/cloud-machines'
 import { toRuntimeExecutionHostId } from '#shared/execution-host/execution-host'
 import { RESOURCE_LIST_CLS } from '../status-bar/resources/popover/resource-usage-metrics'
+import { CloudProviderLogo } from './CloudProviderLogo'
 import { jobSign, jobWords, machineWords, money } from './cloud-words'
 import { askCloud, connectedProviders, useCloudMachines } from './use-cloud-machines'
 
@@ -248,6 +250,7 @@ function JobRow({
   return (
     <Row
       id={job.id}
+      provider={job.provider}
       sign={<Sign job={job} />}
       title={job.title}
       place={[job.project, manyProviders ? provider?.name : null].filter(Boolean).join(', ')}
@@ -323,6 +326,7 @@ function MachineRow({
   return (
     <Row
       id={machine.id}
+      provider={machine.provider}
       sign={null}
       title={machine.title || machine.name}
       place={provider?.name ?? ''}
@@ -351,6 +355,7 @@ function MachineRow({
 
 function Row({
   id,
+  provider,
   sign,
   title,
   place,
@@ -366,6 +371,7 @@ function Row({
   remove
 }: {
   id: string
+  provider: CloudProviderId
   sign: React.ReactNode
   title: string
   place: string
@@ -392,9 +398,12 @@ function Row({
       className="flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5"
       aria-busy={busy}
     >
-      <span className="flex w-4 shrink-0 justify-center">{sign}</span>
+      <CloudProviderLogo id={provider} size="sm" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium">{title}</p>
+        <p className="flex items-center gap-1.5 text-[13px] font-medium">
+          <span className="truncate">{title}</span>
+          {sign}
+        </p>
         <p
           className={`line-clamp-2 text-xs tabular-nums ${why || warns ? 'text-destructive' : 'text-muted-foreground'}`}
           role={why ? 'alert' : undefined}

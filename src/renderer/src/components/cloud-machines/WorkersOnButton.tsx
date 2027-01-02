@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useTranslate } from '@/i18n/use-translate'
 import { isCloudProvider, type WorkersOn } from '#shared/cloud-machines/cloud-machines'
 import { CloudConsent } from './CloudConsent'
+import { CloudProviderLogo } from './CloudProviderLogo'
 import { LimitsLeft } from './LimitsLeft'
 import { askCloud, connectedProviders, useCloudMachines } from './use-cloud-machines'
 import { useWorkersOn } from './use-workers-on'
@@ -92,6 +93,8 @@ export function WorkersOnButton({
         >
           {waiting ? (
             <AgentQuestionIcon className="size-3" aria-hidden />
+          ) : isCloudProvider(on.on) ? (
+            <CloudProviderLogo id={on.on} size="xs" />
           ) : (
             <Cloud className="size-3" aria-hidden />
           )}

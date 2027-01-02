@@ -6,6 +6,8 @@ import { SettingsInsetRow } from '@/components/bots/settings-view/BotSettingsRow
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
+import { isCloudProvider } from '#shared/cloud-machines/cloud-machines'
+import { CloudProviderLogo } from './CloudProviderLogo'
 import { connectedProviders, useCloudMachines } from './use-cloud-machines'
 import { useWorkersOn } from './use-workers-on'
 import { useWorkerPlaces, WorkersOnList } from './WorkersOnList'
@@ -32,6 +34,7 @@ export function BotWorkersOnRow({ botId }: { botId: string }): React.JSX.Element
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button variant="outline" size="xs">
+              {isCloudProvider(place.on) ? <CloudProviderLogo id={place.on} size="xs" /> : null}
               {place.name}
               <ChevronDown className="size-3 opacity-60" />
             </Button>

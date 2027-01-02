@@ -1,5 +1,5 @@
 // The places where workers can run, each with what it means in words.
-import { Check, Cloud, Laptop, Server } from 'lucide-react'
+import { Check, Laptop, Server } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -9,6 +9,7 @@ import {
   isEphemeralVmRuntimeEnvironment,
   isWslHostRuntimeEnvironment
 } from '#shared/remote-runtime/host-catalog/runtime-environments'
+import { CloudProviderLogo } from './CloudProviderLogo'
 import { connectedProviders } from './use-cloud-machines'
 
 export type WorkerPlaceChoice = { on: WorkersOn; name: string; words: string }
@@ -70,7 +71,7 @@ export function WorkersOnList({
   return (
     <div className="flex flex-col p-1" role="group" onKeyDown={moveFocus}>
       {places.map(({ on, name, words }) => {
-        const Icon = on === 'here' ? Laptop : isCloudProvider(on) ? Cloud : Server
+        const Icon = on === 'here' ? Laptop : Server
         return (
           <Button
             key={on}
@@ -82,7 +83,11 @@ export function WorkersOnList({
             onClick={() => onChoose(on)}
           >
             <span className="flex h-[18px] shrink-0 items-center">
-              <Icon className="size-3.5 text-muted-foreground" />
+              {isCloudProvider(on) ? (
+                <CloudProviderLogo id={on} size="xs" />
+              ) : (
+                <Icon className="size-3.5 text-muted-foreground" />
+              )}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13px] leading-[18px] font-medium">{name}</span>

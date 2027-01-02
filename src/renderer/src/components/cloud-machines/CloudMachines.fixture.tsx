@@ -7,6 +7,7 @@ import type {
   CloudView,
   WorkersOn
 } from '#shared/cloud-machines/cloud-machines'
+import { ConfirmationDialogProvider } from '../dismiss/confirmation/confirmation-dialog'
 import { SettingsInsetGroup } from '../bots/settings-view/BotSettingsRows'
 import { CloudMachinesPane } from '../settings/cloud-machines/CloudMachinesPane'
 import { BotWorkersOnRow } from './BotWorkersOnRow'
@@ -166,13 +167,17 @@ const pane = (providers: CloudProviderView[], open = false) =>
     setup: () => answering({ providers, machines: [LEFT] }),
     render: () => (
       <div className="bg-background p-6">
-        <CloudMachinesPane />
+        <ConfirmationDialogProvider>
+          <CloudMachinesPane />
+        </ConfirmationDialogProvider>
       </div>
     ),
     interact: async (frame) => {
       await new Promise((resolve) => setTimeout(resolve, 200))
       if (open) {
-        frame.querySelector<HTMLElement>('[data-settings-group-disclosure] > button')?.click()
+        ;[...frame.querySelectorAll<HTMLElement>('button')]
+          .find((button) => button.textContent === 'Set up')
+          ?.click()
       }
     }
   })
