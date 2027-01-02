@@ -138,6 +138,11 @@ import {
   AntigravityUnheldTerminalsParams
 } from './accounts/antigravity-accounts-params'
 import {
+  InferenceProviderGiveKeyParams,
+  InferenceProviderParams,
+  InferenceProviderSaveKeyParams
+} from './accounts/inference-provider-params'
+import {
   UsageCredentialApiKeyParams,
   UsageCredentialSessionCookieParams
 } from './accounts/usage-credentials-params'
@@ -2299,6 +2304,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'hostedReview.getCreationEligibility': HostedReviewCreationEligibility,
   'hostedReview.labelCandidates': HostedReviewProperties,
   'hostedReview.properties': HostedReviewProperties,
+  'inferenceProviders.forgetKey': InferenceProviderParams,
+  'inferenceProviders.giveKey': InferenceProviderGiveKeyParams,
+  'inferenceProviders.saveKey': InferenceProviderSaveKeyParams,
+  'inferenceProviders.status': null,
   'jira.addIssueComment': IssueCommentOfJiraParams,
   'jira.attachmentImage': AttachmentImage,
   'jira.cancelGenerateIssueSummary': CancelGenerateIssueSummary,

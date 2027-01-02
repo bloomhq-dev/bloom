@@ -3,7 +3,10 @@ import { getSecretStore } from '#shared/secure-storage/secret-store'
 import { managedProvider, MANAGED_PROVIDERS } from '#shared/inference-providers/inference-providers'
 import type { ProviderKeysStatus } from '#shared/inference-providers/provider-keys'
 import { createEncryptedApiKeyFileStore } from '../credentials/encrypted-api-key-file-store'
-import { savedCredentialUnreadable } from '../credentials/saved-credential-readability'
+import {
+  refuseCredentialSealedElsewhere,
+  savedCredentialUnreadable
+} from '../credentials/saved-credential-readability'
 
 const MAX_KEY_LENGTH = 512
 
@@ -63,6 +66,9 @@ export async function saveProviderKey(providerId: string, key: string): Promise<
       `This computer cannot keep a key safely, so the key of ${provider.name} was not saved.`
     )
   }
+  if ((await savedCredentialUnreadable(store.envelopeFile())) === 'sealed-elsewhere') {
+    refuseCredentialSealedElsewhere(`key of ${provider.name}`)
+  }
   await store.save(trimmed)
   if ((await store.protection()) !== 'sealed') {
     await store.clear()
@@ -76,6 +82,9 @@ export async function forgetProviderKey(providerId: string): Promise<void> {
   await storeOf(providerId).store.clear()
   note(providerId, false)
 }
+
+export const hasProviderKey = (providerId: string): Promise<boolean> =>
+  storeOf(providerId).store.has()
 
 /** Null without one; throws a line without the key where it cannot be opened. */
 export async function readProviderKey(providerId: string): Promise<string | null> {

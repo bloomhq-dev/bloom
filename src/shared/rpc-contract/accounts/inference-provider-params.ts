@@ -1,0 +1,15 @@
+import { z } from 'zod'
+import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+
+const providerId = z.string().min(1).max(64)
+
+export const InferenceProviderParams = lazyZodSchema(() => z.strictObject({ providerId }))
+
+export const InferenceProviderSaveKeyParams = lazyZodSchema(() =>
+  z.strictObject({ providerId, key: z.string().trim().min(1).max(512) })
+)
+
+/** Names a computer, never a key: this one reads its own and sends it over the paired connection. */
+export const InferenceProviderGiveKeyParams = lazyZodSchema(() =>
+  z.strictObject({ providerId, environmentId: z.string().min(1).max(256) })
+)
