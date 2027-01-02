@@ -25,6 +25,9 @@ It ends by asking InstaBox itself what is left of the test, and deletes that, al
   file Bloom wrote, a crash report.
 - `run.sh places [PICTURES]`, without Docker: two stand-in providers, and the list beside "Cloud machines" by pointer,
   click and keys, in a chat, in a bot's settings and for a new workspace.
+- `run.sh page [PICTURES]`, without Docker: Claude's three steps and InstaBox's site on one page, in a chat and in
+  Settings. `claude`, `npx` and every web page are stand-ins; a made-up token goes the whole way and is then looked for
+  as above. `PART=chat` or `PART=settings` runs one half, a minute or so each.
 - `--pictures FOLDER`: pictures, light and dark. `--keep`: leaves its folder for a look.
 
 The test build: `VITE_EXPOSE_STORE=true node config/scripts/desktop-build/execution/run-electron-vite-build.mjs --mode e2e`,

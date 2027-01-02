@@ -4,26 +4,18 @@ import { TerminalKittyKeyboardModeTracker } from '#shared/terminal/protocol/inpu
 import { translate } from '@/i18n/i18n'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useEffectiveMacOptionAsAlt } from '@/lib/keyboard-layout/use-effective-mac-option-as-alt'
-import { composeActiveTerminalTheme } from '@/components/terminal-pane/appearance/terminal-appearance'
-import {
-  resolveAppearanceMinimumContrastRatio,
-  resolveEffectiveTerminalAppearance,
-  terminalSettingsUnderForcedColors,
-  type EffectiveTerminalAppearance
-} from '@/lib/terminal/appearance/terminal-theme'
 import { useForcedColorsPalette } from '@/hooks/theme/use-forced-colors-palette'
-import type { ForcedColorsPalette } from '@/lib/terminal/appearance/forced-colors-terminal-theme'
 import { useSystemPrefersDark } from '@/hooks/theme/use-system-prefers-dark'
 import { syncPreviewTerminalLigatures } from '@/components/standalone-terminal/rendering/preview-terminal-ligatures'
 import {
   buildPreviewAppearanceOptions,
   buildPreviewTerminalOptions
 } from '@/components/standalone-terminal/rendering/preview-terminal-options'
+import { resolveStandaloneTerminalColors } from '@/components/standalone-terminal/rendering/standalone-terminal-colors'
 import { openStandaloneTerminal } from '@/components/standalone-terminal/open-standalone-terminal'
 import { removePlainSshPanel } from '@/ssh/plain-ssh-terminal-panels'
 import { usePluginFontLoadKey } from '@/store/plugins/appearance/plugin-fonts'
-import type { ITheme, Terminal } from '@xterm/xterm'
-import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import type { Terminal } from '@xterm/xterm'
 import type {
   PlainSshTerminalEvent,
   PlainSshTerminalOpenResult
@@ -70,41 +62,6 @@ function plainSshOpenFailureText(
   }
 }
 
-type PlainSshThemeColors = {
-  theme: ITheme | null
-  appearance: Pick<EffectiveTerminalAppearance, 'mode' | 'forcedColors'>
-  minimumContrastRatio: number
-}
-
-function resolveThemeColors(
-  settings: GlobalSettings | null,
-  systemPrefersDark: boolean,
-  forcedColors: ForcedColorsPalette | null
-): PlainSshThemeColors {
-  if (!settings) {
-    const appearance = { mode: 'dark', forcedColors: false } as const
-    return {
-      theme: null,
-      appearance,
-      minimumContrastRatio: resolveAppearanceMinimumContrastRatio(appearance, undefined, undefined)
-    }
-  }
-  const appearance = resolveEffectiveTerminalAppearance(settings, systemPrefersDark, forcedColors)
-  const theme = composeActiveTerminalTheme(
-    appearance.theme,
-    terminalSettingsUnderForcedColors(settings, appearance)
-  )
-  return {
-    theme,
-    appearance,
-    minimumContrastRatio: resolveAppearanceMinimumContrastRatio(
-      appearance,
-      theme?.background,
-      settings.terminalMinimumContrastRatio
-    )
-  }
-}
-
 /** One plain SSH session on Orca's standalone terminal; it starts on mount and hangs up on unmount. */
 export function PlainSshTerminalView({
   targetId,
@@ -144,7 +101,7 @@ export function PlainSshTerminalView({
       return
     }
     const mountSettings = settingsRef.current
-    const { theme, appearance } = resolveThemeColors(
+    const { theme, appearance } = resolveStandaloneTerminalColors(
       mountSettings,
       systemPrefersDarkRef.current,
       forcedColorsRef.current
@@ -356,7 +313,7 @@ export function PlainSshTerminalView({
     if (!terminal) {
       return
     }
-    const { theme, appearance, minimumContrastRatio } = resolveThemeColors(
+    const { theme, appearance, minimumContrastRatio } = resolveStandaloneTerminalColors(
       settings,
       systemPrefersDark,
       forcedColors
@@ -385,11 +342,8 @@ export function PlainSshTerminalView({
   }, [hidden])
 
   // Why the theme's background: fit leaves a remainder of pixels beside the grid that must not show the card.
-  const { theme: backgroundTheme, appearance: backgroundAppearance } = resolveThemeColors(
-    settings,
-    systemPrefersDark,
-    forcedColors
-  )
+  const { theme: backgroundTheme, appearance: backgroundAppearance } =
+    resolveStandaloneTerminalColors(settings, systemPrefersDark, forcedColors)
   const themeBackground = backgroundTheme?.background
   // Avoid double-painting xterm transparency; use allowTransparency’s setting test because rgba can still be opaque.
   const translucent =

@@ -98,7 +98,7 @@ exec "\${ORCA_CLI_COMMAND:-orca}" orchestration worker-start --repo ${project} -
     await copy.rpc('bots.chats.open', { bot, chatId: sessionId, focus: true })
     const chat = page.locator('[data-native-chat-root="true"]:visible').first()
     await chat.waitFor({ timeout: 30_000 })
-    await chat.getByRole('textbox').click()
+    await chat.locator('[data-native-chat-prompt-editor]').click()
     await page.keyboard.insertText(text)
     await chat.getByRole('button', { name: 'Send', exact: true }).click()
     return sessionId

@@ -1,7 +1,7 @@
 import { nativeChatComposerDestination } from '@/store/native-chat/mounted-composers/native-chat-composer-destination'
 import { useCallback, useEffect, type RefObject } from 'react'
 
-import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
+import { INPUT_PROXY_SELECTOR, isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import { NATIVE_CHAT_PASTE_REQUEST_EVENT } from '@/lib/text-input/paste/native-chat-paste-request'
 import { APP_MENU_PASTE_EVENT } from '@/lib/clipboard/menu/app-menu-paste'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -16,6 +16,10 @@ type NativeChatPasteBridgeRefs = {
   /** Paste here while the question card owns input and the composer is unmounted. */
   questionAnswerInputRef?: RefObject<HTMLInputElement | HTMLTextAreaElement | null>
 }
+
+/** A terminal in a card takes its own paste: a token meant for it must never reach the message box. */
+const isInTerminalOfCard = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.matches(INPUT_PROXY_SELECTOR)
 
 /** Text only: the menu paste of a focused answer goes native instead, so its files attach there. */
 function pasteClipboardTextInto(
@@ -59,7 +63,7 @@ export function useNativeChatPasteBridge({
       return
     }
     const onPaste = (event: ClipboardEvent): void => {
-      if (event.defaultPrevented) {
+      if (event.defaultPrevented || isInTerminalOfCard(event.target)) {
         return
       }
       if (isEditableTarget(event.target)) {
@@ -113,7 +117,8 @@ export function useNativeChatPasteBridge({
       if (
         !(activeElement instanceof Element) ||
         !root.contains(activeElement) ||
-        activeElement instanceof HTMLIFrameElement
+        activeElement instanceof HTMLIFrameElement ||
+        isInTerminalOfCard(activeElement)
       ) {
         return
       }

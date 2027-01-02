@@ -13,7 +13,6 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import type { CloudProviderView } from '#shared/cloud-machines/cloud-machines'
 import { errorMessage } from '#shared/errors/error-message'
@@ -21,8 +20,7 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { ClaudeTokenRow } from './ClaudeTokenRow'
 import { CloudLimits } from './CloudLimits'
 import { CloudNumbers } from './CloudNumbers'
-
-const openOutside = (url: string): void => void openAppHttpLink(url, { destination: 'system' })
+import { CloudSite } from './CloudSite'
 
 export function CloudProviderCard({
   provider,
@@ -34,13 +32,18 @@ export function CloudProviderCard({
 }): React.JSX.Element {
   // One that nobody tried for real waits until the person asks for it.
   const [isOpen, setIsOpen] = useState(!provider.untried)
+  const [site, setSite] = useState<string | null>(null)
   const isRefused = provider.trouble?.kind === 'key'
-  return (
+  const card = (
     <SettingsGroup>
-      <Header provider={provider} onConnect={isOpen ? null : () => setIsOpen(true)} />
+      <Header
+        provider={provider}
+        onOpenSite={() => setSite(provider.website)}
+        onConnect={isOpen ? null : () => setIsOpen(true)}
+      />
       {(provider.connected ? isRefused : isOpen) ? (
         <div data-settings-row="" className="py-4">
-          <CloudKeyForm provider={provider} onOpenKeyPage={openOutside} />
+          <CloudKeyForm provider={provider} onOpenKeyPage={setSite} />
         </div>
       ) : null}
       {provider.connected ? (
@@ -52,13 +55,29 @@ export function CloudProviderCard({
       ) : null}
     </SettingsGroup>
   )
+  return (
+    <div className="@container/cloud-site">
+      <div
+        className={
+          site
+            ? 'grid grid-cols-[minmax(0,1fr)] gap-3.5 @3xl/cloud-site:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]'
+            : undefined
+        }
+      >
+        {card}
+        {site ? <CloudSite key={site} url={site} onClose={() => setSite(null)} /> : null}
+      </div>
+    </div>
+  )
 }
 
 function Header({
   provider,
+  onOpenSite,
   onConnect
 }: {
   provider: CloudProviderView
+  onOpenSite: () => void
   /** Null once the field is there. */
   onConnect: (() => void) | null
 }): React.JSX.Element {
@@ -106,7 +125,7 @@ function Header({
       </div>
       {connected ? (
         <div className="flex items-center gap-1">
-          <Button variant="outline" size="sm" onClick={() => openOutside(provider.website)}>
+          <Button variant="outline" size="sm" onClick={onOpenSite}>
             <ExternalLink className="size-3.5" />
             {t('cloudMachines.settings.open', 'Open {{name}}', { name })}
           </Button>

@@ -13,9 +13,10 @@ import { CLOUD_OFFER_NAMES } from '#shared/bots/connectors/bot-connector-offer-s
 import { cloudConnectedAnswer } from '#shared/bots/connectors/cloud-offer'
 import type { CloudProviderId, CloudProviderView } from '#shared/cloud-machines/cloud-machines'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
-import { ClaudeTokenSteps } from '../cloud-machines/ClaudeTokenSteps'
+import { ClaudeTokenSteps, useEndsPrivateTerminal } from '../cloud-machines/ClaudeTokenSteps'
 import { CloudKeyForm } from '../cloud-machines/CloudKeyForm'
 import { CloudProviderLogo } from '../cloud-machines/CloudProviderLogo'
+import { isPrivateTerminalAt } from '../cloud-machines/private-terminal/private-terminal'
 import { planShort } from '../cloud-machines/cloud-words'
 import { cloudProviderNow, useCloudMachines } from '../cloud-machines/use-cloud-machines'
 import { useNativeChatIsFromOutside } from './markdown/code/run/native-chat-run-scope'
@@ -59,7 +60,7 @@ function KeyCard({ bot, id, messageId }: CardProps): React.JSX.Element {
     }
   }
   return provider?.connected && !isRefused ? (
-    <ConnectedCard provider={provider} answering={answering} />
+    <ConnectedCard provider={provider} answering={answering} place={messageId} />
   ) : (
     <AskingCard
       id={id}
@@ -133,14 +134,18 @@ function AskingCard({
 
 function ConnectedCard({
   provider,
-  answering
+  answering,
+  place
 }: {
   provider: CloudProviderView
   answering: Answering
+  place: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const [isOpen, setIsOpen] = useState(false)
+  // A chat takes the card off the page and back while its terminal runs on.
+  const [isOpen, setIsOpen] = useState(() => isPrivateTerminalAt(place))
   const isClaudeIn = provider.account?.claudeToken ?? null
+  useEndsPrivateTerminal(isClaudeIn === true)
   const asksForClaude =
     provider.id === 'instabox' &&
     isClaudeIn === false &&
@@ -163,6 +168,7 @@ function ConnectedCard({
       footer={
         asksForClaude ? (
           <ClaudeSignIn
+            place={place}
             isOpen={isOpen}
             onOpen={() => setIsOpen(true)}
             // Only the card keeps this; the bot hears nothing of it.
@@ -190,10 +196,12 @@ function ConnectedCard({
 }
 
 function ClaudeSignIn({
+  place,
   isOpen,
   onOpen,
   onSkip
 }: {
+  place: string
   isOpen: boolean
   onOpen: () => void
   onSkip: () => void
@@ -218,7 +226,7 @@ function ClaudeSignIn({
           </Button>
         )}
       </div>
-      {isOpen ? <ClaudeTokenSteps /> : null}
+      {isOpen ? <ClaudeTokenSteps place={place} /> : null}
     </div>
   )
 }
