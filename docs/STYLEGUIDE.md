@@ -132,6 +132,12 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - Its card in Settings begins with the numbers the provider told, then one line per choice. Only who pays, that code leaves the computer, and that a limit at the provider alone holds for certain are said there.
     - A bot that needs one puts the card for the key in its own chat; nobody is sent to Settings. The field is only in a window on the bot's own computer. On a phone, a paired computer and in a chat where people from outside write, one line says where to go. The key never enters the chat; the bot hears "connected" and the number of machines. The logo, the field, the words and the buttons share one left edge, with a line from edge to edge under the header in every state. Copy prompt gives an agent with a browser the steps, never the key; the facts of a provider's key stand once, in `cloud-keys.ts`.
 
+30. **Reply comes first under a message.** The arrow with the word, before Copy, under answers and the person's own messages. It always shows under the newest answer; under older ones it comes with the other buttons. In a narrow chat only the arrow stays, and only then it has a tooltip.
+    - One word for one thing: a selected part of an answer offers Reply too, for only that part, and so do the right-click menu and the key. "Add to Chat" stays for text that is no message of this chat.
+    - The quote stands above the message box with its arrow in coral, and the cursor is in the box. The cross or Escape takes it away.
+    - In the sent message the quote is one line. A click goes to the original, also when that has to be loaded first, and rings it for a moment.
+    - The agent gets the beginning of the message, a selected part in full, and more of a message from before a summary, because it no longer has that one.
+
 ### Signs for states
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.

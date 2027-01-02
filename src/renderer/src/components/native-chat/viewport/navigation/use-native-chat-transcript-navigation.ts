@@ -21,6 +21,11 @@ import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-c
 import { nativeChatRailJumpStep, useNativeChatHistoryJump } from './use-native-chat-history-jump'
 import { useNativeChatRailJumpLanding } from './use-native-chat-rail-jump-landing'
 import { useNativeChatBotLinkJump } from './use-native-chat-bot-link-jump'
+import {
+  findNativeChatQuotedMessage,
+  nativeChatMessagesAbove
+} from '../../composer/reply/native-chat-quoted-message'
+import { useNativeChatQuotedJump } from './use-native-chat-quoted-jump'
 import { useNativeChatMessageReveal } from './use-native-chat-message-reveal'
 import {
   useNativeChatReadingPosition,
@@ -185,6 +190,21 @@ export function useNativeChatNavigation({
         issue({ kind: 'rail', messageId: asking.message.id, requestId: nextRequestId() })
         return 'landed'
       }
+      if (target.kind === 'quoted') {
+        const id = findNativeChatQuotedMessage(
+          nativeChatMessagesAbove(conversation, target.replyId),
+          target.quote
+        )
+        if (id === null) {
+          return 'page'
+        }
+        if (nativeChatSlotIndexOf(slots, id) < 0) {
+          return expandFoldedItem?.(id) ? 'unfolding' : 'stop'
+        }
+        issue({ kind: 'rail', messageId: id, requestId: nextRequestId() })
+        target.onFound(id)
+        return 'landed'
+      }
       const step = nativeChatSubagentHistoryStep({
         agentId: target.agentId,
         conversation,
@@ -335,7 +355,13 @@ export function useNativeChatNavigation({
     },
     [beginNavigation, issue, nextRequestId, readerLeavesEnd]
   )
-  useNativeChatMessageReveal({ slots, scrollRef, subagentId, jumpToMessage })
+  const jumpToQuoted = useNativeChatQuotedJump({
+    scrollRef,
+    beginNavigation,
+    readerLeavesEnd,
+    startHistoryJump
+  })
+  useNativeChatMessageReveal({ slots, conversation, scrollRef, subagentId, jumpToMessage })
   useNativeChatRailJumpLanding({
     railJump: request.railJump,
     slots,
@@ -352,6 +378,7 @@ export function useNativeChatNavigation({
     revealDiff,
     revealItem,
     revealQuestion,
+    jumpToQuoted: subagentId === null ? jumpToQuoted : null,
     jumpToLatest,
     returnToLive,
     isRestoring,

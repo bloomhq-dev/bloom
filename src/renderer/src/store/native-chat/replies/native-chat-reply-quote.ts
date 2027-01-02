@@ -13,6 +13,8 @@ export { nativeChatReplyQuoteOf }
 
 /** Quote length: enough to identify the message without resending it. */
 export const NATIVE_CHAT_REPLY_EXCERPT_MAX = 500
+/** For a message the agent no longer holds in full, such as one from before a summary. */
+export const NATIVE_CHAT_REPLY_FORGOTTEN_EXCERPT_MAX = 4000
 
 /** The message's own words: an earlier reply's quote, fence delimiters and prose markers are left out. */
 function nativeChatReplyOwnWords(text: string): string {
@@ -33,14 +35,17 @@ function nativeChatReplyOwnWords(text: string): string {
 }
 
 /** The message's own words up to the cap, counted in characters; a cut one ends in "…" within it. */
-export function nativeChatReplyExcerpt(text: string): string {
+export function nativeChatReplyExcerpt(
+  text: string,
+  max: number = NATIVE_CHAT_REPLY_EXCERPT_MAX
+): string {
   const trimmed = nativeChatReplyOwnWords(text)
   const characters = Array.from(trimmed)
-  if (characters.length <= NATIVE_CHAT_REPLY_EXCERPT_MAX) {
+  if (characters.length <= max) {
     return trimmed
   }
   return `${characters
-    .slice(0, NATIVE_CHAT_REPLY_EXCERPT_MAX - 1)
+    .slice(0, max - 1)
     .join('')
     .trimEnd()}…`
 }

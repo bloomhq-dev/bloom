@@ -53,8 +53,19 @@ export function NativeChatContextMenuTargetItems({
     target
   const slackMirror = useNativeChatSlackMirrorContext()
   const linkRows = link ? [link.primary, link.alternate, ...(link.secondaryActions ?? [])] : []
+  const replyShortcut = formatOptionalPrimaryShortcutLabel(
+    'chat.reply',
+    useAppStoreKey('keybindings')
+  )
   return (
     <>
+      {replyTo ? (
+        <DropdownMenuItem onSelect={() => startNativeChatReply(replyTo.from, replyTo.source)}>
+          <Reply />
+          {t('components.native-chat.reply.action', 'Reply')}
+          {replyShortcut ? <DropdownMenuShortcut>{replyShortcut}</DropdownMenuShortcut> : null}
+        </DropdownMenuItem>
+      ) : null}
       {quoteText ? (
         <DropdownMenuItem onSelect={() => onQuote(quoteText)}>
           <Quote />
@@ -89,12 +100,6 @@ export function NativeChatContextMenuTargetItems({
         <DropdownMenuItem onSelect={() => copyText(messageText)}>
           <Copy />
           {t('components.native-chat.copyMessage.copy', 'Copy message')}
-        </DropdownMenuItem>
-      ) : null}
-      {replyTo ? (
-        <DropdownMenuItem onSelect={() => startNativeChatReply(replyTo.from, replyTo.source)}>
-          <Reply />
-          {t('components.native-chat.reply.action', 'Reply')}
         </DropdownMenuItem>
       ) : null}
       {rewindItemId && rewind ? (

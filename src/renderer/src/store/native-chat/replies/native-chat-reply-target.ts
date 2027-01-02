@@ -12,7 +12,11 @@ import {
   replyTargetDraftScopeKey
 } from '@/store/native-chat/drafts/native-chat-draft-scope'
 import type { NativeChatComposerDraftOwner } from '@/store/native-chat/drafts/native-chat-composer-draft-storage'
-import { nativeChatReplyExcerpt, nativeChatReplyQuoteOf } from './native-chat-reply-quote'
+import {
+  NATIVE_CHAT_REPLY_FORGOTTEN_EXCERPT_MAX,
+  nativeChatReplyExcerpt,
+  nativeChatReplyQuoteOf
+} from './native-chat-reply-quote'
 import {
   installNativeChatDraftRecord,
   nextSavedAt,
@@ -29,6 +33,10 @@ export type NativeChatReplySource = {
   /** A group member's answer: the reply addresses that bot and quotes it by name. */
   botId?: string
   botName?: string
+  /** `text` is only what the person selected in the message, so it is quoted whole. */
+  part?: true
+  /** The agent's history was summarized or handed over since, so the quote has to say more. */
+  forgotten?: boolean
 }
 
 export type NativeChatReplyTarget = {
@@ -87,7 +95,13 @@ export function createNativeChatReplyTarget(message: NativeChatReplySource): Nat
     author: message.author,
     agentLabel: message.botName,
     groupBotId: message.botId,
-    excerpt: nativeChatReplyExcerpt(message.text)
+    excerpt: message.part
+      ? // Every line break, so a Unicode separator cannot carry text out of the quote.
+        message.text.trim().replace(/\r\n|[\r\u2028\u2029]/g, '\n')
+      : nativeChatReplyExcerpt(
+          message.text,
+          message.forgotten ? NATIVE_CHAT_REPLY_FORGOTTEN_EXCERPT_MAX : undefined
+        )
   }
 }
 

@@ -4,7 +4,10 @@ import type { NativeChatFileLinkContext } from '../../links/actions/native-chat-
 import { nativeChatLinkActions } from '../../links/actions/native-chat-link-target-actions'
 import { readNativeChatQuotableSelection } from '../../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
 import type { NativeChatMessageListHandle } from '../../messages/actions/use-native-chat-reveal-latest'
-import type { NativeChatReplySource } from '@/store/native-chat/replies/native-chat-reply-target'
+import {
+  nativeChatPartReply,
+  type NativeChatReplyPick
+} from '../../composer/reply/native-chat-part-reply'
 
 export type NativeChatContextMenuTarget = {
   /** The selection the "Add to chat" offer would quote. */
@@ -15,8 +18,8 @@ export type NativeChatContextMenuTarget = {
   rewindItemId: string | null
   /** A message of the owner's posted to the chat's Slack thread, which Delete from Slack takes back. */
   slackPostedItemId: string | null
-  /** The message a Reply would answer, and where in the chat it was right-clicked. */
-  replyTo: { source: NativeChatReplySource; from: Element } | null
+  /** The message a Reply would answer, or only its selected part. */
+  replyTo: NativeChatReplyPick | null
 }
 
 export const noNativeChatContextMenuTarget: NativeChatContextMenuTarget = {
@@ -62,8 +65,9 @@ export function readNativeChatContextMenuTarget(
     messageRow?.getAttribute('data-native-chat-bot-fold-member')
   const author = messageRow?.getAttribute('data-native-chat-message-author')
   const messageText = (messageId && messageList?.messageCopyText?.(messageId)) || null
+  const part = quotable && nativeChatPartReply(quotable, (id) => messageList?.messageReplyBot?.(id))
   return {
-    quoteText: quotable?.text ?? null,
+    quoteText: part ? null : (quotable?.text ?? null),
     link:
       href && link
         ? nativeChatLinkActions(
@@ -85,7 +89,8 @@ export function readNativeChatContextMenuTarget(
         ?.closest('[data-native-chat-slack-posted]')
         ?.getAttribute('data-native-chat-slack-posted') ?? null,
     replyTo:
-      element &&
+      part ??
+      (element &&
       messageId &&
       messageText &&
       (author === 'agent' || author === 'user') &&
@@ -102,6 +107,6 @@ export function readNativeChatContextMenuTarget(
             },
             from: element
           }
-        : null
+        : null)
   }
 }

@@ -4,12 +4,27 @@ import {
   setNativeChatReplyTarget,
   type NativeChatReplySource
 } from '@/store/native-chat/replies/native-chat-reply-target'
+import {
+  rememberNativeChatQuotedMessage,
+  type NativeChatSentQuote
+} from './native-chat-quoted-message'
 import { nativeChatPrimaryComposer } from '@/store/native-chat/mounted-composers/native-chat-composer-destination'
 
 export type NativeChatReplyBot = Required<Pick<NativeChatReplySource, 'botId' | 'botName'>>
 
 /** The group member whose turn the agent rows below belong to. */
 export const NativeChatReplyBotContext = createContext<NativeChatReplyBot | null>(null)
+
+/** Goes to the message a sent reply quotes; `onMissing` when this chat no longer holds it. */
+export type NativeChatQuotedMessageJump = (
+  reply: { quote: Pick<NativeChatSentQuote, 'author' | 'excerpt'>; messageId: string },
+  options: { focus: boolean; onMissing: () => void }
+) => void
+
+/** Absent where a sent reply stands outside a transcript, as on a queued card. */
+export const NativeChatQuotedMessageJumpContext = createContext<NativeChatQuotedMessageJump | null>(
+  null
+)
 
 /** Points the chat's message box at `source` and hands the user back to typing there. Does nothing
  *  while the box is not shown (a question card answers instead); a queued-message editor never takes it. */
@@ -19,7 +34,12 @@ export function startNativeChatReply(from: Element | null, source: NativeChatRep
   if (!composer) {
     return false
   }
-  setNativeChatReplyTarget(composer.scopeKey, createNativeChatReplyTarget(source))
+  const target = createNativeChatReplyTarget({
+    ...source,
+    forgotten: readNativeChatMessageForgotten(root, source.messageId)
+  })
+  setNativeChatReplyTarget(composer.scopeKey, target)
+  rememberNativeChatQuotedMessage(target, source.messageId)
   composer.handle.focus()
   return true
 }
@@ -42,6 +62,14 @@ type RevealMessageDetail = {
   message: NativeChatRevealMessage
   probe: boolean
   found: string | null
+  forgotten?: boolean
+}
+
+/** Whether the agent's history was summarized or handed over after this message. */
+function readNativeChatMessageForgotten(root: Element | null, messageId: string): boolean {
+  const detail: RevealMessageDetail = { message: { messageId }, probe: true, found: null }
+  root?.dispatchEvent(new CustomEvent(REVEAL_MESSAGE_EVENT, { detail }))
+  return detail.forgotten === true
 }
 
 /** Each chat's latest jump; an older one still waiting for its row must not land after it. */
@@ -73,6 +101,20 @@ const LANDED_MS = 1500
 const landedTimers = new WeakMap<Element, ReturnType<typeof setTimeout>>()
 const LANDING_FRAMES = 60
 
+/** Outlines a message a jump of the transcript's own just went to. */
+export function markNativeChatJumpedMessage(
+  from: Element | null,
+  messageId: string,
+  focus: boolean
+): void {
+  const root = from?.closest('[data-native-chat-root]')
+  if (root) {
+    revealSequence += 1
+    latestReveal.set(root, revealSequence)
+    markNativeChatRevealedMessage(root, messageId, focus, revealSequence)
+  }
+}
+
 /** Once the jumped-to row is drawn: outline it briefly and move focus there, so keyboard and screen-reader users land too. */
 function markNativeChatRevealedMessage(
   root: Element,
@@ -84,9 +126,11 @@ function markNativeChatRevealedMessage(
   if (latestReveal.get(root) !== request) {
     return
   }
-  const row = root.querySelector<HTMLElement>(
-    `[data-native-chat-message-id="${CSS.escape(messageId)}"]`
-  )
+  const named = `[data-native-chat-message-id="${CSS.escape(messageId)}"]`
+  // The transcript's slot carries the id too; the ring is drawn by the message inside it.
+  const row =
+    root.querySelector<HTMLElement>(`${named}[data-native-chat-message-author]`) ??
+    root.querySelector<HTMLElement>(named)
   if (!row) {
     if (frame < LANDING_FRAMES) {
       requestAnimationFrame(() =>
@@ -115,9 +159,11 @@ function markNativeChatRevealedMessage(
  *  transcript updates and always asks the latest `reveal`; each update announces one change. */
 export function useNativeChatMessageRevealAnswer(
   scrollRef: RefObject<HTMLElement | null>,
-  reveal: ((message: NativeChatRevealMessage, probe: boolean) => string | null) | null
+  reveal: ((message: NativeChatRevealMessage, probe: boolean) => string | null) | null,
+  isForgotten?: (messageId: string) => boolean
 ): void {
   const latest = useRef(reveal)
+  const latestIsForgotten = useRef(isForgotten)
   const answering = reveal !== null
   useLayoutEffect(() => {
     const root = scrollRef.current?.closest('[data-native-chat-root]')
@@ -129,6 +175,7 @@ export function useNativeChatMessageRevealAnswer(
         event instanceof CustomEvent ? event.detail : undefined
       if (detail && !detail.found) {
         detail.found = latest.current?.(detail.message, detail.probe) ?? null
+        detail.forgotten = latestIsForgotten.current?.(detail.message.messageId)
       }
     }
     root.addEventListener(REVEAL_MESSAGE_EVENT, onReveal)
@@ -138,6 +185,9 @@ export function useNativeChatMessageRevealAnswer(
       announceNativeChatMessagesChanged(root)
     }
   }, [answering, scrollRef])
+  useLayoutEffect(() => {
+    latestIsForgotten.current = isForgotten
+  }, [isForgotten])
   // After the listener above: `reveal` changes with the transcript's messages, so anything showing
   // availability asks again, once, and gets the new answer.
   useLayoutEffect(() => {

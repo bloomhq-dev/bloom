@@ -15,7 +15,10 @@ import type { NativeChatRewindSurface } from '../actions/use-native-chat-rewind-
 import { NativeChatUserMessageBody } from './NativeChatUserMessageBody'
 import { NativeChatCopyButton } from '../actions/NativeChatCopyButton'
 import { NativeChatReplyAction } from '../actions/NativeChatReplyAction'
-import { NativeChatReplyQuoteChip } from '../../composer/reply/NativeChatReplyQuoteChip'
+import {
+  NativeChatReplyQuoteChip,
+  NativeChatReplyQuoteLink
+} from '../../composer/reply/NativeChatReplyQuoteChip'
 import { nativeChatReplyQuoteOf } from '@/store/native-chat/replies/native-chat-reply-quote'
 import { NativeChatMessageTimestamp } from './NativeChatMessageTimestamp'
 import { useFoldedIntoBotRequest } from '../../bot-request-folded-mail'
@@ -44,7 +47,7 @@ import { deriveNativeChatRowContent } from '../../../../../../shared/native-chat
 const USER_META_REVEAL =
   'transition-opacity can-hover:pointer-events-none can-hover:opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 [.group:has(:focus-visible)_&]:pointer-events-auto [.group:has(:focus-visible)_&]:opacity-100'
 
-/** Copy, time and rewind reveal on hover; a send still in flight keeps no rewind. Image-only prompts offer no text copy. */
+/** Reply, Copy, time and rewind reveal on hover; a send still in flight keeps no rewind. Image-only prompts offer no text copy. */
 function UserMessageMeta({
   markdown,
   messageId,
@@ -72,10 +75,10 @@ function UserMessageMeta({
         USER_META_REVEAL
       )}
     >
-      {markdown ? <NativeChatCopyButton text={markdown} /> : null}
       {markdown && replyable ? (
         <NativeChatReplyAction source={{ messageId, author: 'user', text: markdown }} />
       ) : null}
+      {markdown ? <NativeChatCopyButton text={markdown} /> : null}
       {inHead ? null : <NativeChatMessageTimestamp timestamp={timestamp} focusable />}
       {rewind ? <NativeChatRewindAction itemId={rewind.itemId} rewind={rewind.surface} /> : null}
     </div>
@@ -274,7 +277,11 @@ export function NativeChatUserMessageRow({
               runtimeContext={runtimeContext}
               onRefolded={onRefolded}
               prose={prose}
-              replyQuote={replyQuote ? <NativeChatReplyQuoteChip quote={replyQuote} /> : null}
+              replyQuote={
+                replyQuote ? (
+                  <NativeChatReplyQuoteLink quote={replyQuote} messageId={message.id} />
+                ) : null
+              }
             />
           ) : (
             <NativeChatImageAttachments

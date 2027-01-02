@@ -44,6 +44,10 @@ export class BotGroupTranscriptRows {
     return message ? nativeChatRowCopyText(message) : null
   }
 
+  /** The messages an owner draws now; null while it is not drawn. */
+  drawnMessages = (owner: string): readonly NativeChatMessage[] | null =>
+    this.byOwner.get(owner)?.messages ?? null
+
   messageReplyBot = (messageId: string): NativeChatReplyBot | null =>
     this.find(messageId)?.bot ?? null
 

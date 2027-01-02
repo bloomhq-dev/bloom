@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from 'react'
-import { Quote } from 'lucide-react'
+import { Quote, Reply } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { addViewportSizeChangeListener } from '@/lib/window-activity/viewport-size-change-listener'
@@ -17,12 +17,14 @@ const DOUBLE_CLICK_SETTLE_MS = 500
 
 type QuoteRequest = {
   text: string
+  replies: boolean
   anchor: SelectionPopoverAnchor
 }
 
-export type QuotableSelection = { text: string; range: Range }
+/** `replies`: taking it answers the message it was selected in, so the offer says Reply. */
+export type QuotableSelection = { text: string; range: Range; replies?: boolean }
 
-/** Offers "Add to chat" beside a settled selection inside `rootRef` that `readQuotable` accepts. */
+/** Offers "Add to chat", or Reply for a part of a message, beside a settled selection inside `rootRef` that `readQuotable` accepts. */
 export function SelectionAddToChatPopover({
   rootRef,
   enabled,
@@ -93,7 +95,11 @@ export function SelectionAddToChatPopover({
           show(null)
           return
         }
-        show({ text: quotable.text, anchor: selectionPopoverAnchor(quotable.range, point) })
+        show({
+          text: quotable.text,
+          replies: quotable.replies === true,
+          anchor: selectionPopoverAnchor(quotable.range, point)
+        })
       }, delay)
     }
     const onMouseUp = (event: MouseEvent): void => {
@@ -162,8 +168,10 @@ export function SelectionAddToChatPopover({
                 onAdd(request.text, event.currentTarget.getBoundingClientRect())
               }}
             >
-              <Quote />
-              {t('components.native-chat.addSelectionToChat', 'Add to Chat')}
+              {request.replies ? <Reply /> : <Quote />}
+              {request.replies
+                ? t('components.native-chat.reply.action', 'Reply')
+                : t('components.native-chat.addSelectionToChat', 'Add to Chat')}
             </Button>
           </div>
         </PopoverContent>
