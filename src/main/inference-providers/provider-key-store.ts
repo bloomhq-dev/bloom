@@ -1,6 +1,7 @@
 // The accounts of the providers Bloom sets up: each key sealed in a file of its own on the computer
 // that uses it, and the names the owner gave them in a plain one.
-import { readFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import {
@@ -10,11 +11,11 @@ import {
   rememberAccountNames
 } from '#shared/inference-providers/inference-providers'
 import type { ProviderKeysStatus } from '#shared/inference-providers/provider-keys'
+import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { requireEncryptedSecretStore } from '../credentials/project-secrets/project-secret-sealing'
 import { createEncryptedApiKeyFileStore } from '../credentials/encrypted-api-key-file-store'
 import { ensureOrcaUserDir, orcaUserDir } from '../credentials/orca-user-directory'
-import { writeFileAtomically } from '../filesystem/atomic-file-publication'
 import {
   refuseCredentialSealedElsewhere,
   savedCredentialUnreadable
@@ -74,6 +75,17 @@ async function readNames(): Promise<Record<string, string>> {
   return Object.fromEntries(Object.entries(names).filter(([id]) => managedAccount(id)))
 }
 
+async function writeNames(names: Record<string, string>): Promise<void> {
+  await ensureOrcaUserDir()
+  const fresh = `${namesPath()}.${randomUUID()}.tmp`
+  try {
+    await writeFile(fresh, `${JSON.stringify({ names }, null, 2)}\n`, { mode: 0o600 })
+    await renameFileWithWindowsRetryAsync(fresh, namesPath())
+  } finally {
+    await rm(fresh, { force: true }).catch(() => undefined)
+  }
+}
+
 let naming: Promise<unknown> = Promise.resolve()
 
 export async function nameAccount(accountId: string, name: string): Promise<void> {
@@ -83,9 +95,7 @@ export async function nameAccount(accountId: string, name: string): Promise<void
     throw new Error(`Give this account of ${provider.name} a name of up to 40 letters.`)
   }
   const work = naming.then(async () => {
-    const names = { ...(await readNames()), [accountId]: said }
-    await ensureOrcaUserDir()
-    writeFileAtomically(namesPath(), `${JSON.stringify({ names }, null, 2)}\n`)
+    await writeNames({ ...(await readNames()), [accountId]: said })
     rememberAccountNames([{ accountId, name: said }])
   })
   naming = work.catch(() => undefined)
@@ -129,9 +139,6 @@ export async function forgetProviderKey(accountId: string): Promise<void> {
   note(accountId, false)
 }
 
-export const hasProviderKey = (accountId: string): Promise<boolean> =>
-  storeOf(accountId).store.has()
-
 /** Null without one; throws a line without the key where it cannot be opened. */
 export async function readProviderKey(accountId: string): Promise<string | null> {
   const { title, store } = storeOf(accountId)
@@ -173,6 +180,9 @@ export async function keptAccounts(): Promise<KeptAccount[]> {
   rememberAccountNames(known)
   return known
 }
+
+export const providerHasKey = async (ofProvider: string): Promise<boolean> =>
+  (await keptAccounts()).some(({ providerId, key }) => providerId === ofProvider && key === 'saved')
 
 export async function providerKeysStatus(): Promise<ProviderKeysStatus> {
   const accounts = await keptAccounts()

@@ -39,7 +39,10 @@ export const ORCA_HOST_CREDENTIAL_ENV_KEYS = [
   'ORCA_BITBUCKET_ACCESS_TOKEN',
   'ORCA_BITBUCKET_API_TOKEN',
   // A Bloom started from a chat has that chat's way to its provider, which is nobody else's.
-  PROVIDER_RELAY_TOKEN_VARIABLE
+  PROVIDER_RELAY_TOKEN_VARIABLE,
+  // What an OpenCode chat started by an earlier Bloom still holds.
+  'BLOOM_PROVIDER_KEY_RELACE',
+  'BLOOM_PROVIDER_KEY_VERCEL_TOKEN_PASS'
 ] as const
 
 // Each agent forces these on its shell tool; any other value, or no such parent, is the user's own choice.

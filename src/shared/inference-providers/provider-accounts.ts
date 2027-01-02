@@ -15,7 +15,7 @@ export type ProviderHealth = {
 /** `confirmed` only from what the provider itself said about this answer, never from the question. */
 export type AnswerProof = 'confirmed' | 'not-reported' | 'different'
 
-export type ProviderAnswer = {
+type ProviderAnswer = {
   at: number
   proof: AnswerProof
   /** Who and what the answer named, in its own words; null where it named nothing. */

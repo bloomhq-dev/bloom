@@ -3,12 +3,12 @@ import { hasReachedAppVersion } from '#shared/app-lifecycle/identity/app-version
 import type { ProviderAccountsStatus } from '#shared/inference-providers/provider-accounts'
 import type { InferenceProvidersStatus } from '#shared/inference-providers/provider-keys'
 import { resolveCommandOnLocalPath } from '../command-path/command-path-resolver'
-import { probeOpenCodeCliVersion } from '../opencode/model-launch/opencode-cli-version'
-import { RULES_SINCE } from '../opencode/model-launch/opencode-provider-start'
-import { checkAccount, lastCheck } from './checks/provider-check'
-import { lastTests } from './checks/provider-test'
-import { keptAccounts, providerKeysStatus } from './provider-key-store'
-import { answerLimits } from './relay/provider-answer-limits'
+import { probeOpenCodeCliVersion } from './model-launch/opencode-cli-version'
+import { RULES_SINCE } from './model-launch/opencode-provider-start'
+import { checkAccount, lastCheck } from '../inference-providers/checks/provider-check'
+import { lastTests } from '../inference-providers/checks/provider-test'
+import { keptAccounts, providerKeysStatus } from '../inference-providers/provider-key-store'
+import { answerLimits } from '../inference-providers/relay/provider-answer-limits'
 
 /** OpenCode as a chat would start it: looked at, never installed or changed. */
 async function openCodeHere(): Promise<ProviderAccountsStatus['openCode']> {

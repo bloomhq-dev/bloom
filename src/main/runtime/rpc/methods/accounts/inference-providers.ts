@@ -7,7 +7,7 @@ import {
 } from '#shared/rpc-contract/accounts/inference-provider-params'
 import type { InferenceProvidersStatus } from '#shared/inference-providers/provider-keys'
 import { testAccount } from '../../../../inference-providers/checks/provider-test'
-import { inferenceProvidersStatus } from '../../../../inference-providers/provider-accounts-status'
+import { inferenceProvidersStatus } from '../../../../opencode/provider-accounts-status'
 import {
   forgetProviderKey,
   nameAccount,
@@ -86,7 +86,6 @@ export const INFERENCE_PROVIDER_METHODS = [
     permission: 'accounts-admin',
     ...REFUSED,
     params: InferenceProviderGiveKeyParams,
-    handler: async ({ providerId, environmentId }): Promise<InferenceProvidersStatus> =>
-      giveProviderKey(providerId, environmentId)
+    handler: async ({ providerId, environmentId }) => giveProviderKey(providerId, environmentId)
   })
 ] as const

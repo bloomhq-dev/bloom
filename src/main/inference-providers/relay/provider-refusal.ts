@@ -1,7 +1,7 @@
 // What the provider's own refusals mean, in a line for a person.
 import { isPlainRecord } from '#shared/validation/plain-record'
 
-export type RefusalKind = 'used-up' | 'key' | 'busy' | 'other'
+type RefusalKind = 'used-up' | 'key' | 'busy' | 'other'
 
 const USED_UP =
   /insufficient[_ ](quota|credit|balance|funds)|no_providers_available|spend(ing)?[_ ]cap|out of credits?|usage limit/i

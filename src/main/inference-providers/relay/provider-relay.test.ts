@@ -58,6 +58,8 @@ beforeEach(async () => {
 })
 afterEach(async () => {
   await relay.close()
+  // A record still under way would otherwise land outside this folder.
+  await readAnswers()
   vi.unstubAllEnvs()
   await rm(folder, { recursive: true, force: true })
 })
@@ -210,7 +212,9 @@ it('stops the account for every later chat until a test is good', async () => {
   answer = () => sse([words(MODELS[other])])
   expect((await ask(await open(other), other)).status).toBe(400)
   await testAccount(other, { readKey: async () => KEY, fetch: async () => answer(null!) })
-  expect((await ask(await open(other), other)).status).toBe(200)
+  const again = await ask(await open(other), other)
+  expect(again.status).toBe(200)
+  await again.text()
 })
 
 it('stops a used-up account for good, and never repeats the key', async () => {

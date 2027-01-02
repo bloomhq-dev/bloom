@@ -15,7 +15,10 @@ import {
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
 import { errorMessage } from '#shared/errors/error-message'
-import type { InferenceProvidersStatus } from '#shared/inference-providers/provider-keys'
+import type {
+  InferenceProvidersStatus,
+  ProviderKeysStatus
+} from '#shared/inference-providers/provider-keys'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { INFERENCE_ACCOUNTS_RUNTIME_CAPABILITY } from '#shared/remote-runtime/protocol/account-runtime-capabilities'
 import type {
@@ -38,6 +41,10 @@ type Place = {
   environmentId: string | null
   on: boolean
 }
+
+/** A Bloom from before the accounts tells only of keys. */
+const answerOf = (reply: InferenceProvidersStatus | ProviderKeysStatus): Answer =>
+  'accounts' in reply ? reply : 'older'
 
 const targetOf = ({ environmentId }: Place): RuntimeClientTarget =>
   environmentId === null ? LOCAL : { kind: 'environment', environmentId }
@@ -148,8 +155,8 @@ export function useProviderAccounts(): ProvidersViewProps {
   const accounts = accountsIn(places, answers)
 
   /** The models follow the key, so the lists of that computer are read again. */
-  const noteChange = (place: Place, answer: Answer): void => {
-    note(place.id, answer)
+  const noteChange = (place: Place, reply: InferenceProvidersStatus | ProviderKeysStatus): void => {
+    note(place.id, answerOf(reply))
     forgetHostModelCatalogSnapshots(targetOf(place), ROUTING_RUNTIMES, { refreshChats: true })
   }
   const at = (id: string): Place => {

@@ -9,7 +9,10 @@ import type { AntigravityChatAuthConfig } from '../../agent-accounts/antigravity
 import type { HostAccountSignInStatus } from '../../agent-accounts/host-account-sign-in-types'
 import type { DeepSeekCredentialsStatus } from '../../agent-accounts/usage-credentials/deepseek-credentials-status'
 import type { MiniMaxCredentialsStatus } from '../../agent-accounts/usage-credentials/minimax-credentials-status'
-import type { InferenceProvidersStatus } from '../../inference-providers/provider-keys'
+import type {
+  InferenceProvidersStatus,
+  ProviderKeysStatus
+} from '../../inference-providers/provider-keys'
 import type { TokenPassCredentialsStatus } from '../../agent-accounts/usage-credentials/token-pass-credentials-status'
 import type { ZcodePlanCredentialsStatus } from '../../agent-accounts/usage-credentials/zcode-plan-sites'
 import type {
@@ -94,11 +97,11 @@ export type AccountRpcResults = {
   'accounts.tokenPassCredentialsStatus': TokenPassCredentialsStatus
   'accounts.tokenPassSaveApiKey': TokenPassCredentialsStatus
   'inferenceProviders.check': InferenceProvidersStatus
-  'inferenceProviders.forgetKey': InferenceProvidersStatus
-  'inferenceProviders.giveKey': InferenceProvidersStatus
+  'inferenceProviders.forgetKey': InferenceProvidersStatus | ProviderKeysStatus
+  'inferenceProviders.giveKey': InferenceProvidersStatus | ProviderKeysStatus
   'inferenceProviders.rename': InferenceProvidersStatus
-  'inferenceProviders.saveKey': InferenceProvidersStatus
-  'inferenceProviders.status': InferenceProvidersStatus
+  'inferenceProviders.saveKey': InferenceProvidersStatus | ProviderKeysStatus
+  'inferenceProviders.status': InferenceProvidersStatus | ProviderKeysStatus
   'inferenceProviders.test': InferenceProvidersStatus
   'accounts.zcodePlanClearApiKey': ZcodePlanCredentialsStatus
   'accounts.zcodePlanCredentialsStatus': ZcodePlanCredentialsStatus

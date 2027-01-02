@@ -245,7 +245,3 @@ export function inferenceProvider(id: string): InferenceProvider {
 
 /** All that an OpenCode process gets: it opens one model of one account, while that process runs. */
 export const PROVIDER_RELAY_TOKEN_VARIABLE = 'BLOOM_PROVIDER_RELAY_TOKEN'
-
-/** The provider itself, by its plain id. */
-export const managedProvider = (id: string | null | undefined): ManagedInferenceProvider | null =>
-  MANAGED_PROVIDERS.find((provider) => provider.id === id) ?? null
