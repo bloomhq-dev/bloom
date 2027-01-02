@@ -2,6 +2,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { runOpenCodeTextTask } from '../text-tasks/opencode-text-task'
+import { resolveFederatedWorkerLaunchPreferences } from '../../runtime/rpc/methods/orchestration/worker/start/launch/worker-launch-preferences'
 import { needsOtherProviderStart, openCodeProviderStart } from './opencode-provider-start'
 
 const RELACE = 'relace/deepseek-ai/DeepSeek-V4.1-Flash-1214'
@@ -190,6 +192,47 @@ describe('OpenCode on a provider Bloom sets up', () => {
     const older = configOf(await start('routerplus/a', { version: '1.4.0' }))
     expect(older.disabled_providers).toEqual(['xai', 'relace'])
   })
+})
+
+it.each([
+  ['relace/other', /Relace only runs DeepSeek V4.1 Flash 1214/],
+  ['mine/other', /Relace only runs DeepSeek V4.1 Flash 1214/],
+  [PASS, /Vercel Token Pass works in chats, not for writing this text/]
+])('writes no commit message with %s', async (model, words) => {
+  await inHome({ provider: { mine: { options: { baseURL: 'https://models.relace.ai/v1' } } } })
+  const result = await runOpenCodeTextTask({
+    plan: {
+      binary: 'opencode',
+      args: [],
+      stdinPayload: 'diff',
+      label: 'OpenCode',
+      openCodeTask: { prefixArgs: [], runArgs: ['run', '--model', model] }
+    },
+    target: {
+      kind: 'local',
+      cwd: project,
+      env: { HOME: home, XDG_CONFIG_HOME: join(home, '.config') }
+    },
+    operation: 'commit-message',
+    spawnAgent: () => {
+      throw new Error('OpenCode was started')
+    }
+  })
+  expect(result).toMatchObject({ success: false, error: expect.stringMatching(words) })
+})
+
+it('asks no older Bloom on another computer for a provider whose rules it does not know', () => {
+  const ask = (model: string, more: string[] = []) =>
+    resolveFederatedWorkerLaunchPreferences({
+      params: { agent: 'opencode2', model },
+      createsWorktree: false,
+      capabilities: ['orchestration.worker-launch-preferences.v1', ...more],
+      serverName: 'Studio'
+    }).model
+  expect(() => ask(RELACE)).toThrow(/Relace needs a newer version of Bloom on Studio/)
+  expect(() => ask('relace/other', ['inference-providers.v1'])).toThrow(/Relace only runs/)
+  expect(ask(RELACE, ['inference-providers.v1'])).toBe(RELACE)
+  expect(ask('routerplus/a')).toBe('routerplus/a')
 })
 
 it('opens another process only for a pick of another provider', () => {

@@ -1,7 +1,7 @@
 // The keys of the providers Bloom sets up, each sealed in a file of its own on the computer that uses it.
-import { getSecretStore } from '#shared/secure-storage/secret-store'
 import { managedProvider, MANAGED_PROVIDERS } from '#shared/inference-providers/inference-providers'
 import type { ProviderKeysStatus } from '#shared/inference-providers/provider-keys'
+import { requireEncryptedSecretStore } from '../credentials/project-secrets/project-secret-sealing'
 import { createEncryptedApiKeyFileStore } from '../credentials/encrypted-api-key-file-store'
 import {
   refuseCredentialSealedElsewhere,
@@ -44,6 +44,15 @@ function note(providerId: string, has: boolean): void {
 
 export const providerKeyPresent = (providerId: string): boolean => present.has(providerId)
 
+/** Linux without a keyring also says it can seal, with a password that everyone knows. */
+function canSeal(): boolean {
+  try {
+    return requireEncryptedSecretStore() !== null
+  } catch {
+    return false
+  }
+}
+
 /** These keys spend money, so they are never written where nothing can seal them. */
 export async function saveProviderKey(providerId: string, key: string): Promise<void> {
   const { provider, store } = storeOf(providerId)
@@ -52,7 +61,7 @@ export async function saveProviderKey(providerId: string, key: string): Promise<
   if (!/^[\x21-\x7e]+$/.test(trimmed) || trimmed.length > MAX_KEY_LENGTH) {
     throw new Error(`That is not a key of ${provider.name}.`)
   }
-  if (!getSecretStore().isEncryptionAvailable()) {
+  if (!canSeal()) {
     throw new Error(
       `This computer cannot keep a key safely, so the key of ${provider.name} was not saved.`
     )
@@ -101,5 +110,5 @@ export async function providerKeysStatus(): Promise<ProviderKeysStatus> {
       }
     })
   )
-  return { canSeal: getSecretStore().isEncryptionAvailable(), keys }
+  return { canSeal: canSeal(), keys }
 }

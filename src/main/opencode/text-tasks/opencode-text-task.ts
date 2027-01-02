@@ -1,9 +1,15 @@
+import { homedir } from 'node:os'
 import { mergeCommandEnvironment } from '#shared/shell/launch/command-environment'
 import { textGenerationFailure } from '#shared/text-generation/text-generation-failure-copy'
 import { cleanAgentAnswer } from '../../text-generation/failures/source-control-agent-failure'
 import { wslDistroForCommand } from '#shared/file-access/wsl-paths'
 import type { CommitMessagePlan } from '#shared/source-control/ai/generation/commit-message-plan'
 import { OpenCodeTextTaskError, runOwnedOpenCodeTextTask } from './opencode-owned-text-task'
+import {
+  openCodeProviderStart,
+  ProviderStartRefusal
+} from '../model-launch/opencode-provider-start'
+import { modelInOpenCodeArguments } from '../model-launch/opencode-root-model-overlay'
 import { runOpenCodeWslTextTask } from './wsl/opencode-wsl-text-task'
 import { killSourceControlAgentProcess } from '../../text-generation/execution/source-control-agent-termination'
 import {
@@ -19,6 +25,30 @@ import type {
   SpawnSourceControlAgent,
   TextGenerationOperation
 } from '../../text-generation/source-control-text-generation-types'
+
+/** These texts go past the chats, so the rules on providers have to be kept here too. */
+async function withProviderRules(
+  env: NodeJS.ProcessEnv,
+  runArgs: readonly string[],
+  directory: string
+): Promise<NodeJS.ProcessEnv> {
+  const given: Record<string, string> = {}
+  for (const [name, value] of Object.entries(env)) {
+    if (value !== undefined) {
+      given[name] = value
+    }
+  }
+  const rules = await openCodeProviderStart({
+    agent: 'opencode',
+    model: modelInOpenCodeArguments(runArgs),
+    version: null,
+    env: given,
+    homePath: homedir(),
+    directory,
+    surface: 'text-task'
+  })
+  return { ...env, ...rules.env }
+}
 
 export async function runOpenCodeTextTask(input: {
   plan: CommitMessagePlan
@@ -63,6 +93,10 @@ export async function runOpenCodeTextTask(input: {
       operation: input.operation,
       signal
     }
+    const env =
+      mergeCommandEnvironment(input.target.env, input.plan.env, process.platform) ??
+      processEnvWithoutAgentSession()
+    const ruled = await withProviderRules(env, task.runArgs, input.target.cwd)
     const rawOutput = distro
       ? await runOpenCodeWslTextTask(
           {
@@ -77,9 +111,7 @@ export async function runOpenCodeTextTask(input: {
         )
       : await runOwnedOpenCodeTextTask({
           ...common,
-          env:
-            mergeCommandEnvironment(input.target.env, input.plan.env, process.platform) ??
-            processEnvWithoutAgentSession(),
+          env: ruled,
           spawn: input.spawnAgent,
           stop: killSourceControlAgentProcess,
           shouldExecute: input.shouldExecute
@@ -95,6 +127,9 @@ export async function runOpenCodeTextTask(input: {
       (error instanceof OpenCodeTextTaskError && error.stage === 'superseded')
     ) {
       return { success: false, error: 'Generation canceled.', canceled: true }
+    }
+    if (error instanceof ProviderStartRefusal) {
+      return { success: false, error: error.message }
     }
     return {
       success: false,

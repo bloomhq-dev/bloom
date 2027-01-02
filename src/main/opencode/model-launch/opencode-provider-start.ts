@@ -32,17 +32,20 @@ import {
 /** The first on which the rules below were proven; an older one could leave them unread. */
 const RULES_SINCE = '2.6.7'
 
-class ProviderStartRefusal extends Error {
+export class ProviderStartRefusal extends Error {
   override readonly name = 'ProviderStartRefusal'
 }
 
-const modelRefusal = (provider: ManagedInferenceProvider, model: string): string =>
+export const modelRefusal = (provider: ManagedInferenceProvider, model: string): string =>
   provider.managed.models.length === 1
     ? `${provider.name} only runs ${provider.managed.models[0].name} in Bloom, so “${model}” was not started.`
     : `${provider.name} does not run “${model}”. Choose one of its models in the list.`
 
 export const terminalRefusal = (provider: ManagedInferenceProvider): string =>
   `${provider.name} works in chats, not in a terminal. Start this one as a chat.`
+
+const textTaskRefusal = (provider: ManagedInferenceProvider): string =>
+  `${provider.name} works in chats, not for writing this text. Choose another model for it in Settings.`
 
 const noKeyRefusal = (provider: ManagedInferenceProvider): string =>
   `This computer has no key of ${provider.name}. Add it in Settings, Providers.`
@@ -192,7 +195,7 @@ export async function openCodeProviderStart(input: {
   env: Readonly<Record<string, string>>
   homePath: string
   directory: string
-  surface?: 'chat' | 'terminal'
+  surface?: 'chat' | 'terminal' | 'text-task'
   readKey?: typeof readProviderKey
 }): Promise<ProviderStart> {
   const { agent, version, env } = input
@@ -224,6 +227,9 @@ export async function openCodeProviderStart(input: {
   const { provider, model } = choice
   if (input.surface === 'terminal') {
     throw new ProviderStartRefusal(terminalRefusal(provider))
+  }
+  if (input.surface === 'text-task') {
+    throw new ProviderStartRefusal(textTaskRefusal(provider))
   }
   if (!version || !hasReachedAppVersion(version, RULES_SINCE)) {
     throw new ProviderStartRefusal(
