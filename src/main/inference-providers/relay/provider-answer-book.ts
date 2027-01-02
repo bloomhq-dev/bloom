@@ -8,11 +8,14 @@ import { provesWhoAnswered, type AnswerUse } from './provider-answer-proof'
 
 export type AnswerRecord = {
   at: number
+  /** When the request went out, when it differs from `at` (the answer's end). */
+  sentAt?: number
   /** The chat, or null for a test. */
   session: string | null
   accountId: string
   /** Where the request went. */
   address: string
+  /** The model id the relay really sent, ordinary or Ultra-fast. */
   asked: string
   proof: AnswerProof
   provider: string | null
@@ -23,6 +26,8 @@ export type AnswerRecord = {
   /** False for one that was broken off. */
   complete: boolean
   use: AnswerUse | null
+  /** Sent as Ultra-fast and later found to be outside a drop: counted at the Ultra-fast price. */
+  ultraFastPrice?: true
   /** On a line that holds an hour of older ones together: how many. */
   requests?: number
   /** No request, but the person who let a stopped account go on without proof. */
@@ -125,7 +130,13 @@ async function addUp(): Promise<void> {
       continue
     }
     const cost = use === null ? 'unknown' : use.costUsd === null ? 'estimate' : 'reported'
-    const key = [accountId, Math.floor(at / 3_600_000), cost].join('|')
+    const key = [
+      accountId,
+      Math.floor(at / 3_600_000),
+      cost,
+      answer.asked,
+      answer.ultraFastPrice ? 'ultra-fast-price' : ''
+    ].join('|')
     const sum = hours.get(key)
     hours.set(key, {
       ...answer,
@@ -164,6 +175,54 @@ export function readAnswers(): Promise<AnswerRecord[]> {
     ...(await readEarlier()),
     ...linesOf(await textOf(path()))
   ])
+  writing = work.catch(() => undefined)
+  return work
+}
+
+/** An Ultra-fast answer outside any drop, counted at its own price; keeps its place and counts once. */
+export function chargeUltraFastAnswers(
+  accountId: string,
+  ultraFastId: string,
+  from: number,
+  to: number
+): Promise<void> {
+  const work = writing.then(async () => {
+    const text = await textOf(path())
+    if (!text) {
+      return
+    }
+    let changed = false
+    const lines = text.split('\n').map((line) => {
+      try {
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only this file writes here.
+        const answer = JSON.parse(line) as AnswerRecord
+        const sentAt = answer.sentAt ?? answer.at
+        if (
+          answer.accountId === accountId &&
+          answer.asked === ultraFastId &&
+          answer.ultraFastPrice !== true &&
+          sentAt >= from &&
+          sentAt <= to
+        ) {
+          changed = true
+          return JSON.stringify({ ...answer, ultraFastPrice: true })
+        }
+      } catch {
+        // A cut line stays as it is.
+      }
+      return line
+    })
+    if (!changed) {
+      return
+    }
+    const fresh = `${path()}.tmp`
+    try {
+      await writeFile(fresh, lines.join('\n'), { mode: 0o600 })
+      await rename(fresh, path())
+    } finally {
+      await rm(fresh, { force: true }).catch(() => undefined)
+    }
+  })
   writing = work.catch(() => undefined)
   return work
 }

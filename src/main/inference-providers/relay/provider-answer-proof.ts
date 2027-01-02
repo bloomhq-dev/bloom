@@ -13,26 +13,28 @@ const record = (value: unknown): Record<string, unknown> => (isPlainRecord(value
 const text = (value: unknown): string | null =>
   isNonBlankString(value) ? value.trim().slice(0, 200) : null
 
-/** Each host spells it its own way: `accounts/…/deepseek-v4p1-flash-1214`, `DeepSeek-V4.1-Flash-1214`.
- *  One with more behind it, such as `-ultrafast`, is another model. */
-const isThisModel = (said: string): boolean =>
-  (said.split('/').at(-1) ?? '').toLowerCase().replace('v4p1', 'v4.1') === THIS_MODEL
+const modelKey = (said: string): string =>
+  (said.split('/').at(-1) ?? '').toLowerCase().replace('v4p1', 'v4.1')
 
-const ofModel = (said: string | null, provider: string | null): Proof =>
+/** Each host spells it its own way: `accounts/…/deepseek-v4p1-flash-1214`, `DeepSeek-V4.1-Flash-1214`.
+ *  The id the relay sent is the one that has to come back; `-ultrafast` is another model. */
+const isSentModel = (said: string, sent: string): boolean => modelKey(said) === modelKey(sent)
+
+const ofModel = (said: string | null, provider: string | null, sent: string): Proof =>
   said === null
     ? { ...NOT_REPORTED, provider }
-    : { proof: isThisModel(said) ? 'confirmed' : 'different', provider, model: said }
+    : { proof: isSentModel(said, sent) ? 'confirmed' : 'different', provider, model: said }
 
 /** RouterPlus repeats the asked model in the answer itself, so only its headers count. */
-function routerPlusProof(headers: Headers): Proof {
+function routerPlusProof(headers: Headers, sent: string): Proof {
   const host = text(headers.get('x-tm-provider')) ?? text(headers.get('x-tm-served-by'))
   const other = text(headers.get('x-tm-upstream-model'))
   // It names the model only where a host ran one under another name.
-  return host === null && other === null ? NOT_REPORTED : ofModel(other ?? THIS_MODEL, host)
+  return host === null && other === null ? NOT_REPORTED : ofModel(other ?? sent, host, sent)
 }
 
 /** `finalProvider` is who answered; `resolvedProvider` is only who was meant to. */
-function gatewayProof(part: unknown): Proof | null {
+function gatewayProof(part: unknown, sent: string): Proof | null {
   const { choices } = record(part)
   const choice: unknown = Array.isArray(choices) ? choices[0] : null
   const said = record(record(choice).delta ?? record(choice).message).provider_metadata
@@ -45,7 +47,7 @@ function gatewayProof(part: unknown): Proof | null {
   const attempts = (Array.isArray(routing.modelAttempts) ? routing.modelAttempts : []).map(record)
   const ran = attempts.findLast(({ success }) => success !== false)
   // `originalModelId` is only the question again.
-  const proof = ofModel(text(ran?.canonicalSlug) ?? text(routing.canonicalSlug), provider)
+  const proof = ofModel(text(ran?.canonicalSlug) ?? text(routing.canonicalSlug), provider, sent)
   return provider === null
     ? { ...proof, proof: proof.proof === 'different' ? 'different' : 'not-reported' }
     : provider === 'token-pass'
@@ -58,34 +60,42 @@ export const provesWhoAnswered = ({ id }: Pick<ManagedInferenceProvider, 'id'>):
   id !== 'relace'
 
 /** Relace does not say whether it repeats the question, so the same name proves nothing there. */
-function answerModelProof(provider: ManagedInferenceProvider, part: unknown): Proof | null {
+function answerModelProof(
+  provider: ManagedInferenceProvider,
+  part: unknown,
+  sent: string
+): Proof | null {
   const said = text(record(part).model)
   if (said === null) {
     return null
   }
-  const proof = ofModel(said, provider.name)
+  const proof = ofModel(said, provider.name, sent)
   return !provesWhoAnswered(provider) && proof.proof === 'confirmed'
     ? { ...proof, proof: 'not-reported' }
     : proof
 }
 
 /** A gateway that repeats the question proves nothing, but another name in its place does. */
-function otherModelProof(part: unknown): Proof | null {
-  const proof = ofModel(text(record(part).model), null)
+function otherModelProof(part: unknown, sent: string): Proof | null {
+  const proof = ofModel(text(record(part).model), null, sent)
   return proof.proof === 'different' ? proof : null
 }
 
 /** Follows one answer; `different` is final, whatever comes after it. */
-export function answerProof(provider: ManagedInferenceProvider, headers: Headers) {
-  let proof = provider.id === 'routerplus' ? routerPlusProof(headers) : NOT_REPORTED
+export function answerProof(
+  provider: ManagedInferenceProvider,
+  headers: Headers,
+  sent = provider.managed.models[0]?.id ?? THIS_MODEL
+) {
+  let proof = provider.id === 'routerplus' ? routerPlusProof(headers, sent) : NOT_REPORTED
   return {
     read(part: unknown): void {
       const next =
         provider.id === 'vercel-token-pass'
-          ? (otherModelProof(part) ?? gatewayProof(part))
+          ? (otherModelProof(part, sent) ?? gatewayProof(part, sent))
           : provider.id === 'routerplus'
-            ? otherModelProof(part)
-            : answerModelProof(provider, part)
+            ? otherModelProof(part, sent)
+            : answerModelProof(provider, part, sent)
       if (next && proof.proof !== 'different') {
         proof = next
       }

@@ -26,6 +26,7 @@ import {
   ProviderRequestRefusal,
   type ProviderFetch
 } from './provider-request'
+import { UltraFastControl, type UltraFastOptions, type UltraSend } from './provider-ultra-fast'
 
 const MAX_REQUEST_BYTES = 64 * 1024 * 1024
 const MAX_REFUSAL_BYTES = 64 * 1024
@@ -80,6 +81,12 @@ export const differentWords = (
 const errorBody = (message: string): string =>
   JSON.stringify({ error: { message, type: 'bloom_provider_relay' } })
 
+const UNKNOWN_MODEL =
+  /model[^.]*(not found|does not exist|not available|not supported|unsupported|unavailable|unknown|invalid)|unknown model|model_not_found|invalid_model|unknown_model|model_unavailable/i
+
+const unknownModelRefusal = (status: number, body: string): boolean =>
+  status === 404 || ((status === 400 || status === 422) && UNKNOWN_MODEL.test(body))
+
 const QUIET = new Error('The provider said nothing any more.')
 
 /** In whole seconds, as the header has it; it may also name a date. */
@@ -132,6 +139,7 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
 export class ProviderRelay {
   private listening: Promise<{ server: Server; port: number }> | null = null
   private readonly grants = new Map<string, Grant>()
+  readonly ultraFast: UltraFastControl
 
   constructor(
     private readonly deps: {
@@ -139,8 +147,16 @@ export class ProviderRelay {
       readKey?: typeof readProviderKey
       keep?: typeof keepAnswer
       quietMs?: number
+      nexusBaseUrl?: string
+      ultraFast?: UltraFastOptions
     } = {}
-  ) {}
+  ) {
+    this.ultraFast = new UltraFastControl({
+      ...deps.ultraFast,
+      fetch: deps.ultraFast?.fetch ?? deps.fetch,
+      baseUrl: deps.ultraFast?.baseUrl ?? deps.nexusBaseUrl
+    })
+  }
 
   /** For one start of OpenCode on one account. It ends with that OpenCode, or with Bloom. */
   async grant(
@@ -334,30 +350,68 @@ export class ProviderRelay {
       done: false
     }
     let response: Response | null = null
+    let sentModel = model.id
+    let bodyToSend = body
+    let ultraSend: UltraSend | null = null
+    let sentAt = Date.now()
+    let sentRequest = false
     const quiet = setTimeout(() => call.abort(QUIET), this.deps.quietMs ?? QUIET_MS)
     const recordOf = (): AnswerRecord => ({
       at: Date.now(),
+      sentAt,
       session: grant.session,
       accountId,
       address: new URL(provider.managed.baseUrl).host,
-      asked: model.id,
+      asked: sentModel,
       ...read.proof,
       requestId: response?.headers.get('x-request-id') ?? null,
       status: response?.status ?? null,
       complete: read.done,
-      use: read.use
+      use: read.use,
+      ...(ultraSend?.charged ? { ultraFastPrice: true as const } : {})
     })
     // Said only once it is written down, so an answer the agent has is never without its record.
     let finish = (): void => void res.end()
     try {
-      response = await askProvider(provider, key, body, call.signal, this.deps.fetch)
-      noteAnswerLimits(accountId, response.headers)
-      if (!response.ok) {
-        const said = await readFetchResponseTextWithinLimit(response, MAX_REFUSAL_BYTES).catch(
-          () => ''
-        )
-        const { status, message } = refusalWords(title, response.status, said, key)
-        const retryAfter = response.headers.get('retry-after')
+      const decision = await this.ultraFast.decide(accountId, provider, key)
+      if (decision) {
+        sentModel = decision.model
+        bodyToSend = { ...body, model: decision.model }
+        ultraSend = decision.send
+      }
+      if (call.signal.aborted || res.destroyed) {
+        return
+      }
+      sentAt = Date.now()
+      sentRequest = true
+      const ask = async (): Promise<Response> => {
+        const reply = await askProvider(provider, key, bodyToSend, call.signal, this.deps.fetch)
+        noteAnswerLimits(accountId, reply.headers)
+        return reply
+      }
+      let reply = await ask()
+      let said: string | null = null
+      if (!reply.ok) {
+        said = await readFetchResponseTextWithinLimit(reply, MAX_REFUSAL_BYTES).catch(() => '')
+        if (
+          ultraSend &&
+          (reply.status === 429 || reply.status >= 500 || unknownModelRefusal(reply.status, said))
+        ) {
+          this.ultraFast.noteFailure(accountId, key, ultraSend)
+          ultraSend = null
+          sentModel = model.id
+          bodyToSend = body
+          sentAt = Date.now()
+          reply = await ask()
+          said = reply.ok
+            ? null
+            : await readFetchResponseTextWithinLimit(reply, MAX_REFUSAL_BYTES).catch(() => '')
+        }
+      }
+      response = reply
+      if (!reply.ok) {
+        const { status, message } = refusalWords(title, reply.status, said ?? '', key)
+        const retryAfter = reply.headers.get('retry-after')
         finish = () => this.fail(res, status, message, retryAfter)
         if (status !== 429) {
           grant.waiting.delete(question)
@@ -379,8 +433,8 @@ export class ProviderRelay {
       grant.waiting.delete(question)
       quiet.refresh()
       await passAnswerOn(
-        response,
-        { provider, key, stream: body.stream === true },
+        reply,
+        { provider, key, stream: body.stream === true, sent: sentModel },
         {
           heard: () => void quiet.refresh(),
           write: async (text) => {
@@ -426,7 +480,9 @@ export class ProviderRelay {
       clearTimeout(quiet)
       grant.calls.delete(call)
       // Also without an answer: it was sent, and the provider may count it.
-      await (this.deps.keep ?? keepAnswer)(recordOf()).catch(() => undefined)
+      if (sentRequest) {
+        await (this.deps.keep ?? keepAnswer)(recordOf()).catch(() => undefined)
+      }
       finish()
     }
   }

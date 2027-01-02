@@ -6,6 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { CareLotus } from '@/components/care-dial/CareLotus'
 import type { CareStep } from '#shared/care-dial/care-dial'
 import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
+import { UltraFastUntilMark } from '@/components/inference-providers/UltraFastUntilMark'
 import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
@@ -25,6 +26,8 @@ export function NativeChatSessionOptionPickerTrigger({
   /** Who runs the model, whose logo then stands for the agent's. */
   source?: InferenceProvider
   modelLabel: string
+  /** The model id shown, for a free Ultra-fast mark on its account. */
+  ultraFastModel?: string
   answeringModel?: string
   /** The options' values, shown after the model; empty when there are none to show. */
   optionsLabel: string
@@ -98,6 +101,7 @@ export function NativeChatSessionOptionPickerTrigger({
                 </span>
               ) : null}
               <span className="truncate text-chat-foreground">{props.modelLabel}</span>
+              <UltraFastUntilMark model={props.ultraFastModel} className="ml-0.5" />
               {optionsLabel ? (
                 <span className="shrink-0">
                   {effort ? (

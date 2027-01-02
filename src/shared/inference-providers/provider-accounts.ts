@@ -44,6 +44,8 @@ export type ProviderAccountState = {
   health: ProviderHealth | null
   test: ProviderTest | null
   limits: { at: number; limits: ProviderLimit[] } | null
+  /** When Ultra-fast ends on this computer's clock, while the provider says it is free now. */
+  ultraFastUntil?: number | null
   /** Something else answered, so nothing starts. `unproven`: a test since could not settle it. */
   stopped?: { unproven: boolean } | null
 }

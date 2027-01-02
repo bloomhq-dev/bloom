@@ -10,6 +10,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { ManagedInferenceProvider } from '#shared/inference-providers/inference-providers'
 import { errorMessage } from '#shared/errors/error-message'
+import { UltraFastUntilMark } from '@/components/inference-providers/UltraFastUntilMark'
 import { ProviderConfirm } from './ProviderConfirm'
 import { rememberedFold, rememberFold } from './provider-account-fold'
 import { ProviderKeyForm } from './ProviderKeyForm'
@@ -176,6 +177,13 @@ export function ProviderAccountRow({
   const holding = computers.filter(({ state }) => state === 'saved' || state === 'unreadable')
   const summary = accountSummary(account, provider, wording)
   const limits = accountLimitWords(account, provider.name, wording)
+  const ultraFastUntil =
+    Math.max(
+      0,
+      ...computers.map(({ state, account: known }) =>
+        state === 'saved' ? (known?.ultraFastUntil ?? 0) : 0
+      )
+    ) || null
 
   async function run(id: string, work: () => Promise<void>): Promise<void> {
     setBusy(id)
@@ -207,13 +215,16 @@ export function ProviderAccountRow({
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium">{account.name}</span>
-          <span
-            className={cn(
-              'block text-xs',
-              summary.bad ? 'text-destructive' : 'text-muted-foreground'
-            )}
-          >
-            {summary.text}
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span
+              className={cn(
+                'block text-xs',
+                summary.bad ? 'text-destructive' : 'text-muted-foreground'
+              )}
+            >
+              {summary.text}
+            </span>
+            <UltraFastUntilMark until={ultraFastUntil} />
           </span>
         </span>
         <ChevronDown

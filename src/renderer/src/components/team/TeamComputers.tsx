@@ -263,8 +263,8 @@ function BotRow({
           value={{ agent: bot.agent, launch: bot.launch, permissionMode: bot.permissionMode }}
           trigger={
             care?.stepName
-              ? { label: care.stepName, detail: own.label }
-              : { label: own.label, detail: own.detail }
+              ? { label: care.stepName, detail: own.label, model: own.model }
+              : { label: own.label, detail: own.detail, model: own.model }
           }
           care={care}
           inherit={{

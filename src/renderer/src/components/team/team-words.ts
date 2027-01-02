@@ -16,7 +16,7 @@ const configuredModel = (list: AgentSessionModelCatalogResult | undefined): stri
 export function startWords(
   start: TeamStart,
   lists: Readonly<Record<string, AgentSessionModelCatalogResult>>
-): { label: string; detail?: string; source?: InferenceProvider } {
+): { label: string; detail?: string; source?: InferenceProvider; model?: string } {
   const { agent, effort } = start
   const list = lists[agent]
   const model = start.model ?? configuredModel(list)
@@ -27,6 +27,7 @@ export function startWords(
   return {
     label: pickerRowLabel(name, source),
     source,
+    model,
     detail: [source ? null : provider, effort].filter(Boolean).join(' · ') || undefined
   }
 }

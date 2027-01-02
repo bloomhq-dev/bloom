@@ -38,12 +38,17 @@ const statusOf = (error: unknown): number => {
 
 export async function passAnswerOn(
   response: Response,
-  { provider, key, stream }: { provider: ManagedInferenceProvider; key: string; stream: boolean },
+  {
+    provider,
+    key,
+    stream,
+    sent
+  }: { provider: ManagedInferenceProvider; key: string; stream: boolean; sent?: string },
   sink: Sink,
   /** Filled while reading, so a broken-off answer still says what was known. */
   read: ReadAnswer
 ): Promise<void> {
-  const proof = answerProof(provider, response.headers)
+  const proof = answerProof(provider, response.headers, sent)
   const type = response.headers.get('content-type') ?? ''
   const streamed = /text\/event-stream/i.test(type) || (stream && !/json/i.test(type))
   const keyInJson = JSON.stringify(key).slice(1, -1)

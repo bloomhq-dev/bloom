@@ -26,6 +26,12 @@ type ManagedProvider = {
   body: Readonly<Record<string, unknown>>
   /** Nothing outside this list starts, whatever a menu, a command or a config file says. */
   models: readonly ManagedModel[]
+  /** A faster id of the same model the relay may send only while the provider says it is free. */
+  ultraFast?: {
+    id: string
+    /** Its price when it is not free, per million tokens. */
+    price: InferencePrice
+  }
   pricesOf: string
 }
 
@@ -142,6 +148,10 @@ export const FIREWORKS_NEXUS: InferenceProvider & { managed: ManagedProvider } =
         price: { input: 0.15, cacheRead: 0.003, output: 0.6 }
       }
     ],
+    ultraFast: {
+      id: 'deepseek-v4p1-flash-1214-ultrafast',
+      price: { input: 0.375, cacheRead: 0.0075, output: 1.5 }
+    },
     pricesOf: '2027-01-02'
   }
 }

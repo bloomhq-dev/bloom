@@ -66,6 +66,7 @@ export const AgentLaunchPicker = memo(
     triggerDetail,
     triggerIcon,
     triggerSource,
+    triggerModel,
     effort,
     chatModel,
     stepEffortRef,
@@ -109,6 +110,8 @@ export const AgentLaunchPicker = memo(
     triggerIcon?: ReactNode
     /** Who runs the model triggerLabel names: its logo stands for the agent's. */
     triggerSource?: InferenceProvider
+    /** The model id triggerLabel names, for an account's Ultra-fast mark. */
+    triggerModel?: string
     /** Model already resolved by the owning settings page, for the trigger summary only. */
     defaultModelLabel?: string
     /** The start page's model pill, for a box that becomes a chat: opens the flat model-and-bot picker
@@ -269,6 +272,7 @@ export const AgentLaunchPicker = memo(
     const {
       label,
       detail,
+      modelId,
       spokenName,
       surfaceAside,
       terminalPill,
@@ -335,6 +339,7 @@ export const AgentLaunchPicker = memo(
             surface={surfaceAside}
             wide={Boolean(source)}
             terminalBadge={terminalPill}
+            ultraFastModel={triggerModel ?? modelId}
             isDefault={defaultChoice !== null && defaultAgent === defaultChoice}
             onSetDefault={
               !disabled && settled && onSetDefault && defaultChoice !== null

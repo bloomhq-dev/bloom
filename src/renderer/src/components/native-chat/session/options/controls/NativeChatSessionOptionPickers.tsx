@@ -240,6 +240,8 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
     t,
     say
   )
+  const ultraFastModel =
+    model.kind.type === 'select' ? (model.fallbackModel ?? model.kind.currentValue) : undefined
   const modelReason = nativeChatSessionOptionDisabledReason(model.disabledReason, say)
   const optionsReason =
     options.length > 0 && options.every((descriptor) => !descriptor.settable)
@@ -313,6 +315,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
         source={step ? undefined : routed?.source}
         compactAgentIcon={shownAgent ?? props.agent}
         modelLabel={step ? careStepName(step, t) : modelLabel}
+        ultraFastModel={ultraFastModel}
         answeringModel={
           pendingSwitch || harnessSwitch?.pickedTargetSelection || pendingIds.has(model.id)
             ? undefined

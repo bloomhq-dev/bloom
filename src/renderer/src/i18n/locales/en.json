@@ -39339,6 +39339,7 @@
   "inferenceProviders": {
     "notKnown": "Provider not known",
     "projectSettingsOff": "Project settings of OpenCode are off here",
+    "ultraFastUntil": "Ultra-fast until {{time}}",
     "titleElsewhere": "Your OpenCode settings let {{provider}} write the titles",
     "agentElsewhere": "Your OpenCode settings let {{provider}} run “{{agent}}”"
   },

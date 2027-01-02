@@ -72,7 +72,7 @@ export async function testAccount(
   let broken: string | null = null
   await passAnswerOn(
     response,
-    { provider, key, stream: true },
+    { provider, key, stream: true, sent: model.id },
     { write: async () => undefined },
     read
   ).catch((error: unknown) => {

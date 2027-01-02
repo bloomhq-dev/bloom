@@ -1,4 +1,7 @@
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useSystemHourCycle } from '@/i18n/use-system-hour-cycle'
+import { ultraFastUntilWords } from '@/components/inference-providers/UltraFastUntilMark'
+import { useUltraFastUntilForModel } from '@/components/inference-providers/ultra-fast-status'
 import type { AgentSessionCommandDetailTuple } from '#shared/agent-session/background-tasks/agent-session-command-details'
 import { memo, useId, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
@@ -198,7 +201,10 @@ export const WorkerDockRow = memo(function WorkerDockRow({
   computerSaid?: boolean
 }) {
   const t = useTranslate()
+  const locale = useIntlLocale()
+  const hourCycle = useSystemHourCycle()
   const row = useWorkerDockShownRow(listed)
+  const ultraFastUntil = useUltraFastUntilForModel(row?.model)
   const server = useWorkerDockServer(row)
   const detailId = useId()
   const button = useRef<HTMLButtonElement>(null)
@@ -222,16 +228,23 @@ export const WorkerDockRow = memo(function WorkerDockRow({
       })
     : workerDockLoadingWords(t)
   const { run, lead, failure, detail } = words
+  const ultraFast =
+    row?.kind === 'worker' && ultraFastUntil
+      ? ultraFastUntilWords(t, ultraFastUntil, locale, hourCycle)
+      : ''
+  const facts = [words.facts, ultraFast].filter(Boolean).join(' · ')
+  const label = [words.label, ultraFast].filter(Boolean).join(' · ')
   const lineDetail = run
     ? workflowLineDetail(run, treeOpen)
     : failure && lead
       ? failureLineDetail(lead, failure)
       : detail
-  const hasMoreToSay = detail || words.facts || (workflow && !treeOpen)
+  const hasMoreToSay = detail || facts || (workflow && !treeOpen)
   const details: WorkerDockRowDetails | null =
     row && !expandedDetail && hasMoreToSay
       ? {
           ...words.card,
+          facts: facts || undefined,
           time: <WorkerDockRowTime row={row} visible={visible} />,
           run: treeOpen ? undefined : workflow
         }
@@ -272,7 +285,7 @@ export const WorkerDockRow = memo(function WorkerDockRow({
           <ActivityRowButton
             ref={button}
             data-worker-dock-open={rowId}
-            aria-label={words.label}
+            aria-label={label}
             aria-description={doing || undefined}
             aria-disabled={row ? undefined : true}
             aria-expanded={workflow ? treeOpen : wasExpanded ? Boolean(expandedDetail) : undefined}

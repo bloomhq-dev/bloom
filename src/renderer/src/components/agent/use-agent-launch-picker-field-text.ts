@@ -24,6 +24,8 @@ import type { InferenceProvider } from '#shared/inference-providers/inference-pr
 
 type LaunchSummary = {
   model?: string
+  /** The exact model id, for an account's Ultra-fast mark. */
+  modelId?: string
   /** Who runs the model, where the agent leaves that open. */
   source?: InferenceProvider
   options: string[]
@@ -46,6 +48,7 @@ type ShownPick = {
 type FieldText = {
   label: string
   detail?: string
+  modelId?: string
   /** What screen readers and voice control call the button. */
   spokenName: string
   /** Where the agent opens, as an icon at the field's right edge. */
@@ -97,6 +100,7 @@ function launchSummary(
       : null
   return {
     model: routed ? pickerRowLabel(routed.name, routed.source) : model,
+    modelId: state.currentModel,
     source: routed?.source,
     options,
     parts: model ? [model, ...options] : options
@@ -138,6 +142,7 @@ function fieldText(
   return {
     label,
     detail: detail || undefined,
+    modelId: summary.modelId,
     spokenName,
     surfaceAside,
     terminalPill: Boolean(terminalPill),
@@ -178,5 +183,6 @@ export function useAgentLaunchPickerFieldText(
     const [, parsed]: [unknown, AgentPickerDraft] = JSON.parse(summaryKey)
     return launchSummary(entry, parsed, pickedModel, defaultModelLabel, chosenOnly, chip)
   }, [entry, summaryKey, pickedModel, defaultModelLabel, chosenOnly, chip])
-  return fieldText(pick, summary, t)
+  const text = fieldText(pick, summary, t)
+  return text.modelId ? text : { ...text, modelId: draft?.choices.model ?? pickedModel?.id }
 }
