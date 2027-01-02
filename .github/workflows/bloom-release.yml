@@ -1,4 +1,5 @@
-# Builds the DMG on a Mac of GitHub and puts it up as a DRAFT. Only by hand, only from main. A person looks at it and publishes.
+# Builds the DMG on a Mac of GitHub and puts it up as a DRAFT. Only by hand, only from main. It is not signed: a person
+# puts the signed one of blood/mac/dmg.sh --sign in its place, and publishes.
 name: Release draft
 
 on:
@@ -75,7 +76,7 @@ jobs:
             echo
             echo '- Try this DMG on a Mac first: GitHub cannot open it with a window.'
             echo '- It was not searched for the private words of the owner. Do that on the Mac of the owner.'
-            echo '- It has no Apple certificate, so macOS warns at the first start.'
+            echo '- It has no Apple certificate, so it is only to try. Put the DMG of `blood/mac/dmg.sh --sign` and its checksum in its place.'
             echo
             echo 'SHA-256:'
             echo
