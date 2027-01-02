@@ -12,7 +12,7 @@ export function AgentPickerRailTab({
   matched,
   disabledReason,
   variant = 'launch',
-  named = false,
+  inBar = false,
   onClick,
   children,
   ref,
@@ -25,8 +25,8 @@ export function AgentPickerRailTab({
   matched?: boolean
   disabledReason?: string
   variant?: AgentPickerRailVariant
-  /** Its name stands in it, so only a reason needs a label. */
-  named?: boolean
+  /** One of a row, where the rail stands beside the models. */
+  inBar?: boolean
   onClick: () => void
   children: ReactNode
 }) {
@@ -48,7 +48,7 @@ export function AgentPickerRailTab({
   return (
     <Tooltip
       delayDuration={disabledReason ? 0 : undefined}
-      open={tipOpen && (!named || Boolean(disabledReason))}
+      open={tipOpen}
       onOpenChange={setTipOpen}
     >
       <TooltipTrigger asChild>
@@ -86,9 +86,8 @@ export function AgentPickerRailTab({
             }
           }}
           className={cn(
-            named
-              ? 'relative flex h-7 shrink-0 items-center gap-1.5 rounded-[8px] px-2 text-xs whitespace-nowrap'
-              : 'relative mx-auto grid size-[30px] shrink-0 place-items-center rounded-[8px]',
+            'relative grid shrink-0 place-items-center',
+            inBar ? 'size-[26px] rounded-[7px]' : 'mx-auto size-[30px] rounded-[8px]',
             'outline-none transition-[color,background-color,opacity] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset',
             disabledReason
               ? 'cursor-not-allowed text-foreground opacity-40'
@@ -110,12 +109,11 @@ export function AgentPickerRailTab({
             <span className="absolute right-0.5 top-0.5 size-1 rounded-full bg-foreground/55" />
           ) : null}
           {children}
-          {named ? <span>{label}</span> : null}
         </button>
       </TooltipTrigger>
       {/* Beside the rail, so the label never covers the list. */}
       <TooltipContent
-        side={named ? 'top' : 'left'}
+        side={inBar ? 'top' : 'left'}
         sideOffset={6}
         onPointerDownOutside={(event) => {
           if (

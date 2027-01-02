@@ -30,12 +30,13 @@ export function AgentLaunchSetupSearchInput({
   hasGlobalSearch?: boolean
   searchPlaceholder?: string
   searching: boolean
-  variant?: 'pill' | 'switcher'
+  variant?: 'pill' | 'switcher' | 'field'
 }): React.JSX.Element {
   const t = useTranslate()
-  const isSwitcher = variant === 'switcher'
+  const isSwitcher = variant !== 'pill'
   const switcherLabel = isSwitcher
     ? (searchPlaceholder ??
+      (variant === 'field' ? t('agentPicker.searchAllModels', 'Search all models') : null) ??
       t('agentPicker.searchAllModelsAndAgentsEllipsis', 'Search all models and agents…'))
     : undefined
   const ariaLabel =

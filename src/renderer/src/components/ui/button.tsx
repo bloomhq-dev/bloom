@@ -77,6 +77,8 @@ const buttonVariants = cva(
         'choice-chip': `${mutedGhostButtonClasses} font-normal aria-expanded:bg-accent aria-expanded:text-foreground`,
         'choice-toggle': `${outlineButtonClasses} dark:bg-transparent ${choiceToggleClasses}`,
         'choice-toggle-quiet': `${mutedGhostButtonClasses} border border-transparent ${choiceToggleClasses}`,
+        // A choice whose ground is drawn under it (`SlidingGround`), so only the others fill on hover.
+        'choice-ground': `text-muted-foreground hover:bg-foreground/7 dark:hover:bg-foreground/8 aria-pressed:hover:bg-transparent dark:aria-pressed:hover:bg-transparent ${insetFocusRingClasses}`,
         // `outline` for a toggle that stays filled while its panel is open.
         'outline-disclosure': `${outlineButtonClasses} aria-expanded:bg-accent dark:aria-expanded:bg-accent`,
         // `outline-disclosure` for a form field, whose dark border also turns red while invalid.
@@ -176,6 +178,9 @@ const buttonVariants = cva(
           "h-7 justify-start gap-2 px-2 text-[13px] font-normal has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         'choice-row':
           'h-auto min-h-13 w-full justify-start gap-3 px-2 py-1.75 text-left leading-5 font-normal whitespace-normal has-[>svg]:px-2',
+        // A row of a menu with its sign in the first column: one line, two where the menu is wide.
+        'menu-choice':
+          'h-7 gap-0 rounded-md py-0 pr-2 pl-0 text-left font-normal whitespace-normal has-[>svg]:px-0 @xl/menu:h-9',
         'code-chip':
           "h-6 gap-1.5 rounded-sm px-1.75 text-xs has-[>svg]:px-1.75 [&_svg:not([class*='size-'])]:size-3",
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",

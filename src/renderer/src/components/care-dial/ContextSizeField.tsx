@@ -1,5 +1,4 @@
-import { useId } from 'react'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { ChoiceField, NoChoice } from '../native-chat/session/options/menu/ChoiceField'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { managedChoice } from '#shared/agent-session/options/model-catalog/model-origin'
 import { formatContextTokenCount } from '#shared/native-chat/native-chat-context-usage-summary'
@@ -29,8 +28,12 @@ function helpFor({ size, sizes, window, recommended }: Choice, t: Translate) {
     : t('contextSize.smaller', 'Summarizes sooner, and costs less')
 }
 
-/** How much context the chosen model works with in this chat; nothing where there is no choice. */
-export function ContextSizeRow({
+/** Wider for more, without the largest taking all. */
+const weightOf = (size: number | null, window: number | null): number =>
+  ((size ?? window ?? 400_000) / 200_000) ** 0.4
+
+/** How much context the chosen model works with in this chat. */
+export function ContextSizeField({
   agent,
   model,
   control,
@@ -38,64 +41,28 @@ export function ContextSizeRow({
   onPick
 }: {
   agent: string
-  model: string | undefined
+  model: string
   control: ChatContextControl
   /** The next message starts another agent, so the size counts at once. */
   startsAnew: boolean
   onPick: () => void
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const labelId = useId()
-  const helpId = useId()
   const { answer, choose } = control
-  const choice = model === undefined ? null : contextChoice(answer, agent, model)
-  if (!choice || model === undefined) {
+  const choice = contextChoice(answer, agent, model)
+  if (!choice) {
     return null
   }
   const { started, running } = answer
   const now = started && contextChoice(started, agent, model)
   const waits = running && !startsAnew && (now ? now.size !== choice.size : choice.isOwn)
-  const help = helpFor(choice, t)
   return (
-    <div data-context-size="" className="shrink-0 border-t border-border px-2.5 pt-2 pb-2">
-      <div className="flex items-center gap-3">
-        <span id={labelId} className="shrink-0 text-xs text-muted-foreground">
-          {t('contextSize.title', 'Context')}
-        </span>
-        <ToggleGroup
-          type="single"
-          variant="segmented"
-          size="xs"
-          spacing={0.5}
-          className="min-w-0 flex-1"
-          aria-labelledby={labelId}
-          aria-describedby={helpId}
-          value={choice.size === null ? STANDARD : String(choice.size)}
-          onValueChange={(value) => {
-            const size = choice.sizes.find(
-              (each) => (each === null ? STANDARD : String(each)) === value
-            )
-            if (size !== undefined) {
-              onPick()
-              // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: taken from CONTEXT_SIZES by contextChoice.
-              choose(choice.model, size as ContextPick)
-            }
-          }}
-        >
-          {choice.sizes.map((size) => (
-            <ToggleGroupItem
-              key={size ?? STANDARD}
-              value={size === null ? STANDARD : String(size)}
-              className="flex-1"
-            >
-              {sizeName(size, t)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
-      <p id={helpId} aria-live="polite" className="pt-1 text-2xs text-muted-foreground">
-        {[
-          help,
+    <div data-context-size="">
+      <ChoiceField
+        title={t('contextSize.title', 'Context')}
+        value={choice.size === null ? STANDARD : String(choice.size)}
+        says={[
+          helpFor(choice, t),
           waits
             ? now
               ? t(
@@ -108,12 +75,39 @@ export function ContextSizeRow({
         ]
           .filter(Boolean)
           .join('. ')}
-      </p>
+        choices={choice.sizes.map((size) => ({
+          value: size === null ? STANDARD : String(size),
+          label: sizeName(size, t),
+          says: helpFor({ ...choice, size }, t),
+          weight: weightOf(size, choice.window)
+        }))}
+        onPick={(value) => {
+          const size = choice.sizes.find(
+            (each) => (each === null ? STANDARD : String(each)) === value
+          )
+          if (size !== undefined) {
+            onPick()
+            // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: taken from CONTEXT_SIZES by contextChoice.
+            choose(choice.model, size as ContextPick)
+          }
+        }}
+      />
     </div>
   )
 }
 
-/** Beside a model's name: how much it works with, where that is known. */
+/** The context of a model that has one size. */
+export function OneContextSize({ size }: { size: string }): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <NoChoice
+      title={t('contextSize.title', 'Context')}
+      says={t('contextSize.only', '{{size}}, the one size this model has', { size })}
+    />
+  )
+}
+
+/** How much a model works with, where that is known. */
 export function chosenContextWords(
   control: ChatContextControl | null,
   agent: string,

@@ -1,5 +1,4 @@
 import { memo, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
@@ -16,7 +15,6 @@ import {
   nativeChatModelPillLabel,
   nativeChatOptionValuesLabel,
   nativeChatOptionsPillTitle,
-  nativeChatSessionOptionActionLabel,
   nativeChatSessionChoiceLabel,
   selectedNativeChatChoice,
   nativeChatSessionOptionDisabledReason
@@ -27,16 +25,15 @@ import { withPendingValue, type PendingPick } from './native-chat-session-option
 import { runSessionOptionSurfaceCall } from './native-chat-session-option-surface-call'
 import { steppedEffortLevel } from '#shared/native-chat/input/session-options/native-chat-effort-levels'
 import { useEffortLabel } from './NativeChatEffortLabel'
-import { NativeChatModelCombobox } from './NativeChatModelCombobox'
 import { useNativeChatPickerFocusReturn } from '../../../composer/focus/native-chat-picker-focus-return'
-import { NativeChatSessionOptionRows } from './NativeChatSessionOptionRows'
-import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWriteGroup'
 import { NativeChatSessionOptionPickerTrigger } from './NativeChatSessionOptionPickerTrigger'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { nativeChatMenuContext } from './native-chat-menu-context'
 import { fitToChat, focusOpenedModelMenu } from './native-chat-menu-focus'
-import { NativeChatModelMenuColumns } from './NativeChatModelMenuColumns'
-import { NativeChatHarnessSwitcherPopover } from './NativeChatHarnessSwitcherPopover'
+import { NativeChatModelMenu } from '../menu/NativeChatModelMenu'
+import { useOwnPickNote, useRememberedOwnSetup } from '../menu/use-remembered-own-setup'
+import { usePressAndSlide } from '../menu/use-press-and-slide'
+import { cn } from '@/lib/class-names'
 import { pendingSwitchWords } from './HarnessPendingSwitchNotice'
 import {
   harnessSwitchOptionsLabel,
@@ -47,7 +44,6 @@ import { isAgentSessionProviderSwitchReleased } from '../../../../../../../share
 import { useNativeChatViewGuard } from '../../../pane/ownership/native-chat-view-memory'
 import { shownRoutedModel } from './native-chat-routed-model'
 import { chatCareDial } from '@/components/care-dial/chat-care-dial'
-import { CareDialSteps } from '@/components/care-dial/CareDialSteps'
 import { careStepName } from '@/components/care-dial/care-dial-words'
 import type { ChatCareControl } from '@/components/care-dial/use-chat-care-dial'
 import { useNativeChatShownChat } from '../../../pane/ownership/use-native-chat-shown-chat'
@@ -187,6 +183,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
   const optionsLabel = harnessSwitch
     ? harnessSwitchOptionsLabel(pendingSwitch, liveOptionsLabel, say)
     : liveOptionsLabel
+  const ownPick = useOwnPickNote()
   const care = props.careDial
     ? chatCareDial({
         dial: props.careDial,
@@ -194,9 +191,17 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
         harnessSwitch,
         model,
         options,
-        set: (descriptor, value) => set(descriptor, value, true)
+        set: (descriptor, value) => set(descriptor, value, true),
+        onOwnPick: ownPick.note
       })
     : null
+  useRememberedOwnSetup(ownPick, care, props.careDial?.own)
+  const press = usePressAndSlide({
+    open,
+    canOpen,
+    onOpen: () => setOpen(true),
+    onClose: () => setOpen(false)
+  })
   const write = (descriptor: SessionOptionDescriptor, value: SessionOptionValue): void => {
     care?.noteOwnPick(descriptor.id)
     props.onSet(descriptor, value)
@@ -279,7 +284,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
     say
   ).replaceAll(' · ', ' ')
   const shownName = step && careStepName(step, t)
-  const { chosen, contextRow, ownSize } = nativeChatMenuContext({
+  const menuContext = nativeChatMenuContext({
     care,
     context: props.careDial?.context ?? null,
     agent: props.agent,
@@ -287,7 +292,10 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
     harnessSwitch,
     onPick: focusReturn.notePick
   })
-  const shownOptions = [step ? (pendingSwitch ? '' : besideStep) : optionsLabel, ownSize]
+  const shownOptions = [
+    step ? (pendingSwitch ? '' : besideStep) : optionsLabel,
+    menuContext.ownSize
+  ]
     .filter(Boolean)
     .join(' · ')
 
@@ -325,6 +333,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
             options.some(sessionOptionDispatchUnconfirmed))
         }
         triggerRef={focusReturn.triggerRef}
+        press={press}
         // Why: a popover trigger opens on Enter and Space only; a menu also takes ArrowDown.
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' && canOpen) {
@@ -341,11 +350,13 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
         side="top"
         collisionPadding={8}
         className={
-          care
-            ? '@container/menu flex max-h-(--radix-popover-content-available-height) w-[min(38rem,max(20rem,var(--chat-width,38rem)),var(--radix-popover-content-available-width))] flex-col'
-            : harnessSwitch
-              ? 'flex w-[min(26rem,var(--radix-popover-content-available-width))] max-w-(--radix-popover-content-available-width) flex-col'
-              : 'flex w-96 max-w-(--radix-popover-content-available-width) flex-col'
+          // Why 578px: two columns from 36rem inside the border. One width for every maker.
+          cn(
+            'group/menu @container/menu flex max-h-(--radix-popover-content-available-height) flex-col',
+            care
+              ? 'w-[min(578px,max(20rem,var(--chat-width,578px)),var(--radix-popover-content-available-width))]'
+              : 'w-[min(26rem,var(--radix-popover-content-available-width))]'
+          )
         }
         onOpenAutoFocus={(event) => {
           setRequestedOptionId(null)
@@ -369,83 +380,24 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
           }
         }}
       >
-        <NativeChatModelMenuColumns
-          steps={
-            care ? (
-              <CareDialSteps
-                care={care}
-                disabledReason={pendingSwitch ? null : model.settable ? null : (modelReason ?? '')}
-                onTurn={(next) => {
-                  focusReturn.notePick()
-                  care.turn(next)
-                }}
-                onClose={() => setOpen(false)}
-              />
-            ) : null
-          }
-        >
-          {harnessSwitch ? (
-            <NativeChatHarnessSwitcherPopover
-              harnessSwitch={care?.harnessSwitch ?? harnessSwitch}
-              model={model}
-              options={options}
-              pendingIds={pendingIds}
-              cliUpdate={props.cliUpdate}
-              onActiveCliUpdated={demandModelCatalog}
-              onSetOption={set}
-              // A slow save may finish after the user closes and reopens the picker.
-              onClose={() =>
-                setPicker((current) => (current === picker ? { open: false } : current))
-              }
-              onNotePick={focusReturn.notePick}
-              chosen={chosen}
-              contextRow={contextRow}
-            />
-          ) : (
-            <>
-              {model.kind.type === 'select' && !model.action ? (
-                <NativeChatModelCombobox
-                  agent={props.agent}
-                  choices={model.kind.choices}
-                  currentValue={model.fallbackModel ?? model.kind.currentValue}
-                  readOnly={!model.settable}
-                  readOnlyReason={modelReason}
-                  busy={pendingIds.has(model.id)}
-                  onSelect={(value) => set(model, value)}
-                  cliUpdate={props.cliUpdate}
-                  chosen={chosen}
-                />
-              ) : (
-                <NativeChatSessionOptionWriteGroup
-                  busy={pendingIds.has(model.id)}
-                  className="flex flex-col p-1"
-                >
-                  {modelReason && !model.settable ? (
-                    <div className="px-2 py-1 text-xs text-muted-foreground">{modelReason}</div>
-                  ) : null}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    disabled={!model.settable}
-                    className="w-full justify-start"
-                    onClick={() => act(model)}
-                  >
-                    {nativeChatSessionOptionActionLabel(model, say)}
-                  </Button>
-                </NativeChatSessionOptionWriteGroup>
-              )}
-              <NativeChatSessionOptionRows
-                options={options}
-                shownReason={model.settable ? null : modelReason}
-                pendingIds={pendingIds}
-                onSet={set}
-                onAction={act}
-              />
-              {contextRow}
-            </>
-          )}
-        </NativeChatModelMenuColumns>
+        <NativeChatModelMenu
+          care={care}
+          harnessSwitch={harnessSwitch}
+          agent={props.agent}
+          model={model}
+          modelReason={modelReason}
+          options={options}
+          pendingIds={pendingIds}
+          cliUpdate={props.cliUpdate}
+          onActiveCliUpdated={demandModelCatalog}
+          context={menuContext}
+          onSet={set}
+          onAction={act}
+          onNotePick={focusReturn.notePick}
+          onClose={() => setOpen(false)}
+          // A slow save may finish after the user closes and reopens the picker.
+          onSaved={() => setPicker((current) => (current === picker ? { open: false } : current))}
+        />
       </PopoverContent>
     </Popover>
   )

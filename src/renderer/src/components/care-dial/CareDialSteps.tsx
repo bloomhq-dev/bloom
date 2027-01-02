@@ -1,12 +1,12 @@
-import { Settings2 } from 'lucide-react'
+import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { Button } from '@/components/ui/button'
+import { SlidingGround } from '@/components/ui/sliding-ground'
 import { useTranslate } from '@/i18n/use-translate'
-import { appStoreActions } from '@/store/actions'
 import { CARE_STEPS, type CareStep } from '#shared/care-dial/care-dial'
-import type { ChatCareDial } from './chat-care-dial'
+import type { CareSide } from './chat-care-dial'
 import { focusModelSearch } from './care-dial-focus'
 import { CareLotus } from './CareLotus'
-import { careDialTitle, careStepName, careStepUse } from './care-dial-words'
+import { careDialTitle, careStepName, careStepUse, ownSetupUse } from './care-dial-words'
 
 /** The browser's own Tab order stays; arrows go through the steps, and typing goes to the search. */
 function onKeys(event: React.KeyboardEvent<HTMLElement>): void {
@@ -28,99 +28,123 @@ function onKeys(event: React.KeyboardEvent<HTMLElement>): void {
   rows[(at + by + rows.length) % rows.length]?.focus()
 }
 
-/** One line where it fits; else it breaks between the two and never inside one. */
-const StepUse = ({ parts: [runs, workers] }: { parts: [string, string] }): React.JSX.Element => (
-  <>
-    <span className="inline-block">{runs},</span> <span className="inline-block">{workers}</span>
-  </>
-)
-
-/** The menu's narrow side: three steps, each with what it runs, and the way to the settings. */
-export function CareDialSteps({
-  care,
-  disabledReason,
+function StepRow({
+  step,
+  sign,
+  name,
+  use,
+  pressed,
+  disabled,
   onTurn,
   onClose
 }: {
-  care: ChatCareDial
+  step: CareStep | 'own'
+  sign: React.ReactNode
+  name: string
+  use: string
+  pressed: boolean
+  disabled: boolean
+  onTurn: () => void
+  onClose: () => void
+}): React.JSX.Element {
+  return (
+    <Button
+      type="button"
+      variant="choice-ground"
+      size="menu-choice"
+      data-care-step={step}
+      aria-pressed={pressed}
+      disabled={disabled}
+      title={use}
+      // One line each where the menu is one column, the uses under each other.
+      className="col-span-3 grid grid-cols-subgrid @xl/menu:grid-cols-[2.25rem_minmax(0,1fr)] @xl/menu:content-center"
+      onClick={onTurn}
+      onKeyDown={(event) => {
+        // As in the model list: Enter picks and is done, a click leaves the menu open.
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          onTurn()
+          onClose()
+        }
+      }}
+    >
+      <span className="flex justify-center @xl/menu:row-span-2">{sign}</span>
+      <span className="truncate pr-3 text-[13px] leading-4 font-medium text-foreground @xl/menu:pr-0">
+        {name}
+      </span>
+      <span className="truncate text-2xs leading-[15px] text-muted-foreground">{use}</span>
+    </Button>
+  )
+}
+
+/** The menu's left column: three steps, each with what it runs, and the person's last own choice. */
+export function CareDialSteps({
+  side,
+  disabledReason,
+  onNotePick,
+  onClose
+}: {
+  side: CareSide
   disabledReason: string | null
-  onTurn: (step: CareStep) => void
+  onNotePick: () => void
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { agent, step, missing } = care
+  const { agent, step, missing, own } = side
+  const gone = t('careDial.missing', 'Its model is not available here.')
   return (
     <div
       role="group"
       aria-label={careDialTitle(t)}
       data-care-dial=""
-      className="relative flex shrink-0 flex-col gap-0.5 border-b border-border bg-foreground/3 p-1.5 @lg/menu:w-48 @lg/menu:border-r @lg/menu:border-b-0"
+      className="h-full border-b border-border p-1 @xl/menu:border-r @xl/menu:border-b-0"
       onKeyDown={onKeys}
     >
-      <div className="flex h-7 items-center px-2 text-xs font-medium text-muted-foreground">
-        {careDialTitle(t)}
+      <div
+        // Another agent's steps are other places, so the ground does not slide between them.
+        key={agent}
+        className="relative isolate grid grid-cols-[2.25rem_auto_minmax(0,1fr)] @xl/menu:flex @xl/menu:flex-col"
+      >
+        <SlidingGround
+          of='[aria-pressed="true"]'
+          at={step ?? (own?.inUse ? 'own' : null)}
+          tone="selected"
+        />
+        {CARE_STEPS.map((candidate) => (
+          <StepRow
+            key={candidate}
+            step={candidate}
+            sign={<CareLotus step={candidate} className="h-[15px] w-5" />}
+            name={careStepName(candidate, t)}
+            use={missing.includes(candidate) ? gone : careStepUse(agent, candidate, t).join(', ')}
+            pressed={candidate === step}
+            disabled={disabledReason !== null || missing.includes(candidate)}
+            onTurn={() => {
+              onNotePick()
+              side.turn(candidate)
+            }}
+            onClose={onClose}
+          />
+        ))}
+        {own ? (
+          <StepRow
+            step="own"
+            sign={<AgentVariantIcon agent={agent} size={14} />}
+            name={t('careDial.own.name', 'Your own')}
+            use={own.missing ? gone : ownSetupUse(agent, own.setup)}
+            pressed={own.inUse}
+            disabled={disabledReason !== null || own.missing}
+            onTurn={() => {
+              onNotePick()
+              own.turn()
+            }}
+            onClose={onClose}
+          />
+        ) : null}
       </div>
-      {agent === null ? (
-        <p className="px-2 pb-1 text-xs text-muted-foreground">
-          {t('careDial.withoutSteps', '{{agent}} has no Light, Balanced or Thorough.', {
-            agent: care.agentWithoutSteps
-          })}
-        </p>
-      ) : (
-        CARE_STEPS.map((candidate) => {
-          const gone = missing.includes(candidate)
-          return (
-            <Button
-              key={candidate}
-              type="button"
-              variant="choice-toggle-quiet"
-              size="choice-row"
-              data-care-step={candidate}
-              aria-pressed={candidate === step}
-              disabled={disabledReason !== null || gone}
-              onClick={() => onTurn(candidate)}
-              onKeyDown={(event) => {
-                // As in the model list: Enter picks and is done, a click leaves the menu open.
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  onTurn(candidate)
-                  onClose()
-                }
-              }}
-            >
-              <CareLotus step={candidate} className="h-[17px] w-[22px]" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] leading-[18px] font-medium text-foreground">
-                  {careStepName(candidate, t)}
-                </span>
-                <span className="block text-2xs leading-[15px] text-pretty text-muted-foreground">
-                  {gone ? (
-                    t('careDial.missing', 'Its model is not available here.')
-                  ) : (
-                    <StepUse parts={careStepUse(agent, candidate, t)} />
-                  )}
-                </span>
-              </span>
-            </Button>
-          )
-        })
-      )}
       {disabledReason ? (
         <p className="px-2 py-1 text-xs text-muted-foreground">{disabledReason}</p>
       ) : null}
-      <Button
-        type="button"
-        variant="ghost-muted-inset"
-        size="menu-row"
-        className="absolute top-1.5 right-1.5 @lg/menu:static @lg/menu:mt-auto @lg/menu:w-full"
-        onClick={() => {
-          onClose()
-          appStoreActions.openTeamPage()
-        }}
-      >
-        <Settings2 className="size-3.5" />
-        {t('careDial.options', 'Options')}
-      </Button>
     </div>
   )
 }

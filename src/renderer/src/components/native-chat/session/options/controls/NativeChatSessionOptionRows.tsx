@@ -60,7 +60,7 @@ function withEarlierRows(
   return gone.length === 0 ? current : sortNativeChatSessionOptions([...current, ...gone])
 }
 
-const isEffortLevels = (descriptor: SessionOptionDescriptor): boolean =>
+export const isEffortLevels = (descriptor: SessionOptionDescriptor): boolean =>
   descriptor.category === 'thought_level' && descriptor.kind.type === 'select' && !descriptor.action
 
 /** Speed renders as one chip (Fast on/off, or a tier list), so it shares the effort row. */
@@ -69,7 +69,7 @@ const isSpeedChip = (descriptor: SessionOptionDescriptor): boolean =>
   ((descriptor.kind.type === 'boolean' && descriptor.id === 'fastMode') ||
     speedButtonTiers(descriptor) !== null)
 
-const isFooterChip = (descriptor: SessionOptionDescriptor): boolean =>
+export const isFooterChip = (descriptor: SessionOptionDescriptor): boolean =>
   descriptor.id === 'ultracode' || isSpeedChip(descriptor)
 
 function LevelSegment(props: {
@@ -276,6 +276,45 @@ function OptionRow(props: {
         ))}
       </ToggleGroup>
     </div>
+  )
+}
+
+/** One option outside the rows: a bare chip, or a line with its name. */
+export function NativeChatSessionOptionRow({
+  descriptor,
+  chip,
+  busy,
+  onSet,
+  onAction
+}: {
+  descriptor: SessionOptionDescriptor
+  chip: boolean
+  busy: boolean
+  onSet: (value: SessionOptionValue) => void
+  onAction: () => void
+}): React.JSX.Element {
+  const reason = descriptor.settable
+    ? null
+    : nativeChatSessionOptionDisabledReason(descriptor.disabledReason, say)
+  return (
+    <NativeChatSessionOptionWriteGroup busy={busy} className={cn(chip && 'shrink-0')}>
+      <div
+        data-option-id={descriptor.id}
+        className={cn(chip && 'flex')}
+        title={chip ? (reason ?? undefined) : undefined}
+      >
+        <OptionRow
+          descriptor={descriptor}
+          layout={chip ? 'inline' : 'settings'}
+          gone={false}
+          onSet={onSet}
+          onAction={onAction}
+        />
+        {reason && !chip ? (
+          <div className="pb-1 text-xs text-muted-foreground">{reason}</div>
+        ) : null}
+      </div>
+    </NativeChatSessionOptionWriteGroup>
   )
 }
 

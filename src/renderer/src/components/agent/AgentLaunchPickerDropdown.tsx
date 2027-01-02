@@ -4,9 +4,11 @@ import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentLaunchPickerPane } from './AgentLaunchPickerPane'
 import type { ChosenModel } from './AgentPickerModelRow'
+import type { ModelTuneParts } from './AgentLaunchModelTune'
 import { useScrollRevealScrollbar } from './agent-picker-rail-scroll'
 import {
   AGENT_PICKER_FOOTER_ROW_HEIGHT,
+  AgentPickerAgentList,
   AgentPickerAgentRail,
   agentPickerBodyHeight,
   AgentPickerBlankTerminalPane,
@@ -98,6 +100,18 @@ export type AgentLaunchPickerDropdownPick = (
   modelPicked?: boolean
 ) => void
 
+/** What `arrange` places: the agents, and refs to where the shown agent's pane puts its own parts. */
+export type AgentPickerParts = {
+  agents: ReactNode
+  /** The agent whose pane is showing. */
+  agent: string
+  label: string
+  searching: boolean
+  modelsRef: (node: HTMLElement | null) => void
+  searchRef: (node: HTMLElement | null) => void
+  tuneRef: (node: HTMLElement | null) => void
+}
+
 export type AgentLaunchPickerDropdownProps = {
   entries: AgentPickerEntry[]
   /** The agent the form holds now. */
@@ -141,8 +155,10 @@ export type AgentLaunchPickerDropdownProps = {
   footer?: ReactNode
   /** Placeholder rail tiles while the agent list loads. */
   loadingAgents?: number
-  /** Agents as named tabs over the models instead of icons beside them. */
-  tabsOnTop?: boolean
+  /** Lays the parts out itself, in place of the rail beside the models. */
+  arrange?: (parts: AgentPickerParts) => ReactNode
+  /** With `arrange`: what stands for the levels and switches of the model. */
+  tune?: (parts: ModelTuneParts) => ReactNode
   chosen?: ChosenModel
 }
 
@@ -304,7 +320,11 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
     <div
       {...scrollReveal}
       // Why: search and two model rows stay whole in a short window; the menu scrolls instead.
-      className="scrollbar-sleek flex min-h-0 flex-col overflow-x-hidden overflow-y-auto [&_[cmdk-list]]:min-h-18 [&_[cmdk-root]]:min-h-28"
+      className={
+        props.arrange
+          ? 'flex min-h-0 flex-col'
+          : 'scrollbar-sleek flex min-h-0 flex-col overflow-x-hidden overflow-y-auto [&_[cmdk-list]]:min-h-18 [&_[cmdk-root]]:min-h-28'
+      }
       // Room for the rows around the rail: leading and trailing choices, effort, permission, Open as.
       style={
         isSwitcher
@@ -334,16 +354,27 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
           }
         />
       ) : null}
-      <AgentPickerAgentRail
-        {...rail}
-        variant={variant}
-        paneRef={railPane.paneRef}
-        searchRef={terminalPane && blankTerminal ? undefined : railPane.searchRef}
-        sideRef={isSwitcher || (terminalPane && blankTerminal) ? undefined : railPane.sideRef}
-        searching={searching}
-        onTop={props.tabsOnTop}
-        listPx={isSwitcher ? SWITCHER_GEOMETRY.list : undefined}
-      />
+      {props.arrange ? (
+        props.arrange({
+          agents: <AgentPickerAgentList {...rail} variant={variant} inBar />,
+          agent: paneId,
+          label: pane.label,
+          searching,
+          modelsRef: railPane.paneRef,
+          searchRef: railPane.searchRef,
+          tuneRef: railPane.sideRef
+        })
+      ) : (
+        <AgentPickerAgentRail
+          {...rail}
+          variant={variant}
+          paneRef={railPane.paneRef}
+          searchRef={terminalPane && blankTerminal ? undefined : railPane.searchRef}
+          sideRef={isSwitcher || (terminalPane && blankTerminal) ? undefined : railPane.sideRef}
+          searching={searching}
+          listPx={isSwitcher ? SWITCHER_GEOMETRY.list : undefined}
+        />
+      )}
       {terminalPane && blankTerminal ? (
         railPane.frame(
           <AgentPickerBlankTerminalPane
@@ -376,9 +407,10 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
           frame={railPane.frame}
           searchSlot={railPane.searchSlot}
           effortSlot={isSwitcher ? null : railPane.sideSlot}
+          tuneSlot={props.arrange ? railPane.sideSlot : null}
         />
       )}
-      {props.footer}
+      {props.arrange ? null : props.footer}
     </div>
   )
 }

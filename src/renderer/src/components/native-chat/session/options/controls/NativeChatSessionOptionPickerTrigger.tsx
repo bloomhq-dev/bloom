@@ -10,6 +10,7 @@ import type { InferenceProvider } from '#shared/inference-providers/inference-pr
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
+import type { usePressAndSlide } from '../menu/use-press-and-slide'
 import { NativeChatEffortLabel } from './NativeChatEffortLabel'
 
 export function NativeChatSessionOptionPickerTrigger({
@@ -37,6 +38,7 @@ export function NativeChatSessionOptionPickerTrigger({
   dispatched: boolean
   triggerRef: React.Ref<HTMLButtonElement>
   onKeyDown: React.KeyboardEventHandler<HTMLButtonElement>
+  press: ReturnType<typeof usePressAndSlide>
 }): React.JSX.Element {
   const t = useTranslate()
   const { optionsLabel, effort, answeringModel } = props
@@ -62,8 +64,10 @@ export function NativeChatSessionOptionPickerTrigger({
             className={
               answeringModel ? 'max-w-[min(24rem,100%)]' : props.agentIcon ? 'max-w-72' : 'max-w-64'
             }
+            onPointerDown={props.press.onPointerDown}
+            onMouseDown={props.press.onMouseDown}
             onClick={(event) => {
-              if (props.disabled) {
+              if (props.disabled || props.press.isEndOfPress()) {
                 event.preventDefault()
               }
             }}

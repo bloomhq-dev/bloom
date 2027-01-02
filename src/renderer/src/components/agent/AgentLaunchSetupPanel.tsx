@@ -31,6 +31,8 @@ import { Command, CommandList, CommandGroup, CommandSeparator } from '@/componen
 import { useTranslate } from '@/i18n/use-translate'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { AgentLaunchSetupSelectFooter } from './AgentLaunchSetupFooter'
+import { AgentLaunchModelTune, type ModelTuneParts } from './AgentLaunchModelTune'
+import { modelLine, modelRowsLayout } from './model-line'
 import { NativeChatSessionOptionWriteGroup } from '../native-chat/session/options/controls/NativeChatSessionOptionWriteGroup'
 import {
   acceptAgentPickerArguments,
@@ -82,6 +84,9 @@ export type AgentLaunchSetupPanelProps = {
   /** Lists older models with the rest instead of folding them. */
   flatModelList?: boolean
   chosen?: ChosenModel
+  /** Stands for the footer's levels and switches, in `tuneSlot`; the list then hugs its rows. */
+  tune?: (parts: ModelTuneParts) => ReactNode
+  tuneSlot?: HTMLElement | null
 }
 
 const unframed = (pane: ReactNode) => pane
@@ -144,6 +149,7 @@ export function AgentLaunchModelList(props: ModelListProps) {
   const frame = props.frame ?? unframed
   const density = props.density ?? 'model'
   const isSwitcher = density === 'switcher'
+  const inMenu = props.tune !== undefined
   const t = useTranslate()
   const enterPick = useRef(false)
   const takeEnterPick = () => {
@@ -210,6 +216,12 @@ export function AgentLaunchModelList(props: ModelListProps) {
     searching
   )
 
+  const hasLines = inMenu && modelRows.rows.some((model) => modelLine(props.agent, model, t))
+  const nameOf = (model: { id: string; label: string }): string => {
+    const words = entry ? routedModelWords(entry.agent, model) : null
+    return words ? pickerRowLabel(words.name, words.source) : model.label
+  }
+  const currentRow = [...models, ...modelRows.rows].find(({ id }) => id === currentModel)
   const renderModelRow = (model: (typeof modelRows.rows)[number]) => {
     const current =
       !browsing && (model.unlisted || (currentModel === model.id && !modelInArguments))
@@ -219,7 +231,8 @@ export function AgentLaunchModelList(props: ModelListProps) {
         key={model.id}
         value={model.id}
         source={routed?.source}
-        label={routed ? pickerRowLabel(routed.name, routed.source) : model.label}
+        label={nameOf(model)}
+        line={inMenu ? (modelLine(props.agent, model, t) ?? '') : undefined}
         detail={(entry && piModelProviderDetail(entry, model)) ?? modelRows.details.get(model.id)}
         legacy={Boolean(modelQuery.trim() && model.legacy)}
         current={current}
@@ -243,7 +256,7 @@ export function AgentLaunchModelList(props: ModelListProps) {
       disabled={!search && modelPicksDisabled}
       value={modelQuery}
       onValueChange={updateModelQuery}
-      variant={isSwitcher ? 'switcher' : 'pill'}
+      variant={inMenu ? 'field' : isSwitcher ? 'switcher' : 'pill'}
       hasGlobalSearch={Boolean(search)}
     />
   )
@@ -253,7 +266,9 @@ export function AgentLaunchModelList(props: ModelListProps) {
         <AgentPickerCommandChoices choices={listChoices} disabled={disabled} />
       </CommandGroup>
     ) : null
-  const catalogBannerOutsideList = Boolean(isSwitcher && catalogMessage && !searching && hasModels)
+  const catalogBannerOutsideList = Boolean(
+    isSwitcher && !inMenu && catalogMessage && !searching && hasModels
+  )
   const catalogStatus =
     !entry || !catalogMessage ? null : isSwitcher && catalogPending ? (
       <AgentPickerModelSkeleton label={catalogMessage} />
@@ -283,7 +298,7 @@ export function AgentLaunchModelList(props: ModelListProps) {
       {frame(
         <Command
           surface="inline"
-          density={density}
+          density={inMenu ? 'rows' : density}
           shouldFilter={!search}
           filter={search ? undefined : agentLaunchSetupModelFilter}
           ref={modelList}
@@ -347,8 +362,14 @@ export function AgentLaunchModelList(props: ModelListProps) {
           ) : (
             <CommandList
               {...listScrollReveal}
-              animateHeight
-              className="max-h-56 min-h-0 scroll-py-0"
+              animateHeight={!inMenu}
+              variant={inMenu ? 'rows' : 'default'}
+              data-rows={
+                inMenu
+                  ? modelRowsLayout(searching ? null : modelRows.rows.length, hasLines)
+                  : undefined
+              }
+              className={inMenu ? undefined : 'max-h-56 min-h-0 scroll-py-0'}
               data-focus-behavior="page"
               aria-busy={props.optionWriteInFlight}
             >
@@ -404,6 +425,7 @@ export function AgentLaunchModelList(props: ModelListProps) {
                           label={t('agentPicker.useAgentDefault', '{{agent}} default', {
                             agent: props.label
                           })}
+                          line={inMenu ? '' : undefined}
                           current={!browsing && !currentModel}
                           disabled={modelPicksDisabled}
                           onSelect={() => pickModel({ kind: 'choice', patch: {} })}
@@ -439,13 +461,25 @@ export function AgentLaunchModelList(props: ModelListProps) {
       >
         {(status) => <div className="border-t border-border">{status}</div>}
       </CollapsePresence>
-      <AgentLaunchSetupSelectFooter
-        {...{ entry, draft, optionRows, currentModel, installed, searching, disabled }}
-        {...{ density, onEdit: props.onEdit, optionWriteInFlight: props.optionWriteInFlight }}
-        effortSlot={isSwitcher ? null : props.effortSlot}
-      >
-        {props.children}
-      </AgentLaunchSetupSelectFooter>
+      {props.tune ? (
+        <AgentLaunchModelTune
+          {...{ entry, models, currentModel, optionRows, label: props.label, agent: props.agent }}
+          name={currentRow && nameOf(currentRow)}
+          loading={catalogPending}
+          busy={Boolean(props.optionWriteInFlight)}
+          onEdit={props.onEdit}
+          slot={props.tuneSlot}
+          tune={props.tune}
+        />
+      ) : (
+        <AgentLaunchSetupSelectFooter
+          {...{ entry, draft, optionRows, currentModel, installed, searching, disabled }}
+          {...{ density, onEdit: props.onEdit, optionWriteInFlight: props.optionWriteInFlight }}
+          effortSlot={isSwitcher ? null : props.effortSlot}
+        >
+          {props.children}
+        </AgentLaunchSetupSelectFooter>
+      )}
       {choices.length && !searching ? (
         <AgentPickerChoiceRows
           ref={choiceList}

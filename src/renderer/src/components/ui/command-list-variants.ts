@@ -70,6 +70,17 @@ export const commandListVariants = cva(
           'px-2.5 pb-2.5 pt-2 scroll-pb-2.5 scroll-pt-2 [scrollbar-gutter:stable] [&_[cmdk-list-sizer]]:flow-root',
         // For a list without a search field: it takes focus itself and its highlighted row shows that.
         menu: 'py-1 outline-none',
+        // As high as its rows, in the chat's model menu; `data-rows` says how they lie. Names with a
+        // line stand in two columns, and up to three have it under the name beside the steps. Names
+        // alone fill a wide menu side by side. A row that is no model starts under the names.
+        rows: [
+          'max-h-[17rem] min-h-9 scroll-py-1 [&_[cmdk-item]:not([data-current])]:pl-9!',
+          '@xl/menu:group-data-[menu-columns=true]/columns:max-h-[14.5rem]',
+          'data-[rows=results]:max-h-[min(20rem,50vh)] data-[rows=results]:[&_[cmdk-item][cmdk-item]]:gap-2! data-[rows=results]:[&_[cmdk-item][cmdk-item]]:pl-3!',
+          'data-[rows$=lines]:[&_[cmdk-group-items]]:grid data-[rows$=lines]:[&_[cmdk-group-items]]:grid-cols-[2.25rem_minmax(0,max-content)_minmax(0,1fr)] data-[rows$=lines]:[&_[cmdk-item]]:col-span-3 data-[rows$=lines]:[&_[data-current]]:grid data-[rows$=lines]:[&_[data-current]]:grid-cols-subgrid',
+          '@xl/menu:group-data-[menu-columns=true]/columns:data-[rows=few-lines]:[&_[data-current]]:h-9 @xl/menu:group-data-[menu-columns=true]/columns:data-[rows=few-lines]:[&_[data-current]]:grid-cols-[2.25rem_minmax(0,1fr)] @xl/menu:group-data-[menu-columns=true]/columns:data-[rows=few-lines]:[&_[data-current]]:content-center @xl/menu:group-data-[menu-columns=true]/columns:data-[rows=few-lines]:[&_[data-current]>:first-child]:row-span-2',
+          '@xl/menu:group-data-[menu-columns=false]/columns:data-[rows=many-names]:max-h-[22.5rem] @xl/menu:group-data-[menu-columns=false]/columns:data-[rows=many-names]:[&_[cmdk-group-items]]:columns-2 @xl/menu:group-data-[menu-columns=false]/columns:data-[rows=many-names]:[&_[cmdk-group-items]]:gap-1 data-[rows=many-names]:[&_[cmdk-item]]:break-inside-avoid'
+        ],
         // Reserves the 8px scrollbar lane, keeps keyed rows clear of sticky headings and the bottom fade, and
         // names its scroll so `.command-list-fade` can follow it.
         lane: 'worktree-sidebar-scrollbar scroll-pt-8 scroll-pb-7 [scroll-timeline:--command-list_block]'
@@ -118,6 +129,8 @@ export const commandVariants = cva(
         // Why: the in-chat switcher's full-bleed 36px square rows matching the approved mock.
         switcher:
           'rounded-none [&_[cmdk-group]]:p-0 [&_[cmdk-item]]:h-9 [&_[cmdk-item]]:cursor-pointer [&_[cmdk-item]]:gap-2 [&_[cmdk-item]]:rounded-none [&_[cmdk-item]]:px-2.5 [&_[cmdk-item]]:py-0 [&_[cmdk-item]]:text-[13px] [&_[cmdk-item]]:leading-[18.57px]',
+        // Rows of 28px with their text on one line from the top, in a menu that draws its own frame.
+        rows: 'h-auto rounded-none [&_[cmdk-group]]:p-1 [&_[cmdk-item]]:min-h-7 [&_[cmdk-item]]:cursor-pointer [&_[cmdk-item]]:gap-0 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]]:py-0 [&_[cmdk-item]]:pr-2 [&_[cmdk-item]]:pl-0 [&_[cmdk-item]]:text-[13px] [&_[cmdk-item]]:leading-4',
         // Why: a flat launcher card (split-pane landing): field on a divider over a fixed-height list of 36px rows.
         card: [
           'rounded-[12px] border border-border',
