@@ -2,6 +2,7 @@
 // for them, so the list would otherwise be silent while one is started, and when it could not be.
 import { useMemo, useSyncExternalStore } from 'react'
 import { jobWords } from '@/components/cloud-machines/cloud-words'
+import { openCloudSettings } from '@/components/cloud-machines/open-cloud-settings'
 import {
   connectedProviders,
   useCloudMachines
@@ -9,7 +10,8 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
 import type { CloudJobView } from '#shared/cloud-machines/cloud-machines'
-import { WORKER_DOCK_FAILURE_MS } from '#shared/orchestration/dock/worker-dock'
+import type { WorkerRunsOn } from '#shared/execution-host/worker-runs-on'
+import { WORKER_DOCK_FAILURE_MS, workerDockClearable } from '#shared/orchestration/dock/worker-dock'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import type { WorkerDockRowView } from './WorkerDockRow'
 
@@ -24,7 +26,7 @@ const subscribe = (listener: () => void): (() => void) => {
 const readDismissed = (): ReadonlySet<string> => dismissed
 
 /** A job that failed has no settlement on the host to clear, so this window remembers it. */
-export function dismissCloudJobRows(rowIds: readonly string[]): void {
+function dismissCloudJobRows(rowIds: readonly string[]): void {
   if (rowIds.length > 0) {
     dismissed = new Set([...dismissed, ...rowIds])
     listeners.forEach((listener) => listener())
@@ -61,7 +63,7 @@ export function useChatCloudJobs(
   }, [here, jobs, sessionId, now, gone])
 }
 
-export function useCloudJobDockRows(
+function useCloudJobDockRows(
   jobs: readonly CloudJobView[],
   sessionId: string
 ): readonly WorkerDockRowView[] {
@@ -93,4 +95,59 @@ export function useCloudJobDockRows(
       }),
     [jobs, sessionId, t]
   )
+}
+
+/** The chat's list with the work whose machine is not there yet, and what a press does there. */
+export function useDockWithCloudJobs<Identity>({
+  sessionId,
+  target,
+  listedByHost,
+  rows,
+  identities
+}: {
+  sessionId: string
+  target: RuntimeClientTarget | undefined
+  listedByHost: readonly { runsOn?: WorkerRunsOn }[] | undefined
+  rows: ReadonlyMap<string, WorkerDockRowView>
+  identities: readonly Identity[] | undefined
+}) {
+  const jobs = useChatCloudJobs(sessionId, target)
+  // Its last step starts the worker, which the host may list before the job says so.
+  const unlisted = useMemo(() => {
+    const listedOn = new Set(listedByHost?.map((row) => row.runsOn?.environmentId).filter(Boolean))
+    return jobs.filter((job) => !(job.step === 'agent' && listedOn.has(job.environmentId ?? '')))
+  }, [jobs, listedByHost])
+  const jobRows = useCloudJobDockRows(unlisted, sessionId)
+  const allRows = useMemo(
+    () =>
+      jobRows.length === 0
+        ? rows
+        : new Map([...rows, ...jobRows.map((row) => [row.id, row] as const)]),
+    [rows, jobRows]
+  )
+  const allIdentities = useMemo(
+    () =>
+      jobRows.length === 0
+        ? identities
+        : [...(identities ?? []), ...jobRows.map((row) => ({ ...row, hasModel: false }))],
+    [identities, jobRows]
+  )
+  return {
+    rows: allRows,
+    identities: allIdentities,
+    actions: (host: {
+      open: (row: WorkerDockRowView, opener: HTMLElement) => void
+      act: (row: WorkerDockRowView, action: 'stop' | 'clear') => void
+      clearAll: () => void
+    }) => ({
+      onOpenWorker: (row: WorkerDockRowView, opener: HTMLElement) =>
+        row.cloud ? openCloudSettings() : host.open(row, opener),
+      onWorkerAction: (row: WorkerDockRowView, action: 'stop' | 'clear') =>
+        row.cloud ? dismissCloudJobRows([row.id]) : host.act(row, action),
+      onClearAll: () => {
+        dismissCloudJobRows(jobRows.filter(workerDockClearable).map((row) => row.id))
+        host.clearAll()
+      }
+    })
+  }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CloudProviderId } from '#shared/cloud-machines/cloud-machines'
-import type { WorkerRunsOn } from '#shared/orchestration/workers/worker-runs-on'
+import type { WorkerRunsOn } from '#shared/execution-host/worker-runs-on'
 import type { WorkerDockComputers } from './use-worker-dock-computers'
 import type { WorkerDockRowView } from './WorkerDockRow'
 import { workerDockClearable } from '#shared/orchestration/dock/worker-dock'

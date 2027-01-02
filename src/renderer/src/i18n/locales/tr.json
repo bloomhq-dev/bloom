@@ -25704,7 +25704,8 @@
         "preview": "Önizleme",
         "commandUnavailable": "Komut kullanılamıyor",
         "computerCount_one": "{{count}} bilgisayar",
-        "computerCount_other": "{{count}} bilgisayar"
+        "computerCount_other": "{{count}} bilgisayar",
+        "startingCount": "{{count}} başlatılıyor"
       },
       "webhookSetup": {
         "heading": "Webhook kur",

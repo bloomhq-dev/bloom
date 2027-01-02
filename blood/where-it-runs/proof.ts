@@ -61,10 +61,10 @@ exec "${process.execPath}" "${path.resolve('tests/e2e/fixtures/structured-claude
     serve,
     repo,
     pid: () =>
-      JSON.parse(readFileSync(path.join(profile.userDataDir, 'orcad.lock'), 'utf8')).pid as number
+      Number(JSON.parse(readFileSync(path.join(profile.userDataDir, 'orcad.lock'), 'utf8')).pid)
   }
   servers.push(server)
-  const pairing = serve.readiness.pairing as { url: string }
+  const pairingUrl = String(Object(serve.readiness.pairing).url)
   await copy.page!.evaluate(
     async ({ name, pairingCode }) => {
       const { environment } = await window.api.runtimeEnvironments.addFromPairingCode({
@@ -75,7 +75,7 @@ exec "${process.execPath}" "${path.resolve('tests/e2e/fixtures/structured-claude
       store.setRuntimeEnvironments(await window.api.runtimeEnvironments.list())
       await store.refreshRuntimeEnvironmentStatus(environment.id)
     },
-    { name, pairingCode: pairing.url }
+    { name, pairingCode: pairingUrl }
   )
   say(`${name} is paired`)
   return server
@@ -98,7 +98,8 @@ const steps = (): Promise<string[]> =>
       .filter((node) => node.offsetParent !== null && /Started|updates/.test(node.innerText))
       .map((node) => {
         // What a person reads, without the words for a screen reader.
-        const drawn = node.cloneNode(true) as HTMLElement
+        const drawn = document.createElement('div')
+        drawn.innerHTML = node.innerHTML
         drawn.querySelectorAll('.sr-only').forEach((part) => part.remove())
         return (drawn.textContent ?? '').replace(/\s+/g, ' ').trim()
       })
@@ -243,7 +244,7 @@ async function run(): Promise<void> {
   say(`list: ${await openList()}`)
   await shoot('4-starting-list')
   await closeList()
-  await waitStrip((text) => /1 running/.test(text) && !text.includes('Starting'))
+  await waitStrip((text) => /1 running/.test(text) && !/starting/i.test(text))
   await sleep(1000)
   await report('4 answered')
   await shoot('4-answered')

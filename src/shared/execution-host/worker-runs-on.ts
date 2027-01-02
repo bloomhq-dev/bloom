@@ -1,6 +1,6 @@
 // Which computer a worker was put on, as the host that started it answered: never the chosen setting.
 import { z } from 'zod'
-import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
 export const WorkerRunsOn = lazyZodSchema(() =>
   z.object({

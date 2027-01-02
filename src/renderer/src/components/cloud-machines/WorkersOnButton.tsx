@@ -12,7 +12,7 @@ import { CloudProviderLogo } from './CloudProviderLogo'
 import { LimitsLeft } from './LimitsLeft'
 import { askCloud, connectedProviders, useCloudMachines } from './use-cloud-machines'
 import { useWorkersOn } from './use-workers-on'
-import { useSaidWorkerComputer } from '@/components/native-chat/tools/tasks/dock/worker-dock-said-computer'
+import { useSaidWorkerComputer } from '@/components/cloud-machines/said-worker-computer'
 import { useWorkerPlaces, WorkersOnList } from './WorkersOnList'
 
 export function WorkersOnButton({

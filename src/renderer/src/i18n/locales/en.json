@@ -26122,7 +26122,8 @@
         "output": "Output",
         "preview": "Preview",
         "computerCount_one": "{{count}} computer",
-        "computerCount_other": "{{count}} computers"
+        "computerCount_other": "{{count}} computers",
+        "startingCount": "{{count}} starting"
       },
       "webhookSetup": {
         "heading": "Set up a webhook",

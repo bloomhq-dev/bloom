@@ -81,7 +81,7 @@ async function run(): Promise<void> {
   )
 
   await until(view, ({ jobs }) => jobs.every(({ state }) => state === 'working'), 180_000)
-  await until(stripText, (text) => /2 running/.test(text) && !text.includes('Starting'), 30_000)
+  await until(stripText, (text) => /2 running/.test(text) && !/starting/i.test(text), 30_000)
   await sleep(2500)
   say(`9 working | strip: ${await stripText()}`)
   await shoot('9-cloud-working')

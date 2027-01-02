@@ -1,7 +1,7 @@
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import * as z from 'zod'
 import { CrewParty } from '../orchestration-crew'
-import { WorkerRunsOn } from '../workers/worker-runs-on'
+import { WorkerRunsOn } from '../../execution-host/worker-runs-on'
 
 export const WorkerDockSource = lazyZodSchema(() => z.object({ party: CrewParty }))
 export const WorkerDockSubscribe = lazyZodSchema(() =>

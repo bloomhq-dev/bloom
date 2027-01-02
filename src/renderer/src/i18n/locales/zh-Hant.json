@@ -25679,7 +25679,8 @@
         "output": "輸出",
         "preview": "預覽",
         "computerCount_one": "{{count}} 台電腦",
-        "computerCount_other": "{{count}} 台電腦"
+        "computerCount_other": "{{count}} 台電腦",
+        "startingCount": "{{count}} 個啟動中"
       },
       "webhookSetup": {
         "heading": "設定 Webhook",

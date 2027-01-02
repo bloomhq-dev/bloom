@@ -24106,7 +24106,8 @@
         "preview": "プレビュー",
         "commandUnavailable": "コマンドを利用できません",
         "computerCount_one": "コンピュータ {{count}} 台",
-        "computerCount_other": "コンピュータ {{count}} 台"
+        "computerCount_other": "コンピュータ {{count}} 台",
+        "startingCount": "起動中 {{count}} 件"
       },
       "webhookSetup": {
         "heading": "Webhook を設定",

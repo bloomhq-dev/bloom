@@ -27049,7 +27049,8 @@
         "commandUnavailable": "Comando indisponível",
         "computerCount_one": "{{count}} computador",
         "computerCount_other": "{{count}} computadores",
-        "computerCount_many": "{{count}} computadores"
+        "computerCount_many": "{{count}} computadores",
+        "startingCount": "{{count}} iniciando"
       },
       "webhookSetup": {
         "heading": "Configurar um webhook",

@@ -7,7 +7,8 @@ import type {
 } from '#shared/agent-session/journal/agent-journal-creation-facts'
 import type { AgentMessageSender } from '#shared/agent-session/journal/agent-session-message-source'
 import type { AgentType } from '#shared/agent-status/contracts/agent-status-types'
-import type { WorkerRunsOn } from '#shared/orchestration/workers/worker-runs-on'
+import { getRepoRoutingConnectionId } from '#shared/execution-host/execution-host'
+import type { WorkerRunsOn } from '#shared/execution-host/worker-runs-on'
 import { getRepoIdFromWorktreeId } from '#shared/worktree/id'
 import { getSshTargetRegistryStore } from '../../../../ssh/targets/ssh-target-registry'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
@@ -163,7 +164,7 @@ export function startedHere(runtime: OrcaRuntimeService, worktreeId: string | nu
     const repo = worktreeId
       ? runtime.parts.host.requireStore().getRepo(getRepoIdFromWorktreeId(worktreeId))
       : undefined
-    const sshTargetId = repo?.connectionId
+    const sshTargetId = repo ? getRepoRoutingConnectionId(repo) : null
     if (!sshTargetId) {
       return {}
     }

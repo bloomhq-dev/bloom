@@ -3466,6 +3466,8 @@
         "clearAllLabel_other": "Clear all {{count}} failed workers",
         "commandCount_one": "{{count}} command",
         "commandCount_other": "{{count}} commands",
+        "computerCount_one": "{{count}} computer",
+        "computerCount_other": "{{count}} computers",
         "elsewhereRowStatic_one": "{{chat}}, {{count}} worker running",
         "elsewhereRowStatic_other": "{{chat}}, {{count}} workers running",
         "elsewhereRow_one": "{{chat}}, {{count}} worker running, opens chat",

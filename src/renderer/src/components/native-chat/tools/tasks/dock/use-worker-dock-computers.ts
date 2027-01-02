@@ -4,14 +4,16 @@ import {
   useKnowsOtherComputers,
   workerComputerKey,
   workerPlaceOfRunsOn,
+  type ShownComputer,
   type WorkerComputer
 } from '@/components/bots/answer-card/worker-computer'
+import type { Translate } from '@/i18n/use-translate'
 import { getKnownExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import { useAppStoreFieldsWhen, useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   LOCAL_EXECUTION_HOST_ID,
-  type ExecutionHostId
+  normalizeExecutionHostId
 } from '#shared/execution-host/execution-host'
 import { compareWorkerDockCardRows } from './worker-dock-card-order'
 import type { WorkerDockIdentity } from './worker-dock-groups'
@@ -54,7 +56,10 @@ export function useWorkerDockComputers(
       }),
     [identities, rows]
   )
-  const worktreeIds = listed.flatMap(({ runsOn }) => runsOn?.worktreeId ?? [])
+  const worktreeIds = useMemo(
+    () => listed.flatMap(({ runsOn }) => runsOn?.worktreeId ?? []),
+    [listed]
+  )
   const worktreeHosts = useAppStoreFieldsWhen(
     worktreeIds.length > 0,
     workspaceOwnerKeys,
@@ -77,7 +82,7 @@ export function useWorkerDockComputers(
         return null
       }
       const worktreeHost = runsOn?.worktreeId
-        ? (hostOf.get(runsOn.worktreeId) as ExecutionHostId | '') || null
+        ? normalizeExecutionHostId(hostOf.get(runsOn.worktreeId))
         : null
       const place = cloud ? null : workerPlaceOfRunsOn(runsOn ?? {}, chatHostId, worktreeHost)
       const key = place ? workerComputerKey(place, environments) : `cloud:${cloud}`
@@ -97,7 +102,40 @@ export function useWorkerDockComputers(
     const list = [...groups.values()]
     const onlyHere = list.every(({ key }) => key === LOCAL_EXECUTION_HOST_ID)
     return list.length === 0 || (onlyHere && !knowsOthers) ? null : { list, keyOf }
-    // `worktreeIds` is read through `listed`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listed, worktreeHosts, chatHostId, environments, knowsOthers])
+  }, [listed, worktreeIds, worktreeHosts, chatHostId, environments, knowsOthers])
+}
+
+/** While nothing at the one computer runs yet, the chip counts what is starting and only names it. */
+export function workerDockStartingWords(
+  t: Translate,
+  shown: ShownComputer | null,
+  label: string,
+  count: number
+): { label: string; shown: ShownComputer | null } {
+  const name = shown?.server?.contact === 'on' ? shown.server.name : undefined
+  const running = t('components.native-chat.workerDock.runningCount', '{{count}} running', {
+    count
+  })
+  return shown?.starting && name && label === running
+    ? {
+        label: t('components.native-chat.workerDock.startingCount', '{{count}} starting', {
+          count
+        }),
+        shown: { ...shown, words: name }
+      }
+    : { label, shown }
+}
+
+/** How several computers are counted; empty for one, which is named instead. */
+export function workerDockComputersWords(
+  t: Translate,
+  computers: WorkerDockComputers | null
+): string {
+  const count = computers?.list.length ?? 0
+  return count > 1
+    ? t('components.native-chat.workerDock.computerCount', '{{count}} computers', {
+        count,
+        defaultValue_one: '{{count}} computer'
+      })
+    : ''
 }

@@ -24409,7 +24409,8 @@
         "output": "출력",
         "preview": "미리보기",
         "computerCount_one": "컴퓨터 {{count}}대",
-        "computerCount_other": "컴퓨터 {{count}}대"
+        "computerCount_other": "컴퓨터 {{count}}대",
+        "startingCount": "{{count}}개 시작 중"
       },
       "webhookSetup": {
         "heading": "웹훅 설정",

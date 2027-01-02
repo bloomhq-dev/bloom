@@ -23912,7 +23912,8 @@
         "output": "输出",
         "preview": "预览",
         "computerCount_one": "{{count}} 台计算机",
-        "computerCount_other": "{{count}} 台计算机"
+        "computerCount_other": "{{count}} 台计算机",
+        "startingCount": "{{count}} 个启动中"
       },
       "webhookSetup": {
         "heading": "设置 Webhook",

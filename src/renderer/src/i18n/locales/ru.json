@@ -26557,7 +26557,8 @@
         "computerCount_one": "{{count}} компьютер",
         "computerCount_other": "{{count}} компьютера",
         "computerCount_few": "{{count}} компьютера",
-        "computerCount_many": "{{count}} компьютеров"
+        "computerCount_many": "{{count}} компьютеров",
+        "startingCount": "Запускается: {{count}}"
       },
       "webhookSetup": {
         "heading": "Настройка вебхука",

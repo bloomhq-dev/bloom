@@ -20,7 +20,7 @@ import {
   toSshExecutionHostId,
   type ExecutionHostId
 } from '#shared/execution-host/execution-host'
-import type { WorkerRunsOn } from '#shared/orchestration/workers/worker-runs-on'
+import type { WorkerRunsOn } from '#shared/execution-host/worker-runs-on'
 import {
   isEphemeralVmRuntimeEnvironment,
   isWslHostRuntimeEnvironment

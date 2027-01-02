@@ -34,7 +34,7 @@ import type { WorkerDockElsewhereEntry } from '../../../../../../shared/orchestr
 import type { WorkerDockRowView } from './dock/WorkerDockRow'
 import type { WorkerDockExpandedDetail } from './dock/worker-dock-open'
 import type { CloudProviderId } from '#shared/cloud-machines/cloud-machines'
-import type { WorkerRunsOn } from '#shared/orchestration/workers/worker-runs-on'
+import type { WorkerRunsOn } from '#shared/execution-host/worker-runs-on'
 
 /** A provider row's dock state, one projection for its row and the chip's count alike. */
 function providerRowState(row: AgentChildRowModel): WorkerDockRowView['state'] {

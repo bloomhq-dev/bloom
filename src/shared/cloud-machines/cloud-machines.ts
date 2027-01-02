@@ -67,8 +67,8 @@ export type CloudJobView = {
   project: string
   /** Waits until the person agrees to send this project there. */
   needsOk: boolean
-  /** The chat that asked for it. */
-  chat: string | null
+  /** The chat that asked for it; an older host does not say. */
+  chat?: string | null
   agent: string | null
   state: CloudJobState
   step: CloudJobStep | null

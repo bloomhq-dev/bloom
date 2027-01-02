@@ -1,5 +1,5 @@
 import type { AgentMessageSender } from './agent-session-message-source'
-import type { WorkerRunsOn } from '../../orchestration/workers/worker-runs-on'
+import type { WorkerRunsOn } from '../../execution-host/worker-runs-on'
 
 /** Display-only creation fact; survives removal of the orchestration Task and Dispatch. */
 export type AgentJournalAgentStartItem = {

@@ -38,8 +38,12 @@ import { useWorkerDockViewportReads } from './use-worker-dock-viewport-reads'
 import { useWorkerDockCardBudget } from './use-worker-dock-card-budget'
 import { useWorkerDockListWindow } from './use-worker-dock-list-window'
 import { useWorkerDockDetailReads } from './use-worker-dock-detail-reads'
-import { useWorkerDockComputers } from './use-worker-dock-computers'
-import { useSayWorkerComputer } from './worker-dock-said-computer'
+import {
+  useWorkerDockComputers,
+  workerDockStartingWords,
+  workerDockComputersWords
+} from './use-worker-dock-computers'
+import { useSayWorkerComputer } from '@/components/cloud-machines/said-worker-computer'
 import { useShownComputer } from '@/components/bots/answer-card/worker-computer'
 import { revealWorkerDockRow, useWorkerDockOpenState } from './use-worker-dock-open-state'
 import {
@@ -100,14 +104,7 @@ export function WorkerDockRoster(props: {
   // One computer is said once, on the chip; several are named above their rows.
   const one = computers?.list.length === 1 ? computers.list[0] : null
   const shownOne = useShownComputer(one)
-  const manyWords =
-    computers && computers.list.length > 1
-      ? t('components.native-chat.workerDock.computerCount', '{{count}} computers', {
-          count: computers.list.length,
-          defaultValue_one: '{{count}} computer'
-        })
-      : ''
-  const computerWords = shownOne?.words ?? manyWords
+  const manyWords = workerDockComputersWords(t, computers)
   useSayWorkerComputer(props.visible ? props.sessionId : undefined, one?.key)
   const {
     sorted,
@@ -254,6 +251,7 @@ export function WorkerDockRoster(props: {
   })
   const chip = workerDockElsewhereChip(t, own, ownShown, elsewhere.running)
   const named = chip.named
+  const said = workerDockStartingWords(t, shownOne, chip.label, named.total)
   // The panel lists delegated chats' workers among its rows too.
   const workers = named.workers + elsewhere.lines
   const listHeight = small ? 'auto' : rowWindow.totalSize
@@ -318,12 +316,12 @@ export function WorkerDockRoster(props: {
           <WorkerDockPill
             pill={pill}
             glyph={own.glyph ?? ((unlisted || !ownShown) && 'running')}
-            label={chip.label}
-            spokenLabel={chip.spoken}
+            label={said.label}
+            spokenLabel={said.label === chip.label ? chip.spoken : said.label}
             ariaLabel={ownShown ? undefined : chip.spoken}
             mark={workerDockChipMark({ ...named, workers })}
             latest={props.heldTitle ?? latest}
-            computer={shownOne ?? undefined}
+            computer={said.shown ?? undefined}
             computers={manyWords}
             total={named.total}
             expanded={props.expanded}
@@ -440,7 +438,7 @@ export function WorkerDockRoster(props: {
         {[
           [own.announced, count ? chip.elsewhereSpoken : ''].filter(Boolean).join(', ') ||
             chip.spoken,
-          computerWords
+          said.shown?.words ?? manyWords
         ]
           .filter(Boolean)
           .join(', ')}

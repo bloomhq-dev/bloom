@@ -30,13 +30,7 @@ import {
 import { pairedHostClientCapabilities } from '@/runtime/rpc/targets/paired-host-client-capabilities'
 import { useServerOwnedDockWorkers } from './dock/use-server-owned-dock-workers'
 import { WorkerDockHost } from './dock/use-worker-dock-place'
-import {
-  dismissCloudJobRows,
-  useChatCloudJobs,
-  useCloudJobDockRows
-} from './dock/use-cloud-job-dock-rows'
-import { openCloudSettings } from '@/components/cloud-machines/open-cloud-settings'
-import { workerDockClearable } from '#shared/orchestration/dock/worker-dock'
+import { useDockWithCloudJobs } from './dock/use-cloud-job-dock-rows'
 import { NativeChatBackgroundTasksStatus } from './NativeChatBackgroundTasksStatus'
 import { workerDockOpenerPane } from './dock/worker-dock-focus-return'
 import { structuredReadOwnerKey } from '@/runtime/native-chat/session-read/structured-agent-session-read-owner-registry'
@@ -115,17 +109,6 @@ export function NativeChatStructuredSessionStatus(props: {
     [approvals]
   )
   const serverOwned = useServerOwnedDockWorkers(feed.snapshot?.identities)
-  const cloudJobs = useChatCloudJobs(props.sessionId, target)
-  // Its last step starts the worker, which the host may list before the job says so.
-  const unlistedJobs = useMemo(() => {
-    const listedOn = new Set(
-      feed.snapshot?.identities.map((row) => row.runsOn?.environmentId).filter(Boolean)
-    )
-    return cloudJobs.filter(
-      (job) => !(job.step === 'agent' && listedOn.has(job.environmentId ?? ''))
-    )
-  }, [cloudJobs, feed.snapshot?.identities])
-  const cloudRows = useCloudJobDockRows(unlistedJobs, props.sessionId)
   const identityById = useMemo(
     () => new Map((feed.snapshot?.identities ?? []).map((row) => [row.id, row])),
     [feed.snapshot?.identities]
@@ -229,23 +212,13 @@ export function NativeChatStructuredSessionStatus(props: {
   const failureFocus = useWorkerDockFailureFocusHandoff()
   const owner = useWorkerDockOwnerActions(target, feed.party, controlledWorkerIdentities, stopBlock)
   const { failure } = owner
-  const listedRows = useMemo(
-    () =>
-      cloudRows.length === 0
-        ? controlledWorkerRows
-        : new Map([...controlledWorkerRows, ...cloudRows.map((row) => [row.id, row] as const)]),
-    [controlledWorkerRows, cloudRows]
-  )
-  const listedIdentities = useMemo(
-    () =>
-      cloudRows.length === 0
-        ? controlledWorkerIdentities
-        : [
-            ...(controlledWorkerIdentities ?? []),
-            ...cloudRows.map((row) => ({ ...row, hasModel: false }))
-          ],
-    [controlledWorkerIdentities, cloudRows]
-  )
+  const listed = useDockWithCloudJobs({
+    sessionId: props.sessionId,
+    target,
+    listedByHost: feed.snapshot?.identities,
+    rows: controlledWorkerRows,
+    identities: controlledWorkerIdentities
+  })
   // A cached detail can lag its identity: its reason belongs only to the settlement that detail
   // came with. Clicking an already-expanded row collapses it without another host round-trip.
   const expandedDetail = useWorkerDockExpandedDetail({
@@ -278,19 +251,14 @@ export function NativeChatStructuredSessionStatus(props: {
         <NativeChatBackgroundTasksStatus
           isVisible={props.isVisible}
           sessionId={props.sessionId}
-          workerRows={listedRows}
-          workerIdentities={listedIdentities}
-          onOpenWorker={(row, opener) =>
-            row.cloud ? openCloudSettings() : expandedDetail.openOrToggle(row, opener)
-          }
+          workerRows={listed.rows}
+          workerIdentities={listed.identities}
           expandedWorkerDetail={expandedDetail.active}
-          onWorkerAction={(row, action) =>
-            row.cloud ? dismissCloudJobRows([row.id]) : owner.action(row, action)
-          }
-          onClearAll={() => {
-            dismissCloudJobRows(cloudRows.filter(workerDockClearable).map((row) => row.id))
-            owner.clearAll()
-          }}
+          {...listed.actions({
+            open: expandedDetail.openOrToggle,
+            act: owner.action,
+            clearAll: owner.clearAll
+          })}
           loadWindow={feed.loadWindow}
           elsewhere={elsewhere}
           onOpenElsewhere={elsewhereOpen}

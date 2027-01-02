@@ -25680,7 +25680,8 @@
         "preview": "Vorschau",
         "commandUnavailable": "Befehl nicht verfügbar",
         "computerCount_one": "{{count}} Computer",
-        "computerCount_other": "{{count}} Computer"
+        "computerCount_other": "{{count}} Computer",
+        "startingCount": "{{count}} startend"
       },
       "webhookSetup": {
         "heading": "Webhook einrichten",
