@@ -4002,6 +4002,38 @@
         "music": "music",
         "sound": "sound"
       }
+    },
+    "providers": {
+      "connected": "Connected",
+      "models": "{{count}} models",
+      "state": {
+        "saved": "Has the key",
+        "none": "No key",
+        "unreadable": "Cannot open its key. Enter it again",
+        "older": "Needs a newer version of Bloom",
+        "away": "Not connected. A key it has stays there until you take it out",
+        "cannotSeal": "Cannot keep a key safely, so it does not get one",
+        "reading": "Looking…"
+      },
+      "connect": "Connect",
+      "keyOf": "Key of {{name}}",
+      "replaceKey": "Paste a new key",
+      "enterKey": "Paste your key",
+      "replace": "Replace",
+      "getKey": "Make a key at {{name}}",
+      "notNow": "Not now",
+      "useOn": "{{provider}} on {{computer}}",
+      "own": {
+        "routerPlus": "RouterPlus can move a request between its own hosts, never to another model.",
+        "openCodeGo": "Turn off \"Use balance\" in the OpenCode Console, or Go goes on with paid credit when it is used up.",
+        "title": "Set up in OpenCode",
+        "about": "These use the key in OpenCode itself, on each computer. Bloom changes nothing there."
+      },
+      "reach": "A key is kept sealed on each computer you turn on. While an agent works with a provider, its OpenCode holds that key, and a command the agent runs could read it. Use a key with a spending limit.",
+      "about": "Who runs the model; OpenCode is the program that asks. When one fails or is out of credit, the work stops and says so. Bloom never goes on with another.",
+      "title": "Providers",
+      "apiKey": "API key",
+      "projectSettingsOff": "Project settings of OpenCode are off in its chats"
     }
   },
   "menu": {
@@ -38476,28 +38508,21 @@
     "done": "Done"
   },
   "careDial": {
-    "noSteps": "{{agent}} has no Light, Balanced or Thorough. Choose its model here.",
-    "noEstimate": "no estimate yet",
-    "limitNoEstimate": "{{limit}}: no estimate yet",
     "missing": "Its model is not available here.",
-    "chooseModel": "Choose the model yourself",
     "light": {
-      "name": "Light",
-      "words": "A smaller model. At most one worker.",
-      "short": "Smaller model, one worker"
+      "name": "Light"
     },
     "balanced": {
-      "name": "Balanced",
-      "words": "The strong model, one agent. Ask for a second look when you want one.",
-      "short": "Strong model, one agent"
+      "name": "Balanced"
     },
     "thorough": {
-      "name": "Thorough",
-      "words": "Thinks longer. Up to three workers for separate parts.",
-      "short": "Thinks longer"
+      "name": "Thorough"
     },
     "title": "Care and cost",
-    "ownChoice": "Own choice"
+    "withoutSteps": "{{agent}} has no Light, Balanced or Thorough.",
+    "options": "Options",
+    "workers_one": "1 worker",
+    "workers_other": "up to {{count}} workers"
   },
   "pullRequestSidebar": {
     "changes": "Changes",
@@ -38568,7 +38593,9 @@
       "tokensNote": "Tokens of {{name}}, {{period}}.",
       "onlyTokensNote": "Tokens of {{name}}, {{period}}. Which part of its limit that is, {{name}} does not tell.",
       "partNote": "Part of the limit, {{period}}. An estimate: {{name}} tells only the whole, and Bloom divides it by what each chat used, where a large model and new text weigh more.",
-      "allNote": "Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more."
+      "allNote": "Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more.",
+      "costKnown": "Cost: about {{cost}} at its list prices of {{day}}.",
+      "costUnknown": "Cost: not available."
     },
     "chart": {
       "atReset": "about {{percent}}%",
@@ -38676,7 +38703,8 @@
       "goneItem": "An item that is gone"
     },
     "limits": {
-      "none": "Its limit is not known"
+      "usedAndCost": "{{tokens}} tokens, about {{cost}}",
+      "used": "{{tokens}} tokens"
     }
   },
   "team": {
@@ -39142,5 +39170,18 @@
       "close": "Close the browser",
       "failed": "This page does not load now. Try again in a moment."
     }
+  },
+  "inferenceProviders": {
+    "notKnown": "Provider not known",
+    "projectSettingsOff": "Project settings of OpenCode are off here"
+  },
+  "contextSize": {
+    "title": "Context",
+    "standard": "The {{size}} this model has by itself",
+    "recommendedByAnthropic": "Recommended by Anthropic",
+    "largest": "Remembers the most, and costs more",
+    "smaller": "Summarizes sooner, and costs less",
+    "waitsNow": "This chat stays on {{size}} until its agent starts again",
+    "waits": "Counts once the agent of this chat starts again"
   }
 }

@@ -33,6 +33,7 @@ import type { LinkPreviewRpcResults } from './link-preview/link-preview-rpc-resu
 import type { McpServerRpcResults } from './mcp-servers-rpc-results'
 import type { OrchestrationRpcResults } from './orchestration/orchestration-rpc-results'
 import type { CloudMachinesRpcResults } from './cloud-machines/cloud-machines-rpc-results'
+import type { ChatContextRpcResults } from './chat-context/chat-context-rpc-results'
 import type { CareDialRpcResults } from './care-dial/care-dial-rpc-results'
 import type { JobCostsRpcResults } from './job-costs/job-costs-rpc-results'
 import type { UsagePageRpcResults } from './usage-page/usage-page-rpc-results'
@@ -106,6 +107,7 @@ export type RpcResultByMethod = AccountRpcResults &
   OrcaAccountRpcResults &
   OrchestrationRpcResults &
   CareDialRpcResults &
+  ChatContextRpcResults &
   CloudMachinesRpcResults &
   JobCostsRpcResults &
   UsagePageRpcResults &

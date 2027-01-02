@@ -381,6 +381,8 @@ export type AcpDialect = AcpDialectBase & {
   detachedReplies?: Readonly<Record<string, unknown>>
   /** A retry of a failed model call this update announces; null when the agent says retrying is over. */
   providerRetry?(update: SessionUpdate): AgentSessionProviderRetry | null | undefined
+  /** The key is not the agent's own, so a refused one is an error and not a sign-in it lacks. */
+  signsInElsewhere?: () => boolean
   promptErrorDetail?(error: AcpAgentError): string | undefined
   promptFailure?(error: AcpAgentError, at: number): AcpReportedFailure | undefined
   /** Asked once on the same connection when a usage limit names no reset. */

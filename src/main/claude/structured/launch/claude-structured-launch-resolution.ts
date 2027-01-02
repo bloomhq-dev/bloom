@@ -1,4 +1,4 @@
-import type { TeamSettings } from '#shared/team/team-roles'
+import type { ChatTeamSettings } from '#shared/team/team-roles'
 import { claudeBotSessionOptions } from './claude-bot-session-options'
 import { withSessionMcpToolsEnv } from '../../../mcp-servers/session-mcp-tools'
 import {
@@ -91,7 +91,7 @@ export type ClaudeStructuredLaunchPartDeps = {
   /** This host's opt-in to background compaction, read at each spawn. */
   backgroundCompaction?: () => boolean
   /** How much context each model works with, read at each spawn. */
-  teamSettings?: () => TeamSettings
+  teamSettings?: ChatTeamSettings
   /** Whether Claude wrote a transcript for this id; defaults to the transcript resolver. */
   hasTranscript?: (input: {
     providerSessionId: string
@@ -309,7 +309,9 @@ export function claudeStructuredLaunchPart(
         ...(deps.backgroundCompaction !== undefined
           ? { backgroundCompaction: deps.backgroundCompaction() }
           : {}),
-        ...(deps.teamSettings ? { teamSettings: deps.teamSettings() } : {}),
+        ...(deps.teamSettings
+          ? { teamSettings: await deps.teamSettings(record.sessionId, !!keptAccountHome) }
+          : {}),
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
         ...(delivered.appBound ? { appBoundGrants: true as const } : {}),
         ...(sources.configuredProgram ? { configuredProgram: sources.configuredProgram } : {}),

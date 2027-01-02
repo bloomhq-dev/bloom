@@ -138,6 +138,11 @@ import {
   AntigravityUnheldTerminalsParams
 } from './accounts/antigravity-accounts-params'
 import {
+  InferenceProviderGiveKeyParams,
+  InferenceProviderParams,
+  InferenceProviderSaveKeyParams
+} from './accounts/inference-provider-params'
+import {
   UsageCredentialApiKeyParams,
   UsageCredentialSessionCookieParams
 } from './accounts/usage-credentials-params'
@@ -465,6 +470,7 @@ import {
 } from './browser/browser-screencast-params'
 import { BrowserOpenUrlParams, BrowserTabCreateParams } from './browser/browser-tab-create-params'
 import { CareDialGetParams, CareDialSetParams } from './care-dial/care-dial-params'
+import { ChatContextGetParams, ChatContextSetParams } from './chat-context/chat-context-params'
 import { ChatMoveCheckParams } from './chat-move/chat-move-check'
 import { ChatMoveStartParams, ChatMoveStep } from './chat-move/chat-move-start'
 import { ChatMoveTransferParams } from './chat-move/chat-move-transfer'
@@ -1958,6 +1964,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'browser.zoom': PageZoom,
   'careDial.get': CareDialGetParams,
   'careDial.set': CareDialSetParams,
+  'chatContext.get': ChatContextGetParams,
+  'chatContext.set': ChatContextSetParams,
   'chatMove.check': ChatMoveCheckParams,
   'chatMove.start': ChatMoveStartParams,
   'chatMove.step': ChatMoveStep,
@@ -2299,6 +2307,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'hostedReview.getCreationEligibility': HostedReviewCreationEligibility,
   'hostedReview.labelCandidates': HostedReviewProperties,
   'hostedReview.properties': HostedReviewProperties,
+  'inferenceProviders.forgetKey': InferenceProviderParams,
+  'inferenceProviders.giveKey': InferenceProviderGiveKeyParams,
+  'inferenceProviders.saveKey': InferenceProviderSaveKeyParams,
+  'inferenceProviders.status': null,
   'jira.addIssueComment': IssueCommentOfJiraParams,
   'jira.attachmentImage': AttachmentImage,
   'jira.cancelGenerateIssueSummary': CancelGenerateIssueSummary,

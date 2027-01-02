@@ -2614,6 +2614,10 @@
       "manyOtherSites_other": "Read and change your data on {{hosts}} and {{count}} other sites"
     }
   },
+  "careDial": {
+    "workers_one": "1 worker",
+    "workers_other": "up to {{count}} workers"
+  },
   "cloudMachines": {
     "planAtATime_one": "1 machine at a time",
     "planAtATime_other": "{{count}} machines at a time",

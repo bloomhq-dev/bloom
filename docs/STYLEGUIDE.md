@@ -60,13 +60,15 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 17. **The player** is a panel like Terminal, left or right as the person sets it, and off until then. It shows YouTube's own page and changes nothing in it. That page is one element at the root of the window, drawn over the panel's place (`PlayerPageHost.tsx`), so folding, moving and another page never load it again. Folded, its line has pause, the title and next. Without a height of its own it folds in a low window before the lists or another panel get short.
 18. **What a click does, the same place undoes.** A switch keeps its place and says what the next click does. Whoever hides or moves rows also gets a short notice with Undo.
 19. **One card for a group,** wherever it is: its name, the last news, then its bots, who waits first, each with its state and a click away. For the main one of a server those are all bots of that server.
-20. **One dial for care and cost.** Light, Balanced and Thorough stand where the model button was, in a chat and for a new one, and first in the model list of a bot (`components/care-dial/`).
-    - The button says the step. A model the person chose shows as "Own choice" with its name, and stays theirs until they turn the dial: a step is never guessed from the model.
-    - The window says in plain words what a step does, without names of models. Those stand in one table, `src/shared/care-dial/care-dial.ts`.
+20. **One menu for care and cost, model, thinking and context.** It opens from the model button of a chat: Light, Balanced and Thorough small at the left, the makers, search and models at the right, and under those Thinking and Context (`components/care-dial/`, `NativeChatModelMenuColumns.tsx`). In a narrow chat the steps go above the models. The steps also lead the model list of a new chat and of a bot.
+    - The button says the step with its lotus, or else the maker's sign, the model and the level, and the context only where this chat has one of its own.
+    - Each step says what it really runs: model, level and workers, from the one table `src/shared/care-dial/care-dial.ts`. Never a fixed text about it.
+    - The two sides follow each other. A step marks its model at the right. A model, level or context the person picks leaves the step, and stays theirs until they turn the dial: a step is never guessed from the model.
     - A new install starts on Balanced. One that was there before stays as it was, and an own choice has no limit on workers.
-    - The step in use has the check mark and the soft background of a chosen row. Arrows, Enter and Escape work in the window; the focus goes along between the steps and the model list, where typing searches.
-    - An agent without steps keeps its model button, and its list says so.
-    - Estimates come at the right of each step once there are enough jobs; until then the caption says there is none yet, and names the limit ("weekly limit" where that is the only one).
+    - The step in use has the soft background of a chosen row. Arrows, Enter and Escape work in the menu; the right arrow or typing goes to the search.
+    - Context shows only the sizes the model has, and no row where there is no choice. "Recommended by" stands only where the maker says so. A size counts for this chat; the Team page is the start for new ones. Claude and Codex take it when they start, so a running chat says that it waits, and is never restarted for it.
+    - An agent without steps says so at the left. Options opens the Team page.
+    - No line about estimates until there is a real number to show.
 
 21. **The space between panels resizes them**, everywhere the same: a resize pointer and the short grip of a split under the pointer, a full line on keyboard focus. Beside the left and the right column it is as long as the whole column. Above Browser, Artifacts, Player and Terminal it moves room between the nearest open panel on each side; where nothing can move, it is not there.
     - A panel keeps the height the person gave it, also over a fold and a restart. A double click gives both panels their automatic height back.

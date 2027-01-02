@@ -27,7 +27,7 @@ export function useBotCareDial(
   const step = careChoiceHolds(dial.choice, agent, setup) ? dial.choice.step : null
   return {
     stepName: step && careStepName(step, t),
-    choices: careStepChoices(step, t, (next) => {
+    choices: careStepChoices(agent, step, t, (next) => {
       const { model, effort } = CARE_SETUPS[agent][next]
       const { ultracode: _ultracode, ...options } = launch?.options ?? {}
       // First the step: the bot's open chats look it up as soon as their model changes.

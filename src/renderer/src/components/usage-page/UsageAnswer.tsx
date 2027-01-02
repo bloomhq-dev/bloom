@@ -16,7 +16,7 @@ function toldLimits(subjects: readonly UsageSubject[], words: UsageWording): Tol
     subject.reading
       ? readingLimits(subject.reading, words, words.t)
           .limits.filter(({ forecast }) => forecast !== null)
-          .map((limit) => ({ name: subjectName(subject), limit }))
+          .map((limit) => ({ name: subjectName(subject, words.t), limit }))
       : []
   )
 }
@@ -46,7 +46,9 @@ export function UsageAnswer({
   const sentence =
     full.length > 0
       ? t('usagePage.answer.full', '{{name}} is used up until it resets.', {
-          name: new Intl.ListFormat(words.locale).format(full.map(subjectName))
+          name: new Intl.ListFormat(words.locale).format(
+            full.map((subject) => subjectName(subject, words.t))
+          )
         })
       : first
         ? names.length > 1

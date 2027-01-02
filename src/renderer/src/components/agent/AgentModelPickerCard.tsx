@@ -8,6 +8,7 @@ import type {
 } from '#shared/agent-launch/picker/agent-launch-picker'
 import { switchSurface } from './agent-model-own-draft'
 import type { AgentPickerChoice } from './agent-picker-search-rows'
+import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
 import type { AgentModelPickerRow } from './AgentModelPickerSection'
 import { AgentModelPickerSetup } from './AgentModelPickerSetup'
 
@@ -116,8 +117,11 @@ export function agentModelCard({
       {/* Its row can be scrolled away, or give way to a row that sets nothing. */}
       {titled ? (
         <div className="flex h-9 items-center gap-2 border-b border-border px-3 text-[13px] font-medium">
-          {row.icon}
-          <span className="min-w-0 truncate" title={row.label}>
+          {row.source ? <ProviderLogo provider={row.source} size={14} /> : row.icon}
+          <span
+            className="min-w-0 truncate"
+            title={row.source && entry ? `${row.label} · ${entry.label}` : row.label}
+          >
             {row.label}
           </span>
         </div>

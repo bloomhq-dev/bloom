@@ -278,6 +278,8 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
   private writeBound = (session: AcpStructuredSession, signal?: AbortSignal) =>
     acpOptionWriteBound(this.deps, session, signal, (e) => this.children.connectionLost(session, e))
 
+  requiresModelTransitionRestart = childState.acpModelTransitionRestart((id) => this.session(id))
+
   canSetOptionWhileIdle = (input: SetOptionInput): boolean =>
     childState.canSetAcpOptionWhileIdle(this.children.sessions.get(input.sessionId), input)
 

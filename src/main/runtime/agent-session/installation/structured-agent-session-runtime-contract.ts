@@ -1,4 +1,4 @@
-import type { TeamSettings } from '#shared/team/team-roles'
+import type { ChatTeamSettings } from '#shared/team/team-roles'
 import type { ApprovalCoordinator } from '../../../native-chat/agent-session-wire/observations/structured-agent-session-coordinator-approval-hold'
 import type { TargetAccount } from '../launch/structured-agent-account-route'
 import type { StructuredAgentLaunchSources } from '../launch/structured-agent-launch-composition'
@@ -71,7 +71,7 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   /** This host's opt-in to background compaction while an agent works where supported. */
   nativeChatBackgroundCompaction?: () => boolean
   /** How much context each model works with, read at every start. */
-  teamSettings?: () => TeamSettings
+  teamSettings?: ChatTeamSettings
   /** How this host delivers Pi Chat subagent status. */
   piExtensionPolicy?: () => PiExtensionPolicy
   /** This host's preference for agents' suggested next prompts, read when a chat starts one. */

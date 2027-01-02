@@ -131,6 +131,23 @@ const withUnavailable = (
   reason: 'notSignedIn' | 'cliMissing'
 ): AgentPickerEntry => ({ ...row, catalog: { origin: 'unknown', unavailable: { reason } } })
 
+const ROUTES: AgentPickerEntry[] = [
+  entry(
+    'opencode',
+    'OpenCode',
+    models([
+      ['relace/deepseek-ai/DeepSeek-V4.1-Flash-1214', 'Relace / DeepSeek V4.1 Flash 1214'],
+      ['routerplus/deepseek-v4.1-flash-1214', 'RouterPlus / DeepSeek V4.1 Flash 1214'],
+      [
+        'vercel-token-pass/deepseek/deepseek-v4.1-flash-1214',
+        'Vercel Token Pass / DeepSeek V4.1 Flash 1214'
+      ],
+      ['opencode-go/deepseek-v4.1-flash', 'OpenCode Go / DeepSeek V4.1 Flash']
+    ])
+  ),
+  ...everyday().filter((row) => row.agent !== 'opencode')
+]
+
 const PROVIDERS: AgentPickerEntry[] = [
   ...everyday().filter((row) => row.agent !== 'opencode'),
   withUnavailable(entry('copilot', 'GitHub Copilot', []), 'cliMissing'),
@@ -390,4 +407,17 @@ export const ultracode = defineFixture({
     document.querySelector<HTMLElement>('[data-agent-model-setup] [role=switch]')?.click()
     await settle()
   }
+})
+/** One model from several providers of OpenCode. */
+export const routes = defineFixture({
+  look: 'studio',
+  width: 960,
+  render: () => <Picker agent="opencode" listed={ROUTES} />,
+  interact: () => open()
+})
+export const routesFound = defineFixture({
+  look: 'studio',
+  width: 960,
+  render: () => <Picker agent="opencode" listed={ROUTES} />,
+  interact: () => open('1214')
 })

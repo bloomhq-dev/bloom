@@ -26,6 +26,7 @@ import {
   type SessionOptionSelectChoice,
   type SessionOptionValue
 } from '#shared/native-chat/input/native-chat-session-options'
+import { managedChoice } from '#shared/agent-session/options/model-catalog/model-origin'
 import { nativeChatSessionChoiceLabel } from '#shared/native-chat/input/session-options/native-chat-session-option-labels'
 import {
   loneFastTier,
@@ -212,10 +213,13 @@ function OpenIn({
   surface,
   selected,
   disabled,
+  chatOnly,
   onSurface
 }: {
   entry: AgentPickerEntry
   surface: AgentPickerSurface
+  /** Its provider is not started in a terminal. */
+  chatOnly: boolean
   selected: boolean
   disabled?: boolean
   onSurface: (surface: AgentPickerSurface) => void
@@ -248,7 +252,10 @@ function OpenIn({
             data-surface={side}
             data-setup-edit={!selected || side !== surface || undefined}
             value={side}
-            disabled={side !== surface && agentPickBlocked(entry, side)}
+            disabled={
+              side !== surface &&
+              (agentPickBlocked(entry, side) || (chatOnly && side === 'terminal'))
+            }
           >
             {agentSurfaceName(side, t)}
           </ToggleGroupItem>
@@ -375,6 +382,7 @@ export function AgentModelPickerSetup({
           selected={selected}
           entry={entry}
           surface={draft.surface}
+          chatOnly={managedChoice(entry.agent, currentModel).kind !== 'unmanaged'}
           disabled={disabled}
           onSurface={onSurface}
         />

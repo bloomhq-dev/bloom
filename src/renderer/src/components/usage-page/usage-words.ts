@@ -12,7 +12,14 @@ import { limitStart, type UsagePagePeriod } from '#shared/usage-book/usage-page'
 import type { Translate } from '@/i18n/use-translate'
 import { getUsageRowProviderName } from '../status-bar/usage/usage-chip-title'
 import { formatTokens } from '../stats/usage-formatters'
-import { notTold, type UsageGrouping, type UsageRowAt, type UsageSubject } from './usage-page-model'
+import {
+  listCost,
+  notTold,
+  sumTokens,
+  type UsageGrouping,
+  type UsageRowAt,
+  type UsageSubject
+} from './usage-page-model'
 
 export type UsageWording = {
   t: Translate
@@ -21,12 +28,27 @@ export type UsageWording = {
   now: number
 }
 
-export const subjectName = (subject: UsageSubject): string =>
+export const subjectName = (subject: UsageSubject, t: Translate): string =>
   subject.reading
     ? getUsageRowProviderName(subject.reading)
     : subject.provider === 'opencode'
-      ? 'OpenCode'
+      ? (subject.inference?.name ?? t('inferenceProviders.notKnown', 'Provider not known'))
       : getProviderDisplayName(subject.provider)
+
+export const moneyWords = (usd: number, locale: string): string =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(usd)
+
+/** What it used in the chosen period, for one whose limit nobody tells. */
+export function usedWords({ rows }: UsageSubject, { t, locale }: UsageWording): string {
+  const tokens = formatTokens(bookTotal(sumTokens(rows)), locale)
+  const cost = listCost(rows)
+  return cost
+    ? t('usagePage.limits.usedAndCost', '{{tokens}} tokens, about {{cost}}', {
+        tokens,
+        cost: moneyWords(cost.usd, locale)
+      })
+    : t('usagePage.limits.used', '{{tokens}} tokens', { tokens })
+}
 
 const isMonthly = (subject: UsageSubject): boolean =>
   (subject.limit?.window.windowMinutes ?? 0) > 8 * 24 * 60

@@ -434,3 +434,34 @@ export const madeUpSevenAgents = (): UsageComputer[] =>
       }
     })
   ])
+
+/** One model through several providers, and older work that names none. */
+export function madeUpProviders(): UsageComputer[] {
+  const models = [
+    'relace/deepseek-ai/DeepSeek-V4.1-Flash-1214',
+    'routerplus/deepseek-v4.1-flash-1214',
+    'vercel-token-pass/deepseek/deepseek-v4.1-flash-1214',
+    'opencode-go/deepseek-v4.1-flash',
+    'deepseek-v4.1-flash'
+  ]
+  const works = models.map((model, index): Work => ({
+    agent: 'opencode',
+    model,
+    project: index % 2 === 0 ? 'Atlas' : 'Storefront',
+    botId: ['fern', 'coder', 'poppy', 'fern', null][index] ?? null,
+    itemUid: null,
+    size: 3 - index * 0.5
+  }))
+  return madeUpComputers('now')
+    .slice(0, 1)
+    .map((computer) => ({
+      ...computer,
+      answer: computer.answer && {
+        ...computer.answer,
+        rows: rowsOf(works, 5),
+        limits: computer.answer.limits.filter(({ reading: { provider } }) =>
+          ['token-pass'].includes(provider)
+        )
+      }
+    }))
+}

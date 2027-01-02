@@ -1,6 +1,6 @@
 // @protected-copy scope=file
 // Picks a bot's permission, including for a bot made from someone else's link.
-// The bot's agent with its model, effort and permissions: the agent picker, chat only, keeping a setup.
+// The bot's agent with its model, effort and permissions, chat only, keeping a setup.
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Check } from 'lucide-react'
@@ -33,6 +33,7 @@ import {
   type AgentChatPermissionMode
 } from '#shared/agent-launch/permissions/agent-chat-permission-mode'
 import { isBotAgent, type BotAgent } from '#shared/bot-types'
+import { triggerProps, type TriggerWords } from './bot-agent-trigger-words'
 import {
   LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId,
@@ -225,7 +226,7 @@ type BotAgentLaunchPickerProps = {
   /** The dial: its steps lead the menu, and the one held names the field. */
   care?: { choices: readonly AgentPickerChoice[]; stepName: string | null }
   /** Names the field itself, where its model matters more than its agent. */
-  trigger?: { label: string; detail?: string }
+  trigger?: TriggerWords
   /** No way back to the chat defaults, where the picker sets those themselves. */
   withoutReset?: boolean
   disabled?: boolean
@@ -506,11 +507,7 @@ function BotAgentLaunchPickerInner({
             }
           : chatDefaultChosen
             ? { triggerLabel: chatDefaultLabel, triggerIcon: chatDefaultFieldDot }
-            : trigger
-              ? { triggerLabel: trigger.label, triggerDetail: trigger.detail }
-              : care?.stepName
-                ? { triggerLabel: care.stepName }
-                : {})}
+            : triggerProps(trigger ?? (care?.stepName ? { label: care.stepName } : null)))}
         draftScope={scope}
         draftForEntry={draftForEntry}
         disabled={disabled}

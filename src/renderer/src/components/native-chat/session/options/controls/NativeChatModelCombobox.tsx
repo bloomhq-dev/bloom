@@ -21,7 +21,9 @@ import {
 import { sayNativeChatSessionOptionTranslated as say } from './native-chat-session-option-labels-text'
 import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWriteGroup'
 import { modelPickerSections } from '../../../../../../../shared/agent-session/options/model-catalog/legacy-agent-models'
-import { AgentPickerModelRow } from '../../../../agent/AgentPickerModelRow'
+import { pickerRowLabel } from '../../../../agent/agent-launch-model-label'
+import { routedModelWords } from '#shared/agent-session/options/model-catalog/model-origin'
+import { AgentPickerModelRow, type ChosenModel } from '../../../../agent/AgentPickerModelRow'
 import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLegacyModelsToggle'
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { useSetupModelHighlight } from '../../../../agent/use-setup-model-highlight'
@@ -29,6 +31,8 @@ import { NativeChatModelCliUpdatePrompt } from './NativeChatModelCliUpdatePrompt
 import { resolveModelCliUpdatePrompt } from '#shared/native-chat/input/session-options/native-chat-model-cli-update'
 
 type NativeChatModelComboboxProps = {
+  /** Whose models these are; some leave open who runs them. */
+  agent?: string
   choices: readonly SessionOptionSelectChoice[]
   currentValue: string | undefined
   /** Choices stay listed and searchable, but cannot be picked. */
@@ -42,9 +46,11 @@ type NativeChatModelComboboxProps = {
   cliUpdate?: SessionOptionsCliUpdate
   /** Override search placeholder, e.g. "Search Claude models…" inside the many-harness switcher. */
   placeholder?: string
+  chosen?: ChosenModel
 }
 
 export function NativeChatModelCombobox({
+  agent = '',
   choices,
   currentValue,
   readOnly,
@@ -52,7 +58,8 @@ export function NativeChatModelCombobox({
   busy,
   onSelect,
   cliUpdate,
-  placeholder
+  placeholder,
+  chosen
 }: NativeChatModelComboboxProps): React.JSX.Element {
   const t = useTranslate()
   const searchLabel =
@@ -98,14 +105,17 @@ export function NativeChatModelCombobox({
   const renderChoice = (choice: SessionOptionSelectChoice) => {
     const label = nativeChatSessionChoiceLabel(choice, say)
     const current = choice.value === currentValue
+    const routed = routedModelWords(agent, { id: choice.value, label })
     return (
       <AgentPickerModelRow
         key={choice.value}
         value={choice.value}
-        label={label}
+        source={routed?.source}
+        label={routed ? pickerRowLabel(routed.name, routed.source) : label}
         detail={duplicateDetails.get(choice.value)}
         legacy={Boolean(searching && choice.legacy)}
         current={current}
+        chosen={chosen}
         disabled={readOnly}
         onSelect={() => onSelect(choice.value)}
       />

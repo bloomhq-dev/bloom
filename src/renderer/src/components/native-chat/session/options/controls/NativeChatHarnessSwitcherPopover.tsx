@@ -14,6 +14,7 @@ import {
   AgentLaunchPickerDropdown,
   type AgentLaunchPickerDropdownPick
 } from '../../../../agent/AgentLaunchPickerDropdown'
+import type { ChosenModel } from '../../../../agent/AgentPickerModelRow'
 import { retryAgentPickerCatalog } from '../../../../agent/agent-launch-picker-acquisition'
 import { useAgentPickerDraftScope } from '../../../../agent/agent-launch-picker-drafts'
 import { agentLaunchSetupShownChoices } from '../../../../agent/agent-launch-setup-state'
@@ -101,6 +102,9 @@ type NativeChatHarnessSwitcherPopoverProps = {
   onSetOption: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void
   onClose: () => void
   onNotePick: () => void
+  chosen?: ChosenModel
+  /** Under the level: the context of the chosen model. */
+  contextRow?: React.ReactNode
 }
 
 function ClaudeUpdateSettingsButton({
@@ -160,6 +164,8 @@ function HarnessSwitcherBody({
   onSetOption,
   onClose,
   onNotePick,
+  chosen,
+  contextRow,
   paneAgent,
   onPaneChange,
   loadingAgents
@@ -441,6 +447,8 @@ function HarnessSwitcherBody({
       browseOnTab
       flatModelList
       variant="switcher"
+      tabsOnTop
+      chosen={chosen}
       inPopover
       effortDefault={false}
       agentDisabledReason={agentDisabledReason}
@@ -463,6 +471,7 @@ function HarnessSwitcherBody({
       onClose={close}
       footer={
         <>
+          {contextRow}
           <HarnessPendingSwitchNotice harnessSwitch={harnessSwitch} onNotePick={onNotePick} />
           {lockReason ? (
             <div

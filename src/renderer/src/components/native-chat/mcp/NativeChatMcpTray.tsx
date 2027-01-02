@@ -59,6 +59,7 @@ export function NativeChatMcpTray({
   agent,
   agentLabel,
   opens,
+  note,
   onClose
 }: {
   sessionId: string
@@ -66,6 +67,7 @@ export function NativeChatMcpTray({
   agent: string
   agentLabel: string
   opens: number
+  note?: React.ReactNode
   onClose: () => void
 }): React.JSX.Element {
   const host = useStableMcpTarget(target)
@@ -139,6 +141,7 @@ export function NativeChatMcpTray({
         dismissSignIn={panel.dismissSignIn}
         openUrl={openSignInPage}
         onClose={onClose}
+        note={note}
         {...(managed ? { manageServers: () => openMcpServersSettings(host) } : {})}
       />
       <McpServerSignInDialog
@@ -170,6 +173,8 @@ type McpTrayViewProps = {
   dismissSignIn: () => void
   openUrl: (url: string) => void
   onClose: () => void
+  /** What this chat leaves out of the list. */
+  note?: React.ReactNode
   /** Opens the host's MCP servers settings; absent on a host without them. */
   manageServers?: () => void
 }
@@ -280,6 +285,7 @@ export function NativeChatMcpTrayView(props: McpTrayViewProps): React.JSX.Elemen
           </p>
         ) : null}
         {listed ? <McpTrayList {...props} /> : null}
+        {props.note}
         {props.manageServers ? (
           <div className="flex h-8 items-center border-t border-border px-3">
             <button

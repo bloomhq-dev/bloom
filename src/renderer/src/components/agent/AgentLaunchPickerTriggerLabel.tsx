@@ -25,19 +25,29 @@ function AgentLaunchPickerTriggerLabel({
   label,
   detail,
   muted,
+  wide,
   surface
 }: {
   icon: ReactNode
   label: string
   detail?: string
   muted?: boolean
+  wide?: boolean
   /** Shown right-aligned and muted: where the agent opens. */
   surface?: AgentPickerSurface
 }) {
   return (
     <>
       {icon}
-      <span className={cn('min-w-0 flex-1 truncate text-left', muted && 'text-muted-foreground')}>
+      <span
+        className={cn(
+          'min-w-0 flex-1 text-left',
+          wide
+            ? 'my-1.5 line-clamp-2 leading-4 whitespace-normal [overflow-wrap:anywhere]'
+            : 'truncate',
+          muted && 'text-muted-foreground'
+        )}
+      >
         {label}
         {detail ? <span className="text-muted-foreground"> · {detail}</span> : null}
       </span>
@@ -78,6 +88,7 @@ export function AgentLaunchPickerTrigger({
   detail,
   muted,
   surface,
+  wide = false,
   terminalBadge = false,
   effortOf,
   isDefault = false,
@@ -96,6 +107,8 @@ export function AgentLaunchPickerTrigger({
   detail?: string
   muted?: boolean
   surface?: AgentPickerSurface
+  /** A provider stands before the model. */
+  wide?: boolean
   /** The chip opens a terminal, not a chat. */
   terminalBadge?: boolean
   isDefault?: boolean
@@ -115,7 +128,13 @@ export function AgentLaunchPickerTrigger({
           aria-label={triggerName}
           variant={chip ? 'ghost' : 'outline'}
           size={chip ? 'xs' : 'default'}
-          className={chip ? (terminalBadge ? 'max-w-80' : 'max-w-72') : 'w-full min-w-0'}
+          className={
+            chip
+              ? terminalBadge || wide
+                ? 'max-w-80'
+                : 'max-w-72'
+              : cn('w-full min-w-0', wide && 'h-auto min-h-9')
+          }
           disabled={disabled || !settled}
           onKeyDown={(event) => {
             if (open) {
@@ -169,6 +188,7 @@ export function AgentLaunchPickerTrigger({
                 label={label}
                 detail={detail}
                 muted={muted}
+                wide={wide}
                 surface={surface}
               />
               <ChevronDown className="size-3.5 text-muted-foreground" />

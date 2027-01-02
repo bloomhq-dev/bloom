@@ -1,6 +1,7 @@
 import { addWslEnvKeys } from '#shared/shell/wsl/wsl-env'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import { randomUUID, createHash } from 'node:crypto'
+import { homedir } from 'node:os'
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import {
   tokenizeStartupCommand,
@@ -31,6 +32,56 @@ import { reserveOpenCodeStartupPrompt } from './startup-prompts/opencode-startup
 import { installOpenCodeStartupPromptForLaunch } from './startup-prompts/opencode-startup-prompt-installer'
 import { needsOpenCodePrivateServer, withOpenCodeStandaloneServer } from './opencode-private-server'
 import { applyOpenCodeRootModelOverlay } from './model-launch/opencode-root-model-launch'
+import { modelInOpenCodeCommand } from './model-launch/opencode-root-model-overlay'
+import { openCodeProviderStart } from './model-launch/opencode-provider-start'
+
+/** Refuses what Bloom may not start in a terminal, and hands on the rules for the rest. */
+async function keepTerminalToItsProvider(
+  command: string,
+  launchEnv: Record<string, string>,
+  probeEnv: Record<string, string>,
+  options: { shell?: AgentStartupShell; cwd?: string; envToDelete: string[] },
+  cli: { version: string | null; pluginApi: string | null }
+): Promise<string> {
+  const rules = await openCodeProviderStart({
+    agent: 'opencode',
+    model: options.shell ? modelInOpenCodeCommand(command, options.shell) : null,
+    version: cli.version,
+    env: { ...probeEnv, ...launchEnv },
+    homePath: homedir(),
+    directory: options.cwd ?? homedir(),
+    surface: 'terminal'
+  })
+  if (!rules.env.OPENCODE_CONFIG_CONTENT) {
+    return command
+  }
+  Object.assign(launchEnv, rules.env)
+  const deletion = options.envToDelete.indexOf('OPENCODE_CONFIG_CONTENT')
+  if (deletion !== -1) {
+    options.envToDelete.splice(deletion, 1)
+  }
+  // A shared server would never read this start's rules.
+  return cli.pluginApi === 'v2' && options.shell
+    ? withOpenCodeStandaloneServer(command, options.shell)
+    : command
+}
+
+/** The same where OpenCode did not tell what it can do; another program's command is left alone. */
+async function keepUnprobedTerminal(
+  command: string | undefined,
+  env: Record<string, string> | undefined,
+  probeEnv: Record<string, string>,
+  options: Parameters<typeof keepTerminalToItsProvider>[3] & { wsl?: object },
+  version: string | null
+): Promise<{ env: Record<string, string> | undefined; command: string | undefined }> {
+  if (options.wsl || !command || !/\bopencode2?\b/.test(command)) {
+    return { env, command }
+  }
+  const launchEnv = { ...env }
+  const cli = { version, pluginApi: null }
+  await keepTerminalToItsProvider(command, launchEnv, probeEnv, options, cli)
+  return { env: Object.keys(launchEnv).length > 0 ? launchEnv : env, command }
+}
 
 export async function prepareOpenCodePtyLaunch(options: {
   command: string | undefined
@@ -79,7 +130,7 @@ export async function prepareOpenCodePtyLaunch(options: {
     env: probeEnv
   })
   if (!capabilities || capabilities.pluginApi === 'unknown') {
-    return { env, command }
+    return keepUnprobedTerminal(command, env, probeEnv, options, capabilities?.version ?? null)
   }
   const launchEnv: Record<string, string> = {
     ...env,
@@ -158,6 +209,9 @@ export async function prepareOpenCodePtyLaunch(options: {
     if (standalone !== command && needsOpenCodePrivateServer(probeEnv)) {
       command = standalone
     }
+  }
+  if (!options.wsl && command) {
+    command = await keepTerminalToItsProvider(command, launchEnv, probeEnv, options, capabilities)
   }
   if (options.wsl) {
     addWslEnvKeys(launchEnv, ['ORCA_OPENCODE_PLUGIN_API'])

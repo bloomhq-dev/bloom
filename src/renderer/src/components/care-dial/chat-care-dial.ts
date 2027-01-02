@@ -15,10 +15,11 @@ import type {
 } from '#shared/native-chat/input/native-chat-session-options'
 import { harnessSwitcherValue } from '../native-chat/session/options/controls/native-chat-harness-switcher-options'
 import type { NativeChatHarnessSwitchControl } from '../native-chat/session/options/structured/use-native-chat-harness-switch'
-import type { CareDialControl } from './use-care-dial'
+import type { ChatCareControl } from './use-chat-care-dial'
+import { contextChoice } from '#shared/team/context-sizes'
 
 /** What a step sets; a pick of any of these is an own choice. */
-const STEP_OPTIONS = ['model', 'effort', 'ultracode']
+const STEP_OPTIONS = ['model', 'effort', 'ultracode', 'context']
 
 const modelChoices = (model: SessionOptionDescriptor) =>
   model.kind.type === 'select' ? model.kind.choices : []
@@ -45,7 +46,7 @@ export function chatCareDial({
   options,
   set
 }: {
-  dial: CareDialControl
+  dial: ChatCareControl
   agent: string | undefined
   harnessSwitch: NativeChatHarnessSwitchControl | null
   model: SessionOptionDescriptor
@@ -80,6 +81,11 @@ export function chatCareDial({
         return
       }
       const wanted = CARE_SETUPS[agent][next]
+      // A step runs its model as the Team page has it.
+      const size = dial.context && contextChoice(dial.context.answer, agent, wanted.model)
+      if (size?.isOwn) {
+        dial.context?.choose(size.model, 'team')
+      }
       if (pending) {
         dial.choose(agent, next)
         void harnessSwitch?.switchTo(agent, { ...wanted })

@@ -150,7 +150,7 @@ export function UsageAgentsTable({
         .filter((subject) => subject.agent !== null)
         .map((subject) => ({
           key: subject.id,
-          name: subjectName(subject),
+          name: subjectName(subject, words.t),
           subject,
           tokens: sumTokens(subject.rows)
         }))}

@@ -6,7 +6,7 @@ import { CARE_SETUPS, careChoiceHolds, type CareStep } from '#shared/care-dial/c
 import type { AgentPickerChoice } from '@/components/agent/agent-picker-search-rows'
 import type { AgentPickerDraft } from '#shared/agent-launch/picker/agent-launch-picker'
 import type { SessionOptionDescriptor } from '#shared/native-chat/input/native-chat-session-options'
-import { careStepChoices, careStepName, ownChoiceName } from './care-dial-words'
+import { careStepChoices, careStepName } from './care-dial-words'
 import { useCareDial } from './use-care-dial'
 
 type Pill = StartPageComposerProps['modelPill']
@@ -54,16 +54,14 @@ export function useStartCareDial({
   })
   const shown = dial !== null
   const choices = useMemo(
-    () => (shown ? careStepChoices(step, t, turn) : NONE),
-    [shown, step, t, turn]
+    () => (shown && agent ? careStepChoices(agent, step, t, turn, true) : NONE),
+    [shown, agent, step, t, turn]
   )
   if (!pill || !shown) {
     return { pill, choices }
   }
   return {
     choices,
-    pill: step
-      ? { ...pill, model: careStepName(step, t), options: '' }
-      : { ...pill, model: `${ownChoiceName(t)} · ${pill.model}` }
+    pill: step ? { ...pill, model: careStepName(step, t), options: '' } : pill
   }
 }

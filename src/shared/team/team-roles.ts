@@ -1,7 +1,7 @@
 // Who does what on a host: the model of workers, small jobs and a second look. Chats and bots keep
 // theirs where it always was (default agent, its launch choice, the dial).
 import { CARE_SETUPS, isCareAgent, type CareStep } from '../care-dial/care-dial'
-import type { ContextChoices } from './context-sizes'
+import type { ChatContext, ContextChoices } from './context-sizes'
 
 /** A step counts for any agent that has one; a model of your own only for its agent, and without a
  *  model that agent starts as it always does. */
@@ -22,7 +22,14 @@ export type TeamRoles = {
   context?: ContextChoices
 }
 
-export type TeamSettings = { teamRoles?: TeamRoles }
+export type TeamSettings = {
+  teamRoles?: TeamRoles
+  /** At the start of one chat: the sizes chosen there, over those of the Team page. */
+  chatContext?: ChatContext
+}
+
+/** What a chat's agent starts with; `kept` when it runs on and is only attached to again. */
+export type ChatTeamSettings = (sessionId: string, kept: boolean) => Promise<TeamSettings>
 
 /** What a worker starts on, or null for what the chat that starts it runs. */
 export const workersSetup = (settings: TeamSettings | null | undefined): TeamSetup | null =>

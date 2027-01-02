@@ -9,6 +9,7 @@ import {
   nativeChatShowsPromptSuggestions,
   nativeChatUsesSidecarPromptSuggestions
 } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import { contextAtStart } from '../../../chat-context/chat-context'
 import { sharedCodexServersEnabled } from '../../../codex/app-server/shared-servers/codex-shared-server-rollout'
 
 /** Per-agent chat gates read from this host's current settings. */
@@ -38,7 +39,7 @@ export function structuredAgentSettingGates(
       isTuiAgent(agent) && preModeChatGetsFullAccess(agent, getSettings(), process.platform),
     nativeChatClaudeArtifactTool: () => getSettings().nativeChatClaudeArtifactTool === true,
     nativeChatBackgroundCompaction: () => getSettings().nativeChatBackgroundCompaction === true,
-    teamSettings: getSettings,
+    teamSettings: (sessionId, kept) => contextAtStart(sessionId, getSettings(), kept),
     piExtensionPolicy: () => {
       if (pendingAgentHookBirthProof()) {
         return { managed: false }

@@ -48,3 +48,17 @@ it('keeps no choice that is what the model has by itself', () => {
   expect(chosen).toEqual({ 'claude-opus-5-6': 1_000_000 })
   expect(withContextSize(chosen, 'claude', 'claude-opus-5-6', 400_000)).toBeUndefined()
 })
+
+it('gives one chat the size chosen there, over the Team page and a model picked by hand', () => {
+  const settings = {
+    teamRoles: { context: { 'claude-opus-5-6': 200_000, 'gpt-6.2-sol': 200_000 } },
+    chatContext: { 'claude-opus-5-6': 400_000, 'gpt-6.2-sol': null }
+  }
+  for (const picked of ['claude-opus-5-6', 'claude-opus-5-6[1m]']) {
+    const { modelSettings } = claudeContextSettings(settings, picked)
+    expect(modelSettings['claude-opus-5-6']).toEqual({ autoCompactWindow: 400_000 })
+    expect(modelSettings['claude-sonnet-5-6']).toEqual({ autoCompactWindow: 400_000 })
+  }
+  expect(codexContextWindow(settings, 'gpt-6.2-sol')).toBeNull()
+  expect(codexContextWindow({ teamRoles: settings.teamRoles }, 'gpt-6.2-sol')).toBe(200_000)
+})

@@ -91,7 +91,7 @@ export const botSettings = defineFixture({
         variant="switcher"
         care={{
           stepName: 'Balanced',
-          choices: careStepChoices('balanced', translate, () => {})
+          choices: careStepChoices('claude', 'balanced', translate, () => {})
         }}
         onChange={() => {}}
       />

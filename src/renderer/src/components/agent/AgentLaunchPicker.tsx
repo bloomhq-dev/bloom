@@ -7,6 +7,8 @@ import { Terminal } from 'lucide-react'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
+import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { useTranslate } from '@/i18n/use-translate'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
@@ -63,6 +65,7 @@ export const AgentLaunchPicker = memo(
     triggerLabel,
     triggerDetail,
     triggerIcon,
+    triggerSource,
     effort,
     chatModel,
     stepEffortRef,
@@ -104,6 +107,8 @@ export const AgentLaunchPicker = memo(
     /** In place of the agent's icon, with triggerLabel, for a choice that names no agent: the
      *  label reads muted, as a placeholder. */
     triggerIcon?: ReactNode
+    /** Who runs the model triggerLabel names: its logo stands for the agent's. */
+    triggerSource?: InferenceProvider
     /** Model already resolved by the owning settings page, for the trigger summary only. */
     defaultModelLabel?: string
     /** The start page's model pill, for a box that becomes a chat: opens the flat model-and-bot picker
@@ -261,21 +266,27 @@ export const AgentLaunchPicker = memo(
         : cli
           ? 'terminal'
           : undefined
-    const { label, detail, spokenName, surfaceAside, terminalPill } = useAgentLaunchPickerFieldText(
-      {
-        agent,
-        entry,
-        draft,
-        surface,
-        chip,
-        setupDisabled,
-        labelOverride: triggerLabel,
-        overrideDetail: triggerDetail,
-        emptyLabel,
-        defaultModelLabel,
-        chosenOnly: !LaunchDefaultsFields && !suppliedEntries && (chip ? 'options' : true)
-      }
-    )
+    const {
+      label,
+      detail,
+      spokenName,
+      surfaceAside,
+      terminalPill,
+      source: pickedSource
+    } = useAgentLaunchPickerFieldText({
+      agent,
+      entry,
+      draft,
+      surface,
+      chip,
+      setupDisabled,
+      labelOverride: triggerLabel,
+      overrideDetail: triggerDetail,
+      emptyLabel,
+      defaultModelLabel,
+      chosenOnly: !LaunchDefaultsFields && !suppliedEntries && (chip ? 'options' : true)
+    })
+    const source = triggerSource ?? pickedSource
     const close = useCallback(() => setOpen(false), [setOpen])
     useEffect(() => AgentLaunchPickerPopupBody.preload(), [])
     const searchable = setupDisabled || entries.length > 0
@@ -311,13 +322,18 @@ export const AgentLaunchPicker = memo(
             settled={settled || !!getPendingEntries}
             icon={
               triggerIcon ??
-              (agent ? <AgentVariantIcon agent={agent} size={chip ? 12 : 14} /> : null)
+              (source ? (
+                <ProviderLogo provider={source} size={chip ? 12 : 14} />
+              ) : agent ? (
+                <AgentVariantIcon agent={agent} size={chip ? 12 : 14} />
+              ) : null)
             }
             label={label}
             detail={detail}
             effortOf={{ agent, model: chatModel, effort }}
             muted={Boolean(triggerIcon)}
             surface={surfaceAside}
+            wide={Boolean(source)}
             terminalBadge={terminalPill}
             isDefault={defaultChoice !== null && defaultAgent === defaultChoice}
             onSetDefault={

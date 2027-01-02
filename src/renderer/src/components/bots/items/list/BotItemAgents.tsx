@@ -1,7 +1,8 @@
 // Which agent and model work on an item, with the tokens so far: each pair once, never a list of workers.
 import { useMemo } from 'react'
-import { AgentIcon } from '@/components/agent/icons/AgentIcon'
+import { ModelSourceIcon } from '@/components/agent/icons/ProviderLogo'
 import { useTranslate } from '@/i18n/use-translate'
+import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'
 import { agentModel } from '#shared/agent-status/presentation/agent-model-words'
 import type { Bot } from '#shared/bot-types'
@@ -57,10 +58,11 @@ export function BotItemAgents({
         return (
           <div
             key={`${group.agent} ${group.model}`}
+            title={group.agent && getAgentLabel(group.agent)}
             className="flex items-start gap-1.5 text-xs leading-4 text-muted-foreground"
           >
             <span aria-hidden className="flex h-4 w-3 shrink-0 items-center justify-center">
-              <AgentIcon agent={group.agent} size={12} />
+              <ModelSourceIcon agent={group.agent} model={group.model} size={12} />
             </span>
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               {count > 1

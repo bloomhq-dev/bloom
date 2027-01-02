@@ -4,6 +4,8 @@ import {
   launchAntigravityChatAuth
 } from '../../antigravity/chat/antigravity-chat-auth-environment'
 import { resolveAcpVersionedSpec } from './acp-launch-version'
+import { managedChoice } from '#shared/agent-session/options/model-catalog/model-origin'
+import { withInferenceProviderEnv } from './acp-provider-environment'
 import { botToolsOffInstruction } from '../../bots/tools/bot-launch-tools'
 import { withSessionMcpToolsEnv } from '../../mcp-servers/session-mcp-tools'
 import { acpSpecRelays } from '../process/acp-relay-work-markers'
@@ -176,7 +178,12 @@ export function acpStructuredLaunchPart(
     const versioned = await resolveAcpVersionedSpec(
       invocation,
       basis,
-      { cwd, chat: identity.sessionId, wantVersion: roots.length > 0 },
+      {
+        cwd,
+        chat: identity.sessionId,
+        wantVersion:
+          roots.length > 0 || managedChoice(spec.agent, record.options?.model).kind !== 'unmanaged'
+      },
       deps.probeVersion
     )
     const { probedVersion, launchedVersion, spec: effectiveSpec } = versioned
@@ -235,10 +242,19 @@ export function acpStructuredLaunchPart(
           ? undefined
           : agentPermissionEnv(spec.agent, 'ask')
     )
-    const launched = withOpenCodeBackgroundCompactionEnv(withInstructions, {
+    const beforeProvider = withOpenCodeBackgroundCompactionEnv(withInstructions, {
       agent: spec.agent,
       version: launchedVersion,
       backgroundCompaction: deps.backgroundCompaction,
+      inherited
+    })
+    const launched = await withInferenceProviderEnv(beforeProvider, {
+      agent: spec.agent,
+      model: record.options?.model ?? null,
+      version: launchedVersion,
+      kept: kept !== undefined,
+      homePath: deps.homePath,
+      cwd,
       inherited
     })
     const { mcpServers, orcaMcpServerNames, toolsKey } = await launchMcp.resolveAcpLaunchMcpServers(

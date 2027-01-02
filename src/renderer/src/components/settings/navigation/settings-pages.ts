@@ -67,6 +67,13 @@ const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     members: ['accounts']
   },
   {
+    id: 'inference-providers',
+    group: 'agents',
+    titleKey: 'settings.providers.title',
+    titleDefault: 'Providers',
+    members: ['inference-providers']
+  },
+  {
     id: 'bots',
     group: 'agents',
     titleKey: 'settings.pages.bots',

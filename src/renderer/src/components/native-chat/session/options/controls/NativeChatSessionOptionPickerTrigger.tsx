@@ -3,6 +3,10 @@ import { Button } from '@/components/ui/button'
 import { PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { CareLotus } from '@/components/care-dial/CareLotus'
+import type { CareStep } from '#shared/care-dial/care-dial'
+import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
@@ -15,8 +19,10 @@ export function NativeChatSessionOptionPickerTrigger({
   agentIcon?: string | null
   /** The logo that stands in for the whole label in a compact toolbar. */
   compactAgentIcon?: string | null
-  /** Said before the model: that the person chose it themselves. */
-  leadLabel?: string | null
+  /** The step the chat is on, whose flower then stands for the agent's logo. */
+  step?: CareStep | null
+  /** Who runs the model, whose logo then stands for the agent's. */
+  source?: InferenceProvider
   modelLabel: string
   answeringModel?: string
   /** The options' values, shown after the model; empty when there are none to show. */
@@ -73,7 +79,11 @@ export function NativeChatSessionOptionPickerTrigger({
           >
             {/* Why: -mx-0.5 keeps the px-1.5 inset a direct svg child used to give xs buttons. */}
             <span data-composer-label className="-mx-0.5 flex min-w-0 items-center gap-1">
-              {props.agentIcon ? (
+              {props.step ? (
+                <CareLotus step={props.step} className="h-3 w-4" />
+              ) : props.source ? (
+                <ProviderLogo provider={props.source} size={12} />
+              ) : props.agentIcon ? (
                 <span
                   data-agent-icon={props.agentIcon}
                   aria-hidden
@@ -82,7 +92,6 @@ export function NativeChatSessionOptionPickerTrigger({
                   <AgentVariantIcon agent={props.agentIcon} size={12} />
                 </span>
               ) : null}
-              {props.leadLabel ? <span className="shrink-0">{props.leadLabel}</span> : null}
               <span className="truncate text-chat-foreground">{props.modelLabel}</span>
               {optionsLabel ? (
                 <span className="shrink-0">
@@ -114,7 +123,9 @@ export function NativeChatSessionOptionPickerTrigger({
                 data-effort-nudge={effort?.step?.direction}
                 className="grid size-full place-items-center"
               >
-                {!props.compactAgentIcon ? (
+                {props.source ? (
+                  <ProviderLogo provider={props.source} size={14} />
+                ) : !props.compactAgentIcon ? (
                   <SlidersHorizontal className="size-3.5" />
                 ) : isTuiAgent(props.compactAgentIcon) ? (
                   <AgentVariantIcon agent={props.compactAgentIcon} size={14} className="size-3.5" />
