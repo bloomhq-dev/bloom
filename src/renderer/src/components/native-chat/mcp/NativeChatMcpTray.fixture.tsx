@@ -2,6 +2,7 @@ import { defineFixture } from '../../../component-fixtures/component-fixture'
 import type { AgentSessionMcpServer } from '#shared/agent-session/options/protocol/agent-session-mcp'
 import type { AgentSessionMcpPanelState } from '#shared/agent-session/view/use-agent-session-mcp-panel'
 import { NativeChatThreadGoalBanner } from '../session/goals/NativeChatThreadGoalBanner'
+import { ProjectSettingsOffNote } from '@/components/inference-providers/ProjectSettingsOffNote'
 import { NativeChatMcpTrayView } from './NativeChatMcpTray'
 import { i18n, loadRendererUiLanguage } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
@@ -73,6 +74,7 @@ function fixture(
     focusFailure?: boolean
     expandFailure?: boolean
     fontSize?: number
+    model?: string
   } = {}
 ) {
   return defineFixture({
@@ -136,6 +138,7 @@ function fixture(
           dismissSignIn={() => {}}
           openUrl={() => {}}
           onClose={() => {}}
+          note={<ProjectSettingsOffNote agent="opencode" model={options.model} />}
           {...(options.manageable ? { manageServers: () => {} } : {})}
         />
         <div className="px-3 pt-2 sm:px-4">
@@ -286,4 +289,13 @@ export const unreportedServers = fixture(
     ]
   },
   { manageable: true, agentLabel: 'Gemini CLI' }
+)
+
+export const withoutProjectServers = fixture(
+  { servers: [server('docs', 'connected', { toolCount: 4 })] },
+  {
+    agentLabel: 'OpenCode',
+    manageable: true,
+    model: 'relace/deepseek-ai/DeepSeek-V4.1-Flash-1214'
+  }
 )

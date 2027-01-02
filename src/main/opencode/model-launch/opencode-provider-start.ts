@@ -13,6 +13,7 @@ import {
   providerAndModel
 } from '#shared/agent-session/options/model-catalog/model-origin'
 import { hasReachedAppVersion } from '#shared/app-lifecycle/identity/app-version'
+import { openCodeProjectRules } from './opencode-project-rules'
 import { parseJsoncObject } from './opencode-config-text'
 import { readOpenCodeInlineConfig } from '../opencode-inline-config'
 import { readEnvironmentVariable } from '#shared/shell/launch/environment-overlay'
@@ -81,7 +82,7 @@ function managedOpenCodeConfig(
   inline: Record<string, unknown>,
   provider: ManagedInferenceProvider,
   model: ManagedModel,
-  input: { withKey: boolean; otherModels: readonly string[] }
+  input: { withKey: boolean; otherModels: readonly string[]; rules: readonly string[] }
 ): Record<string, unknown> {
   const { baseUrl, body, keyVariable, models } = provider.managed
   const allowed = Object.fromEntries(
@@ -101,6 +102,9 @@ function managedOpenCodeConfig(
   const others = input.otherModels.filter((id) => !Object.hasOwn(allowed, id))
   return {
     ...inline,
+    ...(input.rules.length > 0
+      ? { instructions: [...input.rules, ...list(inline.instructions)] }
+      : {}),
     model: managedModelId(provider, model),
     providers: {
       ...record(inline.providers),
@@ -240,7 +244,8 @@ export async function openCodeProviderStart(input: {
       `${provider.name} needs OpenCode ${RULES_SINCE} or newer on this computer. ${providerAndModel(provider.name, model.name)} was not started.`
     )
   }
-  const problem = configProblem(sources, provider)
+  const standing = sources.filter(({ project }) => !project)
+  const problem = configProblem(standing, provider)
   if (problem || !inline) {
     throw new ProviderStartRefusal(
       problemWords(provider, problem ?? { file: null, why: 'unreadable' })
@@ -252,12 +257,15 @@ export async function openCodeProviderStart(input: {
   }
   const config = managedOpenCodeConfig(inline, provider, model, {
     withKey: key !== null,
-    otherModels: modelsIn(sources, provider.id)
+    otherModels: modelsIn(standing, provider.id),
+    rules: await openCodeProjectRules(input)
   })
   return {
     providerId: provider.id,
     env: {
       OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
+      // A project's plugins, tool servers, agents and commands would run with the key in reach.
+      OPENCODE_CONFIG_PROJECT_DISABLE: '1',
       ...(key ? { [provider.managed.keyVariable]: key } : {})
     }
   }

@@ -5,6 +5,7 @@ import {
   ContextSizeRow,
   isOwnContextSize
 } from '@/components/care-dial/ContextSizeRow'
+import { ProjectSettingsOffNote } from '@/components/inference-providers/ProjectSettingsOffNote'
 import type { ChatContextControl } from '@/components/care-dial/use-chat-context'
 import type { SessionOptionDescriptor } from '#shared/native-chat/input/native-chat-session-options'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
@@ -40,18 +41,23 @@ export function nativeChatMenuContext({
   const words = chosenContextWords(context, runs, id)
   return {
     chosen: care ? { context: words, byStep: care.step !== null } : undefined,
-    contextRow: context ? (
-      <ContextSizeRow
-        agent={runs}
-        model={id}
-        control={context}
-        startsAnew={pending !== null}
-        onPick={() => {
-          onPick()
-          care?.noteOwnPick('context')
-        }}
-      />
-    ) : null,
+    contextRow: (
+      <>
+        <ProjectSettingsOffNote agent={runs} model={id} />
+        {context ? (
+          <ContextSizeRow
+            agent={runs}
+            model={id}
+            control={context}
+            startsAnew={pending !== null}
+            onPick={() => {
+              onPick()
+              care?.noteOwnPick('context')
+            }}
+          />
+        ) : null}
+      </>
+    ),
     ownSize: isOwnContextSize(context, runs, id) ? words : null
   }
 }

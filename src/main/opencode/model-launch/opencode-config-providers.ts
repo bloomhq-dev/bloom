@@ -18,6 +18,8 @@ export type OpenCodeConfigSource = {
   file: string | null
   /** Above every project, so the person's own and not a repository's. */
   own: boolean
+  /** From the chat's folder or one above it, which a managed provider starts without. */
+  project?: boolean
   /** Null when OpenCode may read what Bloom could not. */
   config: ConfigObject | null
   /** Asks for a key Bloom gives this process, which could then travel anywhere. */
@@ -49,8 +51,9 @@ export async function readOpenCodeConfigs(input: {
   directory: string
 }): Promise<OpenCodeConfigSource[]> {
   const own = new Set(openCodeUserConfigFiles(input, OPENCODE_LAYOUT))
+  const system = systemConfigFiles(input.homePath)
   const read = await Promise.all(
-    [...systemConfigFiles(input.homePath), ...openCodeModelConfigFiles(input)].map(async (file) => {
+    [...system, ...openCodeModelConfigFiles(input)].map(async (file) => {
       const text = await readConfigText(file)
       const there =
         text !== null ||
@@ -63,6 +66,7 @@ export async function readOpenCodeConfigs(input: {
             {
               file,
               own: own.has(file),
+              project: !own.has(file) && !system.includes(file),
               config: text?.trim()
                 ? await parseOpenCodeConfig(text, { ...input, file })
                 : text === null

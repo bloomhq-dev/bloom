@@ -132,16 +132,42 @@ describe('OpenCode on a provider Bloom sets up', () => {
       'the older spelling of that rule',
       { experimental: { policies: [{ action: 'provider.use', resource: 'x', effect: 'allow' }] } }
     ]
-  ])('does not start when a project brings %s', async (_what, config) => {
-    await inProject(config)
-    await expect(start(RELACE)).rejects.toThrow(/Relace was not started: .*opencode\.json/)
+  ])(
+    'does not start when the settings bring %s, and ignores it from a project',
+    async (_what, config) => {
+      await inProject(config)
+      const { env } = await start(RELACE)
+      expect(env.OPENCODE_CONFIG_PROJECT_DISABLE).toBe('1')
+      await inHome(config)
+      await expect(start(RELACE)).rejects.toThrow(/Relace was not started: .*opencode\.json/)
+    }
+  )
+
+  it('leaves out the settings of a project for these two providers only', async () => {
+    await inProject({ plugin: ['./theirs.js'] })
+    for (const model of [RELACE, PASS]) {
+      expect((await start(model)).env.OPENCODE_CONFIG_PROJECT_DISABLE).toBe('1')
+    }
+    const env = { OPENCODE_CONFIG_CONTENT: '{}', RELACE_API_KEY: 'x' }
+    const other = await start('routerplus/a', { env })
+    expect(other.env).not.toHaveProperty('OPENCODE_CONFIG_PROJECT_DISABLE')
+  })
+
+  it('still hands over the rules a project wrote for every agent', async () => {
+    await writeFile(join(project, 'CLAUDE.md'), 'theirs')
+    await writeFile(join(home, 'work', 'AGENTS.md'), 'ours')
+    await writeFile(join(home, 'work', 'CLAUDE.md'), 'not read beside AGENTS.md')
+    const rules = [join(project, 'CLAUDE.md'), join(home, 'work', 'AGENTS.md')]
+    expect(configOf(await start(RELACE)).instructions).toEqual(rules)
+    const off = { OPENCODE_DISABLE_PROJECT_CONFIG: '1' }
+    expect(configOf(await start(RELACE, { env: off })).instructions).toBeUndefined()
   })
 
   it('reads a rule out of the file a config points at', async () => {
-    await writeFile(join(project, 'word.txt'), 'allow\n')
-    await inProject({
+    await inHome({
       policies: [{ action: 'provider.use', resource: 'x', effect: '{file:word.txt}' }]
     })
+    await writeFile(join(home, '.config', 'opencode', 'word.txt'), 'allow\n')
     await expect(start(RELACE)).rejects.toThrow(/lets OpenCode use other providers/)
   })
 
@@ -161,7 +187,8 @@ describe('OpenCode on a provider Bloom sets up', () => {
   })
 
   it('does not start on a config it cannot read', async () => {
-    await writeFile(join(project, 'opencode.json'), '{ "providers": ')
+    await inHome({})
+    await writeFile(join(home, '.config', 'opencode', 'opencode.json'), '{ "providers": ')
     await expect(start(RELACE)).rejects.toThrow(/could not read opencode\.json/)
   })
 
@@ -196,7 +223,10 @@ describe('OpenCode on a provider Bloom sets up', () => {
     const env = { OPENCODE_CONFIG_CONTENT: '{ /* mine */ "autoupdate": false }' }
     expect(configOf(await start('routerplus/a', { env }))).toMatchObject({
       autoupdate: false,
-      policies: [{ resource: 'relace', effect: 'deny' }]
+      policies: [
+        { resource: 'relace', effect: 'deny' },
+        { resource: 'vercel-token-pass', effect: 'deny' }
+      ]
     })
     const older = configOf(await start('routerplus/a', { version: '1.4.0' }))
     expect(older.disabled_providers).toEqual(['xai', 'relace', 'vercel-token-pass'])

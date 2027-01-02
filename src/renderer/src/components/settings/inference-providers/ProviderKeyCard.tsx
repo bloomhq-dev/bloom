@@ -222,6 +222,12 @@ export function ProviderKeyCard({
           )
         })}
       </div>
+      <p className="border-t border-border px-5 py-2.5 text-xs text-muted-foreground">
+        {t(
+          'settings.providers.projectSettingsOff',
+          'Project settings of OpenCode are off in its chats'
+        )}
+      </p>
     </section>
   )
 }
