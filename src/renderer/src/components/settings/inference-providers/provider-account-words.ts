@@ -143,7 +143,7 @@ export function testWords(
       return {
         text: `${t(
           'settings.providers.test.notReported',
-          'It answered, but {{name}} did not say which model, {{time}}',
+          'It answered, but {{name}} does not prove which model, {{time}}',
           { name, time }
         )}${cost}`,
         bad: false
@@ -152,7 +152,7 @@ export function testWords(
       return {
         text: t(
           'settings.providers.test.different',
-          'Something else answered: {{what}}, {{time}}. Bloom stops work on this account',
+          'Something else answered: {{what}}, {{time}}. Work on this account stops until a test is good',
           { what: [test.provider, test.model].filter(Boolean).join(', '), time }
         ),
         bad: true
@@ -188,19 +188,18 @@ function limitWords(
       })
 }
 
-const newest = (states: readonly ProviderAccountState[]): ProviderAccountState['limits'] =>
-  states.reduce<ProviderAccountState['limits']>(
-    (best, { limits }) => (limits && (!best || limits.at > best.at) ? limits : best),
-    null
-  )
+type Limits = ProviderAccountState['limits']
 
 /** The limits belong to the account, so the computer that asked last speaks for all. */
-export function accountLimitWords(
-  { computers }: ProviderAccountView,
+export function newestLimitWords(
+  each: readonly Limits[],
   name: string,
   wording: ProviderWording
 ): string | null {
-  const read = newest(computers.flatMap(({ account }) => (account ? [account] : [])))
+  const read = each.reduce<Limits>(
+    (best, limits) => (limits && (!best || limits.at > best.at) ? limits : best),
+    null
+  )
   return read && read.limits.length > 0
     ? wording.t('settings.providers.limit.read', '{{limits}}. Read from {{name}} {{time}}', {
         limits: read.limits.map((limit) => limitWords(limit, wording)).join(' · '),
@@ -209,6 +208,17 @@ export function accountLimitWords(
       })
     : null
 }
+
+export const accountLimitWords = (
+  { computers }: ProviderAccountView,
+  name: string,
+  wording: ProviderWording
+): string | null =>
+  newestLimitWords(
+    computers.map(({ account }) => account?.limits ?? null),
+    name,
+    wording
+  )
 
 /** What a folded account says: something wrong before how many computers have it. */
 export function accountSummary(

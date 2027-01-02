@@ -19,7 +19,7 @@ import {
   type LimitColumn
 } from './usage-limit-columns'
 import type { UsageSubject } from './usage-page-model'
-import { subjectName, usedWords, type UsageWording } from './usage-words'
+import { subjectName, accountLimits, usedWords, type UsageWording } from './usage-words'
 
 /** By how many columns there are; every row has the same. */
 const GRID = [
@@ -112,6 +112,7 @@ function LimitRow({
     : hasUsageData(reading)
       ? null
       : usageRowWords(reading, getUsageRosterRowState(reading, false, t), t)
+  const accountLeft = accountLimits(subject, words)
   const left = [...limits.values()].flat().flatMap((limit) => limit.left ?? [])
   return (
     <button
@@ -151,6 +152,9 @@ function LimitRow({
             </span>
           ) : null}
           {untold ? <span className="block text-muted-foreground">{untold}</span> : null}
+          {untold && accountLeft ? (
+            <span className="block text-xs text-muted-foreground">{accountLeft}</span>
+          ) : null}
           {left.length > 0 ? (
             <span className="block text-xs text-muted-foreground tabular-nums">
               {left.join(' · ')}

@@ -46,22 +46,27 @@ it('keeps no key where the seal is one everyone can open', async () => {
 })
 
 it('keeps the key from before the accounts, and gives each account its own', async () => {
-  sealWith({ kind: 'sealed' })
-  await saveProviderKey('relace', KEY)
-  await saveProviderKey('relace--abc123', 'second-key')
-  await nameAccount('relace--abc123', 'Work')
-  expect(await readdir(folder)).toContain('inference-provider-relace.enc')
-  expect(await readProviderKey('relace')).toBe(KEY)
-  expect(await readProviderKey('relace--abc123')).toBe('second-key')
-  await forgetProviderKey('relace--abc123')
+  sealWith({ kind: 'os-keychain' })
+  await saveProviderKey('fireworks-nexus', KEY)
+  await saveProviderKey('fireworks-nexus--abc123', 'second-key')
+  await nameAccount('fireworks-nexus--abc123', 'Work')
+  expect(await readdir(folder)).toContain('inference-provider-fireworks-nexus.enc')
+  expect(await readProviderKey('fireworks-nexus')).toBe(KEY)
+  expect(await readProviderKey('fireworks-nexus--abc123')).toBe('second-key')
+  await forgetProviderKey('fireworks-nexus--abc123')
   expect(await keptAccounts()).toEqual([
-    { accountId: 'relace', providerId: 'relace', name: 'Main', key: 'saved' },
-    { accountId: 'relace--abc123', providerId: 'relace', name: 'Work', key: 'none' }
+    { accountId: 'fireworks-nexus', providerId: 'fireworks-nexus', name: 'Main', key: 'saved' },
+    {
+      accountId: 'fireworks-nexus--abc123',
+      providerId: 'fireworks-nexus',
+      name: 'Work',
+      key: 'none'
+    }
   ])
 })
 
 it('makes no file for a name it did not make, and never takes the own RouterPlus', async () => {
-  sealWith({ kind: 'sealed' })
+  sealWith({ kind: 'os-keychain' })
   for (const id of ['relace--../../x', 'routerplus', 'openrouter', 'relace--abc123--abc123']) {
     await expect(saveProviderKey(id, KEY)).rejects.toThrow(/keeps no key/)
   }

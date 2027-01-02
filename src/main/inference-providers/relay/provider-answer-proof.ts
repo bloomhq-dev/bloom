@@ -33,7 +33,8 @@ function routerPlusProof(headers: Headers): Proof {
 
 /** `finalProvider` is who answered; `resolvedProvider` is only who was meant to. */
 function gatewayProof(part: unknown): Proof | null {
-  const [choice] = Array.isArray(record(part).choices) ? (record(part).choices as unknown[]) : []
+  const { choices } = record(part)
+  const choice: unknown = Array.isArray(choices) ? choices[0] : null
   const said = record(record(choice).delta ?? record(choice).message).provider_metadata
   const gateway = record(record(said).gateway)
   if (!isPlainRecord(gateway.routing)) {

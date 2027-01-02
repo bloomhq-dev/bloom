@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { runOpenCodeTextTask } from '../text-tasks/opencode-text-task'
 import { resolveFederatedWorkerLaunchPreferences } from '../../runtime/rpc/methods/orchestration/worker/start/launch/worker-launch-preferences'
+import { readOpenCodeConfigs } from './opencode-config-providers'
+import { providerSwitches } from './opencode-provider-switches'
 import { needsOtherProviderStart, openCodeProviderStart } from './opencode-provider-start'
 
 const RELACE = 'relace/deepseek-ai/DeepSeek-V4.1-Flash-1214'
@@ -309,4 +311,21 @@ it('opens another process only for a pick of another account', () => {
   expect(needsOtherProviderStart('opencode', RELACE, 'routerplus/a')).toBe(true)
   expect(needsOtherProviderStart('opencode', 'routerplus/a', 'opencode-go/b')).toBe(false)
   expect(needsOtherProviderStart('opencode', PASS, 'vercel-token-pass/zai/glm-5.4')).toBe(false)
+})
+
+it('tells where the own RouterPlus of a person lets another provider in', async () => {
+  await inProject({
+    small_model: 'opencode/free',
+    agent: { review: { model: 'openrouter/x' }, build: { model: 'routerplus/b' } }
+  })
+  const sources = await readOpenCodeConfigs({
+    env: { HOME: home },
+    homePath: home,
+    directory: project
+  })
+  expect(providerSwitches(sources, 'routerplus/a')).toEqual([
+    { agent: null, providerId: 'opencode' },
+    { agent: 'review', providerId: 'openrouter' }
+  ])
+  expect(providerSwitches(sources, 'opencode-go/a')).toEqual([])
 })

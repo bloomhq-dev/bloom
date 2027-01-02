@@ -7,6 +7,7 @@ import type { ContextsOfChat } from '#shared/team/context-sizes'
 import type { TeamSettings } from '#shared/team/team-roles'
 import { botHomeRootOf } from '../bots/workspaces/bot-home-chat-name'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { switchesOfChat } from '../opencode/model-launch/opencode-provider-switches'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { ChatContextStore } from './chat-context-store'
 
@@ -58,7 +59,8 @@ export async function readChatContext(
     team: teamRoles?.context ?? {},
     chat: store.read(chatKey(sessionId)),
     running,
-    started: starts.get(sessionId) ?? null
+    started: starts.get(sessionId) ?? null,
+    elsewhere: switchesOfChat(sessionId)
   }
 }
 

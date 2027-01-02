@@ -30,6 +30,7 @@ import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing
 import type { BookOwner } from './usage-book-file'
 import { bookOwners, type OwnedChat } from './usage-book-owners'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { accountsUsage } from '../inference-providers/provider-account-usage'
 import { invokeHostUsageAnalytics } from '../usage/host-usage-analytics'
 
 /** A turn's items and end are counted some seconds after it, and a job's can come later. */
@@ -202,10 +203,11 @@ function createUsageBook(runtime: OrcaRuntimeService): UsageBookRuntime {
   return {
     read: async (period) => {
       const limits = await readLimits()
+      const asked = bookPeriod(period, limits, Date.now())
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The usage service of this same build answers this method with a UsageBookView.
       const view = (await invokeHostUsageAnalytics({
         method: 'usageBook:read',
-        params: bookPeriod(period, limits, Date.now())
+        params: asked
       })) as UsageBookView
       void sync().catch(warn)
       const uids = new Set(view.rows.flatMap(({ itemUid }) => itemUid ?? []))
@@ -214,7 +216,11 @@ function createUsageBook(runtime: OrcaRuntimeService): UsageBookRuntime {
         bots: { ...view.botNames, ...botNames() },
         items: await itemTitles([...uids])
       }
-      return { ...view, limits, names }
+      const accounts = await accountsUsage(asked).catch((error: unknown) => {
+        warn(error)
+        return []
+      })
+      return { ...view, limits, names, accounts }
     },
     setReading: async (on) => {
       await invokeHostUsageAnalytics({ method: 'usageBook:setReading', params: { on } })

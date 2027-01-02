@@ -5,6 +5,7 @@ import {
   isKnownProvider,
   isRoutingRuntime,
   managedAccount,
+  rememberAccountNames,
   type InferencePrice,
   type InferenceProvider,
   type ManagedInferenceProvider,
@@ -73,7 +74,10 @@ export function routedModelWords(
   const own = at > 0 ? model.label.slice(0, at).trim() : ''
   return {
     // A name the person gave their own provider says more than its id.
-    source: isKnownProvider(provider.id) || !own ? provider : { ...provider, name: own },
+    source:
+      !own || (isKnownProvider(provider.id) && !managedAccount(provider.id))
+        ? provider
+        : { ...provider, name: own },
     name: listed === model.id ? labelFromModelId(id.slice(id.lastIndexOf('/') + 1)) : listed
   }
 }
@@ -88,4 +92,18 @@ export function knownPrice(model: string | null): { price: InferencePrice; of: s
   return choice.kind === 'allowed' && choice.model.price
     ? { price: choice.model.price, of: choice.provider.managed.pricesOf }
     : null
+}
+
+/** A list names its accounts, "RouterPlus · Work / …", which a bare id elsewhere cannot. */
+export function rememberListedAccounts(
+  agent: string,
+  models: readonly { id: string; label: string }[]
+): void {
+  rememberAccountNames(
+    models.flatMap(({ id, label }) => {
+      const choice = managedChoice(agent, id)
+      const name = / · (.+?) \/ /.exec(label)?.[1]
+      return choice.kind === 'allowed' && name ? [{ accountId: choice.accountId, name }] : []
+    })
+  )
 }

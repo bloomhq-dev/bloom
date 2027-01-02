@@ -1,6 +1,6 @@
 // One account: folded its name and how it is, open the computers that have its key.
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronDown, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Collapse } from '@/components/ui/collapse'
 import { Input } from '@/components/ui/input'
@@ -11,6 +11,7 @@ import { cn } from '@/lib/class-names'
 import type { ManagedInferenceProvider } from '#shared/inference-providers/inference-providers'
 import { errorMessage } from '#shared/errors/error-message'
 import { ProviderConfirm } from './ProviderConfirm'
+import { rememberedFold, rememberFold } from './provider-account-fold'
 import { ProviderKeyForm } from './ProviderKeyForm'
 import {
   canTest,
@@ -69,6 +70,51 @@ function ComputerLines({
   )
 }
 
+function AccountComputers({
+  provider,
+  account,
+  wording,
+  busy,
+  onTurn
+}: {
+  provider: ManagedInferenceProvider
+  account: ProviderAccountView
+  wording: ProviderWording
+  busy: string | null
+  onTurn: (computerId: string, on: boolean) => void
+}): React.JSX.Element {
+  const { t } = wording
+  const { computers } = account
+  const keyHere = computers.some(({ isHere, state }) => isHere && state === 'saved')
+  return (
+    <div className="divide-y divide-border px-5">
+      {computers.map((computer) => (
+        <div key={computer.id} className="flex items-center gap-3 py-2.5">
+          <ComputerLines computer={computer} provider={provider} wording={wording} />
+          {busy === 'test' && canTest(computer) ? (
+            <Loader2
+              aria-label={t('settings.providers.test.busy', 'Testing')}
+              className="size-3.5 shrink-0 animate-spin text-muted-foreground"
+            />
+          ) : null}
+          <Switch
+            checked={computer.state === 'saved'}
+            disabled={
+              busy !== null || !(computer.state === 'saved' || (takesKey(computer) && keyHere))
+            }
+            pending={busy === computer.id ? 'saving' : undefined}
+            aria-label={t('settings.providers.useOn', '{{provider}} on {{computer}}', {
+              provider: `${provider.name}, ${account.name}`,
+              computer: computer.name
+            })}
+            onCheckedChange={(on) => onTurn(computer.id, on)}
+          />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function ProviderAccountRow({
   provider,
   account,
@@ -83,13 +129,12 @@ export function ProviderAccountRow({
   startsOpen: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const [open, setOpen] = useState(startsOpen)
+  const [open, setOpen] = useState(() => rememberedFold(account.id) ?? startsOpen)
   const [replacing, setReplacing] = useState(false)
   const [draftName, setDraftName] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const { computers } = account
-  const keyHere = computers.some(({ isHere, state }) => isHere && state === 'saved')
   const testable = computers.filter(canTest)
   const holding = computers.filter(({ state }) => state === 'saved' || state === 'unreadable')
   const summary = accountSummary(account, provider, wording)
@@ -112,15 +157,16 @@ export function ProviderAccountRow({
       void run('name', () => actions.rename(account.id, name))
     }
   }
-  const Arrow = open ? ChevronDown : ChevronRight
-
   return (
     <div className="border-t border-border">
       <button
         type="button"
         aria-expanded={open}
         className="flex w-full items-center gap-3 px-5 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setOpen(!open)
+          rememberFold(account.id, !open)
+        }}
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium">{account.name}</span>
@@ -133,41 +179,24 @@ export function ProviderAccountRow({
             {summary.text}
           </span>
         </span>
-        <Arrow aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <ChevronDown
+          aria-hidden
+          className={cn('size-3 shrink-0 text-muted-foreground', !open && '-rotate-90')}
+        />
       </button>
       <Collapse open={open}>
         {limits ? <p className="px-5 pb-2 text-xs text-muted-foreground">{limits}</p> : null}
-        <div className="divide-y divide-border px-5">
-          {computers.map((computer) => (
-            <div key={computer.id} className="flex items-center gap-3 py-2.5">
-              <ComputerLines computer={computer} provider={provider} wording={wording} />
-              {busy === 'test' && canTest(computer) ? (
-                <Loader2
-                  aria-label={t('settings.providers.test.busy', 'Testing')}
-                  className="size-3.5 shrink-0 animate-spin text-muted-foreground"
-                />
-              ) : null}
-              <Switch
-                checked={computer.state === 'saved'}
-                disabled={
-                  busy !== null || !(computer.state === 'saved' || (takesKey(computer) && keyHere))
-                }
-                pending={busy === computer.id ? 'saving' : undefined}
-                aria-label={t('settings.providers.useOn', '{{provider}} on {{computer}}', {
-                  provider: `${provider.name}, ${account.name}`,
-                  computer: computer.name
-                })}
-                onCheckedChange={(on) =>
-                  void run(computer.id, () =>
-                    on
-                      ? actions.give(account.id, computer.id)
-                      : actions.takeOut(account.id, computer.id)
-                  )
-                }
-              />
-            </div>
-          ))}
-        </div>
+        <AccountComputers
+          provider={provider}
+          account={account}
+          wording={wording}
+          busy={busy}
+          onTurn={(id, on) =>
+            void run(id, () =>
+              on ? actions.give(account.id, id) : actions.takeOut(account.id, id)
+            )
+          }
+        />
         {failure ? (
           <p role="alert" className="px-5 pb-2 text-xs text-destructive">
             {failure}

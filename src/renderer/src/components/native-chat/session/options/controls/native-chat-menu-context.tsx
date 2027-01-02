@@ -6,6 +6,7 @@ import {
   isOwnContextSize
 } from '@/components/care-dial/ContextSizeRow'
 import { ProjectSettingsOffNote } from '@/components/inference-providers/ProjectSettingsOffNote'
+import { ProviderSwitchNote } from '@/components/inference-providers/ProviderSwitchNote'
 import type { ChatContextControl } from '@/components/care-dial/use-chat-context'
 import type { SessionOptionDescriptor } from '#shared/native-chat/input/native-chat-session-options'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
@@ -44,6 +45,7 @@ export function nativeChatMenuContext({
     contextRow: (
       <>
         <ProjectSettingsOffNote agent={runs} model={id} />
+        {pending ? null : <ProviderSwitchNote switches={context?.answer.elsewhere ?? []} />}
         {context ? (
           <ContextSizeRow
             agent={runs}

@@ -6,6 +6,7 @@ import {
 import { overlayLaunchEnvironment } from '#shared/shell/launch/environment-overlay'
 import { childEnvironmentView } from './acp-structured-launch-skill-roots'
 import { openCodeProviderStart } from '../../opencode/model-launch/opencode-provider-start'
+import { noteProviderSwitches } from '../../opencode/model-launch/opencode-provider-switches'
 import { providerRelay } from '../../inference-providers/relay/provider-relay'
 
 type LaunchEnvironment = {
@@ -31,16 +32,28 @@ export async function withInferenceProviderEnv(
     inherited: NodeJS.ProcessEnv
   }
 ): Promise<LaunchEnvironment> {
-  if (!isRoutingRuntime(input.agent) || input.kept) {
+  if (!isRoutingRuntime(input.agent)) {
     return launched
   }
   const view = childEnvironmentView(launched.env, input.inherited, launched.envToDelete)
+  const homePath = input.homePath ?? homedir()
+  const { agent, model } = input
+  await noteProviderSwitches(input.sessionId, {
+    agent,
+    model,
+    env: view,
+    homePath,
+    directory: input.cwd
+  })
+  if (input.kept) {
+    return launched
+  }
   const { env, release } = await openCodeProviderStart({
-    agent: input.agent,
-    model: input.model,
+    agent,
+    model,
     version: input.version,
     env: view,
-    homePath: input.homePath ?? homedir(),
+    homePath,
     directory: input.cwd,
     openRelay: (accountId, ownKey) => providerRelay().grant(input.sessionId, accountId, ownKey)
   })

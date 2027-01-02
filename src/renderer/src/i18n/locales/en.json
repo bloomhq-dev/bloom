@@ -4004,16 +4004,17 @@
       }
     },
     "providers": {
-      "connected": "Connected",
       "models": "{{count}} models",
       "state": {
         "saved": "Has the key",
         "none": "No key",
         "unreadable": "Cannot open its key. Enter it again",
         "older": "Needs a newer version of Bloom",
-        "away": "Not connected. A key it has stays there until you take it out",
         "cannotSeal": "Cannot keep a key safely, so it does not get one",
-        "reading": "Looking…"
+        "reading": "Looking…",
+        "notConnected": "Not connected",
+        "noOpenCode": "Has the key, but OpenCode is not installed",
+        "oldOpenCode": "Has the key, but OpenCode {{version}} is too old. It needs {{needed}}"
       },
       "connect": "Connect",
       "keyOf": "Key of {{name}}",
@@ -4029,11 +4030,56 @@
         "title": "Set up in OpenCode",
         "about": "These use the key in OpenCode itself, on each computer. Bloom changes nothing there."
       },
-      "reach": "A key is kept sealed on each computer you turn on. While an agent works with a provider, its OpenCode holds that key, and a command the agent runs could read it. Use a key with a spending limit.",
       "about": "Who runs the model; OpenCode is the program that asks. When one fails or is out of credit, the work stops and says so. Bloom never goes on with another.",
       "title": "Providers",
       "apiKey": "API key",
-      "projectSettingsOff": "Project settings of OpenCode are off in its chats"
+      "lost": "If it is lost, only a new key helps. Make one and remove the old one at",
+      "test": {
+        "busy": "Testing",
+        "button": "Test on all computers",
+        "title_one": "Send {{count}} small paid request?",
+        "title_other": "Send {{count}} small paid requests?",
+        "about": "One from {{computers}}, a few words each. This account pays for it, normally far less than a cent.",
+        "confirm": "Test",
+        "failed": "Test failed {{time}}: {{reason}}",
+        "confirmed": "Confirmed by {{name}}: {{model}}, {{time}}",
+        "notReported": "It answered, but {{name}} does not prove which model, {{time}}",
+        "different": "Something else answered: {{what}}, {{time}}. Work on this account stops until a test is good"
+      },
+      "accountName": "Name of this account",
+      "saveName": "Save",
+      "replaceButton": "Replace key",
+      "rename": "Rename",
+      "remove": "Remove",
+      "removeTitle": "Remove {{name}}?",
+      "removeAbout": "Its key is taken out of every connected computer. Work that uses this account will not start again. Past use keeps its name.",
+      "addAccount": "Add account",
+      "accountNameHint": "A name, such as Work",
+      "sendTo": "Send the key to {{computer}}",
+      "howKept": "A key is kept sealed on each computer you turn on. Bloom itself adds it to each request, so an agent never holds it. Chats on these providers do not read the OpenCode settings of a project. When an account is used up, the work stops and says so.",
+      "health": {
+        "good": "Ready, checked {{time}}",
+        "reachable": "{{name}} answers, but does not say if the key is good. Checked {{time}}",
+        "unreachable": "{{name}} did not answer, {{time}}",
+        "keyRefused": "{{name}} refused the key, {{time}}",
+        "modelMissing": "{{name}} does not list the model for this key, {{time}}",
+        "noCredit": "Used up at {{name}}, {{time}}",
+        "busy": "{{name}} asked to wait, {{time}}"
+      },
+      "limit": {
+        "left": "{{left}} left",
+        "leftOf": "{{left}} of {{of}} left",
+        "requests": "{{what}} requests this minute",
+        "tokens": "{{what}} tokens this minute",
+        "until": "{{said}} until {{date}}",
+        "read": "{{limits}}. Read from {{name}} {{time}}"
+      },
+      "account": {
+        "wrong": "{{computer}}: {{what}}",
+        "on": "On {{count}} of {{all}} computers"
+      },
+      "nexusKey": "Your plan pays only for a key made on the Nexus page. A key of the ordinary Fireworks site is paid with its credits, and Bloom cannot see the difference.",
+      "passKey": "Choose “Restrict to Token Pass only” when you make the key. Then it can never spend ordinary credits."
     }
   },
   "menu": {
@@ -38596,7 +38642,8 @@
       "partNote": "Part of the limit, {{period}}. An estimate: {{name}} tells only the whole, and Bloom divides it by what each chat used, where a large model and new text weigh more.",
       "allNote": "Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more.",
       "costKnown": "Cost: about {{cost}} at its list prices of {{day}}.",
-      "costUnknown": "Cost: not available."
+      "costUnknown": "Cost: not available.",
+      "costReported": "Cost: {{cost}}, as {{name}} told it."
     },
     "chart": {
       "atReset": "about {{percent}}%",
@@ -38705,7 +38752,8 @@
     },
     "limits": {
       "usedAndCost": "{{tokens}} tokens, about {{cost}}",
-      "used": "{{tokens}} tokens"
+      "used": "{{tokens}} tokens",
+      "usedAndReported": "{{tokens}} tokens, {{cost}}"
     }
   },
   "team": {
@@ -39134,7 +39182,9 @@
   },
   "inferenceProviders": {
     "notKnown": "Provider not known",
-    "projectSettingsOff": "Project settings of OpenCode are off here"
+    "projectSettingsOff": "Project settings of OpenCode are off here",
+    "titleElsewhere": "Your OpenCode settings let {{provider}} write the titles",
+    "agentElsewhere": "Your OpenCode settings let {{provider}} run “{{agent}}”"
   },
   "contextSize": {
     "title": "Context",

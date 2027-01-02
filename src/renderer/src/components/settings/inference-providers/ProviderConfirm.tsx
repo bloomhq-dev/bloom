@@ -30,25 +30,27 @@ export function ProviderConfirm({
           {label}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" aria-label={title} className="w-72 space-y-3 p-3">
-        <div className="space-y-1">
-          <h4 className="text-sm leading-snug font-semibold">{title}</h4>
-          <p className="text-xs text-muted-foreground">{about}</p>
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-            {t('auto.components.confirmation.dialog.56f5c60e0c', 'Cancel')}
-          </Button>
-          <Button
-            variant={variant}
-            size="sm"
-            onClick={() => {
-              setOpen(false)
-              onConfirm()
-            }}
-          >
-            {confirm}
-          </Button>
+      <PopoverContent align="start" aria-label={title} className="w-72">
+        <div className="space-y-3 p-3">
+          <div className="space-y-1">
+            <h4 className="text-sm leading-snug font-semibold">{title}</h4>
+            <p className="text-xs text-muted-foreground">{about}</p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+              {t('auto.components.confirmation.dialog.56f5c60e0c', 'Cancel')}
+            </Button>
+            <Button
+              variant={variant}
+              size="sm"
+              onClick={() => {
+                setOpen(false)
+                onConfirm()
+              }}
+            >
+              {confirm}
+            </Button>
+          </div>
         </div>
       </PopoverContent>
     </Popover>

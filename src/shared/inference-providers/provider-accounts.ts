@@ -50,3 +50,6 @@ export type ProviderAccountsStatus = {
   openCode: { state: 'good' | 'old' | 'missing'; version: string | null; needed: string }
   accounts: ProviderAccountState[]
 }
+
+/** A part of a chat that OpenCode's own settings send to another provider; null is its title. */
+export type ProviderSwitch = { agent: string | null; providerId: string }

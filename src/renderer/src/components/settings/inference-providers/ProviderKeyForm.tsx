@@ -7,7 +7,11 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useTranslate } from '@/i18n/use-translate'
-import type { ManagedInferenceProvider } from '#shared/inference-providers/inference-providers'
+import {
+  FIREWORKS_NEXUS,
+  VERCEL_TOKEN_PASS,
+  type ManagedInferenceProvider
+} from '#shared/inference-providers/inference-providers'
 import { errorMessage } from '#shared/errors/error-message'
 import { takesKey, type ProviderComputer } from './provider-account-view'
 
@@ -95,6 +99,21 @@ export function ProviderKeyForm({
           onChange={(event) => setKey(event.target.value)}
         />
         {keyField.hint}
+        {provider === FIREWORKS_NEXUS ? (
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'settings.providers.nexusKey',
+              'Your plan pays only for a key made on the Nexus page. A key of the ordinary Fireworks site is paid with its credits, and Bloom cannot see the difference.'
+            )}
+          </p>
+        ) : provider === VERCEL_TOKEN_PASS ? (
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'settings.providers.passKey',
+              'Choose “Restrict to Token Pass only” when you make the key. Then it can never spend ordinary credits.'
+            )}
+          </p>
+        ) : null}
       </div>
       <div className="divide-y divide-border">
         {open.map((computer) => (

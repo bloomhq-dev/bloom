@@ -1,5 +1,6 @@
 // Passes an answer on while reading who gives it. Nothing passes after it turned out to be another.
 import { StringDecoder } from 'node:string_decoder'
+import { parseJsonOrNull } from '#shared/json/parse-json-or-null'
 import type { ManagedInferenceProvider } from '#shared/inference-providers/inference-providers'
 import { answerProof, answerUse, type AnswerUse, type Proof } from './provider-answer-proof'
 
@@ -11,14 +12,6 @@ export class DifferentAnswer extends Error {
 }
 
 export type ReadAnswer = { proof: Proof; use: AnswerUse | null; done: boolean }
-
-const parsed = (json: string): unknown => {
-  try {
-    return JSON.parse(json)
-  } catch {
-    return null
-  }
-}
 
 const dataOf = (event: string): string =>
   event
@@ -37,7 +30,7 @@ export async function passAnswerOn(
   read.proof = proof.now
   const streamed = /text\/event-stream/i.test(response.headers.get('content-type') ?? '')
   const look = (json: string): void => {
-    const part = parsed(json)
+    const part = parseJsonOrNull(json)
     proof.read(part)
     read.proof = proof.now
     read.use = answerUse(part) ?? read.use

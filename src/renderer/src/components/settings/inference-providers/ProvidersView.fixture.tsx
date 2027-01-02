@@ -4,8 +4,10 @@ import type {
   ProviderAccountState,
   ProviderAccountsStatus
 } from '#shared/inference-providers/provider-accounts'
+import { ROUTERPLUS } from '#shared/inference-providers/inference-providers'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import type { ProviderAccountView, ProviderComputer } from './provider-account-view'
+import { ProviderCard } from './ProviderCard'
 import { ProvidersView } from './ProvidersView'
 
 const NOW = Date.UTC(2027, 0, 2, 12)
@@ -132,3 +134,38 @@ const page = (accounts: typeof ACCOUNTS, width = 784) =>
 export const saved = page(ACCOUNTS)
 export const firstTime = page({})
 export const narrow = page(ACCOUNTS, 420)
+
+const actions = { save: noop, rename: noop, give: noop, takeOut: noop, test: noop }
+
+function OneProvider(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div className="bg-background p-8 pb-40 text-foreground">
+      <ProviderCard
+        provider={ROUTERPLUS}
+        accounts={ACCOUNTS.routerplus}
+        blank={blank}
+        actions={actions}
+        wording={{ t, locale: 'en', now: NOW }}
+      />
+    </div>
+  )
+}
+const one = (press?: string) =>
+  defineFixture({
+    look: 'studio',
+    width: 784,
+    render: () => <OneProvider />,
+    ...(press
+      ? {
+          interact: (frame: HTMLElement) =>
+            [...frame.querySelectorAll('button')]
+              .find(({ textContent }) => textContent?.startsWith(press))
+              ?.click()
+        }
+      : {})
+  })
+
+export const twoAccounts = one('Private')
+export const addAccount = one('Add account')
+export const testAsks = one('Test on all')

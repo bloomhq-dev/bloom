@@ -132,6 +132,11 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - A machine sleeps after 15 quiet minutes, never while its agent works. Bloom never deletes one by itself; Delete brings home what was not saved first, and keeps the machine when that fails.
     - It has the provider's name everywhere, "On InstaBox", never an id or an address.
 
+30. **Who runs the model is always said.** OpenCode is the program; the provider's name and own logo stand with the model everywhere. An account is named ("RouterPlus · Work") only where there is more than one to tell apart.
+    - A provider is one card in Settings, Providers, its accounts fold under it, and under an account stand the computers, each with what it still misses in words.
+    - "Confirmed" stands only where the provider itself said who answered. What Bloom asked for is never called confirmed.
+    - What is left of a limit stands only with the time it was read. A paid test says first how many requests it sends, and nothing paid is ever sent by itself.
+
 ### Signs for states
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.
