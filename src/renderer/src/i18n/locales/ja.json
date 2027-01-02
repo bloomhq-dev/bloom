@@ -1836,7 +1836,7 @@
       "noTelegramBots": "Telegram にボットはまだありません",
       "noLarkBots": "Feishu / Lark にボットはまだありません",
       "queueFollowUps": "ボットの作業中は追加メッセージをキューに入れる",
-      "queueFollowUpsDescription": "ボットの作業完了まで待ちます。オフの場合は次のステップで追加のメッセージを読みます。Slack には影響しません。",
+      "queueFollowUpsDescription": "ボットの作業完了まで待ちます。オフの場合は次のステップで追加のメッセージを読みます。このアプリのチャットだけに適用されます。",
       "askAgentSwitch": "ボットの Agent を切り替える前に確認する",
       "askAgentSwitchDescription": "ホームチャットで Agent を切り替えると、ボットのデフォルト Agent も変わります。"
     },

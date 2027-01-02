@@ -3127,7 +3127,7 @@
       "noTelegramBots": "Noch keine Bots auf Telegram",
       "noLarkBots": "Noch keine Bots auf Feishu / Lark",
       "queueFollowUps": "Folgenachrichten bei laufender Bot-Aufgabe einreihen",
-      "queueFollowUpsDescription": "Warten, bis der Bot fertig ist. Wenn deaktiviert, liest er Folgenachrichten beim nächsten Schritt. Slack ist nicht betroffen.",
+      "queueFollowUpsDescription": "Warten, bis der Bot fertig ist. Wenn deaktiviert, liest er Folgenachrichten beim nächsten Schritt. Nur für Chats in dieser App.",
       "askAgentSwitch": "Vor dem Wechseln des Agenten eines Bots nachfragen",
       "askAgentSwitchDescription": "Ein Agentenwechsel im Home-Chat ändert auch den Standardagenten des Bots."
     },

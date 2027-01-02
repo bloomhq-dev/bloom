@@ -61,7 +61,7 @@ export function buildBotsPageSettingsSections({
           title: translate('settings.bots.queueFollowUps', 'Queue follow-ups while a bot works'),
           description: translate(
             'settings.bots.queueFollowUpsDescription',
-            'Wait until the bot finishes. When off, it reads follow-ups at its next step. Slack is unaffected.'
+            'Wait until the bot finishes. When off, it reads follow-ups at its next step. Only for chats in this app.'
           ),
           keywords: botsSearchKeywords()
         },

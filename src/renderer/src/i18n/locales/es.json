@@ -1662,7 +1662,7 @@
       "noTelegramBots": "Aún no hay bots en Telegram",
       "noLarkBots": "Aún no hay bots en Feishu / Lark",
       "queueFollowUps": "Poner los mensajes en cola mientras el bot trabaja",
-      "queueFollowUpsDescription": "Espera a que el bot termine. Si se desactiva, lee los mensajes de seguimiento en su próximo paso. No afecta a Slack.",
+      "queueFollowUpsDescription": "Espera a que el bot termine. Si se desactiva, lee los mensajes de seguimiento en su próximo paso. Solo para los chats de esta aplicación.",
       "askAgentSwitch": "Preguntar antes de cambiar el agente de un bot",
       "askAgentSwitchDescription": "Cambiar de agente en Home Chat también cambia el agente predeterminado del bot."
     },

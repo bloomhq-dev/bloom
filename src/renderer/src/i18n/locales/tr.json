@@ -3116,7 +3116,7 @@
       "noTelegramBots": "Telegram'da henüz bot yok",
       "noLarkBots": "Feishu / Lark üzerinde henüz bot yok",
       "queueFollowUps": "Bot çalışırken takip mesajlarını sıraya al",
-      "queueFollowUpsDescription": "Takip mesajları, botun işini bitirmesini bekler. Kapalıyken bot bunları bir sonraki adımda okur. Slack etkilenmez.",
+      "queueFollowUpsDescription": "Takip mesajları, botun işini bitirmesini bekler. Kapalıyken bot bunları bir sonraki adımda okur. Yalnızca bu uygulamadaki sohbetler için.",
       "askAgentSwitch": "Bir botun ajanını değiştirmeden önce sor",
       "askAgentSwitchDescription": "Ana sohbette ajanı değiştirmek, botun varsayılan ajanını da değiştirir."
     },

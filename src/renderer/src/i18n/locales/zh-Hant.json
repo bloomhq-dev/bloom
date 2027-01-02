@@ -2772,7 +2772,7 @@
       "noTelegramBots": "Telegram 上還沒有 bots",
       "noLarkBots": "Feishu / Lark 上還沒有 bots",
       "queueFollowUps": "Bot 工作時將後續訊息排入佇列",
-      "queueFollowUpsDescription": "等到 bot 完成後再處理。關閉時，會在下一步讀取後續訊息。Slack 不受影響。",
+      "queueFollowUpsDescription": "等到 bot 完成後再處理。關閉時，會在下一步讀取後續訊息。僅適用於此應用程式中的聊天。",
       "askAgentSwitch": "切換 bot 的代理程式前先詢問",
       "askAgentSwitchDescription": "在主聊天中切換代理程式，也會變更 bot 的預設代理程式。"
     },

@@ -1587,7 +1587,7 @@
       "noTelegramBots": "Telegram에 아직 봇이 없습니다",
       "noLarkBots": "Feishu / Lark에 아직 봇이 없습니다",
       "queueFollowUps": "봇이 작업하는 동안 후속 메시지를 대기열에 추가",
-      "queueFollowUpsDescription": "봇이 완료될 때까지 기다립니다. 끄면 다음 단계에서 후속 메시지를 읽습니다. Slack에는 영향이 없습니다.",
+      "queueFollowUpsDescription": "봇이 완료될 때까지 기다립니다. 끄면 다음 단계에서 후속 메시지를 읽습니다. 이 앱의 채팅에만 적용됩니다.",
       "askAgentSwitch": "봇의 에이전트를 전환하기 전에 확인",
       "askAgentSwitchDescription": "홈 채팅에서 에이전트를 전환하면 봇의 기본 에이전트도 변경됩니다."
     },

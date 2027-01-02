@@ -1847,7 +1847,7 @@
       "noTelegramBots": "Telegram 上还没有 bots",
       "noLarkBots": "飞书 / Lark 上还没有 bots",
       "queueFollowUps": "bot 工作时将后续消息排队",
-      "queueFollowUpsDescription": "等待 bot 完成任务。关闭后，它会在下一步读取后续消息。Slack 不受影响。",
+      "queueFollowUpsDescription": "等待 bot 完成任务。关闭后，它会在下一步读取后续消息。仅适用于此应用中的聊天。",
       "askAgentSwitch": "切换 bot 的智能体前询问",
       "askAgentSwitchDescription": "在主聊天中切换智能体也会更改 bot 的默认智能体。"
     },
