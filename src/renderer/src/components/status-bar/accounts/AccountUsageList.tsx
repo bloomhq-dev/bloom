@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef } from 'react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import { getBlockedUsageWindows } from '#shared/agent-usage/rate-limits/rate-limit-spent-windows'
+import { modelLimitsOf } from '#shared/agent-usage/rate-limits/model-limits'
 import { usageResetTimes } from '#shared/agent-usage/rate-limits/without-reset-windows'
 import { usageAfterReset } from '#shared/agent-usage/display/usage-after-reset'
 import type { UsagePercentageDisplay } from '#shared/agent-usage/display/usage-percentage-display'
@@ -18,7 +19,7 @@ import { formatUsageReading, formatUsagePercentageLabel } from '../usage/usage-p
 import { formatLocalizedResetDuration } from '../usage/usage-reset-caption'
 import { formatBlockedUsageReason } from '../usage/usage-blocked-reason'
 import { isUsageDimmed, STRONG_USAGE_TRACK_CLASS } from '../usage/usage-health-tone'
-import { FullSpentBarContext, UsageBar } from '../usage/usage-meter'
+import { FullSpentBarContext, UsageBar, UsageValue } from '../usage/usage-meter'
 import { formatPoolRosterLabel } from '../usage/usage-pool-label'
 import { getWindowSections } from '../usage/provider-usage-labels'
 import { ProviderUsageErrorMessage } from '../usage/provider-usage-error-message'
@@ -31,7 +32,13 @@ const AccountListTime = createContext(0)
 const AccountExpiry = createContext(0)
 
 export function hasAccountLimits(p?: ProviderRateLimits | null): boolean {
-  return Boolean(p?.session || p?.weekly || p?.monthly || p?.fableWeekly || p?.buckets?.length)
+  return Boolean(
+    p?.session ||
+    p?.weekly ||
+    p?.monthly ||
+    (p && modelLimitsOf(p).length > 0) ||
+    p?.buckets?.length
+  )
 }
 
 function ResetTime({
@@ -187,7 +194,7 @@ const AccountReading = React.memo(function AccountReading({
               )
             }
           >
-            <div className="grid min-h-5 grid-cols-[minmax(0,1fr)_minmax(36px,1fr)_auto] items-center gap-x-1">
+            <div className="grid min-h-5 grid-cols-[minmax(2.75rem,1fr)_minmax(28px,1fr)_auto_3rem] items-center gap-x-1">
               <span className="truncate text-muted-foreground">{name}</span>
               <UsageBar
                 usedPercent={window.usedPercent}
@@ -200,6 +207,12 @@ const AccountReading = React.memo(function AccountReading({
                 {formatUsagePercentageLabel(window.usedPercent, display, t)}
               </span>
               <ResetTime at={reset} blockedReason={reason} />
+              <UsageValue
+                aria-hidden
+                usedPercent={window.usedPercent}
+                display={display}
+                className="text-right font-medium text-foreground"
+              />
             </div>
           </UsageReadingTooltip>
         )

@@ -12,6 +12,7 @@ import {
   usedSections,
   type UsageSection
 } from './usage-headline-sections'
+import { modelLimitsOf } from '#shared/agent-usage/rate-limits/model-limits'
 import { getBlockedUsageWindows } from '#shared/agent-usage/rate-limits/rate-limit-spent-windows'
 import { formatBalanceOnlyLabel } from './format-compact-extra-usage'
 import { formatBlockedUsageReason } from './usage-blocked-reason'
@@ -32,9 +33,12 @@ export function fullUsageSection(
   return usedSections(p, t).find((section) => section.window === window) ?? { label: '', window }
 }
 
+const isModelWeekly = (p: ProviderRateLimits, { window }: UsageSection): boolean =>
+  modelLimitsOf(p).includes(window)
+
 /** A limit's full name for hover text: "Weekly", "Fable weekly", "Gemini Weekly". */
 export function usageLimitName(p: ProviderRateLimits, section: UsageSection, t: Translate): string {
-  return section.window === p.fableWeekly
+  return isModelWeekly(p, section)
     ? t('statusBar.usage.modelWeekly', '{{model}} weekly', { model: section.label })
     : formatCursorUsageBucketLabel(section.label.replace(' · ', ' '), t)
 }
@@ -56,7 +60,7 @@ export function formatUsageReading(
           limit,
           usage: formatUsagePercentageLabel(100, 'used', t)
         })
-      : section.window === p.fableWeekly
+      : isModelWeekly(p, section)
         ? t(
             'auto.components.status.bar.UsageRosterPanel.modelWeeklyLimit',
             '{{model}} weekly limit: {{usage}}',

@@ -13,12 +13,15 @@ import { formatWindowLabel } from '../../../../../shared/agent-usage/rate-limits
 import { formatCompactResetDuration } from '../usage/rate-limit-window-localized-label'
 import {
   formatHeadlineWindowLabel,
+  getTopScopedSection,
   getUsageHeadlineSection,
+  HIGH_USAGE_PERCENT,
   isScopedUsageWindow
 } from '../usage/usage-headline-sections'
 import { isGroupedUsagePool } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { clampUsedPercent } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { USAGE_WARNING_PERCENT } from '../usage/usage-health-tone'
+import { modelLimitsOf } from '#shared/agent-usage/rate-limits/model-limits'
 import { overageCarriesTurns } from '../../../../../shared/agent-usage/rate-limits/rate-limit-spent-windows'
 
 export type StatusBarUsageSection = {
@@ -26,6 +29,8 @@ export type StatusBarUsageSection = {
   window: RateLimitWindow
   label: string
   labelFirst?: boolean
+  /** One model's limit, which keeps its name however narrow the bar is. */
+  ofModel?: boolean
   /** The headline's short window name, shown after the Compact number in place of `label`. */
   windowLabel?: string
 }
@@ -53,8 +58,25 @@ function getHeadlineSections(p: ProviderRateLimits, t: Translate): StatusBarUsag
       label: isTimeWindow ? (windowLabel ?? '') : headline.label,
       labelFirst: isNamedBucket && !windowLabel,
       windowLabel
-    }
+    },
+    ...getNearlyUsedModel(p, headline.window, t)
   ]
+}
+
+/** The bar keeps to the week; one model joins it only once that is what runs out. */
+function getNearlyUsedModel(
+  p: ProviderRateLimits,
+  headline: RateLimitWindow,
+  t: Translate
+): StatusBarUsageSection[] {
+  const used = (window: RateLimitWindow): number => clampUsedPercent(window.usedPercent)
+  const top = getTopScopedSection(p, t, HIGH_USAGE_PERCENT)
+  return top &&
+    modelLimitsOf(p).includes(top.window) &&
+    top.window !== headline &&
+    used(top.window) > used(headline)
+    ? [{ key: 'model', ...top, ofModel: true }]
+    : []
 }
 
 function formatSectionWindowLabel(window: RateLimitWindow, t: Translate, now: number): string {
@@ -232,7 +254,8 @@ export function getStatusBarUsageSections(
       ? {
           key: 'fableWeekly',
           window: p.fableWeekly,
-          label: t('auto.components.status.bar.StatusBar.a79c64f87e', 'Fable')
+          label:
+            p.fableWeekly.modelName ?? t('auto.components.status.bar.StatusBar.a79c64f87e', 'Fable')
         }
       : null,
     // Monthly-only providers keep their limit inline; other plans show it in the details unless it blocks them.

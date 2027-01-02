@@ -12,6 +12,7 @@ type UsageReading = {
   session: UsageWindow | null
   weekly: UsageWindow | null
   fableWeekly?: UsageWindow | null
+  modelWeeklies?: readonly UsageWindow[] | null
   monthly?: UsageWindow | null
   buckets?: readonly UsageWindow[]
   planCredit?: PlanCredit | null
@@ -54,6 +55,10 @@ export function usageAfterReset<T extends UsageReading>(reading: T, now: number)
   const fableWeekly = windowAfterReset(reading.fableWeekly, now)
   const monthly = windowAfterReset(reading.monthly, now)
   const buckets = reading.buckets?.map((bucket) => windowAfterReset(bucket, now))
+  const modelWeeklies = reading.modelWeeklies?.map((window) => windowAfterReset(window, now))
+  const modelsChanged = modelWeeklies?.some(
+    (window, index) => window !== reading.modelWeeklies?.[index]
+  )
   const planCredit = planCreditAfterReset(reading.planCredit, now)
   const bucketsChanged = buckets?.some((bucket, index) => bucket !== reading.buckets?.[index])
   if (
@@ -62,6 +67,7 @@ export function usageAfterReset<T extends UsageReading>(reading: T, now: number)
     fableWeekly === reading.fableWeekly &&
     monthly === reading.monthly &&
     planCredit === reading.planCredit &&
+    !modelsChanged &&
     !bucketsChanged
   ) {
     return reading
@@ -71,6 +77,7 @@ export function usageAfterReset<T extends UsageReading>(reading: T, now: number)
     session,
     weekly,
     ...(fableWeekly ? { fableWeekly } : {}),
+    ...(modelsChanged ? { modelWeeklies } : {}),
     ...(monthly ? { monthly } : {}),
     ...(planCredit ? { planCredit } : {}),
     ...(bucketsChanged ? { buckets } : {})

@@ -61,7 +61,10 @@ function getWindowLabel(
       : section.name
   }
   if (section.kind === 'fableWeekly') {
-    return t('accounts.screen.fableWindow', 'Fable')
+    return section.name ?? t('accounts.screen.fableWindow', 'Fable')
+  }
+  if (section.kind === 'modelWeekly') {
+    return section.name
   }
   if (section.kind === 'mcp') {
     return t('accounts.screen.mcpWindow', 'MCP')
