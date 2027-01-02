@@ -43,22 +43,6 @@ type RoutingRuntime = (typeof ROUTING_RUNTIMES)[number]
 export const isRoutingRuntime = (agent: string | null | undefined): agent is RoutingRuntime =>
   agent === 'opencode' || agent === 'opencode2'
 
-const MILLION = 1_048_576
-
-const passModel = (
-  id: string,
-  name: string,
-  [input, cacheRead, output]: readonly [number, number, number],
-  more: { context?: number; output?: number; images?: boolean } = {}
-): ManagedModel => ({
-  id,
-  name,
-  context: more.context ?? MILLION,
-  output: more.output ?? 262_144,
-  images: more.images ?? true,
-  price: { input, cacheRead, output }
-})
-
 export const RELACE: InferenceProvider & { managed: ManagedProvider } = {
   id: 'relace',
   name: 'Relace',
@@ -96,37 +80,16 @@ export const VERCEL_TOKEN_PASS: InferenceProvider & { managed: ManagedProvider }
       'https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&title=AI+Gateway+API+Keys',
     // Without this the gateway goes on with ordinary credits once the pass is used up.
     body: { providerOptions: { gateway: { only: ['token-pass'] } } },
+    // The only one the owner allows here, though the pass covers more.
     models: [
-      passModel('moonshotai/kimi-k3.1-pro', 'Kimi K3.1 Pro', [2, 0.2, 10], { context: 1_000_000 }),
-      passModel('moonshotai/kimi-k3', 'Kimi K3', [3, 0.3, 15], {
-        context: 1_000_000,
-        output: 131_072
-      }),
-      passModel('zai/glm-5.4', 'GLM 5.4', [1.2, 0.22, 4]),
-      passModel('zai/glm-5.3', 'GLM 5.3', [1.4, 0.26, 4.4], {
-        context: 1_000_000,
-        output: 131_072,
-        images: false
-      }),
-      passModel('zai/glm-5.3-flash', 'GLM 5.3 Flash', [0.15, 0.03, 0.5], {
-        context: 1_000_000,
-        output: 131_000
-      }),
-      passModel(
-        'deepseek/deepseek-v4.1-flash-1214',
-        'DeepSeek V4.1 Flash 1214',
-        [0.15, 0.003, 0.6]
-      ),
-      passModel(
-        'deepseek/deepseek-v4.1-flash-1017',
-        'DeepSeek V4.1 Flash 1017',
-        [0.15, 0.003, 0.6]
-      ),
-      // Follows the newest build, so it names none.
-      passModel('deepseek/deepseek-v4.1-flash', 'DeepSeek V4.1 Flash', [0.15, 0.003, 0.6], {
-        output: 32_768
-      }),
-      passModel('amazon/ergo-1.0', 'Ergo 1.0', [1, 0.03, 3], { output: 131_072, images: false })
+      {
+        id: 'deepseek/deepseek-v4.1-flash-1214',
+        name: 'DeepSeek V4.1 Flash 1214',
+        context: 1_048_576,
+        output: 262_144,
+        images: true,
+        price: { input: 0.15, cacheRead: 0.003, output: 0.6 }
+      }
     ],
     pricesOf: '2027-01-02'
   }

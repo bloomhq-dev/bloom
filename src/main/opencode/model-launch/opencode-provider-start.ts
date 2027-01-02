@@ -4,7 +4,6 @@ import { isPlainRecord } from '#shared/validation/plain-record'
 import {
   isRoutingRuntime,
   MANAGED_PROVIDERS,
-  RELACE,
   type ManagedInferenceProvider,
   type ManagedModel
 } from '#shared/inference-providers/inference-providers'
@@ -125,12 +124,16 @@ const modelsIn = (sources: readonly OpenCodeConfigSource[], id: string): string[
   )
 ]
 
-/** Every id under which these configs reach Relace, whose allow list holds under each of them. */
-const relaceIds = (sources: readonly OpenCodeConfigSource[]): ReadonlySet<string> =>
-  new Set(
+/** Every id under which these configs reach a provider whose allow list holds there too. */
+const restrictedIds = (
+  sources: readonly OpenCodeConfigSource[]
+): ReadonlyMap<string, ManagedInferenceProvider> =>
+  new Map(
     sources.flatMap(({ config }) =>
       configuredProviders(config ?? {}).flatMap(([id, entry]) =>
-        id.toLowerCase() === RELACE.id || leadsTo(entry, RELACE) ? [id] : []
+        MANAGED_PROVIDERS.filter(
+          (provider) => id.toLowerCase() === provider.id || leadsTo(entry, provider)
+        ).map((provider) => [id, provider] as const)
       )
     )
   )
@@ -139,10 +142,10 @@ const relaceIds = (sources: readonly OpenCodeConfigSource[]): ReadonlySet<string
 function withRestrictedProvidersShut(
   inline: Record<string, unknown>,
   sources: readonly OpenCodeConfigSource[],
-  named: ReadonlySet<string>,
+  named: Iterable<string>,
   version: string | null
 ): Record<string, unknown> {
-  const ids = [...new Set([RELACE.id, ...named])]
+  const ids = [...new Set([...MANAGED_PROVIDERS.map(({ id }) => id), ...named])]
   if (!version || !hasReachedAppVersion(version, RULES_SINCE)) {
     // OpenCode 1.x replaces this list instead of adding to it, so everyone's entries go along.
     const off = [...sources.map(({ config }) => config), inline].flatMap((config) =>
@@ -200,16 +203,17 @@ export async function openCodeProviderStart(input: {
     throw new ProviderStartRefusal(modelRefusal(choice.provider, choice.model))
   }
   if (choice.kind === 'unmanaged') {
-    const named = relaceIds(sources)
+    const named = restrictedIds(sources)
     const slash = asked?.indexOf('/') ?? -1
-    if (asked && slash > 0 && named.has(asked.slice(0, slash))) {
-      throw new ProviderStartRefusal(modelRefusal(RELACE, asked))
+    const reached = asked && slash > 0 ? named.get(asked.slice(0, slash)) : undefined
+    if (asked && reached) {
+      throw new ProviderStartRefusal(modelRefusal(reached, asked))
     }
     // Nothing leads there: the start stays as it was before Bloom knew providers.
     if (!inline || (named.size === 0 && !readEnvironmentVariable(env, 'RELACE_API_KEY'))) {
       return NOTHING
     }
-    const shut = withRestrictedProvidersShut(inline, sources, named, version)
+    const shut = withRestrictedProvidersShut(inline, sources, [...named.keys()], version)
     return { providerId: null, env: { OPENCODE_CONFIG_CONTENT: JSON.stringify(shut) } }
   }
   const { provider, model } = choice

@@ -137,15 +137,24 @@ describe('OpenCode on a provider Bloom sets up', () => {
     expect(await start(RELACE, { agent: 'claude' })).toEqual({ providerId: null, env: {} })
   })
 
+  it('refuses every other model of the Vercel Token Pass', async () => {
+    for (const other of ['zai/glm-5.4', 'deepseek/deepseek-v4.1-flash']) {
+      await expect(start(`vercel-token-pass/${other}`)).rejects.toThrow(
+        /Vercel Token Pass only runs DeepSeek V4.1 Flash 1214/
+      )
+    }
+  })
+
   it('keeps Relace out of a chat on another provider', async () => {
     await inHome({ provider: { relace: { models: { other: {} } } }, disabled_providers: ['xai'] })
     const config = configOf(await start('routerplus/a'))
     expect(config.providers.relace.models.other).toEqual({ disabled: true })
     expect(config.policies).toEqual([
-      { action: 'provider.use', resource: 'relace', effect: 'deny' }
+      { action: 'provider.use', resource: 'relace', effect: 'deny' },
+      { action: 'provider.use', resource: 'vercel-token-pass', effect: 'deny' }
     ])
     const older = configOf(await start('routerplus/a', { version: '1.4.0' }))
-    expect(older.disabled_providers).toEqual(['xai', 'relace'])
+    expect(older.disabled_providers).toEqual(['xai', 'relace', 'vercel-token-pass'])
   })
 })
 

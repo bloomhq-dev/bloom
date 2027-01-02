@@ -142,7 +142,6 @@ const ROUTES: AgentPickerEntry[] = [
         'vercel-token-pass/deepseek/deepseek-v4.1-flash-1214',
         'Vercel Token Pass / DeepSeek V4.1 Flash 1214'
       ],
-      ['vercel-token-pass/zai/glm-5.4', 'Vercel Token Pass / GLM 5.4'],
       ['opencode-go/deepseek-v4.1-flash', 'OpenCode Go / DeepSeek V4.1 Flash']
     ])
   ),
