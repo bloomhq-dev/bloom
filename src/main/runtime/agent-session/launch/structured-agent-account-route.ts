@@ -21,6 +21,8 @@ export type StructuredLaunchRequest = {
   targetAccount?: TargetAccount
   start?: { startedFor: string | undefined; passive: boolean; current: () => boolean }
   permissionMode?: AgentChatPermissionChoice
+  /** The model of the message this start is for; absent: the chat's own pick. */
+  startModel?: string
 }
 
 type AccountFacts = {

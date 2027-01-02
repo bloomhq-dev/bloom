@@ -66,6 +66,8 @@ export type AcpStructuredChild = Pick<
   authRetired?: boolean
   /** OpenCode 2.3.1+ background compaction setting applied at spawn (absent for kept reattaches). */
   backgroundCompactionApplied?: boolean
+  /** See `AcpStructuredLaunch.providerModel`. */
+  providerModel?: string
   closing?: Promise<boolean>
   releaseSpawnWindow?: () => void
   dispose: () => void
@@ -76,14 +78,18 @@ export function readWindowsPathext(env: Readonly<Record<string, string>>): strin
 }
 
 export function acpSpawnedChildFields(
-  launch: { visualsScratchFolder?: string; backgroundCompactionApplied?: boolean },
+  launch: Pick<
+    AcpStructuredChild,
+    'visualsScratchFolder' | 'backgroundCompactionApplied' | 'providerModel'
+  >,
   kept: unknown
-): Pick<AcpStructuredChild, 'visualsScratchFolder' | 'backgroundCompactionApplied'> {
+): typeof launch {
   return {
     ...(launch.visualsScratchFolder ? { visualsScratchFolder: launch.visualsScratchFolder } : {}),
     ...(!kept && launch.backgroundCompactionApplied !== undefined
       ? { backgroundCompactionApplied: launch.backgroundCompactionApplied }
-      : {})
+      : {}),
+    ...(launch.providerModel ? { providerModel: launch.providerModel } : {})
   }
 }
 
@@ -132,6 +138,10 @@ export function isAcpPermissionModeRefusedByPolicy(
   )
 }
 
+/** A resumed OpenCode chat names the model of its last answer, which another process may have run. */
+const providerModel = (session: AcpStructuredChild): string | undefined =>
+  session.providerModel ?? session.options.currentModel()
+
 export function canSetAcpOptionWhileIdle(
   session: AcpStructuredChild | undefined,
   input: StructuredAgentSessionSetOptionInput
@@ -144,7 +154,7 @@ export function canSetAcpOptionWhileIdle(
     !session.closeRequested &&
     !session.turns.running &&
     input.key === 'model' &&
-    !needsOtherProviderStart(session.spec.agent, session.options.currentModel(), input.value) &&
+    !needsOtherProviderStart(session.spec.agent, providerModel(session), input.value) &&
     session.options.write('model', input.value)?.method === 'config'
   )
 }
@@ -158,11 +168,7 @@ export function acpModelTransitionRestart(
     return Boolean(
       isAcpReadySession(session) &&
       session.fence === fence &&
-      needsOtherProviderStart(
-        session.spec.agent,
-        session.options.currentModel(),
-        executionOptions?.model
-      )
+      needsOtherProviderStart(session.spec.agent, providerModel(session), executionOptions?.model)
     )
   }
 }

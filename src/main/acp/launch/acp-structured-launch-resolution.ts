@@ -151,6 +151,7 @@ export function acpStructuredLaunchPart(
 ): StructuredAgentLaunchPartResolver<AcpStructuredLaunch> {
   return withAcpToolFreeFolder(deps, async (basis, identity) => {
     const { record } = basis
+    const startModel = basis.startModel ?? record.options?.model
     const movedHome = await homeBeforeFirstTurn(agentSpec, record, basis, deps.dataDirectory)
     const accountHome = movedHome ?? record.accountHome
     const invocation = await resolveAcpLaunchInvocation(agentSpec, accountHome, {
@@ -181,8 +182,7 @@ export function acpStructuredLaunchPart(
       {
         cwd,
         chat: identity.sessionId,
-        wantVersion:
-          roots.length > 0 || managedChoice(spec.agent, record.options?.model).kind !== 'unmanaged'
+        wantVersion: roots.length > 0 || managedChoice(spec.agent, startModel).kind !== 'unmanaged'
       },
       deps.probeVersion
     )
@@ -251,7 +251,7 @@ export function acpStructuredLaunchPart(
     const launched = await withInferenceProviderEnv(beforeProvider, {
       agent: spec.agent,
       sessionId: identity.sessionId,
-      model: record.options?.model ?? null,
+      model: startModel ?? null,
       version: launchedVersion,
       kept: kept !== undefined,
       ...(basis.worksAlone ? { worksAlone: basis.worksAlone } : {}),
@@ -309,6 +309,7 @@ export function acpStructuredLaunchPart(
         // The same for its way to a provider through this app.
         ...(tools.appBound || launched.releaseProvider ? { appBoundGrants: true as const } : {}),
         ...(model ? { launchModel: model } : {}),
+        ...(!kept && startModel ? { providerModel: startModel } : {}),
         ...(record.providerHandoff ? { handoffFrom: record.providerHandoff.fromProvider } : {}),
         ...(record.options?.model || record.options?.effort
           ? { intendedOptions: { model: record.options.model, effort: record.options.effort } }

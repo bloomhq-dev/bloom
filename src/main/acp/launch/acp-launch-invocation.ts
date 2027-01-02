@@ -66,6 +66,8 @@ export type AcpStructuredLaunch = StructuredAgentCommand &
     toolsKey?: string
     /** The saved model the launch line carries. */
     launchModel?: string
+    /** The model whose provider this process was set up for; absent when it ran on. */
+    providerModel?: string
     /** The chat's saved model and effort picks, carried for replacement restoration. */
     intendedOptions?: { model?: string; effort?: string }
     /** The agent whose conversation is being handed to this one, not a model picker change. */

@@ -7,6 +7,7 @@ import {
   structuredMessageSteeringOptionsDiffer,
   type StructuredMessageSteeringInputs
 } from '#shared/agent-session/options/codex-message-compiler'
+import { isRoutingRuntime } from '#shared/inference-providers/inference-providers'
 import type { AgentJournalSubmission } from '#shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionJournal } from '../../agent-session-journal/store/journal-store'
 import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
@@ -43,6 +44,26 @@ export async function waitsForCodexTurnOptions(
       isPickedSteer(journal, next.clientMessageId) &&
       codexRunningTurnOptions(codexSteeringInputs(record, child, adapter), options)
     )
+  )
+}
+
+/** OpenCode reaches one account per process, so a send for another one waits for the running answer. */
+export function waitsForOtherProviderStart(
+  record: Pick<
+    AgentSessionRecord,
+    'provider' | 'sessionId' | 'providerSwitchedAtFence' | 'options'
+  > | null,
+  next: AgentJournalSubmission,
+  child: Pick<StructuredAgentSessionProviderChild, 'fence'>,
+  adapter: Pick<StructuredAgentSessionAdapter, 'requiresModelTransitionRestart'>
+): boolean {
+  return (
+    isRoutingRuntime(record?.provider) &&
+    adapter.requiresModelTransitionRestart?.({
+      sessionId: record!.sessionId,
+      fence: child.fence,
+      executionOptions: effectiveHandoverExecutionOptions(record, next)
+    }) === true
   )
 }
 

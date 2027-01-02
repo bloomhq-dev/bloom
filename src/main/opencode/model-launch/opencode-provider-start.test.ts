@@ -6,6 +6,10 @@ import { runOpenCodeTextTask } from '../text-tasks/opencode-text-task'
 import { resolveFederatedWorkerLaunchPreferences } from '../../runtime/rpc/methods/orchestration/worker/start/launch/worker-launch-preferences'
 import { readOpenCodeConfigs } from './opencode-config-providers'
 import { providerSwitches } from './opencode-provider-switches'
+import {
+  acpModelTransitionRestart,
+  type AcpStructuredChild
+} from '../../acp/session/children/acp-structured-child'
 import { needsOtherProviderStart, openCodeProviderStart } from './opencode-provider-start'
 
 const RELACE = 'relace/deepseek-ai/DeepSeek-V4.1-Flash-1214'
@@ -311,6 +315,29 @@ it('opens another process only for a pick of another account', () => {
   expect(needsOtherProviderStart('opencode', RELACE, 'routerplus/a')).toBe(true)
   expect(needsOtherProviderStart('opencode', 'routerplus/a', 'opencode-go/b')).toBe(false)
   expect(needsOtherProviderStart('opencode', PASS, 'vercel-token-pass/zai/glm-5.4')).toBe(false)
+})
+
+it('does not restart without end when the resumed chat still names the account it came from', () => {
+  const other = ROUTER.replace('k7f3q2', 'm2p9x4')
+  const child = (providerModel?: string) =>
+    ({
+      spec: { agent: 'opencode2' },
+      fence: 3,
+      lane: {},
+      turns: {},
+      options: { currentModel: () => ROUTER },
+      providerModel
+    }) as unknown as AcpStructuredChild
+  const restarts = (running: AcpStructuredChild, model: string) =>
+    acpModelTransitionRestart(() => running)({
+      sessionId: 'chat',
+      fence: 3,
+      executionOptions: { model }
+    })
+  expect(restarts(child(ROUTER), other)).toBe(true)
+  expect(restarts(child(other), other)).toBe(false)
+  expect(restarts(child(other), ROUTER)).toBe(true)
+  expect(restarts(child(), other)).toBe(true)
 })
 
 it('tells where the own RouterPlus of a person lets another provider in', async () => {

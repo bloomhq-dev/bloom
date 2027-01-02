@@ -41,7 +41,7 @@ export function prepareAcpStructuredLaunch(
   deps: Pick<AcpStructuredSessionAdapterDeps, 'resolveLaunch'>,
   acquire: Pick<
     StructuredAgentSessionAcquireInput,
-    'identity' | 'spawnToken' | 'permissionMode' | 'restartAccountCurrent'
+    'identity' | 'spawnToken' | 'permissionMode' | 'restartAccountCurrent' | 'options'
   >,
   closedBeforeSpawn: () => void
 ): Promise<AcpStructuredLaunch> {
@@ -49,7 +49,8 @@ export function prepareAcpStructuredLaunch(
     deps.resolveLaunch({
       identity: acquire.identity,
       spawnToken: acquire.spawnToken,
-      ...(acquire.permissionMode ? { permissionMode: acquire.permissionMode } : {})
+      ...(acquire.permissionMode ? { permissionMode: acquire.permissionMode } : {}),
+      ...(acquire.options?.model ? { startModel: acquire.options.model } : {})
     })
   return prepareAcpLaunch(resolveLaunch, closedBeforeSpawn, restartPreparationGuard(acquire))
 }

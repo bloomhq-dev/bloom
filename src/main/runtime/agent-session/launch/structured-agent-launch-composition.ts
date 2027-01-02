@@ -80,7 +80,7 @@ export type StructuredAgentLaunchSources = {
 /** Resolve each input lazily once in agent-defined order; refusals before directory reads leave floating records unpinned. */
 export type StructuredAgentLaunchBasis = Pick<
   StructuredLaunchRequest,
-  'start' | 'accountFence' | 'targetAccount'
+  'start' | 'accountFence' | 'targetAccount' | 'startModel'
 > & {
   /** Exists, belongs to this agent, runs on this host, and pins what this agent drives. */
   record: AgentSessionRecord
@@ -200,6 +200,7 @@ async function composedPart<L>(
     start,
     accountFence,
     ...(input.targetAccount ? { targetAccount: input.targetAccount } : {}),
+    ...(input.startModel ? { startModel: input.startModel } : {}),
     ...(sources.worksAlone ? { worksAlone: () => sources.worksAlone?.(record) === true } : {}),
     launchDirectory,
     baseEnvironment: () => environments.base(),

@@ -306,10 +306,11 @@ export class ProviderRelay {
     // Read for each question, so a key taken out of this computer stops a running chat too.
     const key =
       (await (this.deps.readKey ?? readProviderKey)(accountId).catch((error: unknown) => {
-        throw new Refusal(401, errorMessage(error))
+        throw new Refusal(400, errorMessage(error))
       })) ?? grant.ownKey
     if (!key) {
-      throw new Refusal(401, `This computer has no key of ${title} any more.`)
+      // A 401 would read as a key the provider refused.
+      throw new Refusal(400, `This computer has no key of ${title} any more.`)
     }
     const call = new AbortController()
     res.once('close', () => call.abort())
