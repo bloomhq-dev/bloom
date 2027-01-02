@@ -7,6 +7,11 @@ import {
   readNativeChatQuotableSelection
 } from '../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
 import { readNativeChatTranscriptSelection } from './native-chat-transcript-selection'
+import {
+  startNativeChatReply,
+  type NativeChatReplyBot
+} from '../composer/reply/native-chat-reply-context'
+import { nativeChatPartReply } from '../composer/reply/native-chat-part-reply'
 import { SelectionAddToChatPopover } from './SelectionAddToChatPopover'
 
 function copyTranscriptSelectionOnSelect(root: HTMLElement): void {
@@ -36,21 +41,39 @@ export function composerQuoteTarget(
 export function NativeChatSelectionQuote({
   rootRef,
   composerRef,
-  enabled
+  enabled,
+  replyBotOf
 }: {
   rootRef: RefObject<HTMLElement | null>
   composerRef: RefObject<NativeChatQuoteTarget | null>
   enabled: boolean
+  /** Set in a chat, where a selected part is replied to; elsewhere it goes into the box as text. */
+  replyBotOf?: (messageId: string) => NativeChatReplyBot | null | undefined
 }): React.JSX.Element {
   return (
     <SelectionAddToChatPopover
       rootRef={rootRef}
       enabled={enabled}
-      readQuotable={(root) =>
-        composerRef.current?.acceptsText() ? readNativeChatQuotableSelection(root) : null
-      }
+      readQuotable={(root) => {
+        const quotable = composerRef.current?.acceptsText()
+          ? readNativeChatQuotableSelection(root)
+          : null
+        return (
+          quotable && {
+            ...quotable,
+            replies: replyBotOf !== undefined && nativeChatPartReply(quotable, replyBotOf) !== null
+          }
+        )
+      }}
       onSelectionSettled={copyTranscriptSelectionOnSelect}
-      onAdd={(text) => composerRef.current?.appendText(formatNativeChatQuote(text))}
+      onAdd={(text) => {
+        const quotable =
+          replyBotOf && rootRef.current ? readNativeChatQuotableSelection(rootRef.current) : null
+        const reply = quotable && replyBotOf ? nativeChatPartReply(quotable, replyBotOf) : null
+        if (!reply || !startNativeChatReply(reply.from, reply.source)) {
+          composerRef.current?.appendText(formatNativeChatQuote(text))
+        }
+      }}
     />
   )
 }

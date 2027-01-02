@@ -19,7 +19,7 @@ const MAX_PATH_LINK_TEXT_LENGTH = 16_000
 export function NativeChatUserMessageBody({
   messageId,
   prose,
-  replyQuote,
+  replyQuotes,
   markdown,
   drawnMarkdown,
   structuredAttachments = false,
@@ -29,7 +29,7 @@ export function NativeChatUserMessageBody({
 }: {
   messageId: string
   prose?: NativeChatBlock[]
-  replyQuote?: ReactNode
+  replyQuotes?: readonly ReactNode[]
   markdown: string
   /** A Slack message's drawn form; copy and folding keep `markdown`. */
   drawnMarkdown?: string
@@ -84,7 +84,9 @@ export function NativeChatUserMessageBody({
           }
         />
       ) : null}
-      {replyQuote}
+      {replyQuotes?.length ? (
+        <div className="mb-1.5 flex flex-col items-start gap-0.5">{replyQuotes}</div>
+      ) : null}
       <NativeChatUserMessageFold
         messageId={messageId}
         markdown={markdown}

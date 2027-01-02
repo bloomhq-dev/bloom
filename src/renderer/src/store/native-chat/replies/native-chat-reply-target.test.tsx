@@ -2,8 +2,8 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  addNativeChatReply,
   cancelNativeChatReplyTarget,
-  createNativeChatReplyTarget,
   resetNativeChatReplyTargetsForTests,
   nativeChatReplyTargetFromSentText,
   readNativeChatReplyTarget,
@@ -23,7 +23,7 @@ import {
 import { setNativeChatComposerDraftOwnerResolver } from '@/store/native-chat/drafts/native-chat-composer-draft-memory'
 import {
   nativeChatReplyExcerpt,
-  nativeChatReplyQuoteOf,
+  nativeChatReplyQuotesOf,
   withNativeChatReplyContext
 } from './native-chat-reply-quote'
 import { clearNativeChatComposerDraftsForTests } from '@/store/native-chat/drafts/native-chat-draft-reset'
@@ -62,24 +62,25 @@ describe('reply quotes', () => {
   it('reads quoted code back unchanged, with its indentation and leading ">" lines', () => {
     const excerpt = nativeChatReplyExcerpt('```diff\n    > old\n\n> new\n>\n>> nested\n```')
     expect(excerpt).toBe('    > old\n\n> new\n>\n>> nested')
-    const sent = withNativeChatReplyContext('Why?', { author: 'user', excerpt }, 'Claude')
-    expect(nativeChatReplyQuoteOf(sent)).toMatchObject({ excerpt, rest: 'Why?' })
+    const sent = withNativeChatReplyContext(
+      'Why?',
+      { quotes: [{ author: 'user', excerpt }] },
+      'Claude'
+    )
+    expect(nativeChatReplyQuotesOf(sent)).toMatchObject({ quotes: [{ excerpt }], rest: 'Why?' })
   })
 
   it('splits a sent reply back into the words and a reply that keeps its quote but names no message', () => {
     const sent = withNativeChatReplyContext(
       'Why blue?',
-      { author: 'agent', excerpt: 'Updated the cards.' },
+      { quotes: [{ author: 'agent', excerpt: 'Updated the cards.' }] },
       'Claude'
     )
     const { rest, target } = nativeChatReplyTargetFromSentText(sent)
     expect(rest).toBe('Why blue?')
-    expect(target).toMatchObject({
-      messageId: '',
-      author: 'agent',
-      agentLabel: 'Claude',
-      excerpt: 'Updated the cards.'
-    })
+    expect(target?.quotes).toMatchObject([
+      { messageId: '', author: 'agent', agentLabel: 'Claude', excerpt: 'Updated the cards.' }
+    ])
     // Sent again unchanged, it keeps the agent it was written for.
     expect(withNativeChatReplyContext(rest, target, 'Codex')).toBe(sent)
     // The user's own indentation survives the round trip.
@@ -87,16 +88,35 @@ describe('reply quotes', () => {
     expect(nativeChatReplyTargetFromSentText(code).rest).toBe('    first()\n    second()')
   })
 
+  it('sends several parts in order and reads each back, apart from the words', () => {
+    const quotes = [
+      { author: 'agent' as const, agentLabel: 'Tom', excerpt: 'First.\n\n> Replying to nobody' },
+      { author: 'user' as const, excerpt: 'Second.' }
+    ]
+    const sent = withNativeChatReplyContext('> my own quote\n\nWhy?', { quotes }, 'Claude')
+    expect(sent).toBe(
+      '> Replying to the earlier message from Tom:\n> First.\n>\n> > Replying to nobody\n\n' +
+        '> Replying to my earlier message:\n> Second.\n\n> my own quote\n\nWhy?'
+    )
+    const { rest, target } = nativeChatReplyTargetFromSentText(sent)
+    expect(rest).toBe('> my own quote\n\nWhy?')
+    expect(target?.quotes).toMatchObject(quotes)
+  })
+
   it('reads text as a reply only with a quote line, and keeps the words exactly as typed', () => {
-    expect(nativeChatReplyQuoteOf('> Replying to my earlier message:\n\nWhy?')).toBeNull()
-    const empty = withNativeChatReplyContext('Why?', { author: 'user', excerpt: '' }, 'Claude')
-    expect(nativeChatReplyQuoteOf(empty)?.rest).toBe('Why?')
-    const crlf = withNativeChatReplyContext(
-      'first\r\nsecond',
-      { author: 'user', excerpt: 'Old.' },
+    expect(nativeChatReplyQuotesOf('> Replying to my earlier message:\n\nWhy?')).toBeNull()
+    const empty = withNativeChatReplyContext(
+      'Why?',
+      { quotes: [{ author: 'user', excerpt: '' }] },
       'Claude'
     )
-    expect(nativeChatReplyQuoteOf(crlf)?.rest).toBe('first\r\nsecond')
+    expect(nativeChatReplyQuotesOf(empty)?.rest).toBe('Why?')
+    const crlf = withNativeChatReplyContext(
+      'first\r\nsecond',
+      { quotes: [{ author: 'user', excerpt: 'Old.' }] },
+      'Claude'
+    )
+    expect(nativeChatReplyQuotesOf(crlf)?.rest).toBe('first\r\nsecond')
   })
 })
 
@@ -111,28 +131,32 @@ it('keeps an unsent reply, and the group member it is for, across a window reloa
     await hydrateNativeChatComposerDrafts()
   }
   await reload()
-  const reply = createNativeChatReplyTarget({
-    messageId: 'message-1',
-    author: 'agent',
-    text: 'Shall I do it?',
-    botId: 'tom',
-    botName: 'Tom'
-  })
-  setNativeChatReplyTarget('bot-group:room-1', reply)
+  const room = 'bot-group:room-1'
+  const tom = { author: 'agent', botId: 'tom', botName: 'Tom', part: true } as const
+  addNativeChatReply(room, { ...tom, messageId: 'message-1', text: 'Shall I do it?' })
+  addNativeChatReply(room, { ...tom, messageId: 'message-2', text: 'Or wait?' })
+  const reply = readNativeChatReplyTarget(room)!
+  expect(reply.quotes.map(({ excerpt }) => excerpt)).toEqual(['Shall I do it?', 'Or wait?'])
   setNativeChatReplyTarget('agent-session:chat-1', reply)
+  // As saved before a reply could hold several quotes.
+  await storage.write('reply-target:agent-session:chat-2', {
+    text: JSON.stringify(reply.quotes[0]),
+    images: [],
+    savedAt: 1
+  })
   await reload()
-  expect(readNativeChatReplyTarget('bot-group:room-1')).toEqual(reply)
+  expect(readNativeChatReplyTarget(room)).toEqual(reply)
+  expect(readNativeChatReplyTarget('agent-session:chat-2')?.quotes).toEqual([reply.quotes[0]])
   expect(readNativeChatReplyTarget('bot-group:room-2')).toBeNull()
   expect(cancelNativeChatReplyTarget('agent-session:chat-1')).toBe(true)
   await reload()
   expect(readNativeChatReplyTarget('agent-session:chat-1')).toBeNull()
 
   // Another window replaces the reply: the copy read back here must not address the old bot.
-  const room = 'bot-group:room-1'
   const dropped = new Promise<void>((resolve) => {
     subscribeToNativeChatReplyTarget(room, resolve)
   })
-  const replaced = { ...reply, id: 'other-window', groupBotId: 'sara' }
+  const replaced = { id: 'other-window', quotes: [{ ...reply.quotes[0], groupBotId: 'sara' }] }
   await storage.write(`reply-target:${room}`, {
     text: JSON.stringify(replaced),
     images: [],

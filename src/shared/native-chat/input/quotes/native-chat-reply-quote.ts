@@ -1,11 +1,27 @@
 const AGENT_HEAD = /^> Replying to the earlier message from (.+):$/
 export const NATIVE_CHAT_REPLY_OWN_HEAD = '> Replying to my earlier message:'
 
-/** A sent reply's quote, read back so the user's own bubble can show it compactly. `rest` is the
- *  user's words exactly as typed. */
-export function nativeChatReplyQuoteOf(
+export type NativeChatSentReplyQuote = {
+  author: 'agent' | 'user'
+  label: string | null
+  excerpt: string
+}
+
+/** A sent reply's quotes in order, read back so the user's own bubble can show them compactly.
+ *  `rest` is the user's words exactly as typed. */
+export function nativeChatReplyQuotesOf(
   text: string
-): { author: 'agent' | 'user'; label: string | null; excerpt: string; rest: string } | null {
+): { quotes: NativeChatSentReplyQuote[]; rest: string } | null {
+  const quotes: NativeChatSentReplyQuote[] = []
+  let rest = text
+  for (let next = leadingQuoteOf(rest); next; next = leadingQuoteOf(rest)) {
+    quotes.push(next.quote)
+    rest = next.rest
+  }
+  return quotes.length > 0 ? { quotes, rest } : null
+}
+
+function leadingQuoteOf(text: string): { quote: NativeChatSentReplyQuote; rest: string } | null {
   // Most messages are not replies; skip the split on every row render.
   if (!text.startsWith('> Replying to ')) {
     return null
@@ -37,9 +53,7 @@ export function nativeChatReplyQuoteOf(
     offset = next === -1 ? text.length : next + 1
   }
   return {
-    author: agentHead ? 'agent' : 'user',
-    label: agentHead?.[1] ?? null,
-    excerpt,
+    quote: { author: agentHead ? 'agent' : 'user', label: agentHead?.[1] ?? null, excerpt },
     rest: text.slice(offset).replace(/^\r?\n/, '')
   }
 }

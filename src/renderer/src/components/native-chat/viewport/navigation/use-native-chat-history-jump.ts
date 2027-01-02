@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { NativeChatCatchUp } from '../history/native-chat-catch-up'
 import type { NativeChatRailItem } from '../rail/native-chat-message-rail-items'
+import type { NativeChatSentReplyQuote } from '#shared/native-chat/input/quotes/native-chat-reply-quote'
 import type { NativeChatOlderPageResult } from '@/runtime/native-chat/session-read/native-chat-pagination'
 
 /** Bound runaway paging beyond any expected session size. */
@@ -24,6 +25,14 @@ export type NativeChatHistoryJumpTarget =
   | { kind: 'subagent'; agentId: string }
   /** The card of an item's question, by the question's event id. */
   | { kind: 'question'; questionId: string }
+  /** The message a sent reply quotes; found by its words, above the reply. */
+  | {
+      kind: 'quoted'
+      quote: Pick<NativeChatSentReplyQuote, 'author' | 'excerpt'>
+      replyId: string
+      budget: { pages: number }
+      onFound: (messageId: string) => void
+    }
 
 /** What the committed transcript can do for a target now; `failed` means a page could not load, `budget-exhausted` means the page limit stopped before proving absence. */
 export type HistoryJumpResult =
@@ -136,7 +145,7 @@ export function useNativeChatHistoryJump({
       target: NativeChatHistoryJumpTarget,
       signal: AbortSignal
     ): Promise<HistoryJumpResult> => {
-      const budget = target.kind === 'item' ? target.budget : undefined
+      const budget = target.kind === 'item' || target.kind === 'quoted' ? target.budget : undefined
       let retryAfterActivation = target.kind === 'subagent' || (target.kind === 'item' && !budget)
       let unfolded = false
       let pages = 0

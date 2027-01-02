@@ -57,6 +57,16 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+F'])
   },
   {
+    id: 'chat.reply',
+    title: 'Reply',
+    group: 'Chat',
+    scope: 'chat',
+    // Why: global and tab chords run before the chat sees the key.
+    conflictGroups: ['global', 'tabs', 'chat'],
+    searchKeywords: ['shortcut', 'chat', 'reply', 'quote', 'answer', 'message'],
+    defaultBindings: platformBindings(['Mod+Shift+K'])
+  },
+  {
     id: 'chat.increaseEffort',
     title: 'Increase reasoning effort',
     group: 'Chat',
