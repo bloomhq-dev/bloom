@@ -117,11 +117,7 @@ export function contextChoice(
 }
 
 /** The size of `model` in one chat: its own choice, then a `[1m]` picked by hand, then the Team page. */
-export function chatContextSize(
-  settings: ContextSettings,
-  agent: string,
-  model: string
-): number | null {
+function chatContextSize(settings: ContextSettings, agent: string, model: string): number | null {
   const { sizes, start } = contextSizesOf(agent, model)
   const id = baseModelId(model)
   const own = settings?.chatContext

@@ -56,6 +56,11 @@ function read(key: string, environmentId: string | null, sessionId: string): voi
     })
 }
 
+function withSize(before: ChatContextAnswer, model: string, size: ContextPick): ChatContextAnswer {
+  const { [model]: _before, ...others } = before.chat
+  return { ...before, chat: size === 'team' ? others : { ...others, [model]: size } }
+}
+
 /** How much context a chat works with; null until read, and on a host from before this. */
 export function useChatContext(
   sessionId: string | undefined,
@@ -76,8 +81,7 @@ export function useChatContext(
         return
       }
       const turn = (turns += 1)
-      const { [model]: _before, ...others } = before.chat
-      remember(key, { ...before, chat: size === 'team' ? others : { ...others, [model]: size } })
+      remember(key, withSize(before, model, size))
       callRuntimeRpc(targetOf(environmentId), 'chatContext.set', { sessionId, model, size })
         .then((saved) => turn === turns && remember(key, saved))
         .catch((error: unknown) => {
