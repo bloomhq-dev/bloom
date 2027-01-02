@@ -411,11 +411,13 @@ export const ultracode = defineFixture({
 })
 /** One model from several providers of OpenCode. */
 export const routes = defineFixture({
+  look: 'studio',
   width: 960,
   render: () => <Picker agent="opencode" listed={ROUTES} />,
   interact: () => open()
 })
 export const routesFound = defineFixture({
+  look: 'studio',
   width: 960,
   render: () => <Picker agent="opencode" listed={ROUTES} />,
   interact: () => open('1214')

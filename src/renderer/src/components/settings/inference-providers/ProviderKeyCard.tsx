@@ -1,14 +1,13 @@
 // One provider whose key Bloom keeps: the key once, and which computers may use it.
 import { useState } from 'react'
 import { ExternalLink, Loader2 } from 'lucide-react'
-import { ProviderLogo } from '@/components/inference-providers/ProviderLogo'
 import { Button } from '@/components/ui/button'
 import { useRequiredField } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { ManagedInferenceProvider } from '#shared/inference-providers/inference-providers'
-import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { ProviderHead, ProviderModels, ProviderRow } from './ProviderHead'
 
 export type ProviderComputer = {
   id: string
@@ -99,46 +98,45 @@ export function ProviderKeyCard({
     }
   }
 
+  const connected = computers.some(({ state }) => state === 'saved')
+  const [adding, setAdding] = useState(false)
+  if (!connected && !adding) {
+    return (
+      <ProviderRow provider={provider} line={<ProviderModels provider={provider} />}>
+        <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+          {t('settings.providers.connect', 'Connect')}
+        </Button>
+      </ProviderRow>
+    )
+  }
+
   return (
-    <SettingsGroup
+    <section
       id={`provider-${provider.id}`}
-      title={
-        <span className="flex items-center gap-2">
-          <ProviderLogo provider={provider} size={16} />
-          {name}
-        </span>
-      }
-      description={managed.models.map((model) => model.name).join(', ')}
-      action={
-        <a
-          href={managed.keyPage}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-        >
-          {t('settings.providers.getKey', 'Get a key')}
-          <ExternalLink className="size-3" />
-        </a>
-      }
+      aria-label={name}
+      className="overflow-hidden rounded-xl border border-border bg-card shadow-xs"
     >
-      <div className="py-4">
-        <label htmlFor={`provider-key-${provider.id}`} className="text-[13px] font-medium">
-          {t('settings.providers.key', 'Key')}
-        </label>
-        <div className="mt-1.5 flex gap-2">
+      <ProviderHead
+        provider={provider}
+        connected={connected}
+        line={<ProviderModels provider={provider} />}
+      />
+      <div className="space-y-3 border-t border-border px-5 py-4">
+        <div className="flex gap-2">
           <Input
             id={`provider-key-${provider.id}`}
             type="password"
             autoComplete="off"
             spellCheck={false}
             className="min-w-0 flex-1"
+            aria-label={t('settings.providers.keyOf', 'Key of {{name}}', { name })}
             disabled={busy !== null}
             {...field.props}
             value={draft}
             placeholder={
-              computers.some(({ state }) => state === 'saved')
-                ? t('settings.providers.replaceKey', 'Enter a new key to replace it')
-                : t('settings.providers.enterKey', 'Paste the key from {{name}}', { name })
+              connected
+                ? t('settings.providers.replaceKey', 'Paste a new key')
+                : t('settings.providers.enterKey', 'Paste your key')
             }
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -148,7 +146,7 @@ export function ProviderKeyCard({
             }}
           />
           <Button
-            size="sm"
+            variant={connected && !typing ? 'outline' : 'default'}
             className="shrink-0"
             disabled={busy !== null || (typing && !computers.some(isOn))}
             onClick={() => {
@@ -158,17 +156,43 @@ export function ProviderKeyCard({
             }}
           >
             {busy === 'key' ? <Loader2 className="size-3.5 animate-spin" /> : null}
-            {t('settings.providers.save', 'Save')}
+            {connected
+              ? t('settings.providers.replace', 'Replace')
+              : t('settings.providers.connect', 'Connect')}
           </Button>
         </div>
         {field.hint}
         {failure ? (
-          <p role="alert" className="mt-2 text-xs text-destructive">
+          <p role="alert" className="text-xs text-destructive">
             {failure}
           </p>
         ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void window.api.shell.openUrl(managed.keyPage)}
+          >
+            <ExternalLink className="size-3.5" />
+            {t('settings.providers.getKey', 'Make a key at {{name}}', { name })}
+          </Button>
+          {connected ? null : (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto"
+              onClick={() => {
+                setDraft('')
+                setFailure(null)
+                setAdding(false)
+              }}
+            >
+              {t('settings.providers.notNow', 'Not now')}
+            </Button>
+          )}
+        </div>
       </div>
-      <div className="divide-y divide-border border-t border-border">
+      <div className="divide-y divide-border border-t border-border px-5">
         {computers.map((computer) => {
           const on = isOn(computer)
           const canTurn = typing
@@ -194,6 +218,6 @@ export function ProviderKeyCard({
           )
         })}
       </div>
-    </SettingsGroup>
+    </section>
   )
 }

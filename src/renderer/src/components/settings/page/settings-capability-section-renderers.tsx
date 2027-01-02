@@ -1,3 +1,5 @@
+import { ProvidersPane } from '../inference-providers/ProvidersPane'
+import { providersDescription } from '../inference-providers/providers-words'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { AccountsPane } from '../accounts/AccountsPane'
 import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
@@ -101,6 +103,23 @@ export function renderMcpServersSettingsSection(
       )}
     </SettingsSection>
   )
+}
+
+export function renderProvidersSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element | null {
+  const { model, navigation, view } = context
+  return model.showDesktopOnlySettings ? (
+    <SettingsSection
+      id="inference-providers"
+      title={t('settings.providers.title', 'Providers')}
+      description={providersDescription(t)}
+      searchEntries={navigation.getSectionSearchEntries('inference-providers')}
+    >
+      {view.isSectionMounted('inference-providers') ? <ProvidersPane /> : null}
+    </SettingsSection>
+  ) : null
 }
 
 export function renderAccountsSettingsSection(

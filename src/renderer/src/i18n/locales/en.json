@@ -4002,6 +4002,36 @@
         "music": "music",
         "sound": "sound"
       }
+    },
+    "providers": {
+      "connected": "Connected",
+      "models": "{{count}} models",
+      "state": {
+        "saved": "Has the key",
+        "none": "No key",
+        "unreadable": "Cannot open its key. Enter it again",
+        "older": "Needs a newer version of Bloom",
+        "away": "Not connected",
+        "cannotSeal": "Cannot keep a key safely, so it does not get one",
+        "reading": "Looking…"
+      },
+      "connect": "Connect",
+      "keyOf": "Key of {{name}}",
+      "replaceKey": "Paste a new key to replace it",
+      "enterKey": "Paste your key",
+      "replace": "Replace",
+      "getKey": "Make a key at {{name}}",
+      "notNow": "Not now",
+      "useOn": "{{provider}} on {{computer}}",
+      "own": {
+        "routerPlus": "RouterPlus can move a request between its own hosts, never to another model.",
+        "openCodeGo": "Turn off \"Use balance\" in the OpenCode Console, or Go goes on with paid credit when it is used up.",
+        "title": "Set up in OpenCode",
+        "about": "These use the key in OpenCode itself, on each computer. Bloom changes nothing there."
+      },
+      "reach": "A key is kept sealed on each computer you turn on. While an agent works with a provider, its OpenCode holds that key, and a command the agent runs could read it. Use a key with a spending limit.",
+      "about": "Who runs the model; OpenCode is the program that asks. When one fails or is out of credit, the work stops and says so. Bloom never goes on with another.",
+      "title": "Providers"
     }
   },
   "menu": {
@@ -38569,7 +38599,9 @@
       "tokensNote": "Tokens of {{name}}, {{period}}.",
       "onlyTokensNote": "Tokens of {{name}}, {{period}}. Which part of its limit that is, {{name}} does not tell.",
       "partNote": "Part of the limit, {{period}}. An estimate: {{name}} tells only the whole, and Bloom divides it by what each chat used, where a large model and new text weigh more.",
-      "allNote": "Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more."
+      "allNote": "Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more.",
+      "costKnown": "Cost: about {{cost}} at its list prices of {{day}}.",
+      "costUnknown": "Cost: not available."
     },
     "chart": {
       "atReset": "about {{percent}}%",
@@ -39103,5 +39135,8 @@
       "cloud": "cloud",
       "key": "key"
     }
+  },
+  "inferenceProviders": {
+    "notKnown": "Provider not known"
   }
 }
