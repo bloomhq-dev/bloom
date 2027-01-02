@@ -1,4 +1,5 @@
 // `orca bot connectors`: what a bot can use where, merged live from desktop connectors and Orca Cloud.
+import { orcaAccountOff } from '#shared/bloom/bloom-build'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../../../shared/schema/lazy-zod-schema'
 import {
@@ -275,15 +276,17 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
     const mergedWorkspaces = [...(listed?.workspaces ?? []), ...localChat.workspaces]
     const workspaces: Workspaces = listed
       ? { workspaces: mergedWorkspaces }
-      : {
-          workspaces: mergedWorkspaces,
-          workspacesNote:
-            places instanceof Error
-              ? places.message
-              : places && !places.ok
+      : orcaAccountOff
+        ? { workspaces: mergedWorkspaces }
+        : {
+            workspaces: mergedWorkspaces,
+            workspacesNote:
+              places instanceof Error
                 ? places.message
-                : 'Orca Cloud could not list them.'
-        }
+                : places && !places.ok
+                  ? places.message
+                  : 'Orca Cloud could not list them.'
+          }
     const googleConnect = await resolveGoogleConnect()
     const cloudHasTeams = listsTeams(runtime.parts.bots.getConnectorCloud()?.cloudFeatures())
     return {
@@ -304,7 +307,8 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
           google: (await googleConnect?.accounts()) ?? [],
           googleApp: Boolean(await googleConnect?.client()),
           googleDefault: googleConnect ? await readGoogleDefaultAccount() : { email: null },
-          localChat: localChat.services
+          localChat: localChat.services,
+          noOrcaCloud: orcaAccountOff
         },
         sources
       ),

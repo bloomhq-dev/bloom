@@ -9,6 +9,7 @@ import {
   connectorOfferReply,
   connectorOfferWorkspace,
   googleOfferReply,
+  noSuchConnectionReply,
   signInOfferReply,
   type ConnectorOffer
 } from '#shared/bots/connectors/bot-connector-offer'
@@ -164,9 +165,7 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
       return { offered: card.shown, message: card.message }
     }
     if (orcaAccountOff && source !== 'google') {
-      throw new InvalidArgumentError(
-        'Bloom has no such connection: it would go through Orca Cloud, which this build leaves out. Use an MCP server, Composio or a command such as gh.'
-      )
+      return noSuchConnectionReply(source)
     }
     const signIn = signInOfferReply(
       bot,

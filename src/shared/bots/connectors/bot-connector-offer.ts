@@ -217,6 +217,15 @@ export function connectorOfferReply(
   }
 }
 
+/** What `--offer` answers in a build without Orca Cloud: no card that could not work, and what does work now. */
+export function noSuchConnectionReply(source: OfferSource): { offered: false; message: string } {
+  const message =
+    source === 'github'
+      ? 'No card was shown: GitHub cannot wake a bot here. It works now with `gh`, as your owner. If `gh auth status` says signed out, ask them to run `gh auth login`.'
+      : `No card was shown: ${source === 'webhook' ? 'webhooks' : OFFER_NAMES[source]} cannot be connected here. Use an MCP server, Composio or a command instead.`
+  return { offered: false, message }
+}
+
 /** What `bot connectors --offer google` answers; a card only where the owner can answer it. */
 export function googleOfferReply(
   state: GoogleBotConnectState,
