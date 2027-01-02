@@ -208,6 +208,10 @@ export const FILES_LEFT: readonly Kept[] = [
     where: [/\/agent-state-rules\//]
   },
   {
+    why: 'the program that keeps the terminals of a signed app is called Orca Agents on the disk',
+    where: [/\/macos-daemon-bundle\.ts$/]
+  },
+  {
     why: 'not in the app: tests, examples and measurements',
     where: [/\.test\.|fixture/, /\/cli\/bot-(?:automation|orchestration)-eval\//]
   }
