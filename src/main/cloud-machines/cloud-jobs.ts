@@ -144,6 +144,8 @@ export class CloudJobs {
       controller.abort()
     }
     await Promise.allSettled([this.turn, ...this.busy.values()])
+    // A machine that was just made and is not on the disk yet would be made and paid for again.
+    await this.settings.saved()
   }
 
   private async once(): Promise<void> {

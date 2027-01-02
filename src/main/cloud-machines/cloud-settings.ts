@@ -154,6 +154,11 @@ export class CloudSettings {
     return this.write({ jobs: this.state.jobs.filter((job) => job.id !== id) })
   }
 
+  /** Once all that was noted so far is on the disk, or could not be written. */
+  saved(): Promise<void> {
+    return this.writing.catch(() => undefined)
+  }
+
   private write(patch: Partial<CloudFile>): Promise<void> {
     const next = { ...this.state, ...patch }
     const closed = next.jobs.filter((job) => job.machine === 'gone' || job.machine === 'none')
