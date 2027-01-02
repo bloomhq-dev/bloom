@@ -14,12 +14,13 @@ import {
   readFetchResponseTextWithinLimit
 } from '#shared/network/fetch-response-body'
 import { getMainHttpClient } from '../../network/http-client'
-import { MIN_REFETCH_MS } from '../../rate-limits/service/service-claude-freshness'
 import { keptAccounts, readProviderKey } from '../provider-key-store'
 import { refusalKind } from '../relay/provider-refusal'
 import { keepLimits, keptLimits } from './kept-limits'
 
 const FRESH_MS = 60_000
+/** As often as the limits of the other agents at most. */
+const AGAIN_MS = 5 * 60_000
 const MAX_BYTES = 4 * 1024 * 1024
 /** Long enough for a slow line, short enough to hold up a page. */
 const TIMEOUT_MS = 8_000
@@ -176,14 +177,13 @@ export async function checkAccount(accountId: string, ask: Get = get): Promise<F
   return found
 }
 
-/** For a page in view: each account at most as often as the limits of the other agents. */
+/** For a page in view. */
 export async function checkDueAccounts(ask: Get = get): Promise<void> {
   const now = Date.now()
   await Promise.all(
     (await keptAccounts())
       .filter(
-        ({ accountId, key }) =>
-          key === 'saved' && now - (known.get(accountId)?.at ?? 0) >= MIN_REFETCH_MS
+        ({ accountId, key }) => key === 'saved' && now - (known.get(accountId)?.at ?? 0) >= AGAIN_MS
       )
       .map(({ accountId }) => checkAccount(accountId, ask))
   )
