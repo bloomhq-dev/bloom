@@ -183,6 +183,8 @@ The part for a README of a repository.
 
 ## Take in a newer Orca
 
+The public repository has an [Orca review workflow and conflict guide](../upstream/README.md). The commands below describe the separate shallow Mac checkout.
+
 Bloom holds Orca 1.4.329 (`5295be1d1`). A release stands on a side branch of Orca's main, and this checkout has no history before it, so git needs the shared base by name. Fetch the new release by its commit, without a remote or tags, and merge it with the last Orca commit Bloom took in as the base:
 
 ```sh
