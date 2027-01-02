@@ -3,21 +3,24 @@ import type { ChatCareDial } from '@/components/care-dial/chat-care-dial'
 import type { OwnSetup, OwnSetupsControl } from '@/components/care-dial/own-setups'
 import type { CareAgent } from '#shared/care-dial/care-dial'
 
-/** Notes that the person chose for this agent themselves, and keeps what the chat then really runs. */
-export function useOwnPickNote(): {
-  note: (agent: CareAgent) => void
-  picked: React.RefObject<CareAgent | null>
-} {
-  const picked = useRef<CareAgent | null>(null)
-  const note = useCallback((agent: CareAgent) => {
-    picked.current = agent
-  }, [])
-  return { note, picked }
+type OwnPickNote = {
+  note: (agent: CareAgent | null) => void
+  noted: () => CareAgent | null
 }
 
-/** Why after the pick and not with it: its parts arrive one by one, and a refused one never does. */
+/** Notes that the person chose for this agent themselves. */
+export function useOwnPickNote(): OwnPickNote {
+  const picked = useRef<CareAgent | null>(null)
+  const note = useCallback((agent: CareAgent | null) => {
+    picked.current = agent
+  }, [])
+  const noted = useCallback(() => picked.current, [])
+  return { note, noted }
+}
+
+/** Keeps what the chat then really runs. Why after the pick and not with it: its parts arrive one by one, and a refused one never does. */
 export function useRememberedOwnSetup(
-  picked: React.RefObject<CareAgent | null>,
+  { note, noted }: OwnPickNote,
   care: ChatCareDial | null,
   own: OwnSetupsControl | undefined
 ): void {
@@ -28,10 +31,10 @@ export function useRememberedOwnSetup(
   const remember = own?.remember
   useEffect(() => {
     if (onStep) {
-      picked.current = null
-    } else if (agent && setup && picked.current === agent) {
+      note(null)
+    } else if (agent && setup && noted() === agent) {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: written by the line above that reads ownNow.
       remember?.(agent, JSON.parse(setup) as OwnSetup)
     }
-  }, [picked, onStep, agent, setup, remember])
+  }, [note, noted, onStep, agent, setup, remember])
 }

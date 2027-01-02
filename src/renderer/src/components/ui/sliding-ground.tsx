@@ -8,6 +8,22 @@ const TONES = {
   thumb: 'rounded-sm bg-popover shadow-xs inset-ring-1 inset-ring-foreground/12'
 }
 
+function placeGround(span: HTMLSpanElement | null, chosen: string, slides: boolean): void {
+  const target = span?.parentElement?.querySelector<HTMLElement>(chosen)
+  if (!span || !target || target.offsetWidth === 0) {
+    span?.setAttribute('hidden', '')
+    span?.removeAttribute('data-slides')
+    return
+  }
+  // Only a ground that stood somewhere has `data-slides`.
+  const stood = span.dataset.slides !== undefined
+  span.removeAttribute('hidden')
+  span.dataset.slides = String(slides && stood)
+  span.style.transform = `translate(${target.offsetLeft}px, ${target.offsetTop}px)`
+  span.style.width = `${target.offsetWidth}px`
+  span.style.height = `${target.offsetHeight}px`
+}
+
 /**
  * The coloured ground under the chosen one of a group. It slides only from a place it really had:
  * the first drawing and a change of size put it there at once. The group needs `relative isolate`.
@@ -24,35 +40,17 @@ export function SlidingGround({
   tone: keyof typeof TONES
 }): React.JSX.Element {
   const ground = useRef<HTMLSpanElement>(null)
-  const had = useRef(false)
-  const place = (slides: boolean): void => {
-    const span = ground.current
-    const target = span?.parentElement?.querySelector<HTMLElement>(chosen)
-    if (!span || !target || target.offsetWidth === 0) {
-      had.current = false
-      span?.setAttribute('hidden', '')
-      return
-    }
-    span.removeAttribute('hidden')
-    span.dataset.slides = String(slides && had.current)
-    span.style.transform = `translate(${target.offsetLeft}px, ${target.offsetTop}px)`
-    span.style.width = `${target.offsetWidth}px`
-    span.style.height = `${target.offsetHeight}px`
-    had.current = true
-  }
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `at` is what moves it.
-  useLayoutEffect(() => place(true), [at])
+  useLayoutEffect(() => placeGround(ground.current, chosen, true), [chosen, at])
   useLayoutEffect(() => {
     const group = ground.current?.parentElement
     if (!group) {
       return
     }
     // Also once at the start: a menu gets its width only after it is first drawn.
-    const resized = new ResizeObserver(() => place(false))
+    const resized = new ResizeObserver(() => placeGround(ground.current, chosen, false))
     resized.observe(group)
     return () => resized.disconnect()
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- place reads only refs and a constant selector.
-  }, [])
+  }, [chosen])
   return (
     <span
       ref={ground}

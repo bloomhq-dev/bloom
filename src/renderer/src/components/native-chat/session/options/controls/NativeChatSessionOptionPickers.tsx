@@ -195,7 +195,7 @@ function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Eleme
         onOwnPick: ownPick.note
       })
     : null
-  useRememberedOwnSetup(ownPick.picked, care, props.careDial?.own)
+  useRememberedOwnSetup(ownPick, care, props.careDial?.own)
   const press = usePressAndSlide({
     open,
     canOpen,
