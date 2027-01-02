@@ -4,12 +4,16 @@ import type {
   StructuredAgentSessionProviderOpenInput,
   StructuredAgentSessionProviderOpenResult
 } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-provider-open-contract'
-import type { StructuredAgentSessionSetOptionInput } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
+import type {
+  StructuredAgentSessionAdapter,
+  StructuredAgentSessionSetOptionInput
+} from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { isAutoPermissionOmitted } from '../../launch/acp-launch-permission-modes'
 import { acpRunningPermission } from '../../options/acp-live-permission-mode'
 import { AcpAgentError } from '../../transport/acp-errors'
 import { acpAuthenticationRequired, acpSignInRequiredFailure } from '../../turns/acp-prompt-failure'
 import type { AcpStructuredSession } from '../acp-structured-session-contract'
+import { needsOtherProviderStart } from '../../../inference-providers/opencode-provider-start'
 
 export type AcpStructuredChild = Pick<
   AcpStructuredSession,
@@ -140,8 +144,27 @@ export function canSetAcpOptionWhileIdle(
     !session.closeRequested &&
     !session.turns.running &&
     input.key === 'model' &&
+    !needsOtherProviderStart(session.spec.agent, session.options.currentModel(), input.value) &&
     session.options.write('model', input.value)?.method === 'config'
   )
+}
+
+/** OpenCode reaches one provider Bloom sets up per process, so a pick of another one reopens it. */
+export function acpModelTransitionRestart(
+  childOf: (sessionId: string) => AcpStructuredChild | undefined
+): NonNullable<StructuredAgentSessionAdapter['requiresModelTransitionRestart']> {
+  return ({ sessionId, fence, executionOptions }) => {
+    const session = childOf(sessionId)
+    return Boolean(
+      isAcpReadySession(session) &&
+      session.fence === fence &&
+      needsOtherProviderStart(
+        session.spec.agent,
+        session.options.currentModel(),
+        executionOptions?.model
+      )
+    )
+  }
 }
 
 export function acpStartupFailure(
