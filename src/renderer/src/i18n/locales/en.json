@@ -38972,7 +38972,8 @@
   "cloudMachines": {
     "workersTitle": "Workers run on",
     "token": {
-      "step1": "In a terminal on this computer, let Claude make a token. It works for one year.",
+      "step1": "In the terminal app of this computer, not a terminal in Bloom, let Claude make a token. It works for one year.",
+      "step1Mac": "In the Terminal app of this Mac, not a terminal in Bloom, let Claude make a token. It works for one year.",
       "stepProgram": "Get InstaBox's own program, unless you have it.",
       "step2": "Give the token to that program, never to a chat.",
       "copy": "Copy",

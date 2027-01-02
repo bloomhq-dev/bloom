@@ -1,7 +1,8 @@
 // The steps to keep a token of Claude at InstaBox. Bloom only says them: it never asks for the token, and
-// the person gives it to InstaBox's own program.
+// the person gives it to InstaBox's own program. Not in a terminal of Bloom: agents can read those.
 import { Button } from '@/components/ui/button'
 import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
+import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { CLAUDE_TOKEN_SECRET } from '#shared/cloud-machines/cloud-machines'
@@ -16,10 +17,15 @@ export function ClaudeTokenSteps({ className }: { className?: string }): React.J
     <div className={cn('space-y-3 text-xs', className)}>
       <ol className="list-decimal space-y-3 pl-5">
         <li>
-          {t(
-            'cloudMachines.token.step1',
-            'In a terminal on this computer, let Claude make a token. It works for one year.'
-          )}
+          {isMacUserAgent()
+            ? t(
+                'cloudMachines.token.step1Mac',
+                'In the Terminal app of this Mac, not a terminal in Bloom, let Claude make a token. It works for one year.'
+              )
+            : t(
+                'cloudMachines.token.step1',
+                'In the terminal app of this computer, not a terminal in Bloom, let Claude make a token. It works for one year.'
+              )}
           <Command text={MAKE} />
         </li>
         <li>
