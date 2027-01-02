@@ -65,7 +65,7 @@ const ALLOWED = [
   {
     what: 'e-mail',
     value: /^help@stably\.ai$/,
-    where: /app\.asar|node-compile-cache/,
+    where: /app\.asar|node-compile-cache|orcad-template\/orcad-server\.js$/,
     why: 'the help address of Orca'
   },
   {
@@ -76,6 +76,25 @@ const ALLOWED = [
     why: 'authors and certificate makers named inside Electron, Node and the browser and search tools, as their makers ship them'
   },
   {
+    what: 'e-mail',
+    value:
+      /^(?:mscdex@mscdex\.net|biljir@pobox\.com|grady@(?:netcom|northcoast)\.com|Brian\.Kelk@cl\.cam\.ac\.uk|thegrendel@theriver\.com|ross@bryson\.demon\.co\.uk)$/,
+    where: /orcad-template\/orcad-server\.js$/,
+    why: 'authors of the packages and the word list inside the server for Linux; their licences ask to keep them'
+  },
+  {
+    what: 'e-mail',
+    value: /^keld@dkuug\.dk$/,
+    where: /orcad-template\/targets\/linux-[^/]+\/bin\//,
+    why: 'the author of a table in the C library of Linux, in every program that holds it'
+  },
+  {
+    what: 'home folder',
+    value: /^\/(?:Users\/lukeed|home\/boxd)$/,
+    where: /node_modules\/(?:escalade\/readme|@boxd-sh\/sdk\/README)\.md$/,
+    why: 'folders in the examples of two packages'
+  },
+  {
     what: 'home folder',
     value: /^\/Users\/Shared$/,
     where: /./,
@@ -84,7 +103,7 @@ const ALLOWED = [
   {
     what: 'home folder',
     value: /^\/(?:Users|home)\/(?:you|user|me|tables)$/,
-    where: /app\.asar/,
+    where: /app\.asar|orcad-template\/(?:orcad-server|out\/cli\/index)\.js$/,
     why: 'made-up folders in examples and help texts'
   },
   {

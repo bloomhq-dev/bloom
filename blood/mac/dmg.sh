@@ -159,6 +159,8 @@ run blood/mac/linux-server.sh
 run node config/scripts/static-analysis/bloom-name/check-bloom-name.mjs --built
 run node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-arm64
 run node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+# A signed Bloom starts this program for its terminals, by exactly this name.
+! grep -rqF 'Bloom Agents' out/main || stop "the name of Orca Agents was changed in the code; see src/shared/bloom/orca-stays.ts."
 ls out/renderer/assets/sidebar-*.wasm > /dev/null 2>&1 || stop "the Blood sidebar is not in the build; see $log."
 
 say "5/7 Packing it as Bloom.app and Bloom-$version-arm64.dmg"
