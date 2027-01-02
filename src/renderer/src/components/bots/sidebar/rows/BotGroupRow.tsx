@@ -239,7 +239,7 @@ function BotGroupHoverDetails({
         </div>
         {latest}
       </div>
-      <CardBots rowId={botSidebarEntryKey(group)} members={members} />
+      <CardBots rowId={botSidebarEntryKey(group)} group={group} members={members} />
     </div>
   )
 }

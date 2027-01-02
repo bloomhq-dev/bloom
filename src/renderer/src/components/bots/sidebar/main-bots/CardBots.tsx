@@ -1,6 +1,6 @@
 // The bots in the hover card of a main row or a group: each with its state, a click away. On a server it also has
 // the switch between separate rows and all under one.
-import { use, useState } from 'react'
+import { use, useMemo, useState } from 'react'
 import { ListTree } from 'lucide-react'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { Button } from '@/components/ui/button'
@@ -16,12 +16,14 @@ import {
 } from '@/runtime/hosts/display/execution-host-display-label'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { Bot } from '#shared/bot-types'
+import type { BotGroup } from '#shared/bots/groups/bot-group'
 import { botGroupFaces } from '#shared/bots/groups/bot-group-face-layout'
 import { botGroupMemberBots } from '#shared/bots/groups/bot-group-roster'
 import { BotAvatar } from '../../avatars/BotAvatar'
 import { useAttentionByRow } from '../../folders/bot-folder-attention'
 import { BotGroupFaces } from '../../groups/BotGroupFaces'
 import { botSidebarEntryKey } from '../../hosts/bot-sidebar-entry-keys'
+import { BotCardNeeds } from '../../needs-you/BotCardNeeds'
 import { BotNeedsYouBadge } from '../../needs-you/BotNeedsYouBadge'
 import type { BotSidebarSelectionEntry as Entry } from '../ordering/use-bot-sidebar-selection'
 import { openBotFromSidebar, openBotGroupFromSidebar } from '../rows/open-bot-row'
@@ -33,6 +35,18 @@ const nothing = (): void => {}
 /** A member whose home is not loaded has no state to show. */
 type Row = Entry | { kind: 'bot'; id: string; bot: Bot; home: null }
 const NO_MEMBERS: readonly Bot[] = []
+
+/** A group's rooms as one of each member, named as its bot, so a question asked there counts for who asks it. */
+const roomsByMember = (group: BotGroup): BotGroup[] =>
+  group.members.map((member) => ({
+    ...group,
+    id: member.botId,
+    members: [member],
+    threads: group.threads?.map((thread) => ({
+      ...thread,
+      members: thread.members.filter(({ botId }) => botId === member.botId)
+    }))
+  }))
 
 const toggleWords = (t: Translate, to: 'one' | 'separate'): string =>
   to === 'one' ? t('bots.main.oneRow', 'Under one row') : t('bots.main.separate', 'Separate rows')
@@ -61,9 +75,12 @@ export function ServerRowsItems({ rowId }: { rowId: string }): React.JSX.Element
 
 export function CardBots({
   rowId,
+  group,
   members = NO_MEMBERS
 }: {
   rowId: string
+  /** The group whose card it is. */
+  group?: BotGroup
   /** A group's, which its card lists unless it stands for its whole server. */
   members?: readonly Bot[]
 }): React.JSX.Element | null {
@@ -80,7 +97,13 @@ export function CardBots({
         return all.saved.get(id) ?? { kind: 'bot', id, bot, home: null }
       })
   const known = listed.filter((row): row is Entry => row.home !== null)
-  const counts = useAttentionByRow(known, all.permissions, all.groups)
+  const rooms = useMemo(() => (group ? roomsByMember(group) : []), [group])
+  const counts = useAttentionByRow(
+    known,
+    all.permissions,
+    all.groups.filter((each) => botSidebarEntryKey(each) !== rowId),
+    rooms
+  )
   const { states } = all
   // As it was when the card opened, so nothing moves under the pointer.
   const [order] = useState(() => {
@@ -130,6 +153,13 @@ function BotOfCard({
   state: BehindState | undefined
 }): React.JSX.Element {
   const t = useTranslate()
+  const open = (): void => {
+    if (entry.kind === 'bot') {
+      openBotFromSidebar(entry.bot, nothing)
+    } else {
+      openBotGroupFromSidebar(entry.group, nothing)
+    }
+  }
   const isUnread = entry.home?.isUnread === true
   const paused = entry.kind === 'bot' && entry.bot.paused
   const words = paused
@@ -142,32 +172,29 @@ function BotOfCard({
           ? t('bots.chats.unread', 'Unread')
           : null
   return (
-    <button
-      type="button"
-      className="flex h-7 min-w-0 shrink-0 cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-xs text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-      onClick={() => {
-        if (entry.kind === 'bot') {
-          openBotFromSidebar(entry.bot, nothing)
-        } else {
-          openBotGroupFromSidebar(entry.group, nothing)
-        }
-      }}
-    >
-      {entry.kind === 'bot' ? (
-        <BotAvatar bot={entry.bot} className="size-5 rounded text-2xs" />
-      ) : (
-        <GroupPicture group={entry.group} />
-      )}
-      <span className={cn('min-w-0 flex-1 truncate', isUnread && 'font-semibold')}>
-        {entry.kind === 'bot' ? entry.bot.name : entry.group.name}
-      </span>
-      {words ? <span className="shrink-0 text-muted-foreground">{words}</span> : null}
-      {count ? (
-        <BotNeedsYouBadge count={count} />
-      ) : state ? (
-        <StatusIndicator status={state === 'worker-failed' ? 'failed' : state} />
-      ) : null}
-    </button>
+    <>
+      <button
+        type="button"
+        className="flex h-7 min-w-0 shrink-0 cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-xs text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        onClick={open}
+      >
+        {entry.kind === 'bot' ? (
+          <BotAvatar bot={entry.bot} className="size-5 rounded text-2xs" />
+        ) : (
+          <GroupPicture group={entry.group} />
+        )}
+        <span className={cn('min-w-0 flex-1 truncate', isUnread && 'font-semibold')}>
+          {entry.kind === 'bot' ? entry.bot.name : entry.group.name}
+        </span>
+        {words ? <span className="shrink-0 text-muted-foreground">{words}</span> : null}
+        {count ? (
+          <BotNeedsYouBadge count={count} />
+        ) : state ? (
+          <StatusIndicator status={state === 'worker-failed' ? 'failed' : state} />
+        ) : null}
+      </button>
+      {entry.kind === 'bot' && count ? <BotCardNeeds bot={entry.bot} onMore={open} /> : null}
+    </>
   )
 }
 

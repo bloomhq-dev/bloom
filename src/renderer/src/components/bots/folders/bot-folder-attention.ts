@@ -191,21 +191,27 @@ function folderAttention(
 }
 
 const NO_GROUPS: readonly BotGroup[] = []
-function useAttention(members: readonly Entry[], indexed: boolean, countedGroups = NO_GROUPS) {
+function useAttention(
+  members: readonly Entry[],
+  indexed: boolean,
+  countedGroups = NO_GROUPS,
+  rooms = NO_GROUPS
+) {
   const view = useAppStateView()
   const hosts = useAppViewExternalStore(subscribeToBotChanges, readLiveBotHostIds)
   const live = useMemo(
     () =>
-      members
-        .map((e) => (e.kind === 'bot' ? e.bot : e.group))
-        .filter(({ hostId }) => (indexed ? askSet(hosts).has(hostId) : hosts.includes(hostId))),
-    [members, hosts, indexed]
+      [...members.map((e) => (e.kind === 'bot' ? e.bot : e.group)), ...rooms].filter(({ hostId }) =>
+        indexed ? askSet(hosts).has(hostId) : hosts.includes(hostId)
+      ),
+    [members, rooms, hosts, indexed]
   )
   const owners = useShallow((items: (Bot | BotGroup)[]) => items)(live)
+  const counted = useShallow((items: readonly BotGroup[]) => items)(countedGroups)
   const ownership = useWindowOwnershipSnapshot()
   return useMemo(
-    () => folderAttention(owners, view, ownership, countedGroups),
-    [owners, view, ownership, countedGroups]
+    () => folderAttention(owners, view, ownership, counted),
+    [owners, view, ownership, counted]
   )
 }
 
@@ -225,9 +231,11 @@ export function useFolderAttention(
 export function useAttentionByRow(
   members: readonly Entry[],
   permissions: BotAskPanes,
-  countedGroups: readonly BotGroup[]
+  countedGroups: readonly BotGroup[],
+  /** More rooms to count, each under its own id. */
+  rooms?: readonly BotGroup[]
 ): ReadonlyMap<string, number> {
-  const attention = useAttention(members, false, countedGroups)
+  const attention = useAttention(members, false, countedGroups, rooms)
   const each = useAppViewExternalStore(attention.subscribe, () => attention.readEach(permissions))
   useLayoutEffect(() => attention.syncPermissions(permissions), [attention, permissions])
   return useMemo(() => new Map<string, number>(JSON.parse(each)), [each])
