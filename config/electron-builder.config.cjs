@@ -738,18 +738,11 @@ module.exports = {
     prunePackagedRuntimeNodeModules(resourcesDir, context.electronPlatformName, context.arch)
     minifyPackagedRuntimeNodeModules(resourcesDir)
     prunePackagedUnusedSharedFiles(resourcesDir)
-    // Platform-specific app icons: macOS uses -mac variants; Windows/Linux use the standard tile.
-    if (context.electronPlatformName === 'darwin') {
-      rmSync(
-        join(resourcesDir, 'app.asar.unpacked', 'resources', 'app-icons/orca-watercolor.png'),
-        {
-          force: true
-        }
-      )
-    } else {
-      for (const macIcon of ['app-icons/orca-watercolor-mac.png', 'icon-dev-mac.png']) {
-        rmSync(join(resourcesDir, 'app.asar.unpacked', 'resources', macIcon), { force: true })
-      }
+    // The Mac's own tile has no use elsewhere.
+    if (context.electronPlatformName !== 'darwin') {
+      rmSync(join(resourcesDir, 'app.asar.unpacked', 'resources', 'icon-dev-mac.png'), {
+        force: true
+      })
     }
     assertNoWindowsExecutablesInRuntimeNodeModules(resourcesDir, context.electronPlatformName)
     const packagedArch = normalizeElectronArchitecture(context.arch)
@@ -1064,7 +1057,7 @@ module.exports = {
       ...macTerminalHostSignIgnore
     ],
     // Assets.car lets macOS 26+ render the layered icon; icon.icns alone freezes in an old bevel.
-    extendInfo: { ...macUsageDescriptions, CFBundleIconName: 'icon' },
+    extendInfo: { ...macUsageDescriptions, CFBundleIconName: 'bloom' },
     // Local macOS builds need no release credentials; hardening/notarization stay on explicit release paths.
     hardenedRuntime: isMacRelease,
     // Dev notarization preserves TCC identifier/team identity across cdhash changes; unticketed hourly updates otherwise lose folder grants with EPERM and no prompt.
@@ -1139,12 +1132,13 @@ module.exports = {
     artifactName: 'orca-macos-${arch}.${ext}',
     // LZFSE (macOS 10.11+, app requires 13.4+) is smaller and faster to mount than UDZO.
     format: 'ULFO',
-    // The 1x size sets the Finder window frame; its last 28pt allow for the title bar.
+    // Bloom's picture and the places it is drawn for; blood/mac/dmg/draw-background.swift makes it.
     background: 'resources/build/dmg-background.png',
-    iconSize: 96,
+    iconSize: 104,
+    window: { width: 560, height: 380 },
     contents: [
-      { x: 144, y: 149 },
-      { x: 456, y: 149, type: 'link', path: '/Applications' }
+      { x: 150, y: 198 },
+      { x: 410, y: 198, type: 'link', path: '/Applications' }
     ]
   },
   linux: {

@@ -90,4 +90,10 @@ for mode in light dark; do
   "$work/art" shrink "$work/bloom-$mode-1024.png" 512 "$app/icon-$mode.png"
   "$work/art" shrink "$work/bloom-$mode.png" 256 "$app/tile-$mode.png"
 done
+# Orca's own set-up reads these, for the DMG's helper apps, Windows and Linux. icon.ico then comes from
+# config/scripts/desktop-distribution/windows/trim-windows-icon-source.mjs.
+cp "$mac/icon.icns" "$app/../build/icon.icns"
+cp "$mac/icon.car" "$app/../build/Assets.car"
+cp "$work/bloom-light-1024.png" "$app/../build/icon.png"
+"$work/art" shrink "$work/bloom-light-1024.png" 256 "$app/../icon.png"
 "$work/art" mono "$here/flower-mono.svg" "$app/menu-barTemplate.png" "$app/menu-barTemplate@2x.png" "$app/flower.svg"

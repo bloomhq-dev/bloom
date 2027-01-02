@@ -13429,8 +13429,6 @@
         "appearance": {
           "search": {
             "4d5b9427b5": "Close the window to keep Orca running in the tray. On Linux without a detected tray, Orca minimizes.",
-            "468448bba4": "watercolor",
-            "f586abfa35": "blue",
             "651f35b2c6": "switcher",
             "e5bc35d59e": "window",
             "d18b54ca90": "dock",

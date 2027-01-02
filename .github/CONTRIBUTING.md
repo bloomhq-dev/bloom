@@ -22,5 +22,6 @@ pnpm install
 pnpm tc:node && pnpm tc:web && pnpm tc:cli
 pnpm exec oxlint --quiet src && pnpm exec oxfmt --check src
 pnpm check:bloom-name
+pnpm check:bloom-icons
 pnpm test path/to/a.test.ts --maxWorkers=2
 ```
