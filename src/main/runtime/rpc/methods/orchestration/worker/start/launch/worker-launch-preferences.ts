@@ -21,7 +21,7 @@ import {
   modelRefusal,
   terminalRefusal
 } from '../../../../../../../opencode/model-launch/opencode-provider-start'
-import { INFERENCE_PROVIDERS_RUNTIME_CAPABILITY } from '#shared/remote-runtime/protocol/account-runtime-capabilities'
+import { INFERENCE_ACCOUNTS_RUNTIME_CAPABILITY } from '#shared/remote-runtime/protocol/account-runtime-capabilities'
 import { managedChoice } from '#shared/agent-session/options/model-catalog/model-origin'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 import { structuredWorkerSession } from '../../../../../../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
@@ -41,7 +41,7 @@ export function assertProviderKept(
   }
 }
 
-/** A Bloom from before these rules would start whatever its OpenCode finds under that name. */
+/** A Bloom from before the accounts could not tell who answered, or not know this one at all. */
 function assertProviderRulesThere(
   agent: string | null,
   model: string | undefined,
@@ -52,10 +52,7 @@ function assertProviderRulesThere(
   if (choice.kind === 'refused') {
     throw new OrchestrationError('invalid_argument', modelRefusal(choice.provider, choice.model))
   }
-  if (
-    choice.kind === 'allowed' &&
-    !capabilities?.includes(INFERENCE_PROVIDERS_RUNTIME_CAPABILITY)
-  ) {
+  if (choice.kind === 'allowed' && !capabilities?.includes(INFERENCE_ACCOUNTS_RUNTIME_CAPABILITY)) {
     throw new OrchestrationError(
       'capability_unsupported',
       `${choice.provider.name} needs a newer version of Bloom on ${serverName}. Nothing was started there.`

@@ -4,9 +4,13 @@ import type {
   RateLimitWindow
 } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
-import { splitOpenCodeModel } from '#shared/agent-usage/rate-limits/routerplus-model-usage'
+import {
+  isRouterPlusSetup,
+  splitOpenCodeModel
+} from '#shared/agent-usage/rate-limits/routerplus-model-usage'
 import {
   inferenceProvider,
+  managedAccount,
   VERCEL_TOKEN_PASS,
   type InferenceProvider
 } from '#shared/inference-providers/inference-providers'
@@ -26,6 +30,7 @@ import {
 } from '#shared/usage-book/usage-book'
 import {
   leadingLimit,
+  type UsagePageAccount,
   type UsagePageAnswer,
   type UsagePageLimit
 } from '#shared/usage-book/usage-page'
@@ -54,6 +59,8 @@ export type UsageSubject = {
   past: readonly UsageBookLimitPeriod[]
   computerIds: readonly string[]
   rows: readonly UsageRowAt[]
+  /** What its accounts cost and have left, as each of its computers knows it. */
+  accounts: readonly UsagePageAccount[]
   /** How much weight one percent of its limit has been; null while that cannot be told. */
   weightPerPercent: number | null
 }
@@ -133,7 +140,7 @@ function isOfReading(model: string | null, reading: ProviderRateLimits): boolean
     return isRouterPlusModel(model, reading)
   }
   if (reading.provider === 'token-pass') {
-    return providerId === VERCEL_TOKEN_PASS.id
+    return managedAccount(providerId)?.provider === VERCEL_TOKEN_PASS
   }
   // A key without a plan belongs to OpenCode's own pay-as-you-go models.
   const goId = reading.apiSpend ? 'opencode' : 'opencode-go'
@@ -144,7 +151,7 @@ function isRouterPlusModel(model: string | null, reading: ProviderRateLimits | n
   const providerId = providerIdOf(model)
   return (
     !!providerId &&
-    (providerId.toLowerCase().startsWith('routerplus') ||
+    (isRouterPlusSetup(providerId) ||
       !!reading?.routerPlus?.accounts.some((account) => account.providerId === providerId))
   )
 }
@@ -240,6 +247,12 @@ export function usageSubjects(
   const rows: UsageRowAt[] = computers.flatMap(({ id, answer }) =>
     (answer?.rows ?? []).map((row) => ({ ...row, computerId: id }))
   )
+  const accountsOf = (mine: readonly UsageRowAt[]): UsagePageAccount[] => {
+    const used = new Set(mine.map((row) => `${row.computerId}|${providerIdOf(row.model)}`))
+    return computers.flatMap(({ id, answer }) =>
+      (answer?.accounts ?? []).filter(({ accountId }) => used.has(`${id}|${accountId}`))
+    )
+  }
   const taken = new Set<UsageRowAt>()
   const take = (wanted: (row: UsageRowAt) => boolean): UsageRowAt[] => {
     const mine = rows.filter((row) => !taken.has(row) && wanted(row))
@@ -247,7 +260,7 @@ export function usageSubjects(
     return mine
   }
   const found = foundLimits(computers)
-  const subjects: Omit<UsageSubject, 'weightPerPercent'>[] = found.map(
+  const subjects: Omit<UsageSubject, 'weightPerPercent' | 'accounts'>[] = found.map(
     ({ reading, points, past, computerIds }, index) => {
       const agent = AGENT_OF[reading.provider] ?? null
       return {
@@ -313,7 +326,8 @@ export function usageSubjects(
     }
   }
 
-  return subjects.map((subject) => {
+  return subjects.map((found) => {
+    const subject = { ...found, accounts: accountsOf(found.rows) }
     const weighed =
       subject.agent && WEIGHED.has(subject.agent)
         ? { ...subject, rows: withWeights(subject.rows) }
@@ -424,6 +438,22 @@ export function groupUsage(
         (b.percent ?? 0) - (a.percent ?? 0) ||
         bookTotal(b.tokens) - bookTotal(a.tokens)
     )
+}
+
+/** What the providers themselves said these answers cost. `all` is false where an answer was broken
+ *  off before they said it, so it was this much at least; null where Bloom did not see each request. */
+export function reportedCost({
+  rows,
+  accounts
+}: UsageSubject): { usd: number; all: boolean } | null {
+  const asked = rows.reduce((sum, row) => sum + row.requests, 0)
+  const answered = accounts.reduce((sum, { requests }) => sum + requests, 0)
+  return accounts.length > 0 && answered >= asked
+    ? {
+        usd: accounts.reduce((sum, { usd }) => sum + usd, 0),
+        all: accounts.every(({ reported }) => reported)
+      }
+    : null
 }
 
 /** At the provider's published prices; null as soon as one model has none here. */

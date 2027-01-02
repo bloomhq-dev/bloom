@@ -1,6 +1,6 @@
 import { ProvidersView } from './ProvidersView'
-import { useProviderKeys } from './use-provider-keys'
+import { useProviderAccounts } from './use-provider-accounts'
 
 export function ProvidersPane(): React.JSX.Element {
-  return <ProvidersView {...useProviderKeys()} />
+  return <ProvidersView {...useProviderAccounts()} />
 }

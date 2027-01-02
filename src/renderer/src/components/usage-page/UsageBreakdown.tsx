@@ -10,10 +10,10 @@ import {
   canBeWeighed,
   groupUsage,
   listCost,
+  reportedCost,
   USAGE_GROUPINGS,
   type UsageGroup,
   type UsageGrouping,
-  type UsageRowAt,
   type UsageSubject
 } from './usage-page-model'
 import { UsageTokenRow } from './UsageTokens'
@@ -124,8 +124,23 @@ function Shares({
   )
 }
 
-function costWords(rows: readonly UsageRowAt[], { t, locale }: UsageWording): string {
-  const cost = listCost(rows)
+function costWords(subject: UsageSubject, words: UsageWording): string {
+  const { t, locale } = words
+  const reported = reportedCost(subject)
+  if (reported?.all) {
+    return t('usagePage.list.costReported', 'Cost: {{cost}}, as {{name}} told it.', {
+      cost: moneyWords(reported.usd, locale),
+      name: subjectName(subject, t)
+    })
+  }
+  const cost = listCost(subject.rows)
+  if (!cost && reported?.usd) {
+    return t(
+      'usagePage.list.costAtLeast',
+      'Cost: at least {{cost}}, as {{name}} told it. Some answers were broken off.',
+      { cost: moneyWords(reported.usd, locale), name: subjectName(subject, t) }
+    )
+  }
   return cost
     ? t('usagePage.list.costKnown', 'Cost: about {{cost}} at its list prices of {{day}}.', {
         cost: moneyWords(cost.usd, locale),
@@ -358,7 +373,7 @@ export function UsageBreakdown({
                     'Part of all work of {{name}} that Bloom knows, {{period}}. A large model and new text weigh more.',
                     { name, period: about }
                   )}
-            {subject.agent === 'opencode' ? ` ${costWords(rows, words)}` : null}
+            {subject.agent === 'opencode' ? ` ${costWords(subject, words)}` : null}
           </p>
         </>
       )}

@@ -23,6 +23,23 @@ function RelaceIcon({ size }: { size: number }): React.JSX.Element {
   )
 }
 
+/** Fireworks' own mark, from fireworks.ai. */
+function FireworksIcon({ size }: { size: number }): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      className="block shrink-0 text-foreground"
+      fill="currentColor"
+      height={size}
+      width={size}
+      viewBox="0 0 85 85"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M81.7 54.2c-3.2.4-26.3 2.6-26.3 2.6S73.6 41.8 75.9 40l-3.3-7.9-19.3 19.2c-6 6-4 10.8 4.4 10.8H85zM12.4 32.1 9.1 40c2.3 1.8 20.5 16.8 20.5 16.8S6.5 54.6 3.3 54.2L0 62.1h27.3c8.4 0 10.4-4.8 4.4-10.8zM58.8 22.9 48.3 48c-3.2 7.8-8.4 7.8-11.6 0L26.2 22.9h8.7c.7 2.8 7.6 25.2 7.6 25.2s6.8-22.1 7.6-25.2z" />
+    </svg>
+  )
+}
+
 /** The provider's own logo, or its first letter where Bloom has none. Its name stands beside it. */
 export function ProviderLogo({
   provider,
@@ -38,6 +55,8 @@ export function ProviderLogo({
       return <VercelIcon size={size} />
     case 'routerplus':
       return <RouterPlusIcon size={size} />
+    case 'fireworks':
+      return <FireworksIcon size={size} />
     case 'opencode':
       return <OpenCodeIcon size={size} />
     case null:

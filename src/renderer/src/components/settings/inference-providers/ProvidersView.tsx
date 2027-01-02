@@ -5,15 +5,27 @@ import {
 } from '#shared/inference-providers/inference-providers'
 import { SettingsGroupHeader } from '../section-layout/SettingsGroup'
 import { ProviderHead } from './ProviderHead'
-import { ProviderKeyCard, type ProviderComputer, type ProviderKeyActions } from './ProviderKeyCard'
+import { ProviderCard } from './ProviderCard'
+import type {
+  ProviderAccountActions,
+  ProviderAccountView,
+  ProviderComputer
+} from './provider-account-view'
+import type { ProviderWording } from './provider-account-words'
+
+export type ProvidersViewProps = {
+  accountsOf: (providerId: string) => readonly ProviderAccountView[]
+  blank: readonly ProviderComputer[]
+  actions: ProviderAccountActions
+  wording: ProviderWording
+}
 
 export function ProvidersView({
-  computersOf,
-  actionsOf
-}: {
-  computersOf: (providerId: string) => readonly ProviderComputer[]
-  actionsOf: (providerId: string) => ProviderKeyActions
-}): React.JSX.Element {
+  accountsOf,
+  blank,
+  actions,
+  wording
+}: ProvidersViewProps): React.JSX.Element {
   const t = useTranslate()
   const ownSetup = [
     {
@@ -35,11 +47,13 @@ export function ProvidersView({
     <div className="space-y-6">
       <div className="space-y-4">
         {MANAGED_PROVIDERS.map((provider) => (
-          <ProviderKeyCard
+          <ProviderCard
             key={provider.id}
             provider={provider}
-            computers={computersOf(provider.id)}
-            actions={actionsOf(provider.id)}
+            accounts={accountsOf(provider.id)}
+            blank={blank}
+            actions={actions}
+            wording={wording}
           />
         ))}
       </div>
@@ -59,8 +73,8 @@ export function ProvidersView({
       </section>
       <p className="text-xs text-muted-foreground">
         {t(
-          'settings.providers.reach',
-          'A key is kept sealed on each computer you turn on. While an agent works with a provider, its OpenCode holds that key, and a command the agent runs could read it. Use a key with a spending limit.'
+          'settings.providers.howKept',
+          'A key is kept sealed on each computer you turn on. Bloom itself adds it to each request, so an agent never holds it. Chats on these providers do not read the OpenCode settings of a project. When an account is used up, the work stops and says so.'
         )}
       </p>
     </div>

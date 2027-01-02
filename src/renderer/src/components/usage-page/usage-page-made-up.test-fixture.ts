@@ -7,7 +7,12 @@ import {
   type UsageBookRow,
   type UsageBookTokens
 } from '#shared/usage-book/usage-book'
-import type { UsagePageAnswer, UsagePagePeriod } from '#shared/usage-book/usage-page'
+import type {
+  UsagePageAccount,
+  UsagePageAnswer,
+  UsagePagePeriod
+} from '#shared/usage-book/usage-page'
+import { rememberAccountNames } from '#shared/inference-providers/inference-providers'
 import type { UsageComputer } from './usage-page-model'
 
 const HOUR = 3_600_000
@@ -442,15 +447,35 @@ export function madeUpProviders(): UsageComputer[] {
     'routerplus/deepseek-v4.1-flash-1214',
     'vercel-token-pass/deepseek/deepseek-v4.1-flash-1214',
     'opencode-go/deepseek-v4.1-flash',
-    'deepseek-v4.1-flash'
+    'deepseek-v4.1-flash',
+    'routerplus--work01/deepseek/deepseek-v4.1-flash-1214',
+    'routerplus--home01/deepseek/deepseek-v4.1-flash-1214'
   ]
+  const account = (
+    accountId: string,
+    name: string,
+    usd: number,
+    left: number
+  ): UsagePageAccount => ({
+    accountId,
+    name,
+    usd,
+    requests: 1e6,
+    reported: true,
+    limits: { at: now - 3 * 60_000, limits: [{ left, of: 50, unit: 'usd', resetsAt: null }] }
+  })
+  const accounts = [
+    account('routerplus--work01', 'Work', 3.12, 37.2),
+    account('routerplus--home01', 'Private', 0.84, 49.1)
+  ]
+  rememberAccountNames(accounts)
   const works = models.map((model, index): Work => ({
     agent: 'opencode',
     model,
     project: index % 2 === 0 ? 'Atlas' : 'Storefront',
     botId: ['fern', 'coder', 'poppy', 'fern', null][index] ?? null,
     itemUid: null,
-    size: 3 - index * 0.5
+    size: Math.max(0.5, 3 - index * 0.5)
   }))
   return madeUpComputers('now')
     .slice(0, 1)
@@ -459,6 +484,7 @@ export function madeUpProviders(): UsageComputer[] {
       answer: computer.answer && {
         ...computer.answer,
         rows: rowsOf(works, 5),
+        accounts,
         limits: computer.answer.limits.filter(({ reading: { provider } }) =>
           ['token-pass'].includes(provider)
         )

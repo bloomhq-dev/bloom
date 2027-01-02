@@ -5,6 +5,7 @@ import {
   type HostModelCatalogLaunch,
   type HostModelCatalogSnapshot
 } from '#shared/agent-session/options/model-catalog/host-model-catalog-snapshot-rules'
+import { rememberListedAccounts } from '#shared/agent-session/options/model-catalog/model-origin'
 import { createListenerSet } from '#shared/collections/listener-set'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { callStructuredAgentSession } from '../requests/structured-agent-session-call'
@@ -61,6 +62,7 @@ export function recordHostModelCatalogSnapshot(
   worktree: string | null,
   catalog: AgentSessionModelCatalogResult
 ): void {
+  rememberListedAccounts(agent, catalog.origin === 'unknown' ? [] : catalog.models)
   const hostKey = structuredAgentSessionHostKey(target)
   const key = snapshotKey(hostKey, agent)
   const previous = snapshots.get(key)

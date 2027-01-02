@@ -69,6 +69,8 @@ export type StructuredAgentLaunchSources = {
   ) => Promise<SessionMcpTools>
   /** A bot's linked-skills folder and the projects in it, scanned for this launch; absent: none. */
   resolveLinkedSkills?: (record: AgentSessionRecord) => Promise<LinkedSkills>
+  /** Whether a worker or a bot runs this chat, so nobody may be there to see it wait. */
+  worksAlone?: (record: AgentSessionRecord) => boolean
   /** A bot's own skill folders (skills/<name> in its home), for an agent to load directly; absent: none. */
   resolveOwnSkills?: (record: AgentSessionRecord) => Promise<readonly string[]>
   /** The agent loaded fewer linked skills than its instructions said; this section replaces it. */
@@ -82,6 +84,8 @@ export type StructuredAgentLaunchBasis = Pick<
 > & {
   /** Exists, belongs to this agent, runs on this host, and pins what this agent drives. */
   record: AgentSessionRecord
+  /** See `StructuredAgentLaunchSources.worksAlone`; absent: a person's own chat. */
+  worksAlone?: () => boolean
   launchDirectory(): Promise<string>
   baseEnvironment(): Promise<Record<string, string>>
   /** The user's overlay for this agent; empty when none. */
@@ -196,6 +200,7 @@ async function composedPart<L>(
     start,
     accountFence,
     ...(input.targetAccount ? { targetAccount: input.targetAccount } : {}),
+    ...(sources.worksAlone ? { worksAlone: () => sources.worksAlone?.(record) === true } : {}),
     launchDirectory,
     baseEnvironment: () => environments.base(),
     launchEnv,
@@ -360,6 +365,7 @@ export function structuredAgentLaunchSources(
     ...(deps.resolveSessionLinkedSkills
       ? { resolveLinkedSkills: deps.resolveSessionLinkedSkills }
       : {}),
+    ...(deps.sessionWorksAlone ? { worksAlone: deps.sessionWorksAlone } : {}),
     ...(deps.resolveSessionOwnSkills ? { resolveOwnSkills: deps.resolveSessionOwnSkills } : {}),
     ...(deps.reportSessionLinkedSkills
       ? { reportLinkedSkills: deps.reportSessionLinkedSkills }

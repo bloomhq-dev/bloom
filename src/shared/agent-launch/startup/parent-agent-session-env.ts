@@ -1,4 +1,4 @@
-import { MANAGED_PROVIDERS } from '../../inference-providers/inference-providers'
+import { PROVIDER_RELAY_TOKEN_VARIABLE } from '../../inference-providers/inference-providers'
 import { CLAUDE_ENTRYPOINT_ENV } from './claude-chat-entrypoint'
 import { stripAutoAppliedWindowsCompatLayers } from './windows-compat-layer-env'
 
@@ -38,8 +38,11 @@ export const ORCA_HOST_CREDENTIAL_ENV_KEYS = [
   'ORCA_GITEA_TOKEN',
   'ORCA_BITBUCKET_ACCESS_TOKEN',
   'ORCA_BITBUCKET_API_TOKEN',
-  // A Bloom started from a chat has that chat's key, which belongs to no other agent or terminal.
-  ...MANAGED_PROVIDERS.map(({ managed }) => managed.keyVariable)
+  // A Bloom started from a chat has that chat's way to its provider, which is nobody else's.
+  PROVIDER_RELAY_TOKEN_VARIABLE,
+  // What an OpenCode chat started by an earlier Bloom still holds.
+  'BLOOM_PROVIDER_KEY_RELACE',
+  'BLOOM_PROVIDER_KEY_VERCEL_TOKEN_PASS'
 ] as const
 
 // Each agent forces these on its shell tool; any other value, or no such parent, is the user's own choice.

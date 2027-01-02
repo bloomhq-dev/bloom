@@ -139,6 +139,7 @@ import {
 } from './accounts/antigravity-accounts-params'
 import {
   InferenceProviderGiveKeyParams,
+  InferenceProviderNameParams,
   InferenceProviderParams,
   InferenceProviderSaveKeyParams
 } from './accounts/inference-provider-params'
@@ -2307,10 +2308,14 @@ export const RPC_PARAMS_BY_METHOD = {
   'hostedReview.getCreationEligibility': HostedReviewCreationEligibility,
   'hostedReview.labelCandidates': HostedReviewProperties,
   'hostedReview.properties': HostedReviewProperties,
+  'inferenceProviders.check': null,
   'inferenceProviders.forgetKey': InferenceProviderParams,
   'inferenceProviders.giveKey': InferenceProviderGiveKeyParams,
+  'inferenceProviders.goOn': InferenceProviderParams,
+  'inferenceProviders.rename': InferenceProviderNameParams,
   'inferenceProviders.saveKey': InferenceProviderSaveKeyParams,
   'inferenceProviders.status': null,
+  'inferenceProviders.test': InferenceProviderParams,
   'jira.addIssueComment': IssueCommentOfJiraParams,
   'jira.attachmentImage': AttachmentImage,
   'jira.cancelGenerateIssueSummary': CancelGenerateIssueSummary,

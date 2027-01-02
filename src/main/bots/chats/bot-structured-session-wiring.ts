@@ -132,6 +132,7 @@ export function botStructuredSessionWiring(
     | 'resolveSessionToolServers'
     | 'launchTools'
     | 'resolveSessionLinkedSkills'
+    | 'sessionWorksAlone'
     | 'resolveSessionOwnSkills'
     | 'prepareSessionLinkedSkills'
     | 'reportSessionLinkedSkills'
@@ -187,6 +188,8 @@ export function botStructuredSessionWiring(
   const offlineSkills = createOfflineSkillsNotes()
   const launchedTools = createSessionLaunchedToolsStore()
   const launchedBotIds = new BoundedMap<string, string>({ maxEntries: 2_000 })
+  /** Chats outside a bot's home that a bot started; known from their start on. */
+  const startedByBot = new Set<string>()
   /** Agents of a bot that had no choice yet as they started, by the bot. */
   const withoutRules = new BoundedMap<string, Starter>({ maxEntries: 2_000 })
   const gotRules = (id: string) => rulesFor(withoutRules.get(id) ?? null) !== 'own'
@@ -310,6 +313,9 @@ export function botStructuredSessionWiring(
     resolveSessionToolServers: async (record, launchDirectory, relays, spawnToken) => {
       const home = botOfRecord(record)
       const starter = home ? starterInHome(record.sessionId) : starterOfChat(record.sessionId)
+      if (starter && starter !== 'unknown') {
+        startedByBot.add(record.sessionId)
+      }
       const rules = rulesFor(starter)
       withoutRules.delete(record.sessionId)
       // In the home of another bot it gets the least of the two, which is nothing: no list has both.
@@ -371,6 +377,10 @@ export function botStructuredSessionWiring(
       const bot = botOfRecord(record)
       return bot ? (await syncLinkedSkills(bot)).linked : NO_LINKED_SKILLS
     },
+    sessionWorksAlone: (record) =>
+      botOfRecord(record) !== null ||
+      startedByBot.has(record.sessionId) ||
+      isWorkerSession(record.sessionId, deps.orchestrationDb),
     resolveSessionLinkedSkills: async (record) => {
       const bot = botOfRecord(record)
       if (!bot) {

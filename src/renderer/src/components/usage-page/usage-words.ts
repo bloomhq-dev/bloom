@@ -11,10 +11,12 @@ import {
 import { limitStart, type UsagePagePeriod } from '#shared/usage-book/usage-page'
 import type { Translate } from '@/i18n/use-translate'
 import { getUsageRowProviderName } from '../status-bar/usage/usage-chip-title'
+import { newestLimitWords } from '../settings/inference-providers/provider-account-words'
 import { formatTokens } from '../stats/usage-formatters'
 import {
   listCost,
   notTold,
+  reportedCost,
   sumTokens,
   type UsageGrouping,
   type UsageRowAt,
@@ -39,15 +41,35 @@ export const moneyWords = (usd: number, locale: string): string =>
   new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(usd)
 
 /** What it used in the chosen period, for one whose limit nobody tells. */
-export function usedWords({ rows }: UsageSubject, { t, locale }: UsageWording): string {
+export function usedWords(subject: UsageSubject, { t, locale }: UsageWording): string {
+  const { rows } = subject
   const tokens = formatTokens(bookTotal(sumTokens(rows)), locale)
-  const cost = listCost(rows)
+  const reported = reportedCost(subject)
+  if (reported?.all) {
+    return t('usagePage.limits.usedAndReported', '{{tokens}} tokens, {{cost}}', {
+      tokens,
+      cost: moneyWords(reported.usd, locale)
+    })
+  }
+  const cost = listCost(rows) ?? (reported?.usd ? reported : null)
   return cost
     ? t('usagePage.limits.usedAndCost', '{{tokens}} tokens, about {{cost}}', {
         tokens,
         cost: moneyWords(cost.usd, locale)
       })
     : t('usagePage.limits.used', '{{tokens}} tokens', { tokens })
+}
+
+/** What its provider last said is left; the newest of its computers speaks. */
+export function accountLimits(subject: UsageSubject, wording: UsageWording): string | null {
+  const ids = new Set(subject.accounts.map(({ accountId }) => accountId))
+  return ids.size === 1
+    ? newestLimitWords(
+        subject.accounts.map(({ limits }) => limits),
+        subjectName(subject, wording.t),
+        wording
+      )
+    : null
 }
 
 const isMonthly = (subject: UsageSubject): boolean =>

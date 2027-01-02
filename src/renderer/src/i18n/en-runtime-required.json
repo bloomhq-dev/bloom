@@ -4367,6 +4367,12 @@
         "refreshAdded_other": "Added {{count}} repositories from folder"
       }
     },
+    "providers": {
+      "test": {
+        "title_one": "Send {{count}} small paid request?",
+        "title_other": "Send {{count}} small paid requests?"
+      }
+    },
     "repository": {
       "iconPickErrors": {
         "notPng": "Repo icons must be PNG files.",

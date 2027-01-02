@@ -301,9 +301,17 @@ export function createProviderAccountServices(
   })
   rateLimits.setTokenPassApiKeyResolver(async () => {
     const { readTokenPassApiKey } = await import('../../token-pass/token-pass-api-key-store')
-    const { readProviderKey } = await import('../../inference-providers/provider-key-store')
+    const { keptAccounts, readProviderKey } =
+      await import('../../inference-providers/provider-key-store')
     // The key for the models reads their limits too, so it is entered once.
-    return (await readTokenPassApiKey()) ?? readProviderKey(VERCEL_TOKEN_PASS.id).catch(() => null)
+    const own = await readTokenPassApiKey()
+    if (own) {
+      return own
+    }
+    const account = (await keptAccounts()).find(
+      ({ providerId, key }) => providerId === VERCEL_TOKEN_PASS.id && key === 'saved'
+    )
+    return account ? readProviderKey(account.accountId).catch(() => null) : null
   })
   rateLimits.setGeminiCliOAuthEnabledResolver(() => store.getSettings().geminiCliOAuthEnabled)
   rateLimits.setClaudeOAuthUsageEnabledResolver(() => store.getSettings().claudeOAuthUsageEnabled)
