@@ -1,0 +1,140 @@
+name: Review Orca releases
+on:
+  pull_request:
+    paths:
+      - .github/workflows/bloom-upstream.yml
+      - blood/upstream/**
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: Compare with unreleased Orca main without opening a PR
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency:
+  group: bloom-orca-intake-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.repository == 'bloomhq-dev/bloom' && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - name: Check stable release detection without publishing
+        id: stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash blood/upstream/scan.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Rehearse the pending stable release or Orca main without publishing
+        env:
+          TARGET: ${{ steps.stable.outputs.target || 'main' }}
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          ref=refs/heads/main
+          if [[ $TARGET != main ]]; then
+            [[ $TARGET =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            ref="refs/tags/$TARGET"
+          fi
+          git fetch --no-tags https://github.com/stablyai/orca.git "$ref"
+          status=0
+          python3 blood/upstream/replay.py FETCH_HEAD --out "$RUNNER_TEMP/review" || status=$?
+          head -24 "$RUNNER_TEMP/review/report.md" >> "$GITHUB_STEP_SUMMARY"
+          if [[ $status == 2 && -f "$RUNNER_TEMP/review/review.json" ]]; then exit 0; fi
+          exit "$status"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: orca-preview-${{ github.run_id }}
+          path: ${{ runner.temp }}/review
+          if-no-files-found: error
+          retention-days: 14
+
+  scan:
+    if: github.repository == 'bloomhq-dev/bloom' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      target: ${{ steps.find.outputs.target }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: blood/upstream
+      - id: find
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW: ${{ inputs.preview }}
+        run: bash blood/upstream/scan.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
+  replay:
+    needs: scan
+    if: needs.scan.outputs.target != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    env:
+      TARGET: ${{ needs.scan.outputs.target }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          filter: blob:none
+          fetch-depth: 0
+      - name: Compare the two snapshots without checking out candidate code
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          url=https://github.com/stablyai/orca.git
+          if [[ $TARGET == main ]]; then
+            git fetch --no-tags "$url" refs/heads/main
+            args=(FETCH_HEAD)
+          else
+            [[ $TARGET =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            git fetch --no-tags "$url" "refs/tags/$TARGET:refs/tags/$TARGET"
+            args=("$TARGET" --prepare)
+          fi
+          status=0
+          python3 blood/upstream/replay.py "${args[@]}" --out "$RUNNER_TEMP/review" || status=$?
+          if [[ -f "$RUNNER_TEMP/review/report.md" ]]; then
+            head -24 "$RUNNER_TEMP/review/report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ $status == 2 && -f "$RUNNER_TEMP/review/review.json" ]]; then
+            if [[ $TARGET == main ]]; then exit 0; fi
+            echo "Local agent review required for $TARGET. Use blood/upstream/README.md and the review artifact." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$status"
+      - name: Retain the path inventory and conflict patch
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: orca-review-${{ github.run_id }}
+          path: ${{ runner.temp }}/review
+          if-no-files-found: error
+          retention-days: 14
+      - name: Open a PR only for a clean stable release
+        if: success() && env.TARGET != 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TOKEN: ${{ secrets.BLOOM_SYNC_TOKEN }}
+        run: bash blood/upstream/publish.sh
