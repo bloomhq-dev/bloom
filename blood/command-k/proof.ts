@@ -12,6 +12,10 @@ const stage = makeStage(pictures, () => ({ LANG: 'en_US.UTF-8', LC_ALL: 'en_US.U
   '--lang=en-US'
 ])
 const { copy, say, check, shoot, work } = stage
+const mac = process.platform === 'darwin'
+/** The key that opens the window, and the one that does so in a terminal. */
+const KEY: [string, Modifier[]] = mac ? ['k', ['meta']] : ['k', ['control']]
+const SECOND: [string, Modifier[]] = mac ? ['j', ['meta']] : ['p', ['control', 'shift']]
 
 const WINDOW = '[data-slot="command-dialog-content"]'
 const windowOfCommands = () => copy.page!.locator(WINDOW)
@@ -96,7 +100,7 @@ async function type(words: string): Promise<string> {
 /** Opens the window with its key, types, and says which row Enter would take. */
 async function ask(words: string): Promise<string> {
   if (!(await isOpen())) {
-    await opens('k', ['control'])
+    await opens(...KEY)
   }
   return type(words)
 }
@@ -118,7 +122,9 @@ try {
   await sleep(1500)
 
   // The empty window.
-  check('Ctrl K opens the window', await opens('k', ['control']))
+  check('its key opens the window', await opens(...KEY))
+  await shut()
+  check('its second key opens it too', await opens(...SECOND))
   const empty = await lines()
   const groups = empty.filter((line) => !line.startsWith('  '))
   say(`groups: ${groups.join(' | ')}`)
@@ -210,7 +216,7 @@ try {
   await shut()
 
   // What it found before is still there: @ shows only the bots.
-  await opens('k', ['control'])
+  await opens(...KEY)
   await page.keyboard.type('@')
   await sleep(700)
   const bots = await lines()
@@ -222,7 +228,7 @@ try {
   await shoot('bots')
   await shut()
 
-  // Back to the chats, then a terminal: there Ctrl K stays with the shell.
+  // Back to the chats, then a terminal.
   first = await ask('new bot')
   check('"new bot": New bot is the chosen row', first.includes('New bot'), first)
   await page.keyboard.press('Enter')
@@ -264,8 +270,13 @@ try {
     await sleep(1500)
     await terminal.focus()
     await sleep(300)
-    check('in a terminal, Ctrl K stays with the shell', !(await opens('k', ['control'], 2000)))
-    check('in a terminal, Ctrl Shift P opens the window', await opens('p', ['control', 'shift']))
+    check(
+      mac ? 'in a terminal, Cmd K opens it too' : 'in a terminal, Ctrl K stays with the shell',
+      (await opens(...KEY, 2000)) === mac
+    )
+    await shut()
+    await terminal.focus()
+    check('in a terminal, the second key opens the window', await opens(...SECOND))
     const here = await lines()
     if (pictures) {
       writeFileSync(path.join(pictures, 'rows-terminal.txt'), `${here.join('\n')}\n`)
@@ -289,7 +300,7 @@ try {
     )
     const panes = (): Promise<number> => page.locator('.pane:visible').count()
     const before = await panes()
-    await opens('p', ['control', 'shift'])
+    await opens(...SECOND)
     first = await type('split')
     check('"split": Split right is the chosen row', first.includes('Split right'), first)
     await page.keyboard.press('Enter')
@@ -301,7 +312,7 @@ try {
   await shut()
   await page.setViewportSize({ width: 560, height: 720 })
   await sleep(600)
-  await press('p', ['control', 'shift'])
+  await press(...SECOND)
   await windowOfCommands()
     .waitFor({ timeout: 5000 })
     .catch(() => undefined)
