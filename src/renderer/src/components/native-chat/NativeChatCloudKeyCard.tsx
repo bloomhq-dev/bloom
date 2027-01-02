@@ -2,7 +2,6 @@
 // bot's own computer has the field, and the key goes from it to the keychain: the bot hears that it is
 // connected and how many machines the plan allows. After that the same card says how Claude signs in there.
 import { useEffect, useState } from 'react'
-import { Check } from 'lucide-react'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { Button } from '@/components/ui/button'
@@ -13,11 +12,12 @@ import { CLOUD_OFFER_NAMES } from '#shared/bots/connectors/bot-connector-offer-s
 import { cloudConnectedAnswer } from '#shared/bots/connectors/cloud-offer'
 import type { CloudProviderId, CloudProviderView } from '#shared/cloud-machines/cloud-machines'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
-import { ClaudeTokenSteps, useEndsPrivateTerminal } from '../cloud-machines/ClaudeTokenSteps'
+import { ClaudeTokenSteps } from '../cloud-machines/ClaudeTokenSteps'
+import { ClaudeTokenThere } from '../cloud-machines/ClaudeTokenThere'
 import { CloudKeyForm } from '../cloud-machines/CloudKeyForm'
 import { CloudProviderLogo } from '../cloud-machines/CloudProviderLogo'
-import { isPrivateTerminalAt } from '../cloud-machines/private-terminal/private-terminal'
 import { planShort } from '../cloud-machines/cloud-words'
+import { useClaudeTokenPart } from '../cloud-machines/use-claude-token-part'
 import { cloudProviderNow, useCloudMachines } from '../cloud-machines/use-cloud-machines'
 import { useNativeChatIsFromOutside } from './markdown/code/run/native-chat-run-scope'
 import { NativeChatCardFrame, NativeChatCardStatus } from './NativeChatCardFrame'
@@ -142,15 +142,13 @@ function ConnectedCard({
   place: string
 }): React.JSX.Element {
   const t = useTranslate()
-  // A chat takes the card off the page and back while its terminal runs on.
-  const [isOpen, setIsOpen] = useState(() => isPrivateTerminalAt(place))
   const isClaudeIn = provider.account?.claudeToken ?? null
-  useEndsPrivateTerminal(isClaudeIn === true)
+  const part = useClaudeTokenPart(place, isClaudeIn)
   const asksForClaude =
     provider.id === 'instabox' &&
     isClaudeIn === false &&
     answering.sent?.includes(CLAUDE_LATER) !== true
-  useLookForToken(asksForClaude && isOpen)
+  useLookForToken(asksForClaude && part.isOpen)
   return (
     <NativeChatCardFrame
       avatar={<CloudProviderLogo id={provider.id} size="lg" />}
@@ -169,21 +167,15 @@ function ConnectedCard({
         asksForClaude ? (
           <ClaudeSignIn
             place={place}
-            isOpen={isOpen}
-            onOpen={() => setIsOpen(true)}
+            isOpen={part.isOpen}
+            onOpen={() => part.setIsOpen(true)}
             // Only the card keeps this; the bot hears nothing of it.
             onSkip={() =>
               answering.answer(async () => true, [CONNECTED, CLAUDE_LATER], answering.sent !== null)
             }
           />
         ) : isClaudeIn ? (
-          <p className="flex items-center gap-2.5">
-            <AgentIcon agent="claude" size={18} />
-            <span className="min-w-0 flex-1">
-              {t('cloudMachines.token.there', 'Claude signs in by itself')}
-            </span>
-            <Check className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          </p>
+          <ClaudeTokenThere provider={provider} place={place} part={part} />
         ) : undefined
       }
       lead={

@@ -7,7 +7,7 @@ import type { CloudJob } from './cloud-settings'
 export async function tellCoordinator(
   runtime: OrcaRuntimeService,
   job: CloudJob,
-  what: 'failed' | 'home' | 'not-home'
+  what: 'failed' | 'home' | 'not-home' | 'sign-in-refused'
 ): Promise<void> {
   const name = getSandboxProviderEntry(job.provider).name
   const [subject, body] =
@@ -23,10 +23,15 @@ export async function tellCoordinator(
               ? `Branch ${job.branch} in this project, ${job.home.commits} ${job.home.commits === 1 ? 'commit' : 'commits'} on top of ${job.startSha.slice(0, 9)}. Read and compare it before you join it with others, one after another.`
               : 'It changed no files.'
           ]
-        : [
-            `Work is still on ${name}: ${job.title}`,
-            `Bloom could not bring it home yet and keeps trying. The machine stays. The reason: ${job.why ?? 'unknown'}`
-          ]
+        : what === 'sign-in-refused'
+          ? [
+              `Claude could not sign in on ${name}: ${job.title}`,
+              `Claude refused the token that is kept at ${name}, so every new machine there has the same trouble. Only the person can give another. In a bot's chat, \`orca bot connectors --offer ${job.provider}\` shows them the card with Replace; elsewhere, tell them it is in Settings, under Cloud machines. Never ask for the token.`
+            ]
+          : [
+              `Work is still on ${name}: ${job.title}`,
+              `Bloom could not bring it home yet and keeps trying. The machine stays. The reason: ${job.why ?? 'unknown'}`
+            ]
   const db = runtime.parts.orchestration.getOrchestrationDb()
   const run = db.tasks.getTask(job.taskId)?.run_id
   const message = db.messages.insertMessage({

@@ -54,7 +54,9 @@ const ProviderSettingsSchema = lazyZodSchema(() =>
   z.object({
     limits: z.object({ maxMachines: z.number(), maxPerMonth: z.number().nullable() }),
     /** Names only. */
-    secrets: z.array(z.string())
+    secrets: z.array(z.string()),
+    /** How the last sign-in with the token went, or when it was replaced; see claude-sign-ins.ts. */
+    claudeSignIn: z.object({ at: z.number(), failed: z.boolean() }).optional()
   })
 )
 export type CloudProviderSettings = z.infer<typeof ProviderSettingsSchema>

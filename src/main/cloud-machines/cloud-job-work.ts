@@ -43,7 +43,8 @@ import type { SandboxRunnerServices } from '../sandbox-providers/sandbox-recipe-
 import { connectSandboxProvider, getSandboxServices } from '../sandbox-providers/sandbox-services'
 import { persistedStore } from '../ssh/application/ssh-application-context'
 import { toSandboxRecipe } from '../sandbox-providers/sandbox-switch'
-import { machineStates } from './cloud-workspace-sleep'
+import type { ClaudeSignIns } from './claude-sign-ins'
+import { machineRows, statesOf } from './cloud-workspace-sleep'
 import { inTurn, setBranchHome } from './cloud-branch-home'
 import { CloudJobFinalError, type CloudJobSight, type CloudJobWork } from './cloud-jobs'
 import type { CloudJob, CloudSettings } from './cloud-settings'
@@ -58,10 +59,11 @@ export type CloudWorkHost = {
   runtime: OrcaRuntimeService
   userDataPath: string
   settings: CloudSettings
+  signIns: ClaudeSignIns
 }
 
 export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
-  const { runtime, userDataPath, settings } = host
+  const { runtime, userDataPath, settings, signIns } = host
 
   const storeOf = () => {
     if (!persistedStore) {
@@ -289,10 +291,18 @@ export function createCloudJobWork(host: CloudWorkHost): CloudJobWork {
       if (!job.environmentId) {
         return 'unknown'
       }
-      const states = await machineStates(runtime, job.environmentId)
-      if (states === null) {
+      const rows = await machineRows(runtime, job.environmentId)
+      if (rows === null) {
         return 'unknown'
       }
+      // How the job itself stands does not wait on this.
+      const isRefused = await signIns
+        .look(job.provider, job.environmentId, rows)
+        .catch((error: unknown) => console.warn('[cloud-machines]', error))
+      if (isRefused) {
+        await tellCoordinator(runtime, job, 'sign-in-refused')
+      }
+      const states = statesOf(rows)
       if (states.includes('working')) {
         return 'working'
       }

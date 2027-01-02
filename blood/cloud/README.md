@@ -28,6 +28,9 @@ It ends by asking InstaBox itself what is left of the test, and deletes that, al
 - `run.sh page [PICTURES]`, without Docker: Claude's three steps and InstaBox's site on one page, in a chat and in
   Settings. `claude`, `npx` and every web page are stand-ins; a made-up token goes the whole way and is then looked for
   as above. `PART=chat` or `PART=settings` runs one half, a minute or so each.
+- `run.sh replace [PICTURES]`, without Docker: InstaBox has a token from the start. The card is asked for twice in one
+  chat, a refused token is said, and Replace in the chat and in Settings closes only after the third step went well.
+- `--refused`: Claude on the machine refuses the token. Bloom learns it from there, and the chat that asked hears it.
 - `--pictures FOLDER`: pictures, light and dark. `--keep`: leaves its folder for a look.
 
 The test build: `VITE_EXPOSE_STORE=true node config/scripts/desktop-build/execution/run-electron-vite-build.mjs --mode e2e`,

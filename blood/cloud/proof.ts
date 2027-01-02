@@ -1,9 +1,9 @@
 // The whole way in one go, hidden: a bot gives parts of a job to workers on "InstaBox", which here is
 // a stand-in on this computer with Linux containers as machines. Real: Bloom, its server on the
 // machine, SSH, Git. Not real: the provider and the agent, which only does what its message says.
-//   blood/cloud/run.sh [--workspace] [--parts 2] [--pictures FOLDER] [--far MS] [--keep] [--break close|line|key]
+//   blood/cloud/run.sh [--workspace] [--refused] [--parts 2] [--pictures FOLDER] [--far MS] [--keep] [--break close|line|key]
 // --serve: only the stand-in, to try real.ts against. --break: Bloom closes halfway (twice), every line goes away while it works, the key is taken back.
-import { rmSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import { connect, createServer, type Socket } from 'node:net'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
@@ -26,7 +26,8 @@ const { values } = parseArgs({
     keep: { type: 'boolean', default: false },
     break: { type: 'string', default: '' },
     workspace: { type: 'boolean', default: false },
-    serve: { type: 'boolean', default: false }
+    serve: { type: 'boolean', default: false },
+    refused: { type: 'boolean', default: false }
   }
 })
 const parts = Number(values.parts)
@@ -45,7 +46,15 @@ const standIn = await startInstaboxStandIn(containers.world, 'pro')
 const door = far > 0 ? await farDoor(standIn.gateway.port, far) : null
 standIn.settings.sshPort = door?.port ?? null
 
-stage.canGiveParts(jobSeconds)
+if (values.refused) {
+  standIn.settings.secretNames.push('CLAUDE_CODE_OAUTH_TOKEN')
+}
+stage.canGiveParts(
+  jobSeconds,
+  values.refused
+    ? 'refused: Failed to authenticate. API Error: 401 Invalid bearer token'
+    : undefined
+)
 
 async function close(): Promise<void> {
   await copy.session.dispose(copy.app ?? undefined).catch(() => undefined)
@@ -116,6 +125,8 @@ try {
       patienceMs: 90_000
     })
     check('a file nobody saved came home first', isRescued('later.txt'))
+  } else if (values.refused) {
+    await refusedToken()
   } else {
     await jobs()
   }
@@ -132,6 +143,54 @@ process.exit(failed() === 0 ? 0 : 1)
 
 function workspaceMachine() {
   return [...standIn.machines.values()].find(({ name }) => !/prepar|base/.test(name))
+}
+
+/** Claude on a real machine refuses the token: Bloom learns it from the machine, and the chat that asked hears it. */
+async function refusedToken(): Promise<void> {
+  const bot = await copy.makeBot('Poppy')
+  await copy.rpc('cloudMachines.setWorkersOn', {
+    of: { botId: bot },
+    on: 'instabox',
+    nextOnly: false
+  })
+  await stage.sendToBot(bot, 'Do this in a sandbox.\nrun: give-part 1')
+  const [job] = (await until(view, ({ jobs }) => jobs.length === 1, 60_000)).jobs
+  const isSaid = ({ providers }: CloudView): boolean =>
+    providers.some(({ account }) => account?.claudeRefused)
+  check('a token that is there: nothing is said against it', !isSaid(await view()))
+  await copy.rpc('cloudMachines.agree', {
+    provider: 'instabox',
+    repoId: job!.repoId,
+    envFiles: false
+  })
+  let before = ''
+  const after = await until(
+    async () => {
+      const now = await view()
+      if (states(now) !== before) {
+        before = states(now)
+        say(before)
+      }
+      return now
+    },
+    isSaid,
+    110_000
+  )
+  check('the machine says that Claude refused it, and Bloom knows', isSaid(after))
+  const inputs = copy.log.replace(/\.jsonl$/, '-inputs.jsonl')
+  const heard = await until(
+    () => readFileSync(inputs, 'utf8'),
+    (text) => text.includes('Claude could not sign in on InstaBox'),
+    30_000
+  )
+  check(
+    'the chat that asked hears it, with the way to Replace',
+    heard.includes('Claude could not sign in on InstaBox') &&
+      heard.includes('bot connectors --offer instabox')
+  )
+  await showList('refused')
+  await copy.rpc('cloudMachines.remove', { jobId: job!.id })
+  check('no container is left', (await containers.left()) === 0)
 }
 
 async function jobs(): Promise<void> {

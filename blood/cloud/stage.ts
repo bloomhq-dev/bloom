@@ -54,6 +54,14 @@ export function makeStage(
         safeStorage.setUsePlainTextEncryption(true)
       }
     })
+    // Never the clipboard of the person at this computer.
+    await copy.app!.evaluate(({ clipboard }) => {
+      let text = ''
+      clipboard.writeText = async (next) => void (text = next)
+      clipboard.readText = async () => text
+      clipboard.read = async () => []
+      clipboard.readBuffer = async () => Buffer.alloc(0)
+    })
     await copy.page!.setViewportSize({ width: 1440, height: 940 })
   }
 
@@ -77,12 +85,12 @@ export function makeStage(
   }
 
   /** The stand-in agent of a bot can now run `give-part 1`, which starts a worker that writes one file. */
-  function canGiveParts(seconds: number): void {
+  function canGiveParts(seconds: number, last = `run: sleep ${seconds}; finish-job`): void {
     writeFileSync(
       path.join(work, 'one', 'bin', 'give-part'),
       `#!/bin/sh
 part=$1; shift
-exec "\${ORCA_CLI_COMMAND:-orca}" orchestration worker-start --repo ${project} --agent claude --task-title "Part $part" --spec "$(printf 'Write part %s.\\nrun: echo %s > part-%s.txt && git add -A && git commit -qm "Part %s"\\nrun: sleep ${seconds}; finish-job\\n' "$part" "$part" "$part" "$part")" --json "$@"
+exec "\${ORCA_CLI_COMMAND:-orca}" orchestration worker-start --repo ${project} --agent claude --task-title "Part $part" --spec "$(printf 'Write part %s.\\nrun: echo %s > part-%s.txt && git add -A && git commit -qm "Part %s"\\n${last}\\n' "$part" "$part" "$part" "$part")" --json "$@"
 `,
       { mode: 0o755 }
     )

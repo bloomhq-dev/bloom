@@ -25,10 +25,16 @@ const INSTABOX: CloudProviderView = {
   currency: null,
   spent: null
 }
-const connected = (claudeToken: boolean): CloudProviderView => ({
+const connected = (claudeToken: boolean, claudeRefused?: true): CloudProviderView => ({
   ...INSTABOX,
   connected: true,
-  account: { label: 'alex@example.com', plan: 'paid', planMachines: 100, claudeToken }
+  account: {
+    label: 'alex@example.com',
+    plan: 'paid',
+    planMachines: 100,
+    claudeToken,
+    ...(claudeRefused ? { claudeRefused } : {})
+  }
 })
 
 function card(
@@ -38,13 +44,14 @@ function card(
     outside = false,
     width = 640,
     typed,
-    opens = false
+    opens
   }: {
     answer?: Omit<BotOfferAnswer, 'cardId'>
     outside?: boolean
     width?: number
     typed?: string
-    opens?: boolean
+    /** Presses the button of this name. */
+    opens?: string
   } = {}
 ) {
   const bot: Bot = { ...poppy, offerAnswers: answer ? [{ cardId: CARD, ...answer }] : [] }
@@ -81,7 +88,7 @@ function card(
       await new Promise((resolve) => setTimeout(resolve, 200))
       if (opens) {
         ;[...frame.querySelectorAll<HTMLElement>('button')]
-          .find((button) => button.textContent === 'Set up')
+          .find((button) => button.textContent === opens)
           ?.click()
       }
       const field = frame.querySelector<HTMLInputElement>('input[type="password"]')
@@ -111,11 +118,14 @@ export const emptyNarrow = card(INSTABOX, { width: 360 })
 export const wrongKey = card(INSTABOX, { typed: 'not-a-real-key' })
 export const notNow = card(INSTABOX, { answer: { dismissed: true } })
 export const connectedNow = card(connected(false), { answer: told })
-export const claudeSteps = card(connected(false), { answer: told, opens: true })
+export const claudeSteps = card(connected(false), { answer: told, opens: 'Set up' })
 export const skipped = card(connected(false), {
   answer: { sent: { chosen: ['connected', 'claude-later'] } }
 })
-export const allDone = card(connected(true), { answer: told })
+export const tokenThere = card(connected(true), { answer: told })
+export const tokenReplace = card(connected(true), { answer: told, opens: 'Replace' })
+export const tokenRefused = card(connected(true, true), { answer: told })
+export const tokenRefusedNarrow = card(connected(true, true), { answer: told, width: 360 })
 export const keyRefused = card({
   ...INSTABOX,
   connected: true,

@@ -17,6 +17,9 @@ type PrivateTerminal = {
   why: string | null
   /** The steps whose command ended well. */
   done: readonly ClaudeTokenStep[]
+  /** Counts how often a token arrived, and whether the last took the place of another. */
+  ends: number
+  replaced: boolean
 }
 
 let state: PrivateTerminal = {
@@ -25,7 +28,9 @@ let state: PrivateTerminal = {
   run: 0,
   phase: 'well',
   why: null,
-  done: []
+  done: [],
+  ends: 0,
+  replaced: false
 }
 const listeners = new Set<() => void>()
 const onClose = new Set<() => void>()
@@ -88,11 +93,9 @@ export function whenPrivateTerminalCloses(listener: () => void): void {
 }
 
 /** InstaBox has the token: nothing of the way there stays. */
-export function endPrivateSteps(): void {
+export function endPrivateSteps(replaced: boolean): void {
   closePrivateTerminal()
-  if (state.done.length > 0) {
-    change({ done: [] })
-  }
+  change({ done: [], ends: state.ends + 1, replaced })
 }
 
 /** For as long as it is on the page. */

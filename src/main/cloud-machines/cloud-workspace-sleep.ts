@@ -1,6 +1,10 @@
 // A workspace the person opened on a cloud machine themselves sleeps after the same quiet time as a
 // job. A job looks after its own machine; see cloud-jobs.ts.
-import { SLEEP_AFTER_QUIET_MINUTES } from '#shared/cloud-machines/cloud-machines'
+import {
+  cloudProviderOfRecipe,
+  SLEEP_AFTER_QUIET_MINUTES,
+  type CloudProviderId
+} from '#shared/cloud-machines/cloud-machines'
 import { listEphemeralVmRuntimes } from '#shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtime-store'
 import type { EphemeralVmRuntimeRecord } from '#shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtimes'
 import { suspendEphemeralVmWorkspace } from '../ephemeral-vm/workspace-suspend'
@@ -8,14 +12,15 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { connectSandboxProvider } from '../sandbox-providers/sandbox-services'
 import { sandboxProviderIdOf } from '../sandbox-providers/sandbox-switch'
 import { persistedStore } from '../ssh/application/ssh-application-context'
+import type { ClaudeSignIns } from './claude-sign-ins'
 import type { CloudSettings } from './cloud-settings'
 
 const CALL_TIMEOUT_MS = 30_000
 const MINUTE = 60_000
 const STAY_AWAKE_EVERY_MS = 4 * MINUTE
 
-/** What the workspaces on a machine do, in Orca's own words; null when nobody knows. */
-export async function machineStates(
+/** The workspaces on a machine and what their agents do; null when nobody knows. */
+export async function machineRows(
   runtime: OrcaRuntimeService,
   environmentId: string
 ): Promise<unknown[] | null> {
@@ -27,14 +32,19 @@ export async function machineStates(
   )
   const rows: unknown =
     answer && typeof answer === 'object' && 'worktrees' in answer ? answer.worktrees : null
-  return Array.isArray(rows)
-    ? rows.map((row: unknown) =>
-        row && typeof row === 'object' && 'status' in row ? row.status : 'inactive'
-      )
-    : null
+  return Array.isArray(rows) ? rows : null
 }
 
-type AwakeWorkspace = { id: string; workspaceId: string; environmentId: string }
+/** In Orca's own words. */
+export const statesOf = (rows: readonly unknown[]): unknown[] =>
+  rows.map((row) => (row && typeof row === 'object' && 'status' in row ? row.status : 'inactive'))
+
+type AwakeWorkspace = {
+  id: string
+  workspaceId: string
+  environmentId: string
+  provider: CloudProviderId | null
+}
 
 export class CloudWorkspaces {
   private readonly quietSince = new Map<string, number>()
@@ -44,7 +54,8 @@ export class CloudWorkspaces {
   constructor(
     private readonly runtime: OrcaRuntimeService,
     private readonly userDataPath: string,
-    private readonly settings: CloudSettings
+    private readonly settings: CloudSettings,
+    private readonly signIns: ClaudeSignIns
   ) {}
 
   any(): boolean {
@@ -82,15 +93,28 @@ export class CloudWorkspaces {
 
   private awake(): AwakeWorkspace[] {
     const ofJobs = new Set(this.settings.jobs.map(({ runtimeId }) => runtimeId))
-    return this.records().flatMap(({ id, status, workspaceId, runtimeEnvironmentId }) =>
+    return this.records().flatMap(({ id, status, workspaceId, runtimeEnvironmentId, recipe }) =>
       status === 'running' && workspaceId && runtimeEnvironmentId && !ofJobs.has(id)
-        ? [{ id, workspaceId, environmentId: runtimeEnvironmentId }]
+        ? [
+            {
+              id,
+              workspaceId,
+              environmentId: runtimeEnvironmentId,
+              provider: cloudProviderOfRecipe(recipe?.id)
+            }
+          ]
         : []
     )
   }
 
-  private async one({ id, workspaceId, environmentId }: AwakeWorkspace): Promise<void> {
-    const states = await machineStates(this.runtime, environmentId).catch(() => null)
+  private async one({ id, workspaceId, environmentId, provider }: AwakeWorkspace): Promise<void> {
+    const rows = await machineRows(this.runtime, environmentId).catch(() => null)
+    if (rows && provider) {
+      await this.signIns
+        .look(provider, environmentId, rows)
+        .catch((error: unknown) => console.warn('[cloud-machines]', error))
+    }
+    const states = rows && statesOf(rows)
     const at = Date.now()
     // A question waits for the person, and not knowing is no reason to stop anything.
     if (states === null || states.includes('working') || states.includes('permission')) {

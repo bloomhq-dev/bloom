@@ -1,12 +1,9 @@
 // How Claude signs in on a new machine: by a token the person keeps at InstaBox, or its own page.
 import { useState } from 'react'
-import { Check } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
-import {
-  ClaudeTokenSteps,
-  useEndsPrivateTerminal
-} from '@/components/cloud-machines/ClaudeTokenSteps'
-import { isPrivateTerminalAt } from '@/components/cloud-machines/private-terminal/private-terminal'
+import { ClaudeTokenSteps } from '@/components/cloud-machines/ClaudeTokenSteps'
+import { ClaudeTokenThere } from '@/components/cloud-machines/ClaudeTokenThere'
+import { useClaudeTokenPart } from '@/components/cloud-machines/use-claude-token-part'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { CLAUDE_TOKEN_SECRET, type CloudProviderView } from '#shared/cloud-machines/cloud-machines'
@@ -19,69 +16,81 @@ export function ClaudeTokenRow({
   provider: CloudProviderView
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const [isOpen, setIsOpen] = useState(() => isPrivateTerminalAt(PLACE))
-  useEndsPrivateTerminal(provider.account?.claudeToken === true)
+  const there = provider.account?.claudeToken ?? null
+  const part = useClaudeTokenPart(PLACE, there)
+  const [isBackOpen, setIsBackOpen] = useState(false)
   if (!provider.account) {
     return null
   }
-  const there = provider.account.claudeToken
+  if (there) {
+    return (
+      <div data-settings-row="" className="space-y-3 py-3">
+        <ClaudeTokenThere
+          provider={provider}
+          place={PLACE}
+          part={part}
+          hint={t('cloudMachines.token.codex', 'Codex still asks you, once per machine.')}
+          end={
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-expanded={isBackOpen}
+              onClick={() => setIsBackOpen(!isBackOpen)}
+            >
+              {t('cloudMachines.token.back', 'Take it back')}
+            </Button>
+          }
+        />
+        {isBackOpen ? (
+          <ol className="list-decimal space-y-2 pl-5 text-xs">
+            <li>
+              {t(
+                'cloudMachines.token.back1',
+                'At InstaBox, under Secrets, delete {{secret}}. Within a minute no machine can use it, and agents ask you to sign in again.',
+                { secret: CLAUDE_TOKEN_SECRET }
+              )}
+            </li>
+            <li>
+              {t(
+                'cloudMachines.token.back2',
+                'The token itself ends one year after you made it. If you think someone else has it, ask Anthropic to end it sooner.'
+              )}
+            </li>
+          </ol>
+        ) : null}
+      </div>
+    )
+  }
   return (
     <div data-settings-row="" className="space-y-3 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <AgentIcon agent="claude" size={20} />
         <div className="min-w-0 flex-1 basis-48">
-          <p className="flex items-center gap-1.5 text-sm font-medium">
-            {there
-              ? t('cloudMachines.token.there', 'Claude signs in by itself')
-              : t('cloudMachines.token.let', 'Let Claude sign in by itself')}
-            {there ? <Check className="size-3.5 text-muted-foreground" aria-hidden /> : null}
+          <p className="text-sm font-medium">
+            {t('cloudMachines.token.let', 'Let Claude sign in by itself')}
           </p>
           <p className="text-xs text-muted-foreground">
-            {there
+            {there === null
               ? t(
-                  'cloudMachines.token.thereText',
-                  'With the token you keep at InstaBox. Codex still asks you, once per machine.'
+                  'cloudMachines.token.unknown',
+                  'Bloom could not see whether you keep a token of Claude at InstaBox.'
                 )
-              : there === null
-                ? t(
-                    'cloudMachines.token.unknown',
-                    'Bloom could not see whether you keep a token of Claude at InstaBox.'
-                  )
-                : t('cloudMachines.token.once', 'Once for all machines, 3 short steps.')}
+              : t('cloudMachines.token.once', 'Once for all machines, 3 short steps.')}
           </p>
         </div>
         <Button
           variant="outline"
           size="sm"
-          aria-expanded={isOpen}
-          onClick={() => setIsOpen(!isOpen)}
+          aria-expanded={part.isOpen}
+          onClick={() => part.setIsOpen(!part.isOpen)}
         >
-          {isOpen
+          {part.isOpen
             ? t('cloudMachines.token.hide', 'Hide')
-            : there
-              ? t('cloudMachines.token.back', 'Take it back')
-              : t('cloudMachines.token.setUp', 'Set up')}
+            : t('cloudMachines.token.setUp', 'Set up')}
         </Button>
       </div>
-      {!isOpen ? null : there ? (
-        <ol className="list-decimal space-y-2 pl-5 text-xs">
-          <li>
-            {t(
-              'cloudMachines.token.back1',
-              'At InstaBox, under Secrets, delete {{secret}}. Within a minute no machine can use it, and agents ask you to sign in again.',
-              { secret: CLAUDE_TOKEN_SECRET }
-            )}
-          </li>
-          <li>
-            {t(
-              'cloudMachines.token.back2',
-              'The token itself ends one year after you made it. If you think someone else has it, ask Anthropic to end it sooner.'
-            )}
-          </li>
-        </ol>
-      ) : (
-        <ClaudeTokenSteps place={PLACE} />
-      )}
+      {part.isOpen ? <ClaudeTokenSteps place={PLACE} /> : null}
     </div>
   )
 }

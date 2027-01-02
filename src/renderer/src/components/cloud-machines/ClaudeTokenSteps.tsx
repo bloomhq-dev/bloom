@@ -2,30 +2,30 @@
 // and the person gives it to InstaBox's own program.
 import { useEffect } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import { ClaudeTokenStep } from './ClaudeTokenStep'
 import { PrivateTerminal } from './private-terminal/PrivateTerminal'
-import { endPrivateSteps, usePrivateTerminal } from './private-terminal/private-terminal'
-import { refreshCloud } from './use-cloud-machines'
+import { usePrivateTerminal } from './private-terminal/private-terminal'
+import { refreshCloudAfresh } from './use-cloud-machines'
 
 export function ClaudeTokenSteps({
   place,
-  className
+  replaces = false
 }: {
   /** The card or page these stand in: the one terminal opens there. */
   place: string
-  className?: string
+  /** InstaBox has one already. */
+  replaces?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const terminal = usePrivateTerminal()
   const isKept = terminal.done.includes('keep')
   useEffect(() => {
     if (isKept) {
-      void refreshCloud()
+      void refreshCloudAfresh()
     }
   }, [isKept])
   return (
-    <div className={cn('space-y-3', className)}>
+    <div className="space-y-3">
       <ol className="space-y-3">
         <ClaudeTokenStep place={place} step="make" number={1}>
           {t('cloudMachines.token.make', 'Let Claude make a token that works for one year')}
@@ -39,20 +39,16 @@ export function ClaudeTokenSteps({
       </ol>
       {terminal.place === place ? <PrivateTerminal /> : null}
       <p className="text-xs text-muted-foreground">
-        {t(
-          'cloudMachines.token.after',
-          'Bloom sees only its name, within a minute. InstaBox hands the token to Claude; no machine and no chat holds it.'
-        )}
+        {replaces
+          ? t(
+              'cloudMachines.token.afterReplace',
+              'The old one stays until the third step is done. InstaBox hands the token to Claude; no machine and no chat holds it.'
+            )
+          : t(
+              'cloudMachines.token.after',
+              'Bloom sees only its name, within a minute. InstaBox hands the token to Claude; no machine and no chat holds it.'
+            )}
       </p>
     </div>
   )
-}
-
-/** InstaBox says the token is there: what showed it goes. */
-export function useEndsPrivateTerminal(isThere: boolean): void {
-  useEffect(() => {
-    if (isThere) {
-      endPrivateSteps()
-    }
-  }, [isThere])
 }
