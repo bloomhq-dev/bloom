@@ -1,11 +1,11 @@
-import type { ChosenModel } from '@/components/agent/AgentPickerModelRow'
 import type { ChatCareDial } from '@/components/care-dial/chat-care-dial'
 import {
   chosenContextWords,
-  ContextSizeRow,
+  ContextSizeField,
   isOwnContextSize
-} from '@/components/care-dial/ContextSizeRow'
+} from '@/components/care-dial/ContextSizeField'
 import { ProjectSettingsOffNote } from '@/components/inference-providers/ProjectSettingsOffNote'
+import { contextChoice } from '#shared/team/context-sizes'
 import type { ChatContextControl } from '@/components/care-dial/use-chat-context'
 import type { SessionOptionDescriptor } from '#shared/native-chat/input/native-chat-session-options'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
@@ -26,8 +26,12 @@ export function nativeChatMenuContext({
   harnessSwitch: NativeChatHarnessSwitchControl | null
   onPick: () => void
 }): {
-  chosen: ChosenModel | undefined
   contextRow: React.ReactNode
+  /** The size of one model of one agent: a choice, or the one it has; neither where nothing is known. */
+  contextOf: (
+    agent: string,
+    model: string | undefined
+  ) => { context: React.ReactNode; oneSize: string | null }
   /** Worth a word on the button: only a size this chat does not share with the others. */
   ownSize: string | null
 } {
@@ -38,26 +42,34 @@ export function nativeChatMenuContext({
     : model.kind.type === 'select' && model.valueSource !== 'unknown'
       ? (model.fallbackModel ?? model.kind.currentValue)
       : undefined
-  const words = chosenContextWords(context, runs, id)
   return {
-    chosen: care ? { context: words, byStep: care.step !== null } : undefined,
-    contextRow: (
-      <>
-        <ProjectSettingsOffNote agent={runs} model={id} />
-        {context ? (
-          <ContextSizeRow
-            agent={runs}
-            model={id}
-            control={context}
-            startsAnew={pending !== null}
-            onPick={() => {
-              onPick()
-              care?.noteOwnPick('context')
-            }}
-          />
-        ) : null}
-      </>
-    ),
-    ownSize: isOwnContextSize(context, runs, id) ? words : null
+    contextRow: <ProjectSettingsOffNote agent={runs} model={id} />,
+    contextOf: (shown, listed) => {
+      const of = shown === runs ? id : listed
+      if (of === undefined) {
+        return { context: null, oneSize: null }
+      }
+      if (context && contextChoice(context.answer, shown, of)) {
+        return {
+          oneSize: null,
+          context: (
+            <ContextSizeField
+              agent={shown}
+              model={of}
+              control={context}
+              startsAnew={pending !== null || shown !== runs}
+              onPick={() => {
+                onPick()
+                if (shown === runs) {
+                  care?.noteOwnPick('context')
+                }
+              }}
+            />
+          )
+        }
+      }
+      return { context: null, oneSize: chosenContextWords(context, shown, of) }
+    },
+    ownSize: isOwnContextSize(context, runs, id) ? chosenContextWords(context, runs, id) : null
   }
 }

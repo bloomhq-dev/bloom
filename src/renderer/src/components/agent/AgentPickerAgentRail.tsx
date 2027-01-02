@@ -101,8 +101,8 @@ export type AgentPickerAgentRailProps = {
   agentDisabledReason?: (entry: AgentPickerEntry) => string | null
   /** Static placeholder tiles while the agent list loads; pass no entries alongside them. */
   loadingAgents?: number
-  /** One row of named tabs over the models. */
-  onTop?: boolean
+  /** One row, for a menu that arranges its own parts. */
+  inBar?: boolean
 }
 
 /**
@@ -175,19 +175,6 @@ export function AgentPickerAgentRail({
       className="absolute inset-0 flex flex-col [&_[cmdk-list]]:h-auto [&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:min-h-0! [&_[cmdk-list]]:flex-1 [&>[cmdk-root]]:overflow-y-auto [&>[cmdk-root]]:scrollbar-sleek"
     />
   )
-  if (rail.onTop) {
-    return (
-      <div className="flex shrink-0 flex-col">
-        <div className="relative h-10 shrink-0 border-b border-border">
-          <AgentPickerAgentList {...rail} variant={variant} />
-        </div>
-        {searchRef ? <div ref={searchRef} className="shrink-0" /> : null}
-        <div className="relative shrink-0 overflow-hidden" style={{ height: `${listPx}px` }}>
-          {models}
-        </div>
-      </div>
-    )
-  }
   return (
     // The picker body holds one height (agentPickerBodyHeight); this row takes what its footers leave.
     <div className={isSwitcher ? 'flex shrink-0 flex-col' : 'flex min-h-28 flex-1 flex-col'}>
@@ -239,7 +226,8 @@ export function AgentPickerAgentRail({
   )
 }
 
-function AgentPickerAgentList({
+/** The agents to browse, as a column or a row. */
+export function AgentPickerAgentList({
   entries,
   chatTabs,
   pane,
@@ -252,25 +240,25 @@ function AgentPickerAgentList({
   variant = 'launch',
   agentDisabledReason,
   loadingAgents = 0,
-  onTop = false
+  inBar = false
 }: AgentPickerAgentRailProps) {
   const t = useTranslate()
   const isSwitcher = variant === 'switcher'
   return (
     <div
-      ref={onTop ? bindAgentTabsScroll : bindAgentRailScroll}
+      ref={inBar ? bindAgentTabsScroll : bindAgentRailScroll}
       // Whatever moves focus here (arrows, Shift+Tab, the rows above), the agent clears the edge fade.
       onFocus={(event) => {
         if (event.target instanceof HTMLElement && event.target.matches('[role="tab"]')) {
-          ;(onTop ? revealAgentTab : revealAgent)(event.currentTarget, event.target)
+          ;(inBar ? revealAgentTab : revealAgent)(event.currentTarget, event.target)
         }
       }}
       role="tablist"
-      aria-orientation={onTop ? 'horizontal' : 'vertical'}
+      aria-orientation={inBar ? 'horizontal' : 'vertical'}
       aria-label={t('agentPicker.agents', 'Agents')}
       className={
-        onTop
-          ? 'absolute inset-0 flex items-center gap-0.5 overflow-x-auto overflow-y-hidden px-1.5 scrollbar-none data-[scroll-fade=both]:[mask-image:linear-gradient(to_right,transparent,#000_20px,#000_calc(100%-20px),transparent)] data-[scroll-fade=end]:[mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] data-[scroll-fade=start]:[mask-image:linear-gradient(to_right,transparent,#000_20px)]'
+        inBar
+          ? 'flex min-w-0 items-center gap-0.5 overflow-x-auto overflow-y-hidden scrollbar-none data-[scroll-fade=both]:[mask-image:linear-gradient(to_right,transparent,#000_20px,#000_calc(100%-20px),transparent)] data-[scroll-fade=end]:[mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] data-[scroll-fade=start]:[mask-image:linear-gradient(to_right,transparent,#000_20px)]'
           : // oxlint-disable-next-line renderer-scrollbar-style/require-styled-vertical-scrollbar -- rail uses edge fades instead of visible scrollbars
             'absolute inset-0 flex flex-col overflow-x-hidden overflow-y-auto py-1 scrollbar-none data-[scroll-fade=both]:[mask-image:linear-gradient(to_bottom,transparent,#000_20px,#000_calc(100%-20px),transparent)] data-[scroll-fade=bottom]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-20px),transparent)] data-[scroll-fade=top]:[mask-image:linear-gradient(to_bottom,transparent,#000_20px)]'
       }
@@ -292,15 +280,15 @@ function AgentPickerAgentList({
         ) {
           event.preventDefault()
           onLeaveUp()
-        } else if (event.key === (onTop ? 'ArrowRight' : 'ArrowDown')) {
+        } else if (event.key === (inBar ? 'ArrowRight' : 'ArrowDown')) {
           move(index + 1)
-        } else if (event.key === (onTop ? 'ArrowLeft' : 'ArrowUp')) {
+        } else if (event.key === (inBar ? 'ArrowLeft' : 'ArrowUp')) {
           move(index - 1)
         } else if (event.key === 'Home') {
           move(0)
         } else if (event.key === 'End') {
           move(tabs.length - 1)
-        } else if (event.key === (onTop ? 'ArrowDown' : 'ArrowRight')) {
+        } else if (event.key === (inBar ? 'ArrowDown' : 'ArrowRight')) {
           focusSearch(event.currentTarget)
           event.preventDefault()
         } else if (event.key === 'Tab' && !event.shiftKey && focusAfterRail(event.currentTarget)) {
@@ -351,10 +339,10 @@ function AgentPickerAgentList({
               matched={matched}
               disabledReason={disabledReason}
               variant={variant}
-              named={onTop}
+              inBar={inBar}
               onClick={() => onSelect(entry.agent)}
             >
-              <AgentVariantIcon agent={entry.agent} size={onTop ? 14 : 18} />
+              <AgentVariantIcon agent={entry.agent} size={inBar ? 15 : 18} />
             </AgentPickerRailTab>
           </AgentDefaultContextMenu>
         )
@@ -364,7 +352,7 @@ function AgentPickerAgentList({
           key={tab.id}
           label={tab.label}
           variant={variant}
-          named={onTop}
+          inBar={inBar}
           selected={tab.id === pane}
           matched={matchingAgents?.includes(tab.id)}
           dimmed={Boolean(matchingAgents?.length) && !matchingAgents?.includes(tab.id)}

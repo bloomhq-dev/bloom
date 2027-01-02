@@ -118,6 +118,8 @@ export const commandVariants = cva(
         // Why: the in-chat switcher's full-bleed 36px square rows matching the approved mock.
         switcher:
           'rounded-none [&_[cmdk-group]]:p-0 [&_[cmdk-item]]:h-9 [&_[cmdk-item]]:cursor-pointer [&_[cmdk-item]]:gap-2 [&_[cmdk-item]]:rounded-none [&_[cmdk-item]]:px-2.5 [&_[cmdk-item]]:py-0 [&_[cmdk-item]]:text-[13px] [&_[cmdk-item]]:leading-[18.57px]',
+        // Rows of 28px with their text on one line from the top, in a menu that draws its own frame.
+        rows: 'h-auto rounded-none [&_[cmdk-group]]:p-1 [&_[cmdk-item]]:min-h-7 [&_[cmdk-item]]:cursor-pointer [&_[cmdk-item]]:gap-0 [&_[cmdk-item]]:rounded-md [&_[cmdk-item]]:py-0 [&_[cmdk-item]]:pr-2 [&_[cmdk-item]]:pl-0 [&_[cmdk-item]]:text-[13px] [&_[cmdk-item]]:leading-4',
         // Why: a flat launcher card (split-pane landing): field on a divider over a fixed-height list of 36px rows.
         card: [
           'rounded-[12px] border border-border',

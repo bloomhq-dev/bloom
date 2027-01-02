@@ -35,6 +35,7 @@ type PaneProps = AgentLaunchPickerDropdownProps & {
   frame: (search: ReactNode) => ReactNode
   searchSlot: HTMLElement | null
   effortSlot: HTMLElement | null
+  tuneSlot: HTMLElement | null
 }
 
 export function AgentLaunchPickerPane(

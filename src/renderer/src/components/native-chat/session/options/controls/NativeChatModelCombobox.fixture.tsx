@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { defineFixture } from '../../../../../component-fixtures/component-fixture'
 import type {
@@ -58,6 +59,18 @@ const claudeHomebrewLag: SessionOptionsCliUpdate = {
   }
 }
 
+function WithSearch(
+  props: Omit<React.ComponentProps<typeof NativeChatModelCombobox>, 'searchSlot' | 'onSearching'>
+) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  return (
+    <>
+      <NativeChatModelCombobox {...props} searchSlot={slot} onSearching={noop} />
+      <div ref={setSlot} />
+    </>
+  )
+}
+
 function picker(
   choices: SessionOptionSelectChoice[],
   cliUpdate: SessionOptionsCliUpdate,
@@ -68,7 +81,7 @@ function picker(
     render: () => (
       <TooltipProvider>
         <div className="native-chat-appearance rounded-md border bg-popover p-1 text-popover-foreground">
-          <NativeChatModelCombobox
+          <WithSearch
             choices={choices}
             currentValue={choices[0].value}
             readOnly={false}

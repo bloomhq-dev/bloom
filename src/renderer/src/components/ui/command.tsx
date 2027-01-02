@@ -168,14 +168,19 @@ export function CommandInput({
   ref,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Input> & {
-  variant?: VariantProps<typeof commandInputVariants>['variant'] | 'switcher' | 'visuallyHidden'
+  variant?:
+    | VariantProps<typeof commandInputVariants>['variant']
+    | 'switcher'
+    | 'field'
+    | 'visuallyHidden'
   wrapperClassName?: string
   iconClassName?: string
   leading?: React.ReactNode
   trailing?: React.ReactNode
   truncatePlaceholder?: boolean
 }) {
-  const variant = inputVariant === 'visuallyHidden' ? 'menu' : inputVariant
+  const inField = inputVariant === 'field'
+  const variant = inputVariant === 'visuallyHidden' ? 'menu' : inField ? 'switcher' : inputVariant
   const imeProps = useImeTextFieldProps<HTMLInputElement>(props)
   const placeholderHint = truncatePlaceholder ? props.placeholder : props['aria-placeholder']
   // Why: cmdk always points aria-labelledby at its own label, which is empty unless Command gets `label`.
@@ -193,6 +198,7 @@ export function CommandInput({
           'h-full py-0 text-[13px]',
         variant === 'switcher' &&
           'h-9 min-w-0 flex-1 rounded-none py-0 text-[13px] leading-[18.57px]',
+        inField && 'h-full text-xs',
         className
       )}
       {...props}
@@ -215,6 +221,8 @@ export function CommandInput({
         variant === 'switcher'
           ? 'flex h-[38px] shrink-0 items-center gap-2 border-b border-border bg-transparent px-[11px] py-0'
           : commandInputVariants({ variant }),
+        // A filled field in a toolbar, as wide as its place.
+        inField && 'h-[26px] gap-1.5 rounded-md border-b-0 bg-foreground/5 px-2',
         inputVariant === 'visuallyHidden' &&
           'pointer-events-none absolute size-px overflow-hidden border-0 p-0 opacity-0',
         wrapperClassName

@@ -31797,6 +31797,7 @@
     "composedChoicesNote": "{{agent}} effort and speed choices are included in the model argument.",
     "searchAgentModels": "Search {{agent}} models…",
     "searchAllModelsAndAgents": "Search all models and agents",
+    "searchAllModels": "Search all models",
     "searchAllModelsAndAgentsEllipsis": "Search all models and agents…",
     "searchAllModelsAndAgentsPlaceholder": "Search all agents & models…",
     "clearSearch": "Clear search",
@@ -38521,7 +38522,9 @@
       "name": "Thorough"
     },
     "title": "Care and cost",
-    "withoutSteps": "{{agent}} has no Light, Balanced or Thorough.",
+    "own": {
+      "name": "Your own"
+    },
     "options": "Options",
     "workers_one": "1 worker",
     "workers_other": "up to {{count}} workers"
@@ -39184,8 +39187,21 @@
     "notKnown": "Provider not known",
     "projectSettingsOff": "Project settings of OpenCode are off here"
   },
+  "modelMenu": {
+    "thinking": {
+      "title": "Thinking",
+      "oneLevel": "This model has one level",
+      "default": "The level the agent takes by itself",
+      "least": "Answers soonest, thinks the least",
+      "medium": "Thinks where it helps",
+      "high": "Thinks longer before it acts",
+      "xhigh": "Thinks much longer, and costs more",
+      "most": "Thinks the longest, and costs the most"
+    }
+  },
   "contextSize": {
     "title": "Context",
+    "only": "{{size}}, the one size this model has",
     "standard": "The {{size}} this model has by itself",
     "recommendedByAnthropic": "Recommended by Anthropic",
     "largest": "Remembers the most, and costs more",
