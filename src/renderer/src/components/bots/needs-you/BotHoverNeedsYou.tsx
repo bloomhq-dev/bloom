@@ -1,83 +1,27 @@
 // The bot row hover card's Needs you part: what each ask is, in a line, and one way to answer them.
 // A bare "4 need you" says neither what nor where, so the card names them and opens the bot's Needs you.
 import React, { useState } from 'react'
-import { ArrowRight, CircleAlert, CircleHelp, Inbox, Shield, UserPlus } from 'lucide-react'
+import { ArrowRight, Inbox } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { openBotHomeTab, useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
 import type { BotRef } from '@/lib/bot-hosts'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '#shared/bot-types'
-import { accessRequestPerson } from '#shared/bots/access/bot-access-request'
 import { botNeedsYouCount } from '#shared/bots/needs-you/bot-now'
-import { botActivityRowTitle } from '../work/bot-activity-row-title'
-import { botConnectorTitleText } from '../connectors/bot-connector-titles'
 import {
   BotHoverChatQuestion,
   BotHoverItemQuestions,
   useBotHoverItemQuestions
 } from './BotHoverQuestions'
-import { pairedAskTitle } from './BotPairedAskNeedRow'
-import { useBotNow, type BotNeedView } from './use-bot-now'
+import { askOf } from './bot-need-words'
+import { useBotNow } from './use-bot-now'
 import { openBotItemList } from '../items/opening/bot-item-open'
 import { visibleWithOverflow } from '#shared/list-overflow'
 
 /** Asks listed by name; the rest are counted. */
 const SHOWN = 3
 const GLYPH = 'size-3 shrink-0 stroke-[2.25]'
-
-type Ask = { key: string; icon: React.ReactNode; title: string; detail: string }
-
-function askOf(need: BotNeedView, bot: Bot, t: Translate): Ask {
-  const question = <CircleHelp className={cn(GLYPH, 'text-agent-question')} />
-  const answer = t('bots.hover.asksQuestion', 'Waiting for your answer')
-  switch (need.kind) {
-    case 'chat':
-      return {
-        key: need.key,
-        icon: question,
-        title: t('bots.needs.chat', 'Your chat with {{name}}', { name: bot.name }),
-        detail: answer
-      }
-    case 'side-chat':
-      return {
-        key: need.key,
-        icon: question,
-        title: need.title || t('bots.chats.untitled', 'New chat'),
-        detail: answer
-      }
-    case 'session': {
-      const approval = need.row.dot === 'permission'
-      return {
-        key: need.key,
-        icon: approval ? <Shield className={cn(GLYPH, 'text-agent-question')} /> : question,
-        title: botActivityRowTitle(need.row),
-        detail: approval ? t('bots.hover.wantsApproval', 'Wants your approval') : answer
-      }
-    }
-    case 'connector':
-      return {
-        key: need.key,
-        icon: <CircleAlert className={cn(GLYPH, 'text-destructive')} />,
-        title: botConnectorTitleText(need.connector.title),
-        detail: t('bots.hover.signIn', 'Needs you to sign in')
-      }
-    case 'access':
-      return {
-        key: need.key,
-        icon: <UserPlus className={cn(GLYPH, 'text-agent-question')} />,
-        title: accessRequestPerson(need.request),
-        detail: t('bots.hover.access', 'Asked for access')
-      }
-    case 'paired-ask':
-      return {
-        key: need.key,
-        icon: <Shield className={cn(GLYPH, 'text-agent-question')} />,
-        title: pairedAskTitle(t, bot, need.card),
-        detail: t('bots.row.permissionNeeded', 'Permission needed')
-      }
-  }
-}
 
 /** Null while nothing needs the owner. `onReview` opens the bot with its Needs you showing. */
 export function BotHoverNeedsYou({
