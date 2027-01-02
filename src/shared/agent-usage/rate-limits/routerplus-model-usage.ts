@@ -39,6 +39,17 @@ export function splitOpenCodeModel(key: string): { providerId: string; model: st
   return slash > 0 ? { providerId: key.slice(0, slash), model: key.slice(slash + 1) } : null
 }
 
+/** Its money stands on a row of its own, so it never counts as OpenCode's as well. */
+export function hasOwnUsageRow(model: string | null, routerPlusIds: readonly string[]): boolean {
+  const providerId = model === null ? null : splitOpenCodeModel(model)?.providerId
+  return (
+    !!providerId &&
+    (managedAccount(providerId) !== null ||
+      isRouterPlusSetup(providerId) ||
+      routerPlusIds.includes(providerId))
+  )
+}
+
 /**
  * RouterPlus's part of an OpenCode usage snapshot. Other providers, OpenCode Go and OpenCode's free
  * models among them, are left out. Cost is left out too: OpenCode writes $0 where it knows no price.

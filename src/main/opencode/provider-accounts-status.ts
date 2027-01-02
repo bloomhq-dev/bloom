@@ -5,7 +5,7 @@ import type { InferenceProvidersStatus } from '#shared/inference-providers/provi
 import { resolveCommandOnLocalPath } from '../command-path/command-path-resolver'
 import { probeOpenCodeCliVersion } from './model-launch/opencode-cli-version'
 import { RULES_SINCE } from './model-launch/opencode-provider-start'
-import { checkAccount, lastCheck } from '../inference-providers/checks/provider-check'
+import { checkAccount, lastCheck, lastLimits } from '../inference-providers/checks/provider-check'
 import { lastTests } from '../inference-providers/checks/provider-test'
 import { keptAccounts, providerKeysStatus } from '../inference-providers/provider-key-store'
 import { stoppedBy } from '../inference-providers/relay/provider-answer-book'
@@ -52,9 +52,10 @@ export async function inferenceProvidersStatus(check: boolean): Promise<Inferenc
       const { accountId } = account
       const found =
         account.key === 'saved' ? await (check ? checkAccount : lastCheck)(accountId) : null
+      const left = account.key === 'saved' ? await lastLimits(accountId) : null
       const minute = answerLimits(accountId)
       const stop = await stoppedBy(accountId)
-      const limits = [...(found?.limits?.limits ?? []), ...minute]
+      const limits = [...(left?.limits ?? []), ...minute]
       return {
         ...account,
         health: found?.health ?? null,
@@ -62,7 +63,7 @@ export async function inferenceProvidersStatus(check: boolean): Promise<Inferenc
         stopped: stop && { unproven: stop.unproven },
         limits:
           limits.length > 0
-            ? { at: found?.limits && minute.length === 0 ? found.limits.at : Date.now(), limits }
+            ? { at: left && minute.length === 0 ? left.at : Date.now(), limits }
             : null
       }
     })

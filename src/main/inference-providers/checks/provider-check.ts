@@ -14,8 +14,10 @@ import {
   readFetchResponseTextWithinLimit
 } from '#shared/network/fetch-response-body'
 import { getMainHttpClient } from '../../network/http-client'
-import { readProviderKey } from '../provider-key-store'
+import { MIN_REFETCH_MS } from '../../rate-limits/service/service-claude-freshness'
+import { keptAccounts, readProviderKey } from '../provider-key-store'
 import { refusalKind } from '../relay/provider-refusal'
+import { keepLimits, keptLimits } from './kept-limits'
 
 const FRESH_MS = 60_000
 const MAX_BYTES = 4 * 1024 * 1024
@@ -139,6 +141,19 @@ export async function lastCheck(accountId: string): Promise<Found | null> {
   return (await known.get(accountId)?.found) ?? null
 }
 
+/** What the provider last said is left, also before a restart, with the time it said so. */
+export const lastLimits = async (accountId: string): Promise<Found['limits']> =>
+  (await lastCheck(accountId))?.limits ?? keptLimits(accountId)
+
+/** A provider out of reach leaves what it said before; any other answer takes its place. */
+async function keepFound(accountId: string, key: string, { health, limits }: Found) {
+  const isPassing = health.answer === 'unreachable' || health.answer === 'busy'
+  const isOfKey = (await readProviderKey(accountId).catch(() => null)) === key
+  if (isOfKey && (limits || !isPassing)) {
+    await keepLimits(accountId, limits)
+  }
+}
+
 /** Remembered for a minute, so a start or a page does not ask again and again. */
 export async function checkAccount(accountId: string, ask: Get = get): Promise<Found | null> {
   const account = managedAccount(accountId)
@@ -151,9 +166,27 @@ export async function checkAccount(accountId: string, ask: Get = get): Promise<F
   if (earlier && earlier.key === key && Date.now() - earlier.at < FRESH_MS) {
     return earlier.found
   }
-  const found = look(account.provider, key, ask)
+  const found = look(account.provider, key, ask).then(async (said) => {
+    await keepFound(accountId, key, said).catch((error: unknown) =>
+      console.warn('[inference-providers] could not keep what is left', error)
+    )
+    return said
+  })
   known.set(accountId, { key, found, at: Date.now() })
   return found
+}
+
+/** For a page in view: each account at most as often as the limits of the other agents. */
+export async function checkDueAccounts(ask: Get = get): Promise<void> {
+  const now = Date.now()
+  await Promise.all(
+    (await keptAccounts())
+      .filter(
+        ({ accountId, key }) =>
+          key === 'saved' && now - (known.get(accountId)?.at ?? 0) >= MIN_REFETCH_MS
+      )
+      .map(({ accountId }) => checkAccount(accountId, ask))
+  )
 }
 
 const BEFORE_START_MS = 3_000

@@ -9,6 +9,7 @@ import {
 } from './opencode-usage-sqlite-fixture'
 import { getDefaultState, normalizePersistedState } from './persisted-state-normalization'
 import { scanOpenCodeUsageDatabases } from './scanner'
+import { openCodeOwnTotals } from './snapshot-rollups'
 
 type ScanResult = Awaited<ReturnType<typeof scanOpenCodeUsageDatabases>>
 
@@ -120,6 +121,38 @@ describe('scanOpenCodeUsageDatabases', () => {
     expect(
       result.sessions.map((row) => [row.sessionId, row.estimatedCostUsd, row.totalInputTokens])
     ).toEqual([['ses_long', 14.75, 1010]])
+  })
+
+  it('leaves the money of a provider with its own row out of what OpenCode used', async () => {
+    vi.stubEnv('OPENCODE_DB', '')
+    vi.stubEnv('XDG_DATA_HOME', join(root, 'data'))
+    const spent: [provider: string, cost: number, input: number][] = [
+      ['routerplus--abc123', 0.5, 100],
+      ['routerplus--def456', 0.25, 200],
+      ['relace', 2, 400],
+      ['routerplus', 4, 800],
+      ['my-router', 8, 1600],
+      ['opencode', 16, 3200],
+      ['anthropic', 32, 6400]
+    ]
+    writeOpenCodeUsageDatabase(join(root, 'data', 'opencode', 'opencode.db'), {
+      generation: 'migrated',
+      v2Sessions: [{ id: 'ses_mixed', directory: root }],
+      assistantMessages: spent.map(([providerID, cost, input]) => ({
+        sessionId: 'ses_mixed',
+        rawData: JSON.stringify({
+          model: { id: 'deepseek/deepseek-v4.1-flash-1214', providerID },
+          cost,
+          tokens: { input }
+        })
+      }))
+    })
+    const { dailyAggregates } = await scanOpenCodeUsageDatabases([], [])
+    expect(dailyAggregates).toHaveLength(7)
+    expect(openCodeOwnTotals(dailyAggregates, ['my-router'])).toEqual({
+      tokens: 9600,
+      estimatedCostUsd: 48
+    })
   })
 
   it('counts messages of a session_message table without a type column', async () => {

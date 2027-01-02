@@ -1,5 +1,6 @@
 import { highestUsageKey, highestUsageProjectLabel } from '../usage/rollups/highest-usage-key'
 import { countScopedBreakdownSessions } from '../usage/rollups/scoped-breakdown-session-counts'
+import { hasOwnUsageRow } from '#shared/agent-usage/rate-limits/routerplus-model-usage'
 import type {
   OpenCodeUsageBreakdownKind,
   OpenCodeUsageBreakdownRow,
@@ -15,6 +16,22 @@ export function addCost(left: number | null, right: number | null): number | nul
     return null
   }
   return (left ?? 0) + (right ?? 0)
+}
+
+/** What OpenCode used itself, without the providers that have a row of their own. */
+export function openCodeOwnTotals(
+  rows: Iterable<OpenCodeUsageDailyAggregate>,
+  routerPlusIds: readonly string[]
+): { tokens: number; estimatedCostUsd: number | null } {
+  let tokens = 0
+  let estimatedCostUsd: number | null = null
+  for (const row of rows) {
+    if (!hasOwnUsageRow(row.model, routerPlusIds)) {
+      tokens += row.totalTokens
+      estimatedCostUsd = addCost(estimatedCostUsd, row.estimatedCostUsd)
+    }
+  }
+  return { tokens, estimatedCostUsd }
 }
 
 export function buildOpenCodeUsageSummary(

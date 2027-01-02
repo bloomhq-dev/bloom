@@ -2,7 +2,7 @@
 import type { UsageBookPeriod } from '#shared/usage-book/usage-book'
 import type { UsagePageAccount } from '#shared/usage-book/usage-page'
 import { formatLocalDay, shiftDay } from '../usage/reporting/range-query/usage-calendar-range'
-import { lastCheck } from './checks/provider-check'
+import { lastLimits } from './checks/provider-check'
 import { usedCost } from './provider-cost'
 import { keptAccounts } from './provider-key-store'
 import { readAnswers } from './relay/provider-answer-book'
@@ -20,14 +20,14 @@ export async function accountsUsage(
     firstDay === null ? at >= since : formatLocalDay(new Date(at)) >= firstDay
   )
   return Promise.all(
-    accounts.map(async ({ accountId, name }) => {
+    accounts.map(async ({ accountId, name, key }) => {
       // A refusal costs nothing; one that was broken off may, though nobody says how much.
       const asked = inPeriod.filter(
         (answer) =>
           answer.accountId === accountId && (answer.status === 200 || answer.status === null)
       )
       const costs = asked.map(usedCost)
-      const check = (await lastCheck(accountId))?.limits ?? null
+      const check = key === 'saved' ? await lastLimits(accountId) : null
       const minute = answerLimits(accountId, now)
       const limits = [...(check?.limits ?? []), ...minute]
       return {

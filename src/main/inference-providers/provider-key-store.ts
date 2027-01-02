@@ -1,7 +1,6 @@
 // The accounts of the providers Bloom sets up: each key sealed in a file of its own on the computer
 // that uses it, and the names the owner gave them in a plain one.
-import { randomUUID } from 'node:crypto'
-import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { parseJsonOrNull } from '#shared/json/parse-json-or-null'
@@ -12,15 +11,16 @@ import {
   rememberAccountNames
 } from '#shared/inference-providers/inference-providers'
 import type { ProviderKeysStatus } from '#shared/inference-providers/provider-keys'
-import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { requireEncryptedSecretStore } from '../credentials/project-secrets/project-secret-sealing'
 import { createEncryptedApiKeyFileStore } from '../credentials/encrypted-api-key-file-store'
-import { ensureOrcaUserDir, orcaUserDir } from '../credentials/orca-user-directory'
+import { orcaUserDir } from '../credentials/orca-user-directory'
 import {
   refuseCredentialSealedElsewhere,
   savedCredentialUnreadable
 } from '../credentials/saved-credential-readability'
+import { keepLimits } from './checks/kept-limits'
+import { writePlainJson } from './plain-json-file'
 
 const MAX_KEY_LENGTH = 512
 const MAX_NAME_LENGTH = 40
@@ -86,16 +86,8 @@ async function readNames(): Promise<Record<string, string>> {
   return Object.fromEntries(Object.entries(names).filter(([id]) => managedAccount(id)))
 }
 
-async function writeNames(names: Record<string, string>): Promise<void> {
-  await ensureOrcaUserDir()
-  const fresh = `${namesPath()}.${randomUUID()}.tmp`
-  try {
-    await writeFile(fresh, `${JSON.stringify({ names }, null, 2)}\n`, { mode: 0o600 })
-    await renameFileWithWindowsRetryAsync(fresh, namesPath())
-  } finally {
-    await rm(fresh, { force: true }).catch(() => undefined)
-  }
-}
+const writeNames = (names: Record<string, string>): Promise<void> =>
+  writePlainJson(namesPath(), { names })
 
 let naming: Promise<unknown> = Promise.resolve()
 
@@ -137,6 +129,8 @@ export async function saveProviderKey(accountId: string, key: string): Promise<v
     refuseCredentialSealedElsewhere(`key of ${title}`)
   }
   await store.save(trimmed)
+  // Another key can be of another account there.
+  await keepLimits(accountId, null)
   if ((await store.protection()) !== 'sealed') {
     await store.clear()
     note(accountId, false)
@@ -147,6 +141,7 @@ export async function saveProviderKey(accountId: string, key: string): Promise<v
 
 export async function forgetProviderKey(accountId: string): Promise<void> {
   await storeOf(accountId).store.clear()
+  await keepLimits(accountId, null)
   note(accountId, false)
 }
 
