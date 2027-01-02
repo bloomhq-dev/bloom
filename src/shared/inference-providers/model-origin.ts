@@ -1,6 +1,8 @@
 import { splitOpenCodeModel } from '../agent-usage/rate-limits/routerplus-model-usage'
+import { labelFromModelId } from '../agent-session/options/model-catalog/model-id-label'
 import {
   inferenceProvider,
+  isKnownProvider,
   isRoutingRuntime,
   managedProvider,
   type InferencePrice,
@@ -53,6 +55,25 @@ export function managedChoice(
 
 export const managedModelId = (provider: ManagedInferenceProvider, model: ManagedModel): string =>
   `${provider.id}/${model.id}`
+
+/** Who runs a model of an agent that leaves the choice to the person, and the model's own name. */
+export function routedModelWords(
+  agent: string,
+  model: { id: string; label: string }
+): { source: InferenceProvider; name: string } | null {
+  const { provider, model: id } = modelOrigin(agent, model.id)
+  if (!provider || !id) {
+    return null
+  }
+  const at = model.label.indexOf(' / ')
+  const listed = at > 0 ? model.label.slice(at + 3) : model.label
+  const own = at > 0 ? model.label.slice(0, at).trim() : ''
+  return {
+    // A name the person gave their own provider says more than its id.
+    source: isKnownProvider(provider.id) || !own ? provider : { ...provider, name: own },
+    name: listed === model.id ? labelFromModelId(id.slice(id.lastIndexOf('/') + 1)) : listed
+  }
+}
 
 /** "Relace — DeepSeek V4.1 Flash 1214" */
 export const providerAndModel = (provider: string, model: string): string =>

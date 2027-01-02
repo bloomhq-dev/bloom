@@ -1,7 +1,8 @@
 // One model from several providers, where chats and Team name it. Made-up data.
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { AgentPickerModelRow } from '@/components/agent/AgentPickerModelRow'
-import { pickerRowLabel, routedModelWords } from '@/components/agent/agent-launch-model-label'
+import { pickerRowLabel } from '@/components/agent/agent-launch-model-label'
+import { routedModelWords } from '#shared/inference-providers/model-origin'
 import { AgentLaunchPickerTrigger } from '@/components/agent/AgentLaunchPickerTriggerLabel'
 import { Command, CommandList } from '@/components/ui/command'
 import { DropdownMenu } from '@/components/ui/dropdown-menu'

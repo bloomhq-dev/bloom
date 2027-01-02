@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { AgentLaunchTextModelDefault } from './AgentLaunchTextModelDefault'
-import { pickerRowLabel, piModelProviderDetail, routedModelWords } from './agent-launch-model-label'
+import { pickerRowLabel, piModelProviderDetail } from './agent-launch-model-label'
+import { routedModelWords } from '#shared/inference-providers/model-origin'
 import { AgentPickerModelRow } from './AgentPickerModelRow'
 import {
   agentLaunchSetupModelFilter,

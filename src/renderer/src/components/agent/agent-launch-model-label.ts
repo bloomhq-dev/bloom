@@ -1,10 +1,6 @@
 import { isPiModelOptionId } from '#shared/agent-session/options/catalog-providers/agent-session-option-catalog-pi'
-import { labelFromModelId } from '#shared/agent-session/options/model-catalog/model-id-label'
-import {
-  isKnownProvider,
-  type InferenceProvider
-} from '#shared/inference-providers/inference-providers'
-import { modelOrigin, providerAndModel } from '#shared/inference-providers/model-origin'
+import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
+import { providerAndModel, routedModelWords } from '#shared/inference-providers/model-origin'
 import type { AgentPickerEntry } from '#shared/agent-launch/picker/agent-launch-picker'
 import { getAgentSessionOptionLaunchCatalog } from '#shared/agent-session/options/agent-session-option-catalog'
 
@@ -69,25 +65,6 @@ export function piModelProviderDetail(
     return model.id
   }
   return shared.has(piModelKey(model.id)) ? model.id.slice(0, model.id.indexOf('/')) : undefined
-}
-
-/** Who runs a model of an agent that leaves the choice to the person, and the model's own name. */
-export function routedModelWords(
-  agent: string,
-  model: NamedModel
-): { source: InferenceProvider; name: string } | null {
-  const { provider, model: id } = modelOrigin(agent, model.id)
-  if (!provider || !id) {
-    return null
-  }
-  const at = model.label.indexOf(' / ')
-  const listed = at > 0 ? model.label.slice(at + 3) : model.label
-  const own = at > 0 ? model.label.slice(0, at).trim() : ''
-  return {
-    // A name the person gave their own provider says more than its id.
-    source: isKnownProvider(provider.id) || !own ? provider : { ...provider, name: own },
-    name: listed === model.id ? labelFromModelId(id.slice(id.lastIndexOf('/') + 1)) : listed
-  }
 }
 
 /** A listed name split from the provider some agents put before it ("Amazon Bedrock / Pixtral"). */

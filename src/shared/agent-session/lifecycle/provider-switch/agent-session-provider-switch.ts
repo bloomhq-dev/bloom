@@ -17,6 +17,7 @@ import { withChatModel } from '../../options/protocol/agent-session-execution-op
 import { unlistedModelLabel } from '../../options/model-catalog/model-id-label'
 import { listedModelDescribing } from '../../options/model-catalog/structured-agent-session-listed-model'
 import type { StructuredAgentSessionTargetSelection } from '../../requests/structured-agent-session-send-mutation'
+import { providerAndModel, routedModelWords } from '../../../inference-providers/model-origin'
 import { isRecord } from '../../../validation/record'
 import { isNonNegativeSafeInteger } from '../../../validation/non-negative-safe-integer'
 
@@ -102,6 +103,10 @@ export const modelSwitchDividerItemId = (fence: number, p: AgentSessionPendingMo
   `model-switch:${fence}:${p.changedBy.at}:${encodeURIComponent(p.fromModel ?? '')}:${encodeURIComponent(p.toModel ?? '')}`
 
 export function harnessSwitchModelLabel(agent: string, modelId?: string, label?: string): string {
+  const routed = modelId ? routedModelWords(agent, { id: modelId, label: label || modelId }) : null
+  if (routed) {
+    return providerAndModel(routed.source.name, routed.name)
+  }
   const seed = !label && modelId ? getAgentSessionOptionLaunchCatalog(agent)?.models : null
   const found = seed && modelId ? listedModelDescribing(seed, undefined, modelId)?.label : undefined
   return (

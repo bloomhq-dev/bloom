@@ -18,7 +18,8 @@ import {
   usePickedAgentModel
 } from './agent-launch-setup-state'
 
-import { pickerRowLabel, routedModelWords } from './agent-launch-model-label'
+import { pickerRowLabel } from './agent-launch-model-label'
+import { routedModelWords } from '#shared/inference-providers/model-origin'
 import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 
 type LaunchSummary = {
