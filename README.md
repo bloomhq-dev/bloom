@@ -70,7 +70,7 @@ Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applica
 3. Delete its folders. **Your chats are in the first one.**
 
 ```sh
-rm -rf ~/Library/"Application Support"/blood.bloom.app ~/.bloom ~/Library/Logs/blood.bloom.app ~/Library/Caches/blood.bloom.app ~/Library/Preferences/blood.bloom.app.plist
+rm -rf ~/Library/"Application Support"/blood.bloom ~/Library/"Application Support"/blood.bloom.app ~/.bloom ~/Library/Logs/blood.bloom.app ~/Library/Caches/blood.bloom.app ~/Library/Preferences/blood.bloom.app.plist
 ```
 
 Your projects stay where they are. The ones you made in Bloom are in `~/orca`. An installed Orca keeps its projects there too, so look before you delete anything in it.
@@ -222,12 +222,12 @@ Everything runs on your Mac, until you choose another place.
 
 Bloom and Orca can be installed and open at the same time. Each has its own chats and settings.
 
-|              | Orca                                 | Bloom from the DMG                              | Bloom you built                      |
-| ------------ | ------------------------------------ | ----------------------------------------------- | ------------------------------------ |
-| App          | `/Applications/Orca.app`             | `/Applications/Bloom.app`                       | `~/Applications/OrcaBlood/Bloom.app` |
-| App ID       | `com.stablyai.orca`                  | `blood.bloom.app`                               | `blood.orca.private`                 |
-| Data         | `~/Library/Application Support/orca` | `~/Library/Application Support/blood.bloom.app` | `~/Applications/OrcaBlood/data`      |
-| Agent logins | yours                                | yours                                           | its own: sign in once, inside Bloom  |
+|              | Orca                                 | Bloom from the DMG                          | Bloom you built                      |
+| ------------ | ------------------------------------ | ------------------------------------------- | ------------------------------------ |
+| App          | `/Applications/Orca.app`             | `/Applications/Bloom.app`                   | `~/Applications/OrcaBlood/Bloom.app` |
+| App ID       | `com.stablyai.orca`                  | `blood.bloom.app`                           | `blood.orca.private`                 |
+| Data         | `~/Library/Application Support/orca` | `~/Library/Application Support/blood.bloom` | `~/Applications/OrcaBlood/data`      |
+| Agent logins | yours                                | yours                                       | its own: sign in once, inside Bloom  |
 
 A project that you add to both is the same folder: branches and worktrees you make in one are there for the other. And an agent does what you ask it, also outside Bloom's folders.
 

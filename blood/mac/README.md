@@ -87,7 +87,7 @@ How it is put together comes from Orca's own `config/electron-builder.config.cjs
 | Thing       | The Bloom from the DMG                                                                          |
 | ----------- | ----------------------------------------------------------------------------------------------- |
 | App ID      | `blood.bloom.app`                                                                               |
-| Data        | `~/Library/Application Support/blood.bloom.app`; keys and connections in `~/.bloom`             |
+| Data        | `~/Library/Application Support/blood.bloom`; keys and connections in `~/.bloom`                 |
 | Home folder | the person's own, so their shell, git, ssh and signed-in agents work                            |
 | Shared      | `~/.orca/agent-hooks`: one set of scripts for every Orca on a Mac; Bloom leaves those of others |
 | Links       | none; `orca://` stays with an installed Orca                                                    |
@@ -172,7 +172,7 @@ The part for a README of a repository.
 > **Remove.** In Bloom, Settings, General, Advanced, Uninstall takes its scripts out of the settings of your agents. Skip that when you also use Orca, which needs them. Then choose Quit Completely in the menu Bloom, because a plain Quit leaves your terminals running. Move Bloom from Applications to the Trash, and delete these folders; your chats are in the first:
 >
 > ```sh
-> rm -rf ~/Library/"Application Support"/blood.bloom.app ~/.bloom ~/Library/Logs/blood.bloom.app ~/Library/Caches/blood.bloom.app ~/Library/Preferences/blood.bloom.app.plist
+> rm -rf ~/Library/"Application Support"/blood.bloom ~/Library/"Application Support"/blood.bloom.app ~/.bloom ~/Library/Logs/blood.bloom.app ~/Library/Caches/blood.bloom.app ~/Library/Preferences/blood.bloom.app.plist
 > ```
 >
 > Your projects stay where they are. `~/orca/projects` and `~/orca/workspaces` hold the ones made in Bloom, but also those of an installed Orca: look before you delete anything there.

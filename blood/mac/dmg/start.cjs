@@ -1,7 +1,7 @@
 // The first file of the Bloom that is shared as a DMG: gives it a name, ID and folders of its own, then loads Orca.
 // The person's home folder stays theirs, so their shell, keys and signed-in agents work.
 const { app } = require('electron')
-const { existsSync, mkdirSync } = require('node:fs')
+const { existsSync, mkdirSync, renameSync, symlinkSync } = require('node:fs')
 const { homedir } = require('node:os')
 const { join } = require('node:path')
 const { bloom } = require('./package.json')
@@ -9,14 +9,36 @@ const { bloom } = require('./package.json')
 const home = homedir()
 const env = process.env
 
+/**
+ * Not "Bloom": another maker's app can have that name. And no name that ends in ".app": macOS takes such a folder
+ * for an app, and closes it for Bloom itself as soon as a signed program in it starts.
+ */
+function dataFolder(support) {
+  const folder = join(support, bloom.data)
+  const before = join(support, bloom.id)
+  if (!existsSync(folder) && existsSync(before)) {
+    try {
+      renameSync(before, folder)
+    } catch {
+      return before
+    }
+    try {
+      // Chats, bots and scripts remember files by the old name.
+      symlinkSync(bloom.data, before)
+    } catch {
+      // Without the link the data is still all there.
+    }
+  }
+  return folder
+}
+
 // macOS tells Electron the home folder of the account; with another HOME, everything has to go there.
 if (app.getPath('home') !== home) {
   app.setPath('home', home)
   app.setPath('appData', join(home, 'Library/Application Support'))
 }
 if (!app.commandLine.hasSwitch('user-data-dir')) {
-  // Not "Bloom": another maker's app can have that name.
-  app.setPath('userData', join(home, 'Library/Application Support', bloom.id))
+  app.setPath('userData', dataFolder(join(home, 'Library/Application Support')))
 }
 const data = app.getPath('userData')
 const user = join(home, '.bloom')

@@ -14,6 +14,8 @@ const orca = require('../../../config/electron-builder.config.cjs')
 const { nameHelpers } = require('../helpers.cjs')
 
 const id = 'blood.bloom.app'
+// The data folder; start.cjs says why it is not the ID.
+const data = 'blood.bloom'
 const version = process.env.BLOOM_VERSION
 const code = resolve(__dirname, '../../..')
 const icon = join(__dirname, '../icon.icns')
@@ -41,7 +43,7 @@ function writeLauncher(resources) {
   }
   const program = change('ELECTRON="$CONTENTS/MacOS/Orca"', 'ELECTRON="$CONTENTS/MacOS/Bloom"')
   const own = `${program}
-export ORCA_USER_DATA_PATH="\${ORCA_USER_DATA_PATH:-$HOME/Library/Application Support/${id}}"
+export ORCA_USER_DATA_PATH="\${ORCA_USER_DATA_PATH:-$HOME/Library/Application Support/${data}}"
 export ORCA_BLOOD_USER_DIR="$HOME/.bloom" ORCA_BLOOD_COPY="$ORCA_USER_DATA_PATH" ORCA_DISABLE_BUN_AOT_RUNTIME=1`
   writeFileSync(
     file,
@@ -78,7 +80,7 @@ module.exports = {
     description: 'Bloom',
     homepage: undefined,
     main: './start.cjs',
-    bloom: { id, version }
+    bloom: { id, data, version }
   },
   directories: { ...orca.directories, output: process.env.BLOOM_DMG_OUT || 'dist-bloom' },
   files: [
@@ -118,7 +120,10 @@ module.exports = {
     minimumSystemVersion: '13.5',
     signIgnore: [
       ...orca.mac.signIgnore,
-      '/Contents/Resources/Bloom (Computer Use|Menu Bar)\\.app(?:/|$)'
+      '/Contents/Resources/Bloom (Computer Use|Menu Bar)\\.app(?:/|$)',
+      // The seal of the app covers these; a signature for each would take eight minutes.
+      '/Contents/Resources/node-compile-cache/',
+      '\\.(?:pak|br|bcmap|m?js|webp|woff2?|ttf|otf|png|jpg|gif|ico|icns|wasm|pfb|mp3|wav|car|bin|dat|cache|gz|map)$'
     ],
     icon,
     target: [{ target: 'dmg', arch: ['arm64'] }],
