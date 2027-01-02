@@ -6,13 +6,21 @@ import { cn } from '@/lib/class-names'
 function Progress({
   className,
   value,
+  track = 'default',
   ...props
-}: React.ComponentProps<typeof ProgressPrimitive.Root>) {
+}: React.ComponentProps<typeof ProgressPrimitive.Root> & {
+  /** `quiet`: an empty bar shows no accent, for a number that is often zero. */
+  track?: 'default' | 'quiet'
+}) {
   return (
     <ProgressPrimitive.Root
       data-slot="progress"
       value={value}
-      className={cn('relative h-2 w-full overflow-hidden rounded-full bg-primary/20', className)}
+      className={cn(
+        'relative h-2 w-full overflow-hidden rounded-full',
+        track === 'quiet' ? 'bg-secondary' : 'bg-primary/20',
+        className
+      )}
       {...props}
     >
       <ProgressPrimitive.Indicator

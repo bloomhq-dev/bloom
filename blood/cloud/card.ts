@@ -54,7 +54,7 @@ async function pageHoldsIt(): Promise<string[]> {
     'the page itself': await page.content(),
     'its text': await page.evaluate(() => document.body.innerText),
     'the saved state of the window': await page.evaluate(() =>
-      JSON.stringify({ ...localStorage, ...sessionStorage })
+      JSON.stringify([localStorage, sessionStorage].map((kept) => Object.entries(kept)))
     ),
     'the store of the window': await page.evaluate(() => {
       const known = new WeakSet<object>()
@@ -125,9 +125,7 @@ try {
     pages.includes('dashboard.instabox.sh') && (await copy.opened()).length === 0,
     `${pages.slice(0, 300)} ${(await copy.opened()).join()}`
   )
-  const failed = await copy.app!.evaluate(
-    () => (globalThis as unknown as { failedPages: string[] }).failedPages
-  )
+  const failed: string[] = await copy.app!.evaluate(() => Reflect.get(globalThis, 'failedPages'))
   check(
     'and this test itself fetched nothing from InstaBox',
     failed.some((url) => url.includes('dashboard.instabox.sh')),

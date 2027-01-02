@@ -1,5 +1,5 @@
 // The field for a provider's key and what it may do: the same in Settings and on the card in a chat.
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,14 +24,15 @@ export function CloudKeyForm({
 }): React.JSX.Element {
   const t = useTranslate()
   const id = useId()
-  const key = useCloudKey(provider.id, onConnected)
+  const field = useRef<HTMLInputElement>(null)
+  const key = useCloudKey(provider.id, field, onConnected)
   const { name } = provider
   return (
     <form className="space-y-3" onSubmit={key.onSubmit}>
       <div className="space-y-1.5">
         <div className="flex gap-2">
           <Input
-            ref={key.field}
+            ref={field}
             type="password"
             autoComplete="off"
             spellCheck={false}

@@ -69,7 +69,8 @@ function Amount({
         <Progress
           aria-label={label}
           value={Math.min(100, Math.max(0, part * 100))}
-          className="h-1 bg-secondary"
+          track="quiet"
+          className="h-1"
         />
       )}
     </div>

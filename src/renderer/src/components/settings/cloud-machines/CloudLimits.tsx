@@ -135,7 +135,7 @@ function LimitRow({
         <div
           role="group"
           aria-label={label}
-          className="flex items-center rounded-md border border-input"
+          className="flex items-center rounded-md border border-input tabular-nums focus-within:border-ring"
         >
           <Button
             variant="ghost-muted"
@@ -152,7 +152,8 @@ function LimitRow({
             inputMode="numeric"
             value={draft}
             placeholder={t('cloudMachines.settings.noLimit', 'No limit')}
-            className={`h-7 border-0 bg-transparent px-1 text-center tabular-nums shadow-none ${value === null ? 'w-16' : 'w-10'}`}
+            surface="embedded"
+            className={`text-center ${value === null ? 'w-16' : 'w-10'}`}
             onChange={(event) => setDraft(event.target.value)}
             onBlur={commit}
             onKeyDown={(event) => {

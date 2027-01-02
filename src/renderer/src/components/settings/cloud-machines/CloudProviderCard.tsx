@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import type { CloudProviderView } from '#shared/cloud-machines/cloud-machines'
 import { errorMessage } from '#shared/errors/error-message'
@@ -21,7 +22,7 @@ import { ClaudeTokenRow } from './ClaudeTokenRow'
 import { CloudLimits } from './CloudLimits'
 import { CloudNumbers } from './CloudNumbers'
 
-const openOutside = (url: string): void => void window.api.shell.openUrl(url)
+const openOutside = (url: string): void => void openAppHttpLink(url, { destination: 'system' })
 
 export function CloudProviderCard({
   provider,
@@ -158,11 +159,7 @@ function KeyMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {account ? (
-          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-            {account.label}
-          </DropdownMenuLabel>
-        ) : null}
+        {account ? <DropdownMenuLabel>{account.label}</DropdownMenuLabel> : null}
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => void takeAway().catch((error: unknown) => onFailed(errorMessage(error)))}

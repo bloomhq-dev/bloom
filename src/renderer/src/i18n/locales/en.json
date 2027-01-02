@@ -39094,8 +39094,6 @@
     "planPaid": "Paid plan",
     "planAtATime_one": "1 machine at a time",
     "planAtATime_other": "{{count}} machines at a time",
-    "planOne": "Your plan at {{name}} allows 1 machine. The rest waits its turn; a paid plan runs them side by side.",
-    "planMany": "Your plan at {{name}} allows {{count}} machines.",
     "card": {
       "refused": "The old key does not work any more. Your machines stay as they are.",
       "keyKept": "Your key stays in this computer's keychain.",

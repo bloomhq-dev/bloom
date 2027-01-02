@@ -129,24 +129,3 @@ export function planShort({ account }: CloudProviderView, t: Translate): string 
     .filter(Boolean)
     .join(', ')
 }
-
-/** What the plan lets run, where the number is chosen and before ten are started. */
-export function planWords(provider: CloudProviderView, t: Translate): string | null {
-  const { account, name } = provider
-  if (!account) {
-    return null
-  }
-  if (account.planMachines === 1) {
-    return t(
-      'cloudMachines.planOne',
-      'Your plan at {{name}} allows 1 machine. The rest waits its turn; a paid plan runs them side by side.',
-      { name }
-    )
-  }
-  return account.planMachines === null
-    ? null
-    : t('cloudMachines.planMany', 'Your plan at {{name}} allows {{count}} machines.', {
-        name,
-        count: account.planMachines
-      })
-}
