@@ -56,3 +56,18 @@ export function usePaletteFallbackFocus(
     [cancelFrames, innerFrameRef, outerFrameRef]
   )
 }
+
+/** For a command that runs where the person was: resolves once that place has the keyboard again. */
+export async function returnPaletteFocusNow(preferredTarget: HTMLElement | null): Promise<void> {
+  for (let frame = 0; frame < 2; frame += 1) {
+    await new Promise<void>((resolve) => {
+      // A hidden window draws no frames.
+      const timer = window.setTimeout(resolve, 60)
+      requestAnimationFrame(() => {
+        window.clearTimeout(timer)
+        resolve()
+      })
+    })
+  }
+  resolvePaletteFocusRestoreTarget(preferredTarget)?.focus({ preventScroll: true })
+}

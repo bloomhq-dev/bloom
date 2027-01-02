@@ -89,15 +89,23 @@ export function shouldOpenTabsLeadPaletteSections(args: {
   return args.bestOpenTabDestination < args.bestWorktreeDestination
 }
 
-/** Decisive settings/action/project intent may outrank weaker entities, never an exact visible entity name. */
+/**
+ * The window is for commands first: the name of a command or page leads even over a chat of that name,
+ * a start of one leads on a tie, and weaker evidence leads only when it is strictly the better match.
+ */
 export function shouldIntentSectionLeadPaletteSections(args: {
   bestEntityQualityRank: number
   bestIntentQualityRank: number
 }): boolean {
+  if (args.bestIntentQualityRank <= paletteQualityRank('exact-intent')) {
+    return true
+  }
   if (args.bestEntityQualityRank <= paletteQualityRank('exact-visible')) {
     return false
   }
-  return args.bestIntentQualityRank < args.bestEntityQualityRank
+  return args.bestIntentQualityRank <= paletteQualityRank('visible-prefix')
+    ? args.bestIntentQualityRank <= args.bestEntityQualityRank
+    : args.bestIntentQualityRank < args.bestEntityQualityRank
 }
 
 /** A source section leads on a better best match, or on an equal one when it prefers ties. */

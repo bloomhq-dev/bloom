@@ -51,8 +51,8 @@ function DialogOverlay({
   scrim = 'default',
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay> & {
-  /** `dark` dims the app behind media; `media-frosted` blurs the app behind the floating-dock viewer. */
-  scrim?: 'default' | 'dark' | 'media-frosted'
+  /** `dark` dims the app behind media; `media-frosted` blurs the app behind the floating-dock viewer; `veil` keeps the page behind the command window readable. */
+  scrim?: 'default' | 'dark' | 'media-frosted' | 'veil'
 }) {
   const insidePopover = useInsidePopover()
   return (
@@ -66,7 +66,9 @@ function DialogOverlay({
           ? 'bg-media-scrim backdrop-blur-md'
           : scrim === 'dark'
             ? 'bg-black/80'
-            : 'bg-black/55',
+            : scrim === 'veil'
+              ? 'bg-foreground/8 dark:bg-black/30'
+              : 'bg-black/55',
         className
       )}
       {...props}
@@ -197,7 +199,13 @@ function DialogContent({
       <DialogOverlay
         className={overlayClassName}
         scrim={
-          surface === 'media-canvas' ? 'media-frosted' : surface === 'media' ? 'dark' : 'default'
+          surface === 'media-canvas'
+            ? 'media-frosted'
+            : surface === 'media'
+              ? 'dark'
+              : surface === 'palette-loading'
+                ? 'veil'
+                : 'default'
         }
       />
       <DialogPrimitive.Content

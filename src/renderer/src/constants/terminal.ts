@@ -9,6 +9,7 @@ export const REQUEST_ACTIVE_TERMINAL_PANE_SPLIT_EVENT = 'orca-request-active-ter
 export const CLOSE_TERMINAL_PANE_EVENT = 'orca-close-terminal-pane'
 export const SET_TERMINAL_PANE_TITLE_EVENT = 'orca-set-terminal-pane-title'
 export const REQUEST_ACTIVE_TERMINAL_PANE_CLOSE_EVENT = 'orca-request-active-terminal-pane-close'
+export const RUN_TERMINAL_PANE_COMMAND_EVENT = 'bloom-run-terminal-pane-command'
 export const BACKGROUND_MOUNT_TERMINAL_WORKTREE_EVENT = 'orca-background-mount-terminal-worktree'
 
 // Mobile wake must fan out by worktree to mounted hidden panes, whose instance-owned bindings can resume without a desktop reveal.
@@ -86,3 +87,16 @@ export type WakeHibernatedAgentsWorktreeDetail = {
   /** Whole-workspace browsing claims host-deferred panes without retrying paused or capacity-held spawns. */
   skipDeferredRetry?: boolean
 }
+
+/** What Command K can ask of a terminal tab's front pane, as its shortcuts do. */
+export type TerminalPaneCommand =
+  | { type: 'toggleSearch' }
+  | { type: 'clearActivePane' }
+  | { type: 'focusPane'; direction: 'previous' | 'next' }
+  | { type: 'equalizePaneSizes' }
+  | { type: 'toggleExpandActivePane' }
+  | { type: 'setTitle' }
+  | { type: 'clearPaneTitle' }
+  | { type: 'copySessionId' }
+
+export type RunTerminalPaneCommandDetail = { tabId: string; command: TerminalPaneCommand }

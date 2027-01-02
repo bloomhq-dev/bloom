@@ -56,6 +56,7 @@ export function NativeChatSessionOptionPickerTrigger({
             type="button"
             variant="chat-ghost"
             size="xs"
+            data-native-chat-model-button=""
             aria-label={
               answeringLabel ? `${props.accessibleName}, ${answeringLabel}` : props.accessibleName
             }

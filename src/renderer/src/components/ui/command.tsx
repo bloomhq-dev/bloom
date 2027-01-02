@@ -105,7 +105,11 @@ export function CommandDialog({
       {/* Radix needs the content ref on a direct portal child to wait for its exit animation. */}
       <OverlayFocusScope value={scope}>
         <DialogPrimitive.Portal container={usePortalContainer() ?? undefined}>
-          <DialogOverlay data-command-dialog-surface={surface} className={overlayClassName} />
+          <DialogOverlay
+            data-command-dialog-surface={surface}
+            className={overlayClassName}
+            scrim={surface === 'palette' ? 'veil' : 'default'}
+          />
           <DialogPrimitive.Content
             data-slot="command-dialog-content"
             data-command-dialog-surface={surface}

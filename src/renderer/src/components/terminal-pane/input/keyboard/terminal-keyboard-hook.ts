@@ -5,6 +5,10 @@ import { createTerminalKeyboardRuntime } from './terminal-keyboard-runtime'
 import { createTerminalKeyboardEventHandlers } from './terminal-keyboard-event-handlers'
 import { prefetchLayoutCharacters } from '@/lib/keyboard-layout/layout-base-character'
 import { useAppStore } from '@/store/index'
+import {
+  RUN_TERMINAL_PANE_COMMAND_EVENT,
+  type RunTerminalPaneCommandDetail
+} from '@/constants/terminal'
 
 /**
  * Installs terminal-pane shortcuts on the tab keyboard scope.
@@ -120,6 +124,7 @@ export function useTerminalKeyboardShortcuts({
           : 'keyboard'
     })
     const {
+      runPaneCommand,
       onKeyDown,
       onKeyUp,
       onNativeOnlyShortcutCompanion,
@@ -134,7 +139,16 @@ export function useTerminalKeyboardShortcuts({
     window.addEventListener('keyup', onNativeOnlyShortcutCompanion, { capture: true })
     window.addEventListener('beforeinput', onNativeOnlyBeforeInput, { capture: true })
     window.addEventListener('blur', onNativeOnlyBlur)
+    const onPaneCommand = (event: Event): void => {
+      const detail: RunTerminalPaneCommandDetail | undefined =
+        event instanceof CustomEvent ? event.detail : undefined
+      if (detail?.tabId === tabId) {
+        runPaneCommand(detail.command)
+      }
+    }
+    window.addEventListener(RUN_TERMINAL_PANE_COMMAND_EVENT, onPaneCommand)
     return () => {
+      window.removeEventListener(RUN_TERMINAL_PANE_COMMAND_EVENT, onPaneCommand)
       optionKittyReleases.clear()
       modifiedEnterChordOwner.clear()
       deferredNewlineSender.clearRedispatchedEnters()

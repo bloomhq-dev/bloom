@@ -154,12 +154,12 @@ export default function StudioTopBar({
           variant="outline"
           size="sm"
           className="w-64 justify-start @max-5xl/bar:w-40 @max-4xl/bar:w-8 @max-4xl/bar:justify-center bg-transparent font-normal text-muted-foreground shadow-none dark:bg-transparent"
-          aria-label={t('studio.search', 'Search sessions, bots and tabs')}
+          aria-label={t('commandK.field', 'Commands and search')}
           onClick={() => appStoreActions.openModal('worktree-palette')}
         >
           <Search className="text-foreground" />
           <span className="min-w-0 flex-1 truncate text-left @max-4xl/bar:hidden">
-            {t('studio.search', 'Search sessions, bots and tabs')}
+            {t('commandK.field', 'Commands and search')}
           </span>
           {combo ? (
             <span className="flex @max-5xl/bar:hidden">

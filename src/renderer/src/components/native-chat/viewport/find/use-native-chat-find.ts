@@ -182,8 +182,7 @@ export function useNativeChatFind(
         return
       }
       const { keybindings } = useAppStore.getState()
-      const switchesMine =
-        isOpen && keybindingMatchesAction('chat.findMine', e, platform, keybindings)
+      const switchesMine = keybindingMatchesAction('chat.findMine', e, platform, keybindings)
       if (!switchesMine && !keybindingMatchesAction('chat.find', e, platform, keybindings)) {
         return
       }
@@ -191,8 +190,11 @@ export function useNativeChatFind(
       e.stopPropagation()
       // A subagent sheet covers the conversation this would search.
       if (!e.repeat && !root.querySelector(`[${NATIVE_CHAT_SUBAGENT_SHEET_ATTRIBUTE}]`)) {
-        if (switchesMine) {
+        if (switchesMine && isOpen) {
           setMine((current) => !current)
+        } else if (switchesMine) {
+          open()
+          setMine(true)
         } else {
           open()
         }

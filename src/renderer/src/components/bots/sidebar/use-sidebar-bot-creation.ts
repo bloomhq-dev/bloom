@@ -15,6 +15,7 @@ import { saveFolders } from '../folders/bot-folder-storage'
 import { botSidebarEntryKey } from '../hosts/bot-sidebar-entry-keys'
 import { openBotTemplates } from '../templates/bot-templates-open'
 import { revealBotSidebarRow } from './reveal-bot-sidebar-row'
+import { onNewBotRequest } from './new-bot-request'
 
 // “No folder” leaves no key at the top level until manual ordering starts.
 function watchPreviousPlacements(remember: (key: string) => void): () => void {
@@ -89,6 +90,7 @@ export function useSidebarBotCreation({
   const folderId = dialog?.folderId
 
   const previous = useRef(new Set<string>())
+  useEffect(() => onNewBotRequest(() => setDialog({ mode: 'new' })), [])
   useEffect(() => {
     const keys = previous.current
     keys.clear()

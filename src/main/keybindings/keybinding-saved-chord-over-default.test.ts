@@ -3,6 +3,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
 import { resolveWindowShortcutAction } from '#shared/keybindings/window-shortcut-policy'
+import { getKeybindingDefinition } from '#shared/keybindings/definitions'
+import { getActiveKeybindingsInContext } from '#shared/keybindings/effective'
+import type { KeybindingOverrides } from '#shared/keybindings/types'
 import { KeybindingService } from './keybinding-service'
 
 it('keeps a saved chord that a built-in default claims later, and the default loses only that chord', () => {
@@ -99,4 +102,43 @@ it('returns ⌘K to search while Agent Dashboard is off and restores its saved b
   expect(
     service.setActionBindings('worktree.palette', ['Mod+K', 'Mod+Alt+Shift+Y']).overrides
   ).toMatchObject({ 'worktree.palette': ['Mod+K', 'Mod+Alt+Shift+Y'] })
+})
+
+it('opens Command K with the key of each system, leaves Ctrl+K to the shell in a terminal, and keeps a saved choice', () => {
+  const palette = getKeybindingDefinition('worktree.palette')!
+  const keys = (
+    platform: NodeJS.Platform,
+    context: 'app' | 'terminal',
+    overrides?: KeybindingOverrides
+  ): string[] => getActiveKeybindingsInContext(palette, platform, overrides, { context })
+  const profile = (platform: NodeJS.Platform): KeybindingService => {
+    const homePath = mkdtempSync(join(tmpdir(), 'orca-keybindings-'))
+    onTestFinished(() => rmSync(homePath, { recursive: true, force: true }))
+    return new KeybindingService({ homePath, platform, legacySearchDefaults: true })
+  }
+
+  expect(keys('darwin', 'terminal')).toEqual(['Mod+K', 'Mod+J'])
+  expect(keys('linux', 'app')).toEqual(['Mod+K', 'Mod+Shift+P'])
+  expect(keys('linux', 'terminal')).toEqual(['Mod+Shift+P'])
+  expect(keys('win32', 'terminal')).toEqual(['Mod+Shift+P'])
+
+  // A profile from before Command K: on a Mac ⌘K no longer clears the terminal, elsewhere Ctrl+Shift+J stays.
+  const olderMac = profile('darwin')
+  expect(
+    resolveWindowShortcutAction(
+      { key: 'k', code: 'KeyK', meta: true },
+      'darwin',
+      olderMac.getOverrides(),
+      { context: 'terminal' }
+    )
+  ).toEqual({ type: 'toggleWorktreePalette' })
+  const olderLinux = profile('linux')
+  expect(keys('linux', 'terminal', olderLinux.getOverrides())).toEqual([
+    'Mod+Shift+P',
+    'Mod+Shift+J'
+  ])
+
+  olderLinux.setActionBindings('worktree.palette', ['Mod+Alt+Shift+Y'])
+  expect(keys('linux', 'terminal', olderLinux.getOverrides())).toEqual(['Mod+Alt+Shift+Y'])
+  expect(keys('linux', 'app', olderLinux.getOverrides())).toEqual(['Mod+Alt+Shift+Y'])
 })
