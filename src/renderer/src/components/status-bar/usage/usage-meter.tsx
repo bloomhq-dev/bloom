@@ -53,15 +53,15 @@ export function UsageBar({
 export function UsageValue({
   usedPercent,
   display,
-  className
-}: {
+  className,
+  ...props
+}: Pick<React.ComponentProps<'span'>, 'aria-hidden' | 'className'> & {
   usedPercent: number
   display: UsagePercentageDisplay
-  className?: string
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <span className={cn('tabular-nums', className)}>
+    <span className={cn('tabular-nums', className)} {...props}>
       {formatBareUsagePercentage(usedPercent, display, t)}
     </span>
   )

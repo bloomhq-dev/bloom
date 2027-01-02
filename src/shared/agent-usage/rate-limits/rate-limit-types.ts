@@ -9,6 +9,9 @@ export type RateLimitWindow = {
   resetDescription: string | null
 }
 
+/** A limit of one model, under the name the provider gives that model. */
+export type ModelRateLimit = RateLimitWindow & { modelName: string }
+
 export type ProviderRateLimitStatus = 'idle' | 'fetching' | 'ok' | 'error' | 'unavailable'
 
 type ExtraUsageBalanceBase = {
@@ -236,7 +239,9 @@ export type ProviderRateLimits = {
   /** 7-day weekly window, null if not available. */
   weekly: RateLimitWindow | null
   /** Claude Fable 7-day weekly window, null if not available. */
-  fableWeekly?: RateLimitWindow | null
+  fableWeekly?: (RateLimitWindow & Partial<Pick<ModelRateLimit, 'modelName'>>) | null
+  /** Claude's 7-day limits of any other single model. */
+  modelWeeklies?: ModelRateLimit[] | null
   /** 30-day monthly window (OpenCode Go, Grok unified billing, Cursor plan pools), null if not available. */
   monthly?: RateLimitWindow | null
   /** Overage / pay-as-you-go balance the plan spends into once its windows cap. */

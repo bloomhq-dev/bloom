@@ -54,6 +54,7 @@ export function readingSlot<T extends StampedReading>(
       session: null,
       weekly: null,
       fableWeekly: null,
+      modelWeeklies: null,
       monthly: null,
       buckets: [],
       planType: null,

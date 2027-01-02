@@ -8,6 +8,7 @@ type ResettableUsageLimits = {
   session: ResettableUsageWindow | null
   weekly: ResettableUsageWindow | null
   fableWeekly?: ResettableUsageWindow | null
+  modelWeeklies?: readonly ResettableUsageWindow[] | null
   monthly?: ResettableUsageWindow | null
   buckets?: readonly ResettableUsageWindow[]
   planCredit?: ResettableUsageWindow | null
@@ -36,6 +37,10 @@ export function withoutResetWindows<T extends ResettableUsageLimits>(limits: T, 
   const nextPlanCredit =
     limits.planCredit === undefined ? undefined : currentWindow(limits.planCredit, now)
 
+  const nextModelWeeklies = limits.modelWeeklies?.some((window) => !isCurrentWindow(window, now))
+    ? limits.modelWeeklies.filter((window) => isCurrentWindow(window, now))
+    : limits.modelWeeklies
+
   const nextBuckets = limits.buckets?.some((bucket) => !isCurrentWindow(bucket, now))
     ? limits.buckets.filter((bucket) => isCurrentWindow(bucket, now))
     : limits.buckets
@@ -44,6 +49,7 @@ export function withoutResetWindows<T extends ResettableUsageLimits>(limits: T, 
     nextSession === limits.session &&
     nextWeekly === limits.weekly &&
     nextFableWeekly === limits.fableWeekly &&
+    nextModelWeeklies === limits.modelWeeklies &&
     nextMonthly === limits.monthly &&
     nextPlanCredit === limits.planCredit &&
     nextBuckets === limits.buckets
@@ -56,6 +62,7 @@ export function withoutResetWindows<T extends ResettableUsageLimits>(limits: T, 
     session: nextSession,
     weekly: nextWeekly,
     ...(nextFableWeekly !== limits.fableWeekly ? { fableWeekly: nextFableWeekly } : {}),
+    ...(nextModelWeeklies !== limits.modelWeeklies ? { modelWeeklies: nextModelWeeklies } : {}),
     ...(nextMonthly !== limits.monthly ? { monthly: nextMonthly } : {}),
     ...(nextPlanCredit !== limits.planCredit ? { planCredit: nextPlanCredit } : {}),
     ...(nextBuckets !== limits.buckets ? { buckets: nextBuckets } : {})
@@ -68,6 +75,7 @@ export function usageResetTimes(limits: ResettableUsageLimits): (number | null |
     limits.session,
     limits.weekly,
     limits.fableWeekly,
+    ...(limits.modelWeeklies ?? []),
     limits.monthly,
     limits.planCredit,
     ...(limits.buckets ?? [])

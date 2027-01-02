@@ -101,7 +101,13 @@ export const ProviderRateLimitsSchema = z
     provider: z.string().min(1),
     session: RateLimitWindowSchema.nullish().transform((value) => value ?? null),
     weekly: RateLimitWindowSchema.nullish().transform((value) => value ?? null),
-    fableWeekly: RateLimitWindowSchema.nullish().catch(undefined),
+    fableWeekly: RateLimitWindowSchema.extend({ modelName: z.string().optional() })
+      .nullish()
+      .catch(undefined),
+    modelWeeklies: z
+      .array(RateLimitWindowSchema.extend({ modelName: z.string().min(1) }))
+      .nullish()
+      .catch(undefined),
     monthly: RateLimitWindowSchema.nullish().catch(undefined),
     prepaidBalance: PrepaidAccountBalanceSchema.nullish().catch(undefined),
     planCredit: PlanCreditSchema.nullish().catch(undefined),

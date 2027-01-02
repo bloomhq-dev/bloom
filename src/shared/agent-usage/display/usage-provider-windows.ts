@@ -4,6 +4,7 @@ import {
 } from '../rate-limits/cursor-usage-buckets'
 import type {
   ExtraUsageBalance,
+  ModelRateLimit,
   PlanCredit,
   PrepaidAccountBalance,
   ProviderRateLimits,
@@ -18,7 +19,8 @@ type ProviderUsageWindows = {
   provider: string
   session: RateLimitWindow | null
   weekly: RateLimitWindow | null
-  fableWeekly?: RateLimitWindow | null
+  fableWeekly?: (RateLimitWindow & { modelName?: string }) | null
+  modelWeeklies?: readonly ModelRateLimit[] | null
   monthly?: RateLimitWindow | null
   buckets?: readonly (RateLimitWindow & { name: string; group?: string })[]
   prepaidBalance?: PrepaidAccountBalance | null
@@ -27,8 +29,10 @@ type ProviderUsageWindows = {
 
 export type UsageWindowSection =
   | { kind: 'bucket'; name: string; window: RateLimitBucket }
+  | { kind: 'modelWeekly'; name: string; window: ModelRateLimit }
+  | { kind: 'fableWeekly'; name?: string; window: RateLimitWindow }
   | {
-      kind: 'session' | 'weekly' | 'fableWeekly' | 'monthly' | 'plan' | 'mcp'
+      kind: 'session' | 'weekly' | 'monthly' | 'plan' | 'mcp'
       window: RateLimitWindow | null
     }
 
@@ -84,6 +88,7 @@ export function hasWindowsOrPrepaidBalance(provider: ProviderUsageWindows): bool
     provider.session ||
     provider.weekly ||
     provider.fableWeekly ||
+    provider.modelWeeklies?.length ||
     provider.monthly ||
     (provider.buckets && provider.buckets.length > 0) ||
     provider.prepaidBalance ||
@@ -170,7 +175,14 @@ export function getUsageWindowSections(p: ProviderUsageWindows): UsageWindowSect
     { kind: 'weekly', window: p.weekly }
   ]
   if (p.fableWeekly) {
-    sections.push({ kind: 'fableWeekly', window: p.fableWeekly })
+    sections.push({
+      kind: 'fableWeekly',
+      name: p.fableWeekly.modelName,
+      window: p.fableWeekly
+    })
+  }
+  for (const window of p.modelWeeklies ?? []) {
+    sections.push({ kind: 'modelWeekly', name: window.modelName, window })
   }
   if (p.monthly) {
     sections.push({ kind: p.provider === 'zcode' ? 'mcp' : 'monthly', window: p.monthly })

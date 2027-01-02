@@ -1,3 +1,5 @@
+import { useRef, useState } from 'react'
+import { isKeyboardOrVirtualFocus } from '@/lib/keyboard/keyboard-input-modality'
 import { hasUsageData } from '#shared/agent-usage/display/usage-provider-windows'
 import { formatPlanLabel } from '@/lib/provider-accounts/usage-roster-formatting'
 import { ProviderLogo } from '@/components/agent/icons/ProviderLogo'
@@ -12,8 +14,8 @@ import { ProviderIcon } from '../status-bar/usage/provider-usage-labels'
 import { getUsageRosterRowState, usageRowWords } from '../status-bar/usage/usage-roster-row-state'
 import { RouterPlusRosterSummary } from '../status-bar/usage/RouterPlusDetails'
 import {
-  decidingLimit,
   endsEarly,
+  limitLines,
   LIMIT_COLUMNS,
   limitsByColumn,
   type LimitColumn
@@ -27,7 +29,8 @@ const GRID = [
   '@xl:grid-cols-[minmax(150px,1.35fr)_minmax(0,1fr)]',
   '@xl:grid-cols-[minmax(150px,1.35fr)_repeat(2,minmax(0,1fr))]',
   '@xl:grid-cols-[minmax(150px,1.35fr)_repeat(3,minmax(0,1fr))]',
-  '@xl:grid-cols-[minmax(150px,1.35fr)_repeat(4,minmax(0,1fr))]'
+  '@xl:grid-cols-[minmax(150px,1.35fr)_repeat(4,minmax(0,1fr))]',
+  '@xl:gap-x-3.5 @xl:grid-cols-[minmax(128px,1.1fr)_repeat(5,minmax(0,1fr))]'
 ] as const
 
 function LimitCell({ limit, t }: { limit: UsageLimit; t: Translate }): React.JSX.Element {
@@ -82,6 +85,34 @@ function LimitCell({ limit, t }: { limit: UsageLimit; t: Translate }): React.JSX
   )
 }
 
+/** A click and then any key, such as Shift for a screenshot, also counts as `:focus-visible`; this edge is for the keyboard alone. */
+function useKeyboardEdge(): {
+  edge: boolean
+  handlers: Pick<React.ComponentProps<'button'>, 'onFocus' | 'onBlur' | 'onPointerDown'>
+} {
+  const [edge, setEdge] = useState(false)
+  const windowLeft = useRef(false)
+  return {
+    edge,
+    handlers: {
+      onFocus: () => {
+        // Back in the window: the row had the keyboard already, or the pointer.
+        if (!windowLeft.current) {
+          setEdge(isKeyboardOrVirtualFocus())
+        }
+        windowLeft.current = false
+      },
+      onBlur: (event) => {
+        windowLeft.current = document.activeElement === event.currentTarget
+        if (!windowLeft.current) {
+          setEdge(false)
+        }
+      },
+      onPointerDown: () => setEdge(false)
+    }
+  }
+}
+
 function LimitRow({
   subject,
   columns,
@@ -103,9 +134,10 @@ function LimitRow({
 }): React.JSX.Element {
   const { t } = words
   const { reading } = subject
+  const { edge, handlers } = useKeyboardEdge()
   const plan = reading && formatPlanLabel(reading.planType, reading.provider)
   const second = [plan, place].filter(Boolean).join(' · ')
-  const deciding = reading && decidingLimit(reading, words)
+  const lines = reading ? limitLines(reading, words) : []
   // No limit to draw: what it used, or the same words as in the pop-up.
   const untold = !reading
     ? usedWords(subject, words)
@@ -119,9 +151,11 @@ function LimitRow({
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
+      {...handlers}
       className={cn(
         'grid w-full items-center gap-x-5 gap-y-3 border-t border-border px-5 py-3.5 text-left text-[13px] leading-5 outline-none',
-        'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        'first:rounded-t-xl first:border-t-transparent last:rounded-b-xl',
+        edge && 'ring-2 ring-ring ring-inset',
         GRID[columns.length],
         selected ? 'bg-accent' : 'hover:bg-accent/50'
       )}
@@ -141,16 +175,17 @@ function LimitRow({
               <span className="text-xs font-normal text-muted-foreground"> {second}</span>
             ) : null}
           </span>
-          {deciding?.forecast ? (
+          {lines.map(({ limit, words: said, early }) => (
             <span
+              key={limit.id}
               className={cn(
                 'block first-letter:uppercase',
-                endsEarly(deciding) ? 'text-agent-question-text' : 'text-muted-foreground'
+                early ? 'text-agent-question-text' : 'text-muted-foreground'
               )}
             >
-              {deciding.forecast.words}
+              {said}
             </span>
-          ) : null}
+          ))}
           {untold ? <span className="block text-muted-foreground">{untold}</span> : null}
           {untold && accountLeft ? (
             <span className="block text-xs text-muted-foreground">{accountLeft}</span>

@@ -58,7 +58,7 @@ export function UsageRow({
   state: UsageRosterRowState
   showSignInAction: boolean
   now: number
-  /** Detailed also lists the limits of a single model or tool. */
+  /** Detailed also lists the limits of a tool. */
   mode?: StatusBarUsageMode
   onRefresh?: () => void
   isRefreshing?: boolean
