@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { AgentLaunchTextModelDefault } from './AgentLaunchTextModelDefault'
 import { pickerRowLabel, piModelProviderDetail } from './agent-launch-model-label'
 import { routedModelWords } from '#shared/agent-session/options/model-catalog/model-origin'
-import { AgentPickerModelRow } from './AgentPickerModelRow'
+import { AgentPickerModelRow, type ChosenModel } from './AgentPickerModelRow'
 import {
   agentLaunchSetupModelFilter,
   agentLaunchSetupModelRows
@@ -81,6 +81,7 @@ export type AgentLaunchSetupPanelProps = {
   browseOnTab?: boolean
   /** Lists older models with the rest instead of folding them. */
   flatModelList?: boolean
+  chosen?: ChosenModel
 }
 
 const unframed = (pane: ReactNode) => pane
@@ -222,6 +223,7 @@ export function AgentLaunchModelList(props: ModelListProps) {
         detail={(entry && piModelProviderDetail(entry, model)) ?? modelRows.details.get(model.id)}
         legacy={Boolean(modelQuery.trim() && model.legacy)}
         current={current}
+        chosen={props.chosen}
         disabled={modelPicksDisabled}
         onSelect={() =>
           (!browsing && model.unlisted) || pickModel({ kind: 'choice', patch: { model: model.id } })

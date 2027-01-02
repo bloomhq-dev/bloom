@@ -45,7 +45,7 @@ function stepChoices(
   onTurn: (step: CareStep) => void
 ): AgentPickerChoice[] {
   return isCareAgent(agent)
-    ? careStepChoices(held, t, onTurn).map((choice, index) => {
+    ? careStepChoices(agent, held, t, onTurn).map((choice, index) => {
         const step = (['light', 'balanced', 'thorough'] as const)[index]!
         const { model, effort } = CARE_SETUPS[agent][step]
         return { ...choice, detail: `${modelWords(agent, model, undefined).name} · ${effort}` }

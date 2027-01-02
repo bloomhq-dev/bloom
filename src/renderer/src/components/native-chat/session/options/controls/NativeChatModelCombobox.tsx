@@ -23,7 +23,7 @@ import { NativeChatSessionOptionWriteGroup } from './NativeChatSessionOptionWrit
 import { modelPickerSections } from '../../../../../../../shared/agent-session/options/model-catalog/legacy-agent-models'
 import { pickerRowLabel } from '../../../../agent/agent-launch-model-label'
 import { routedModelWords } from '#shared/agent-session/options/model-catalog/model-origin'
-import { AgentPickerModelRow } from '../../../../agent/AgentPickerModelRow'
+import { AgentPickerModelRow, type ChosenModel } from '../../../../agent/AgentPickerModelRow'
 import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLegacyModelsToggle'
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { useSetupModelHighlight } from '../../../../agent/use-setup-model-highlight'
@@ -46,6 +46,7 @@ type NativeChatModelComboboxProps = {
   cliUpdate?: SessionOptionsCliUpdate
   /** Override search placeholder, e.g. "Search Claude models…" inside the many-harness switcher. */
   placeholder?: string
+  chosen?: ChosenModel
 }
 
 export function NativeChatModelCombobox({
@@ -57,7 +58,8 @@ export function NativeChatModelCombobox({
   busy,
   onSelect,
   cliUpdate,
-  placeholder
+  placeholder,
+  chosen
 }: NativeChatModelComboboxProps): React.JSX.Element {
   const t = useTranslate()
   const searchLabel =
@@ -113,6 +115,7 @@ export function NativeChatModelCombobox({
         detail={duplicateDetails.get(choice.value)}
         legacy={Boolean(searching && choice.legacy)}
         current={current}
+        chosen={chosen}
         disabled={readOnly}
         onSelect={() => onSelect(choice.value)}
       />

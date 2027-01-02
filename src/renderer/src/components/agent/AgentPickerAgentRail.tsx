@@ -8,6 +8,7 @@ import { cn } from '@/lib/class-names'
 import { AgentDefaultContextMenu } from './agent-combobox-items'
 import { AgentPickerRailTab, type AgentPickerRailVariant } from './AgentPickerRailTab'
 import { bindAgentRailScroll, revealAgent } from './agent-picker-rail-scroll'
+import { bindAgentTabsScroll, revealAgentTab } from './agent-picker-tabs-scroll'
 import type { AgentPickerChoice } from './agent-picker-search-rows'
 import type { AgentPickerEntry } from '#shared/agent-launch/picker/agent-launch-picker'
 
@@ -100,6 +101,8 @@ export type AgentPickerAgentRailProps = {
   agentDisabledReason?: (entry: AgentPickerEntry) => string | null
   /** Static placeholder tiles while the agent list loads; pass no entries alongside them. */
   loadingAgents?: number
+  /** One row of named tabs over the models. */
+  onTop?: boolean
 }
 
 /**
@@ -163,6 +166,28 @@ export function AgentPickerAgentRail({
   listPx?: number
 }) {
   const isSwitcher = variant === 'switcher'
+  const models = (
+    <div
+      ref={paneRef}
+      // The setup panel's surface marker, so portaled model rows keep its flat highlight.
+      data-agent-launch-setup=""
+      // The list fills the height below search; short lists, loading and errors sit at its top.
+      className="absolute inset-0 flex flex-col [&_[cmdk-list]]:h-auto [&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:min-h-0! [&_[cmdk-list]]:flex-1 [&>[cmdk-root]]:overflow-y-auto [&>[cmdk-root]]:scrollbar-sleek"
+    />
+  )
+  if (rail.onTop) {
+    return (
+      <div className="flex shrink-0 flex-col">
+        <div className="relative h-10 shrink-0 border-b border-border">
+          <AgentPickerAgentList {...rail} variant={variant} />
+        </div>
+        {searchRef ? <div ref={searchRef} className="shrink-0" /> : null}
+        <div className="relative shrink-0 overflow-hidden" style={{ height: `${listPx}px` }}>
+          {models}
+        </div>
+      </div>
+    )
+  }
   return (
     // The picker body holds one height (agentPickerBodyHeight); this row takes what its footers leave.
     <div className={isSwitcher ? 'flex shrink-0 flex-col' : 'flex min-h-28 flex-1 flex-col'}>
@@ -198,13 +223,7 @@ export function AgentPickerAgentRail({
               : cn('rounded-lg', searching ? 'bg-transparent' : 'bg-muted/55')
           )}
         >
-          <div
-            ref={paneRef}
-            // The setup panel's surface marker, so portaled model rows keep its flat highlight.
-            data-agent-launch-setup=""
-            // The list fills the height below search; short lists, loading and errors sit at its top.
-            className="absolute inset-0 flex flex-col [&_[cmdk-list]]:h-auto [&_[cmdk-list]]:max-h-none [&_[cmdk-list]]:min-h-0! [&_[cmdk-list]]:flex-1 [&>[cmdk-root]]:overflow-y-auto [&>[cmdk-root]]:scrollbar-sleek"
-          />
+          {models}
         </div>
         {sideRef ? (
           <div
@@ -232,24 +251,29 @@ function AgentPickerAgentList({
   onLeaveUp,
   variant = 'launch',
   agentDisabledReason,
-  loadingAgents = 0
+  loadingAgents = 0,
+  onTop = false
 }: AgentPickerAgentRailProps) {
   const t = useTranslate()
   const isSwitcher = variant === 'switcher'
   return (
     <div
-      ref={bindAgentRailScroll}
+      ref={onTop ? bindAgentTabsScroll : bindAgentRailScroll}
       // Whatever moves focus here (arrows, Shift+Tab, the rows above), the agent clears the edge fade.
       onFocus={(event) => {
         if (event.target instanceof HTMLElement && event.target.matches('[role="tab"]')) {
-          revealAgent(event.currentTarget, event.target)
+          ;(onTop ? revealAgentTab : revealAgent)(event.currentTarget, event.target)
         }
       }}
       role="tablist"
-      aria-orientation="vertical"
+      aria-orientation={onTop ? 'horizontal' : 'vertical'}
       aria-label={t('agentPicker.agents', 'Agents')}
-      // oxlint-disable-next-line renderer-scrollbar-style/require-styled-vertical-scrollbar -- rail uses edge fades instead of visible scrollbars
-      className="absolute inset-0 flex flex-col overflow-x-hidden overflow-y-auto py-1 scrollbar-none data-[scroll-fade=both]:[mask-image:linear-gradient(to_bottom,transparent,#000_20px,#000_calc(100%-20px),transparent)] data-[scroll-fade=bottom]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-20px),transparent)] data-[scroll-fade=top]:[mask-image:linear-gradient(to_bottom,transparent,#000_20px)]"
+      className={
+        onTop
+          ? 'absolute inset-0 flex items-center gap-0.5 overflow-x-auto overflow-y-hidden px-1.5 scrollbar-none data-[scroll-fade=both]:[mask-image:linear-gradient(to_right,transparent,#000_20px,#000_calc(100%-20px),transparent)] data-[scroll-fade=end]:[mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)] data-[scroll-fade=start]:[mask-image:linear-gradient(to_right,transparent,#000_20px)]'
+          : // oxlint-disable-next-line renderer-scrollbar-style/require-styled-vertical-scrollbar -- rail uses edge fades instead of visible scrollbars
+            'absolute inset-0 flex flex-col overflow-x-hidden overflow-y-auto py-1 scrollbar-none data-[scroll-fade=both]:[mask-image:linear-gradient(to_bottom,transparent,#000_20px,#000_calc(100%-20px),transparent)] data-[scroll-fade=bottom]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-20px),transparent)] data-[scroll-fade=top]:[mask-image:linear-gradient(to_bottom,transparent,#000_20px)]'
+      }
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           return
@@ -268,15 +292,15 @@ function AgentPickerAgentList({
         ) {
           event.preventDefault()
           onLeaveUp()
-        } else if (event.key === 'ArrowDown') {
+        } else if (event.key === (onTop ? 'ArrowRight' : 'ArrowDown')) {
           move(index + 1)
-        } else if (event.key === 'ArrowUp') {
+        } else if (event.key === (onTop ? 'ArrowLeft' : 'ArrowUp')) {
           move(index - 1)
         } else if (event.key === 'Home') {
           move(0)
         } else if (event.key === 'End') {
           move(tabs.length - 1)
-        } else if (event.key === 'ArrowRight') {
+        } else if (event.key === (onTop ? 'ArrowDown' : 'ArrowRight')) {
           focusSearch(event.currentTarget)
           event.preventDefault()
         } else if (event.key === 'Tab' && !event.shiftKey && focusAfterRail(event.currentTarget)) {
@@ -327,9 +351,10 @@ function AgentPickerAgentList({
               matched={matched}
               disabledReason={disabledReason}
               variant={variant}
+              named={onTop}
               onClick={() => onSelect(entry.agent)}
             >
-              <AgentVariantIcon agent={entry.agent} size={18} />
+              <AgentVariantIcon agent={entry.agent} size={onTop ? 14 : 18} />
             </AgentPickerRailTab>
           </AgentDefaultContextMenu>
         )
@@ -339,6 +364,7 @@ function AgentPickerAgentList({
           key={tab.id}
           label={tab.label}
           variant={variant}
+          named={onTop}
           selected={tab.id === pane}
           matched={matchingAgents?.includes(tab.id)}
           dimmed={Boolean(matchingAgents?.length) && !matchingAgents?.includes(tab.id)}

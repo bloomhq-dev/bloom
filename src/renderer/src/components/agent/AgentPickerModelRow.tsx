@@ -5,6 +5,9 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { InferenceProvider } from '#shared/inference-providers/inference-providers'
 
+/** How the model in use came to be it, and how much context it works with. */
+export type ChosenModel = { context: string | null; byStep: boolean }
+
 /**
  * One model row in the agent picker, for every agent: the live chat's own list and every other
  * agent's catalog list render through it, so rows, highlight and check look the same.
@@ -16,6 +19,7 @@ export function AgentPickerModelRow({
   detail,
   legacy,
   current,
+  chosen,
   disabled,
   onSelect
 }: {
@@ -28,6 +32,8 @@ export function AgentPickerModelRow({
   /** Marks a searched legacy model row with the shared Legacy tag. */
   legacy?: boolean
   current: boolean
+  /** Said of the current row only. */
+  chosen?: ChosenModel
   disabled?: boolean
   onSelect: () => void
 }) {
@@ -74,9 +80,22 @@ export function AgentPickerModelRow({
           {t('agentPicker.legacyTag', 'Legacy')}
         </span>
       ) : null}
+      {current && chosen?.context ? (
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          <span className="sr-only">{t('contextSize.title', 'Context')} </span>
+          {chosen.context}
+        </span>
+      ) : null}
       {/* Reserve the check slot so selecting a model cannot rewrap its label. */}
       <span className="flex size-3.5 shrink-0 items-center justify-center">
-        {current ? <Check className="size-3.5 text-muted-foreground" /> : null}
+        {current ? (
+          <Check
+            className={cn(
+              'size-3.5',
+              chosen && !chosen.byStep ? 'text-primary' : 'text-muted-foreground'
+            )}
+          />
+        ) : null}
       </span>
     </CommandItem>
   )

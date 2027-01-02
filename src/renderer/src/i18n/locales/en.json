@@ -38508,28 +38508,21 @@
     "done": "Done"
   },
   "careDial": {
-    "noSteps": "{{agent}} has no Light, Balanced or Thorough. Choose its model here.",
-    "noEstimate": "no estimate yet",
-    "limitNoEstimate": "{{limit}}: no estimate yet",
     "missing": "Its model is not available here.",
-    "chooseModel": "Choose the model yourself",
     "light": {
-      "name": "Light",
-      "words": "A smaller model. At most one worker.",
-      "short": "Smaller model, one worker"
+      "name": "Light"
     },
     "balanced": {
-      "name": "Balanced",
-      "words": "The strong model, one agent. Ask for a second look when you want one.",
-      "short": "Strong model, one agent"
+      "name": "Balanced"
     },
     "thorough": {
-      "name": "Thorough",
-      "words": "Thinks longer. Up to three workers for separate parts.",
-      "short": "Thinks longer"
+      "name": "Thorough"
     },
     "title": "Care and cost",
-    "ownChoice": "Own choice"
+    "withoutSteps": "{{agent}} has no Light, Balanced or Thorough.",
+    "options": "Options",
+    "workers_one": "1 worker",
+    "workers_other": "up to {{count}} workers"
   },
   "pullRequestSidebar": {
     "changes": "Changes",
@@ -38710,7 +38703,8 @@
       "goneItem": "An item that is gone"
     },
     "limits": {
-      "none": "Its limit is not known"
+      "usedAndCost": "{{tokens}} tokens, about {{cost}}",
+      "used": "{{tokens}} tokens"
     }
   },
   "team": {
@@ -39139,5 +39133,14 @@
   },
   "inferenceProviders": {
     "notKnown": "Provider not known"
+  },
+  "contextSize": {
+    "title": "Context",
+    "standard": "The {{size}} this model has by itself",
+    "recommendedByAnthropic": "Recommended by Anthropic",
+    "largest": "Remembers the most, and costs more",
+    "smaller": "Summarizes sooner, and costs less",
+    "waitsNow": "This chat stays on {{size}} until its agent starts again",
+    "waits": "Counts once the agent of this chat starts again"
   }
 }

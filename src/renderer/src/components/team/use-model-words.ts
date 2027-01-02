@@ -5,7 +5,7 @@ import { readModelMenuCatalog } from '@/runtime/native-chat/model-catalogs/model
 import type { AgentSessionModelCatalogResult } from '#shared/agent-session/agent-session-wire'
 import {
   labelFromModelId,
-  savedModelLabel,
+  savedModelName,
   withoutWindowSuffix
 } from '#shared/agent-session/options/model-catalog/model-id-label'
 import { isPiModelOptionId } from '#shared/agent-session/options/catalog-providers/agent-session-option-catalog-pi'
@@ -15,12 +15,6 @@ import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/ru
 import type { TeamStart } from './team-start'
 
 export type ModelWords = { name: string; provider?: string; source?: InferenceProvider }
-
-/** "gpt-6.2-sol" as Codex writes it in its own list: "GPT-6.2-Sol". */
-function codexName(id: string): string | undefined {
-  const [, version, name] = /^gpt-([\d.]+)-([a-z]+)$/.exec(id) ?? []
-  return version && name ? `GPT-${version}-${name[0]!.toUpperCase()}${name.slice(1)}` : undefined
-}
 
 /** The model's own name and the company it runs through, as the agent's list has them. */
 export function modelWords(
@@ -53,7 +47,7 @@ export function modelWords(
     return { name: labelFromModelId(id.slice(id.lastIndexOf('/') + 1)), provider: company }
   }
   const known = launchModelLabel(agent, id)
-  return { name: known && known !== id ? known : (codexName(id) ?? savedModelLabel(agent, id)) }
+  return { name: known && known !== id ? known : savedModelName(agent, id) }
 }
 
 const isNamedWithoutList = ({ agent, model }: TeamStart): boolean =>

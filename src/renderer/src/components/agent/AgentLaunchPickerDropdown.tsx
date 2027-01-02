@@ -3,6 +3,7 @@ import { Command, CommandInput, CommandList } from '@/components/ui/command'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentLaunchPickerPane } from './AgentLaunchPickerPane'
+import type { ChosenModel } from './AgentPickerModelRow'
 import { useScrollRevealScrollbar } from './agent-picker-rail-scroll'
 import {
   AGENT_PICKER_FOOTER_ROW_HEIGHT,
@@ -140,6 +141,9 @@ export type AgentLaunchPickerDropdownProps = {
   footer?: ReactNode
   /** Placeholder rail tiles while the agent list loads. */
   loadingAgents?: number
+  /** Agents as named tabs over the models instead of icons beside them. */
+  tabsOnTop?: boolean
+  chosen?: ChosenModel
 }
 
 function AgentPickerChoicesOnly(props: AgentLaunchPickerDropdownProps) {
@@ -337,6 +341,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
         searchRef={terminalPane && blankTerminal ? undefined : railPane.searchRef}
         sideRef={isSwitcher || (terminalPane && blankTerminal) ? undefined : railPane.sideRef}
         searching={searching}
+        onTop={props.tabsOnTop}
         listPx={isSwitcher ? SWITCHER_GEOMETRY.list : undefined}
       />
       {terminalPane && blankTerminal ? (

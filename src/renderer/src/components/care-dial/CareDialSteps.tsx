@@ -1,24 +1,22 @@
-import { Check, ChevronRight } from 'lucide-react'
+import { Settings2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { limitName } from '@/components/job-costs/job-cost-words'
-import { CARE_STEPS, type CareAgent, type CareStep } from '#shared/care-dial/care-dial'
-import { careDialTitle, careStepName, careStepWords } from './care-dial-words'
+import { appStoreActions } from '@/store/actions'
+import { CARE_STEPS, type CareStep } from '#shared/care-dial/care-dial'
+import type { ChatCareDial } from './chat-care-dial'
+import { focusModelSearch } from './care-dial-focus'
+import { CareLotus } from './CareLotus'
+import { careDialTitle, careStepName, careStepUse } from './care-dial-words'
 
-const LIMITS = ['session', 'weekly', 'monthly'] as const
-
-/** Which limit the estimates will be a share of; only this computer's sign-in is known here. */
-function useLimitName(agent: CareAgent, here: boolean): string | null {
-  const t = useTranslate()
-  const limit = useAppStoreKey('rateLimits', (limits) =>
-    here ? (LIMITS.find((name) => limits[agent]?.[name]) ?? null) : null
-  )
-  return limit && limitName({ limit }, t)
-}
-
-/** Steps through the window's rows; the browser's own Tab order stays. */
-function moveFocus(event: React.KeyboardEvent<HTMLElement>): void {
+/** The browser's own Tab order stays; arrows go through the steps, and typing goes to the search. */
+function onKeys(event: React.KeyboardEvent<HTMLElement>): void {
+  const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.nativeEvent.isComposing
+  if (plain && (event.key === 'ArrowRight' || /^\S$/u.test(event.key))) {
+    if (focusModelSearch(event.currentTarget) && event.key === 'ArrowRight') {
+      event.preventDefault()
+    }
+    return
+  }
   const by = { ArrowDown: 1, ArrowUp: -1 }[event.key]
   if (!by) {
     return
@@ -30,46 +28,46 @@ function moveFocus(event: React.KeyboardEvent<HTMLElement>): void {
   rows[(at + by + rows.length) % rows.length]?.focus()
 }
 
-/** The dial's small window: three steps, and the way to choose the model oneself. */
+/** One line where it fits; else it breaks between the two and never inside one. */
+const StepUse = ({ parts: [runs, workers] }: { parts: [string, string] }): React.JSX.Element => (
+  <>
+    <span className="inline-block">{runs},</span> <span className="inline-block">{workers}</span>
+  </>
+)
+
+/** The menu's narrow side: three steps, each with what it runs, and the way to the settings. */
 export function CareDialSteps({
-  agent,
-  here,
-  step,
-  ownModel,
-  missing,
+  care,
   disabledReason,
   onTurn,
-  onChooseModel
+  onClose
 }: {
-  agent: CareAgent
-  /** The chat runs on this computer. */
-  here: boolean
-  /** Null for an own choice. */
-  step: CareStep | null
-  /** The model in use, named at the last row while it is an own choice. */
-  ownModel: string | null
-  /** Steps whose model this agent does not list here. */
-  missing: readonly CareStep[]
+  care: ChatCareDial
   disabledReason: string | null
   onTurn: (step: CareStep) => void
-  /** Gets the button that was pressed. */
-  onChooseModel: (from: HTMLElement) => void
+  onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const limit = useLimitName(agent, here)
-  const noEstimate = t('careDial.noEstimate', 'no estimate yet')
+  const { agent, step, missing } = care
   return (
-    <div role="group" aria-label={careDialTitle(t)} className="flex flex-col" onKeyDown={moveFocus}>
-      <div className="flex items-baseline justify-between gap-3 px-3 pt-2.5 pb-1">
-        <span className="text-xs font-semibold text-muted-foreground">{careDialTitle(t)}</span>
-        <span className="truncate text-2xs text-muted-foreground">
-          {limit
-            ? t('careDial.limitNoEstimate', '{{limit}}: no estimate yet', { limit })
-            : noEstimate}
-        </span>
+    <div
+      role="group"
+      aria-label={careDialTitle(t)}
+      data-care-dial=""
+      className="relative flex shrink-0 flex-col gap-0.5 border-b border-border bg-foreground/3 p-1.5 @lg/menu:w-48 @lg/menu:border-r @lg/menu:border-b-0"
+      onKeyDown={onKeys}
+    >
+      <div className="flex h-7 items-center px-2 text-xs font-medium text-muted-foreground">
+        {careDialTitle(t)}
       </div>
-      <div className="flex flex-col p-1">
-        {CARE_STEPS.map((candidate) => {
+      {agent === null ? (
+        <p className="px-2 pb-1 text-xs text-muted-foreground">
+          {t('careDial.withoutSteps', '{{agent}} has no Light, Balanced or Thorough.', {
+            agent: care.agentWithoutSteps
+          })}
+        </p>
+      ) : (
+        CARE_STEPS.map((candidate) => {
           const gone = missing.includes(candidate)
           return (
             <Button
@@ -79,51 +77,50 @@ export function CareDialSteps({
               data-care-step={candidate}
               aria-pressed={candidate === step}
               disabled={disabledReason !== null || gone}
-              className="h-auto w-full items-start justify-start gap-2 px-2 py-1.5 text-left font-normal whitespace-normal aria-pressed:bg-accent"
+              className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-left font-normal whitespace-normal aria-pressed:bg-primary/12"
               onClick={() => onTurn(candidate)}
+              onKeyDown={(event) => {
+                // As in the model list: Enter picks and is done, a click leaves the menu open.
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  onTurn(candidate)
+                  onClose()
+                }
+              }}
             >
-              <span className="flex h-[18px] w-3.5 shrink-0 items-center">
-                {candidate === step ? <Check className="size-3.5 text-muted-foreground" /> : null}
-              </span>
-              {/* Estimates get the right-hand side of this row. */}
+              <CareLotus step={candidate} className="h-[17px] w-[22px]" />
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] leading-[18px] font-medium">
                   {careStepName(candidate, t)}
                 </span>
-                <span className="block text-xs text-muted-foreground">
-                  {gone
-                    ? t('careDial.missing', 'Its model is not available here.')
-                    : careStepWords(candidate, t)}
+                <span className="block text-2xs leading-[15px] text-pretty text-muted-foreground">
+                  {gone ? (
+                    t('careDial.missing', 'Its model is not available here.')
+                  ) : (
+                    <StepUse parts={careStepUse(agent, candidate, t)} />
+                  )}
                 </span>
               </span>
             </Button>
           )
-        })}
-      </div>
+        })
+      )}
       {disabledReason ? (
-        <p className="px-3 pb-2 text-xs text-muted-foreground">{disabledReason}</p>
+        <p className="px-2 py-1 text-xs text-muted-foreground">{disabledReason}</p>
       ) : null}
-      <div className="border-t border-border p-1">
-        <Button
-          type="button"
-          variant="ghost"
-          aria-pressed={step === null}
-          className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-left text-[13px] font-normal aria-pressed:bg-accent"
-          onClick={(event) => onChooseModel(event.currentTarget)}
-        >
-          <span className="flex w-3.5 shrink-0 items-center">
-            {step === null ? <Check className="size-3.5 text-muted-foreground" /> : null}
-          </span>
-          <span className="shrink-0">{t('careDial.chooseModel', 'Choose the model yourself')}</span>
-          <span className="min-w-0 flex-1 truncate text-right text-xs text-muted-foreground">
-            {step === null ? ownModel : null}
-          </span>
-          {/* In a span: a button's own icon child would move the texts off the steps' edge. */}
-          <span className="shrink-0 text-muted-foreground">
-            <ChevronRight className="size-3.5" />
-          </span>
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="ghost-muted-inset"
+        size="xs"
+        className="absolute top-1.5 right-1.5 justify-start gap-2 @lg/menu:static @lg/menu:mt-auto @lg/menu:h-8 @lg/menu:w-full @lg/menu:px-2"
+        onClick={() => {
+          onClose()
+          appStoreActions.openTeamPage()
+        }}
+      >
+        <Settings2 className="size-3.5" />
+        {t('careDial.options', 'Options')}
+      </Button>
     </div>
   )
 }

@@ -2614,6 +2614,10 @@
       "manyOtherSites_other": "Read and change your data on {{hosts}} and {{count}} other sites"
     }
   },
+  "careDial": {
+    "workers_one": "1 worker",
+    "workers_other": "up to {{count}} workers"
+  },
   "cloudMachines": {
     "consentDialog": "Before the code goes there",
     "placeCloud_one": "On a machine of its own, one after another: your plan allows 1. About a minute to start, 3 the first time in a project.",
