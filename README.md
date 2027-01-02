@@ -208,7 +208,7 @@ A bot still works on your Mac as you. What it can reach past these choices, such
 
 ### Your limits, in words
 
-**Settings > Usage** has a line for every limit of your accounts: how much is used, when it starts again, and whether it lasts at this pace. What is used up stands first. Below it you see which bots, projects and models used it. A guess says that it is one.
+**Settings > Stats & usage** has a line for every limit of your accounts: how much is used, when it starts again, and whether it lasts at this pace. What is used up stands first. Turn on **Keep track of tokens** there, and you also see which bots, projects and models used it. Then Bloom reads the logs of your agents for the numbers, never for what was said. A guess says that it is one.
 
 ### Where work runs
 
