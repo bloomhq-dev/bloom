@@ -1,9 +1,10 @@
 // The accounts of the providers Bloom sets up: each key sealed in a file of its own on the computer
 // that uses it, and the names the owner gave them in a plain one.
 import { randomUUID } from 'node:crypto'
-import { readFile, rm, writeFile } from 'node:fs/promises'
+import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { parseJsonOrNull } from '#shared/json/parse-json-or-null'
 import {
   accountTitle,
   managedAccount,
@@ -31,6 +32,15 @@ const stores = new Map<string, KeyStore>()
 /** Read without waiting by the model lists; every look at the files renews it. */
 const present = new Set<string>()
 
+const keyFileName = (accountId: string): string => `inference-provider-${accountId}.enc`
+
+/** Also one whose name was never written: a key nobody sees is one nobody can take away. */
+const accountsOnDisk = async (): Promise<string[]> =>
+  (await readdir(orcaUserDir()).catch(() => [])).flatMap((file) => {
+    const accountId = /^inference-provider-(.+)\.enc$/.exec(file)?.[1]
+    return accountId && managedAccount(accountId) ? [accountId] : []
+  })
+
 function storeOf(accountId: string) {
   // Only a name Bloom could have made becomes part of a file name.
   const account = managedAccount(accountId)
@@ -40,7 +50,7 @@ function storeOf(accountId: string) {
   let store = stores.get(accountId)
   if (!store) {
     store = createEncryptedApiKeyFileStore({
-      fileName: `inference-provider-${accountId}.enc`,
+      fileName: keyFileName(accountId),
       envelopePrefix: `bloom-inference-provider-${accountId}:v1:`,
       providerLabel: account.provider.name,
       logScope: 'inference-providers'
@@ -71,7 +81,8 @@ async function readNames(): Promise<Record<string, string>> {
     }
     throw error
   })
-  const names = text === null ? {} : NamesFile.parse(JSON.parse(text)).names
+  // A damaged file costs the names, never the accounts themselves.
+  const names = NamesFile.safeParse(parseJsonOrNull(text ?? '')).data?.names ?? {}
   return Object.fromEntries(Object.entries(names).filter(([id]) => managedAccount(id)))
 }
 
@@ -159,21 +170,23 @@ type KeptAccount = {
 }
 
 export async function keptAccounts(): Promise<KeptAccount[]> {
-  const names = await readNames()
+  const [names, onDisk] = await Promise.all([readNames(), accountsOnDisk()])
   const first = MANAGED_PROVIDERS.flatMap(({ id }) => (managedAccount(id) ? [id] : []))
   const accounts = await Promise.all(
-    [...new Set([...first, ...Object.keys(names)])].map(async (accountId): Promise<KeptAccount> => {
-      const { provider, store } = storeOf(accountId)
-      const has = await store.has()
-      const unreadable = has && (await savedCredentialUnreadable(store.envelopeFile()))
-      note(accountId, has && !unreadable)
-      return {
-        accountId,
-        providerId: provider.id,
-        name: names[accountId] ?? FIRST_ACCOUNT_NAME,
-        key: !has ? 'none' : unreadable ? 'unreadable' : 'saved'
+    [...new Set([...first, ...Object.keys(names), ...onDisk])].map(
+      async (accountId): Promise<KeptAccount> => {
+        const { provider, store } = storeOf(accountId)
+        const has = await store.has()
+        const unreadable = has && (await savedCredentialUnreadable(store.envelopeFile()))
+        note(accountId, has && !unreadable)
+        return {
+          accountId,
+          providerId: provider.id,
+          name: names[accountId] ?? FIRST_ACCOUNT_NAME,
+          key: !has ? 'none' : unreadable ? 'unreadable' : 'saved'
+        }
       }
-    })
+    )
   )
   // A first account that never was is no second one to tell apart.
   const known = accounts.filter(({ accountId, key }) => key !== 'none' || accountId in names)

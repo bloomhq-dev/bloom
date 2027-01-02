@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -71,4 +71,12 @@ it('makes no file for a name it did not make, and never takes the own RouterPlus
     await expect(saveProviderKey(id, KEY)).rejects.toThrow(/keeps no key/)
   }
   expect(await readdir(folder)).toEqual([])
+})
+
+it('shows a key whose name was never written, so it can be taken away', async () => {
+  sealWith({ kind: 'os-keychain' })
+  await saveProviderKey('routerplus--abc123', KEY)
+  expect(await keptAccounts()).toMatchObject([{ accountId: 'routerplus--abc123', key: 'saved' }])
+  await writeFile(join(folder, 'inference-provider-accounts.json'), '{"names":')
+  expect(await keptAccounts()).toMatchObject([{ accountId: 'routerplus--abc123', key: 'saved' }])
 })
