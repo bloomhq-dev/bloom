@@ -8,6 +8,8 @@ import { isPlainRecord } from '#shared/validation/plain-record'
 export type ChatLeftOff<Seen = unknown> = {
   at: number
   seen: Seen
+  /** New things pushed their place out of view, and they did nothing since. */
+  isOut?: boolean
   /** Their place, when they had scrolled up; without it they followed the end. */
   place?: { messageId: string; offset: number; sequence?: number }
 }
@@ -16,12 +18,14 @@ const PREFIX = 'bloom.chatLeftOff.v1:'
 /** Enough for months of chats; the longest ago goes first. */
 const KEPT_CHATS = 400
 
-/** A place that new things pushed out of view: it stands still until the person read on from it or closed it. */
+/** The line in the chat: over what came since a time, or without a time over what was never seen. */
+export type ChatLine = { at: number; seen: unknown; key: string; from: number }
+
 export type ChatMark = {
-  readonly mark: ChatLeftOff
+  readonly mark: ChatLine
   /** The end was looked at since, so the chat itself is read. */
   readonly looked: boolean
-  /** All that came was read through; only the line in the text still stands. */
+  /** Nothing is unseen; only the line in the text still stands. */
   readonly done: boolean
 }
 
@@ -79,6 +83,12 @@ export function keptChatPlace(chat: string): ChatLeftOff | null {
   return place
 }
 
+/** For every view of this chat in this window; `keepChatPlace` writes it down. */
+export function holdChatPlace(chat: string, place: ChatLeftOff): void {
+  prepare()
+  kept.set(chat, place)
+}
+
 export function keepChatPlace(chat: string, place: ChatLeftOff): void {
   prepare()
   kept.set(chat, place)
@@ -99,10 +109,20 @@ function change(chat: string, next: Partial<ChatMark>): void {
   }
 }
 
-export function markChatPlace(chat: string, mark: ChatLeftOff): void {
-  marks.set(chat, { mark, looked: false, done: false })
-  keepChatPlace(chat, mark)
+export function markChatPlace(chat: string, mark: ChatLine): void {
+  // A line without a time is drawn for who looks for it: no news.
+  marks.set(chat, { mark, looked: mark.at === 0, done: false })
   changes.notify()
+}
+
+const toldNews = new Map<string, string>()
+
+/** Something came where it is not in view, while an older line still stands. */
+export function newsInChat(chat: string, key: string): void {
+  if (toldNews.get(chat) !== key) {
+    toldNews.set(chat, key)
+    change(chat, { looked: false })
+  }
 }
 
 export function lookedAtChat(chat: string): void {
@@ -111,7 +131,7 @@ export function lookedAtChat(chat: string): void {
   }
 }
 
-/** They read on from their place to the end. */
+/** They saw all there is. */
 export function readThroughChat(chat: string): void {
   change(chat, { looked: true, done: true })
 }

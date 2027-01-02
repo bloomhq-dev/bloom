@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { BotGroupRoomRow } from '#shared/bots/groups/bot-group-room-order'
 import {
-  botGroupNews,
+  botGroupBase,
+  botGroupIsFresh,
+  botGroupLine,
   botGroupReaches,
-  botGroupSeen,
   botGroupThings,
   readBotGroupSeen
 } from './bot-group-news'
@@ -38,59 +39,63 @@ const row = (
 
 const things = (rows: BotGroupRoomRow[]) => botGroupThings(rows, () => undefined)
 
+const fresh = (rows: BotGroupRoomRow[], base: string[]) =>
+  things(rows)
+    .filter(botGroupIsFresh(things(rows), base))
+    .map(({ key, own }) => (own ? `own ${key}` : key))
+
 describe('what came in a room', () => {
-  it('finds an answer inside a row that was on screen', () => {
-    const left = botGroupSeen(things([row(1, 'owner', [turn('a', 'yes'), turn('b')])]))
+  it('finds an answer that lands between older lines', () => {
+    const base = botGroupBase(things([row(1, 'owner', [turn('a', 'yes')]), row(2, 'owner')]))
     const now = [
       row(1, 'owner', [turn('a', 'yes'), turn('b', 'also yes')]),
-      row(2, 'bot', [turn('c', 'more')])
+      row(2, 'owner'),
+      row(3, 'bot', [turn('c', 'more')])
     ]
-    expect(botGroupNews(things(now), left, now.length)).toMatchObject({
-      key: 'b',
-      row: 0,
-      left: [2, 1]
-    })
+    expect(fresh(now, base)).toEqual(['b', 'c'])
   })
 
-  it('still knows its place when an answer moved to a line of its own below', () => {
-    const left = botGroupSeen(things([row(1, 'owner', [turn('a')]), row(2, 'owner')]))
+  it('takes the line along when an answer moved to a line of its own below', () => {
     const now = [
       row(1, 'owner'),
       row(2, 'owner'),
       row(2, 'bot', [turn('a', 'late')], { id: 'reply:a', detached: true })
     ]
-    expect(botGroupNews(things(now), left, now.length)).toMatchObject({ key: 'a', row: 2 })
+    expect(botGroupLine(things(now), { key: 'a' })).toMatchObject({ key: 'a', row: 2 })
+    expect(botGroupLine(things(now), { key: 'gone' })).toBeNull()
   })
 
-  it('does not count the person’s own post, a quiet turn, or older pages', () => {
+  it('does not take a quiet turn or older pages for news, and knows the person’s own post', () => {
     const shown = [row(5, 'owner', [turn('a', 'yes')])]
-    const left = botGroupSeen(things(shown))
     const now = [
       row(3, 'bot', [turn('old', 'long ago')]),
       ...shown,
       row(6, 'bot', [turn('q', null)]),
       row(7, 'owner')
     ]
-    expect(botGroupNews(things(now), left, now.length)).toBeNull()
+    const found = fresh(now, botGroupBase(things(shown)))
+    expect(found).toContain('own r7')
+    expect(found).not.toContain('old')
   })
 
   it('asks for older pages until something known is there', () => {
-    const left = botGroupSeen(things([row(1, 'owner')]))
+    const base = botGroupBase(things([row(1, 'owner')]))
     const later = things([row(40, 'bot', [turn('z', 'new')])])
-    expect(botGroupReaches(later, left, true)).toBe(false)
-    expect(botGroupReaches(later, left, false)).toBe(true)
-    expect(botGroupReaches([...things([row(1, 'owner')]), ...later], left, true)).toBe(true)
+    expect(botGroupReaches(later, base, true)).toBe(false)
+    expect(botGroupReaches(later, base, false)).toBe(true)
+    expect(botGroupReaches([...things([row(1, 'owner')]), ...later], base, true)).toBe(true)
   })
 
-  it('takes the cut of a growing answer through storage, and nothing broken', () => {
-    const drawn = new Map([['a', { cut: { messageId: 'm', blocks: 2 }, height: 90 }]])
-    const left = botGroupSeen(things([row(1, 'owner', [turn('a')])]), drawn)
-    const read = readBotGroupSeen(JSON.parse(JSON.stringify(left)))
-    const now = [row(1, 'owner', [turn('a', 'done')])]
-    expect(botGroupNews(things(now), read, 1)).toMatchObject({
-      cut: { messageId: 'm', blocks: 2 },
-      height: 90
-    })
+  it('reads what Bloom kept before this, and nothing broken', () => {
+    expect(
+      readBotGroupSeen({
+        things: [
+          ['a', 'done'],
+          ['b', '3:40']
+        ],
+        heights: { b: 90 }
+      })
+    ).toMatchObject({ base: ['a', 'b'], open: [{ key: 'b', size: '3:40', spans: [[0, 90]] }] })
     expect(readBotGroupSeen({ things: 'no' })).toBeNull()
   })
 })

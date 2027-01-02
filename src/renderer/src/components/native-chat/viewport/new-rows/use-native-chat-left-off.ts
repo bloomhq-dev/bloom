@@ -8,30 +8,27 @@ import type { NativeChatLiveSession } from '../../session/terminal/read/native-c
 import { nativeChatSlotIndexOf } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import type { NativeChatReadingPosition } from '../navigation/use-native-chat-reading-position'
-import type { PlaceInView } from './chat-place-keeper'
+import type { ChatPin, ChatThing } from './chat-place-keeper'
+import { boxInView, leftOffBlocksBefore, leftOffLineOffset } from './left-off-line-element'
+import { LINE_PX } from './chat-seen'
 import {
-  leftOffBlock,
-  leftOffBlocksIn,
-  leftOffLineOffset,
-  leftOffLinePlace,
-  placeInView
-} from './left-off-line-element'
-import {
-  nativeChatNews,
-  nativeChatSeenAll,
-  nativeChatSeenTo,
-  nativeChatWritingRow,
+  nativeChatBase,
+  nativeChatCount,
+  nativeChatIsFresh,
+  nativeChatLine,
+  nativeChatLineAt,
+  nativeChatThings,
   readNativeChatSeen,
-  type NativeChatNews,
-  type NativeChatNewRowsMarkerPlacement,
-  type NativeChatSeen
+  type NativeChatBase,
+  type NativeChatLine,
+  type NativeChatNewRowsMarkerPlacement
 } from './native-chat-news'
 import { useChatLeftOffMark, useChatLeftOffReader, type ChatLeftOffMark } from './use-chat-left-off'
 
 export type NativeChatNewRowsMarkerState = NativeChatNewRowsMarkerPlacement & {
-  /** When they were there last. */
+  /** When they were there last; 0 over what was never seen. */
   at: number
-  /** All that came was read: the line is only a memory. */
+  /** Nothing is unseen: the line is only a memory. */
   done?: boolean
 }
 
@@ -42,11 +39,11 @@ type NativeChatLeftOff = {
   /** All rows in drawn order, the waiting ones last, and how many of them wait. */
   rows: readonly NativeChatTranscriptSlot[]
   waiting: number
-  news: NativeChatNews | null
+  line: NativeChatLine | null
   /** The slot drawing the line, or -1. */
   index: number
   holdLine: () => number | null
-  reachesTo: (seen: NativeChatSeen) => boolean
+  isLoaded: (sequence: number) => boolean
   isLive: boolean
   isVisible: boolean
   scrollRef: React.RefObject<HTMLDivElement | null>
@@ -89,18 +86,21 @@ export function useNativeChatLeftOff({
   const state = useChatLeftOffMark(chat, isVisible && isLive && session.hostReachable !== false)
   const { holds } = state
   const stored = state.entry?.mark.seen
-  const seen = useMemo(() => readNativeChatSeen(stored, journal), [stored, journal])
   const rows = useMemo(
     () => (waitingSlots.length ? [...slots, ...waitingSlots] : slots),
     [slots, waitingSlots]
   )
   const oldest = journalItems?.[0]?.sequence
   const { hasMore } = session
-  const reachesTo = ({ position }: NativeChatSeen): boolean =>
-    !hasMore || (oldest !== undefined && oldest <= position.sequence)
-  const news = isLive ? nativeChatNews(rows, seen) : null
-  // Until the rows go back that far, the first loaded one only looks like the first new one.
-  const hasLine = news !== null && seen !== null && reachesTo(seen)
+  const isLoaded = (sequence: number): boolean =>
+    !hasMore || (oldest !== undefined && oldest <= sequence)
+  const line = useMemo(
+    () => (isLive ? nativeChatLine(rows, stored, journal) : null),
+    [isLive, journal, rows, stored]
+  )
+  const index =
+    line && isLoaded(line.before.sequence) ? nativeChatSlotIndexOf(slots, line.marker.key) : -1
+  const hasLine = index !== -1
   const [, settled] = useState(0)
   return {
     navigation: {
@@ -113,13 +113,13 @@ export function useNativeChatLeftOff({
     journal,
     rows,
     waiting: waitingSlots.length,
-    news,
-    index: hasLine ? nativeChatSlotIndexOf(slots, news.marker.key) : -1,
+    line,
+    index,
     holdLine: useCallback(
       () => (hasLine && holds() ? leftOffLineOffset(scrollRef.current) : null),
       [hasLine, holds, scrollRef]
     ),
-    reachesTo,
+    isLoaded,
     isLive,
     isVisible,
     scrollRef
@@ -134,9 +134,9 @@ export function useNativeChatLeftOffReader(
     journal,
     rows,
     waiting,
-    news,
+    line,
     index,
-    reachesTo,
+    isLoaded,
     isLive,
     isVisible,
     scrollRef
@@ -170,11 +170,9 @@ export function useNativeChatLeftOffReader(
   }
 ): {
   marker: NativeChatNewRowsMarkerState | undefined
-  /** New messages and cards from the view's top on. */
-  newBelow: number
-  /** All that came; `more` when it began before the loaded rows. */
-  came: { count: number; more: boolean }
-  pinShown: boolean
+  /** Messages and cards from the view's top on that were not seen. */
+  below: number
+  pin: ChatPin | null
   going: boolean
   goToMark: () => void
   closeMark: () => void
@@ -188,26 +186,8 @@ export function useNativeChatLeftOffReader(
         ? `[data-native-chat-window] > [data-index="${at}"]`
         : `[data-native-chat-waiting-index="${at - inText}"]`
     ) ?? null
-  const firstNew = (seen: NativeChatSeen): PlaceInView | null => {
-    const found = nativeChatNews(rows, seen)
-    if (!found) {
-      return null
-    }
-    if (!reachesTo(seen)) {
-      return 'above'
-    }
-    const { first, cut } = found
-    const block = cut && leftOffBlock(contentRef.current, cut.messageId, cut.blocks)
-    return (
-      (block
-        ? placeInView(scrollRef.current, block)
-        : placeInView(scrollRef.current, rowElement(first.index), first.height)) ??
-      // Not drawn: far over the view, or far under it.
-      (first.index < (firstShown ?? 0) ? 'above' : 'below')
-    )
-  }
-  const lastWhole = lastShown === undefined ? undefined : rows[lastShown - 1]
-  const reader = useChatLeftOffReader<NativeChatSeen>(state, {
+  const slotOf = ({ row }: ChatThing) => rows[row]
+  const reader = useChatLeftOffReader<NativeChatBase>(state, {
     chat,
     isVisible,
     scrollRef,
@@ -215,23 +195,26 @@ export function useNativeChatLeftOffReader(
     ready: isLive && session.readCurrent === true && session.readPhase === 'ready',
     isRestoring,
     atEnd: !showJump,
-    readSeen: (stored) => readNativeChatSeen(stored, journal),
-    seenAll: () => {
-      // The page tells this now only; the rest is worked out when it is asked for.
-      const at = nativeChatWritingRow(rows)
-      const row = rows[at]
-      const drawn = {
-        height: rowElement(at)?.getBoundingClientRect().height,
-        blocks: row?.kind === 'message' ? leftOffBlocksIn(contentRef.current, row.message.id) : 0
-      }
-      return () => nativeChatSeenAll(rows, journal, drawn)
+    readSeen: (kept) => readNativeChatSeen(kept, journal),
+    things: () => nativeChatThings(rows),
+    base: () => nativeChatBase(rows, journal),
+    isFresh: (base) => nativeChatIsFresh(rows, base),
+    reaches: ({ position }) => isLoaded(position.sequence),
+    isLoaded,
+    // The waiting rows stand under the others, all drawn.
+    rows: { first: firstShown ?? 0, last: waiting ? rows.length : (lastShown ?? 0) },
+    box: ({ row }) => boxInView(scrollRef.current, rowElement(row)),
+    lineAt: (thing, from) => {
+      const row = from < LINE_PX ? null : rowElement(thing.row)
+      const slot = slotOf(thing)
+      const blocks =
+        row && slot?.kind === 'message'
+          ? leftOffBlocksBefore(contentRef.current, slot.message.id, row, from)
+          : 0
+      return nativeChatLineAt(rows, journal, thing.row, blocks)
     },
-    seenOn: (seen) => nativeChatSeenTo(seen, lastWhole),
-    seenAbove: (seen) => nativeChatSeenTo(seen, firstShown ? rows[firstShown - 1] : undefined),
-    firstNew,
-    line: () => leftOffLinePlace(scrollRef.current),
+    count: (things) => nativeChatCount(things.flatMap((thing) => slotOf(thing) ?? [])),
     place: readPlace,
-    reaches: index !== -1,
     loadEarlier: session.hasMore
       ? async () => {
           holdHistory()
@@ -246,16 +229,11 @@ export function useNativeChatLeftOffReader(
     },
     letGo
   })
-  const placement = index === -1 ? undefined : news?.marker
+  const placement = index === -1 ? undefined : line?.marker
   const at = entry?.mark.at ?? 0
   const marker = useMemo(
     () => placement && { ...placement, at, done: !waits },
     [placement, at, waits]
   )
-  return {
-    ...reader,
-    marker,
-    newBelow: waits ? (news?.left[Math.min(firstShown ?? 0, news.left.length - 1)] ?? 0) : 0,
-    came: { count: news?.left[0] ?? 0, more: index === -1 }
-  }
+  return { ...reader, marker }
 }

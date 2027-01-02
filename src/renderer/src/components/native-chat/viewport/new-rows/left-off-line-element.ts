@@ -1,4 +1,4 @@
-import type { PlaceInView } from './chat-place-keeper'
+import { LINE_PX } from './chat-seen'
 
 const LINE = '[data-left-off-line]'
 
@@ -25,38 +25,27 @@ function textOf(root: ParentNode | null, messageId: string): Element | null {
   return root?.querySelector(`[data-native-chat-find-entry="${CSS.escape(messageId)}"]`) ?? null
 }
 
-/** The paragraphs, lists and code of a growing answer that stand complete: all but the last. */
-export function leftOffBlocksIn(root: ParentNode | null, messageId: string): number {
-  return Math.max(0, (textOf(root, messageId)?.childElementCount ?? 0) - 1)
+/** How many paragraphs, lists and code blocks of an answer end before a point, `into` pixels below the top of `row`. */
+export function leftOffBlocksBefore(
+  root: ParentNode | null,
+  messageId: string,
+  row: Element,
+  into: number
+): number {
+  const edge = row.getBoundingClientRect().top + into + LINE_PX / 2
+  const blocks = [...(textOf(root, messageId)?.children ?? [])]
+  const after = blocks.findIndex((block) => block.getBoundingClientRect().bottom > edge)
+  return after === -1 ? 0 : after
 }
 
-/** A little of it may be over the edge: a place that just left is not worth a pin. */
-const EDGE_PX = 8
-
-/** Where a point of the chat stands, `into` pixels below the top of `element`. */
-export function placeInView(
+/** Where a row stands, from the top of the view. */
+export function boxInView(
   scroller: HTMLElement | null,
-  element: Element | null | undefined,
-  into = 0
-): PlaceInView | null {
+  element: Element | null | undefined
+): { top: number; height: number } | null {
   if (!scroller || !element) {
     return null
   }
-  const box = element.getBoundingClientRect()
-  const view = scroller.getBoundingClientRect()
-  const top = box.top + Math.min(into, box.height) - view.top
-  return top < -EDGE_PX ? 'above' : top < view.height ? 'inside' : 'below'
-}
-
-/** A line that is not drawn belongs to rows from before the loaded ones. */
-export function leftOffLinePlace(scroller: HTMLElement | null): PlaceInView {
-  return placeInView(scroller, leftOffLineIn(scroller)) ?? 'above'
-}
-
-export function leftOffBlock(
-  root: ParentNode | null,
-  messageId: string,
-  block: number
-): Element | null {
-  return textOf(root, messageId)?.children[block] ?? null
+  const { top, height } = element.getBoundingClientRect()
+  return { top: top - scroller.getBoundingClientRect().top, height }
 }
