@@ -66,6 +66,23 @@ async function keepTerminalToItsProvider(
     : command
 }
 
+/** The same where OpenCode did not tell what it can do; another program's command is left alone. */
+async function keepUnprobedTerminal(
+  command: string | undefined,
+  env: Record<string, string> | undefined,
+  probeEnv: Record<string, string>,
+  options: Parameters<typeof keepTerminalToItsProvider>[3] & { wsl?: object },
+  version: string | null
+): Promise<{ env: Record<string, string> | undefined; command: string | undefined }> {
+  if (options.wsl || !command || !/\bopencode2?\b/.test(command)) {
+    return { env, command }
+  }
+  const launchEnv = { ...env }
+  const cli = { version, pluginApi: null }
+  await keepTerminalToItsProvider(command, launchEnv, probeEnv, options, cli)
+  return { env: Object.keys(launchEnv).length > 0 ? launchEnv : env, command }
+}
+
 export async function prepareOpenCodePtyLaunch(options: {
   command: string | undefined
   agent?: TuiAgent
@@ -113,13 +130,7 @@ export async function prepareOpenCodePtyLaunch(options: {
     env: probeEnv
   })
   if (!capabilities || capabilities.pluginApi === 'unknown') {
-    const launchEnv = { ...env }
-    const names = /\bopencode2?\b/.test(command ?? '')
-    if (!options.wsl && command && names) {
-      const unknown = { version: capabilities?.version ?? null, pluginApi: null }
-      await keepTerminalToItsProvider(command, launchEnv, probeEnv, options, unknown)
-    }
-    return { env: Object.keys(launchEnv).length > 0 ? launchEnv : env, command }
+    return keepUnprobedTerminal(command, env, probeEnv, options, capabilities?.version ?? null)
   }
   const launchEnv: Record<string, string> = {
     ...env,
