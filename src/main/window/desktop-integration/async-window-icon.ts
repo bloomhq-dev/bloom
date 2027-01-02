@@ -1,39 +1,22 @@
 import { access } from 'node:fs/promises'
 import type { BrowserWindow } from 'electron'
 import standardIcon from '../../../../resources/bloom/icon-light.png?asset'
-import watercolorIcon from '../../../../resources/app-icons/orca-watercolor.png?asset'
-import watercolorMacIcon from '../../../../resources/app-icons/orca-watercolor-mac.png?asset'
-import blueIcon from '../../../../resources/app-icons/orca-blue.png?asset'
-import {
-  CUSTOM_APP_ICON_ID,
-  normalizeAppIconId,
-  type BuiltInAppIconId
-} from '#shared/app-lifecycle/identity/app-icon'
+import { CUSTOM_APP_ICON_ID, normalizeAppIconId } from '#shared/app-lifecycle/identity/app-icon'
 import { getCustomAppIconPath } from './custom-app-icon'
 
 const isMac = process.platform === 'darwin'
 
-function builtinIconPath(iconId: BuiltInAppIconId): string {
-  const paths: Record<BuiltInAppIconId, string> = {
-    classic: standardIcon,
-    watercolor: isMac ? watercolorMacIcon : watercolorIcon,
-    blue: blueIcon
-  }
-  return paths[iconId]
-}
-
 /** Resolve the window icon path without synchronous fs calls. */
 async function resolveAsyncWindowIconPath(value: unknown): Promise<string> {
-  const iconId = normalizeAppIconId(value)
-  if (iconId !== CUSTOM_APP_ICON_ID) {
-    return builtinIconPath(iconId)
+  if (normalizeAppIconId(value) !== CUSTOM_APP_ICON_ID) {
+    return standardIcon
   }
   const customPath = getCustomAppIconPath()
   try {
     await access(customPath)
     return customPath
   } catch {
-    return builtinIconPath('classic')
+    return standardIcon
   }
 }
 

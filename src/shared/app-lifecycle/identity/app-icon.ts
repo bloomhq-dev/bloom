@@ -1,8 +1,7 @@
 export const APP_ICON_OPTIONS = [
   // Kept as an ID: it is what every profile has saved for the app's own icon.
-  { id: 'classic', label: 'Bloom' },
-  { id: 'watercolor', label: 'Watercolor Orca' },
-  { id: 'blue', label: 'Blue Orca' }
+  // Orca's icons are gone from the choice; a saved id of one reads as this.
+  { id: 'classic', label: 'Bloom' }
 ] as const
 
 export type BuiltInAppIconId = (typeof APP_ICON_OPTIONS)[number]['id']

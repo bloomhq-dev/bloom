@@ -162,23 +162,28 @@ export function AppIconSelector({ value, onChange }: AppIconSelectorProps): Reac
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="flex items-center justify-center gap-2">
-        <IconCycleButton
-          label={t('auto.components.settings.AppIconSelector.5f5142a62a', 'Previous icon')}
-          onClick={() => onChange(getOffsetIcon(options, selected, -1))}
-        >
-          <ChevronLeft className="size-4" />
-        </IconCycleButton>
+        {/* With only Bloom's own icon there is nothing to page through. */}
+        {options.length > 1 && (
+          <IconCycleButton
+            label={t('auto.components.settings.AppIconSelector.5f5142a62a', 'Previous icon')}
+            onClick={() => onChange(getOffsetIcon(options, selected, -1))}
+          >
+            <ChevronLeft className="size-4" />
+          </IconCycleButton>
+        )}
         <img
           src={selectedUrl}
           alt={t('auto.components.settings.AppIconSelector.415fa76f64', 'Selected app icon')}
           className="size-24 rounded-2xl object-contain"
         />
-        <IconCycleButton
-          label={t('auto.components.settings.AppIconSelector.d5a112dc9b', 'Next icon')}
-          onClick={() => onChange(getOffsetIcon(options, selected, 1))}
-        >
-          <ChevronRight className="size-4" />
-        </IconCycleButton>
+        {options.length > 1 && (
+          <IconCycleButton
+            label={t('auto.components.settings.AppIconSelector.d5a112dc9b', 'Next icon')}
+            onClick={() => onChange(getOffsetIcon(options, selected, 1))}
+          >
+            <ChevronRight className="size-4" />
+          </IconCycleButton>
+        )}
       </div>
       {canUseCustomIcon ? (
         <div className="flex items-center gap-2">
